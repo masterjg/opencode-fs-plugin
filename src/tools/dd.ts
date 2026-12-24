@@ -26,16 +26,14 @@ status:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImJsb2NrU2l6ZSI6eyJk
-  ZXNjcmlwdGlvbiI6IkJsb2NrIHNpemUgaW4gYnl0ZXMgKGBicz1gKS4gRGVmYXVsdDogNTEyLiIsIm1heGltdW0iOjE2Nzc3MjE2
-  LCJtaW5pbXVtIjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJjb3VudCI6eyJkZXNjcmlwdGlvbiI6IkNvcHkgYXQgbW9zdCB0aGlzIG1h
-  bnkgYmxvY2tzIChgY291bnQ9YCkuIiwibWluaW11bSI6MSwidHlwZSI6ImludGVnZXIifSwiaW5wdXQiOnsiZGVzY3JpcHRpb24i
-  OiJJbnB1dCBmaWxlLiBPbWl0IHRvIHJlYWQgc3RkaW4gKGBpZj1gKS4iLCJ0eXBlIjoic3RyaW5nIn0sIm91dHB1dCI6eyJkZXNj
-  cmlwdGlvbiI6Ik91dHB1dCBmaWxlLiBPbWl0IHRvIHdyaXRlIHN0ZG91dCAoYG9mPWApLiIsInR5cGUiOiJzdHJpbmcifSwic2Vl
-  ayI6eyJkZXNjcmlwdGlvbiI6IlNlZWsgdGhpcyBtYW55IG91dHB1dCBibG9ja3MgKGBzZWVrPWApLiIsIm1pbmltdW0iOjAsInR5
-  cGUiOiJpbnRlZ2VyIn0sInNraXAiOnsiZGVzY3JpcHRpb24iOiJTa2lwIHRoaXMgbWFueSBpbnB1dCBibG9ja3MgKGBza2lwPWAp
-  LiIsIm1pbmltdW0iOjAsInR5cGUiOiJpbnRlZ2VyIn0sInN0YXR1cyI6eyJkZXNjcmlwdGlvbiI6IlByaW50IGEgdHJhbnNmZXIg
-  c3VtbWFyeSAoYHN0YXR1cz1wcm9ncmVzc2ApLiIsInR5cGUiOiJib29sZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"blockSize":{"description":"Block size in \
+bytes (\`bs=\`). Default: 512.","maximum":16777216,"minimum":1,"type":"integer"},\
+"count":{"description":"Copy at most this many blocks (\`count=\`).","minimum":1,"type":"integer"},\
+"input":{"description":"Input file. Omit to read stdin (\`if=\`).","type":"string"},\
+"output":{"description":"Output file. Omit to write stdout (\`of=\`).","type":"string"},\
+"seek":{"description":"Seek this many output blocks (\`seek=\`).","minimum":0,"type":"integer"},\
+"skip":{"description":"Skip this many input blocks (\`skip=\`).","minimum":0,"type":"integer"},\
+"status":{"description":"Print a transfer summary (\`status=progress\`).","type":"boolean"}}}
 `);
 const ddResult = (input: Ro<Input>, run: Ro<DdRun>): ToolResult => {
   const records: number = Math.ceil(run.copied / run.block);
@@ -53,9 +51,8 @@ const ddResult = (input: Ro<Input>, run: Ro<DdRun>): ToolResult => {
   return { ...{ exitCode: ZERO, metadata }, ...{ stdout: outputStdout(run.outputPath, run.chunks) } };
 };
 const DD_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvcHkgYnl0ZXMgd2l0aCBibG9jayBzaXplLCBjb3VudCwgc2tpcCBhbmQgc2VlayAoYGJzPWAsIGBj
-  b3VudD1gLCBgc2tpcD1gLCBgc2Vlaz1gLCBgc3RhdHVzPWApLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJkZCIsInBpcGVhYmxl
-  IjpmYWxzZX0=
+{"description":"Copy bytes with block size, count, skip and seek (\`bs=\`, \`count=\`, \`skip=\`, \
+\`seek=\`, \`status=\`).","mutates":true,"name":"dd","pipeable":false}
 `;
 export const ddTool: ToolSpec<Input> = toolSpec<Input>(DD_META, [
   inputSchema,

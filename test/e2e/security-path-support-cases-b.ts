@@ -33,9 +33,8 @@ import type { Stats } from 'node:fs';
 import { truncateTool } from '../../src/tools/truncate.js';
 
 const Q1: string = `
-  W3sibmFtZSI6ImRvZXMgbm90IGZvbGxvdyB0cmF2ZXJzYWwgc3ltbGlua3MgaW4gcmVjdXJzaXZlIGNob3duIiwicnVuIjowfSx7
-  Im5hbWUiOiJnYXRlcyB0cnVuY2F0ZSBvbiB0aGUgcmVhbCBleHRlcm5hbCB0YXJnZXQiLCJydW4iOjF9LHsibmFtZSI6ImdhdGVz
-  IGNyZWF0aW9uIHRocm91Z2ggYSBkYW5nbGluZyBleHRlcm5hbCBzeW1saW5rIiwicnVuIjoyfV0=
+[{"name":"does not follow traversal symlinks in recursive chown","run":0},{"name":"gates truncate on the \
+real external target","run":1},{"name":"gates creation through a dangling external symlink","run":2}]
 `;
 
 type ChownArgs = readonly [number, Before];

@@ -23,29 +23,24 @@ zeroTerminated:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImNoZWNrIjp7ImRlc2Ny
-  aXB0aW9uIjoiQ2hlY2sgd2hldGhlciBpbnB1dCBpcyBzb3J0ZWQgKGAtY2ApLiIsInR5cGUiOiJib29sZWFuIn0sImNoZWNrUXVp
-  ZXQiOnsiZGVzY3JpcHRpb24iOiJDaGVjayBzb3J0ZWRuZXNzIHdpdGhvdXQgb3V0cHV0IChgLUNgKS4iLCJ0eXBlIjoiYm9vbGVh
-  biJ9LCJkaWN0aW9uYXJ5Ijp7ImRlc2NyaXB0aW9uIjoiQ29uc2lkZXIgb25seSBibGFua3MgYW5kIGFscGhhbnVtZXJpY3MgKGAt
-  ZGApLiIsInR5cGUiOiJib29sZWFuIn0sImZpZWxkIjp7ImRlc2NyaXB0aW9uIjoiU29ydCBieSB0aGlzIDEtYmFzZWQgZmllbGQg
-  KGAta2ApLiIsIm1pbmltdW0iOjEsInR5cGUiOiJpbnRlZ2VyIn0sImdlbmVyYWxOdW1lcmljIjp7ImRlc2NyaXB0aW9uIjoiQ29t
-  cGFyZSBnZW5lcmFsIG51bWVyaWMgdmFsdWVzLCBpbmNsdWRpbmcgZXhwb25lbnRzIChgLWdgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9
-  LCJodW1hbk51bWVyaWMiOnsiZGVzY3JpcHRpb24iOiJDb21wYXJlIGh1bWFuLXJlYWRhYmxlIHNpemVzIHN1Y2ggYXMgMUssIDJN
-  IChgLWhgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJpZ25vcmVDYXNlIjp7ImRlc2NyaXB0aW9uIjoiRm9sZCBjYXNlIChgLWZgKS4i
-  LCJ0eXBlIjoiYm9vbGVhbiJ9LCJpZ25vcmVMZWFkaW5nQmxhbmtzIjp7ImRlc2NyaXB0aW9uIjoiSWdub3JlIGxlYWRpbmcgYmxh
-  bmtzIChgLWJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJpZ25vcmVOb25QcmludGluZyI6eyJkZXNjcmlwdGlvbiI6Iklnbm9yZSBu
-  b24tcHJpbnRpbmcgY2hhcmFjdGVycyAoYC1pYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwia2V5cyI6eyJkZXNjcmlwdGlvbiI6IlNv
-  cnQga2V5cyBpbiBHTlUgLWsgc3ludGF4LCBlLmcuIDIsMm4gb3IgMSwxIDIuMiwyLjQuIiwidHlwZSI6ImFycmF5IiwiaXRlbXMi
-  OnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJudW1lcmljIjp7ImRlc2NyaXB0aW9uIjoiQ29tcGFyZSBudW1lcmlj
-  YWxseSAoYC1uYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0aHMiOnsiZGVzY3JpcHRpb24iOiJGaWxlcyB0byBzb3J0LiBPbWl0
-  IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJy
-  ZXZlcnNlIjp7ImRlc2NyaXB0aW9uIjoiUmV2ZXJzZSB0aGUgcmVzdWx0IChgLXJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJzZXBh
-  cmF0b3IiOnsiZGVzY3JpcHRpb24iOiJGaWVsZCBzZXBhcmF0b3IgKGAtdGApLiBEZWZhdWx0OiB3aGl0ZXNwYWNlLiIsInR5cGUi
-  OiJzdHJpbmcifSwic3RhYmxlIjp7ImRlc2NyaXB0aW9uIjoiRGlzYWJsZSB0aGUgbGFzdC1yZXNvcnQgd2hvbGUtbGluZSBjb21w
-  YXJpc29uIChgLXNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ1bmlxdWUiOnsiZGVzY3JpcHRpb24iOiJSZW1vdmUgZHVwbGljYXRl
-  IGxpbmVzIChgLXVgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ2ZXJzaW9uIjp7ImRlc2NyaXB0aW9uIjoiTmF0dXJhbCB2ZXJzaW9u
-  IHNvcnQgKGAtVmApLiIsInR5cGUiOiJib29sZWFuIn0sInplcm9UZXJtaW5hdGVkIjp7ImRlc2NyaXB0aW9uIjoiTlVMLXNlcGFy
-  YXRlZCByZWNvcmRzIChgLXpgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"check":{"description":"Check whether input \
+is sorted (\`-c\`).","type":"boolean"},"checkQuiet":{"description":"Check sortedness without output \
+(\`-C\`).","type":"boolean"},"dictionary":{"description":"Consider only blanks and alphanumerics \
+(\`-d\`).","type":"boolean"},"field":{"description":"Sort by this 1-based field (\`-k\`).","minimum":1,\
+"type":"integer"},"generalNumeric":{"description":"Compare general numeric values, including exponents \
+(\`-g\`).","type":"boolean"},"humanNumeric":{"description":"Compare human-readable sizes such as 1K, 2M \
+(\`-h\`).","type":"boolean"},"ignoreCase":{"description":"Fold case (\`-f\`).","type":"boolean"},\
+"ignoreLeadingBlanks":{"description":"Ignore leading blanks (\`-b\`).","type":"boolean"},\
+"ignoreNonPrinting":{"description":"Ignore non-printing characters (\`-i\`).","type":"boolean"},\
+"keys":{"description":"Sort keys in GNU -k syntax, e.g. 2,2n or 1,1 2.2,2.4.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"numeric":{"description":"Compare numerically (\`-n\`).",\
+"type":"boolean"},"paths":{"description":"Files to sort. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"reverse":{"description":"Reverse the result (\`-r\`).",\
+"type":"boolean"},"separator":{"description":"Field separator (\`-t\`). Default: whitespace.",\
+"type":"string"},"stable":{"description":"Disable the last-resort whole-line comparison (\`-s\`).",\
+"type":"boolean"},"unique":{"description":"Remove duplicate lines (\`-u\`).","type":"boolean"},\
+"version":{"description":"Natural version sort (\`-V\`).","type":"boolean"},\
+"zeroTerminated":{"description":"NUL-separated records (\`-z\`).","type":"boolean"}}}
 `);
 export type Input = InputSchemaInput;
 export type KeySpec = { endChar?: number; endField?: number }

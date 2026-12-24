@@ -19,10 +19,9 @@ import type {
 import { NO_VALUE } from '../../src/core/absent.js';
 
 const T1: string = `
-W1siam9iIG93bmVyc2hpcCIsInNjb3BlcyBsaXN0LCBzdGF0dXMsIHdhaXQgYW5kIGNhbmNlbCB0byB0aGUgb3JpZ2luYXRpbmcg
-c2Vzc2lvbiIseyIkaG9vayI6MH1dLFsiam9iIG93bmVyc2hpcCIsInJlamVjdHMgZW1wdHkgb3IgbWlzc2luZyBzZXNzaW9uIGlk
-cyB3aXRob3V0IGNyZWF0aW5nIGEgc2hhcmVkIGpvYiIseyIkaG9vayI6MX1dLFsiam9iIG93bmVyc2hpcCIsInJlamVjdHMgYW4g
-ZXhwbGljaXRseSBlbXB0eSBvd25lciBhdCB0aGUgbWFuYWdlciBib3VuZGFyeSIseyIkaG9vayI6Mn1dXQ==
+[["job ownership","scopes list, status, wait and cancel to the originating session",{"$hook":0}],["job \
+ownership","rejects empty or missing session ids without creating a shared job",{"$hook":1}],["job \
+ownership","rejects an explicitly empty owner at the manager boundary",{"$hook":2}]]
 `;
 
 const OWNERSHIP_HOOKS: readonly (() => Promise<void>)[] = [

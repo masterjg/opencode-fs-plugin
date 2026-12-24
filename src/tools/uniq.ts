@@ -31,16 +31,13 @@ uniqueOnly:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImNvdW50Ijp7ImRlc2Ny
-  aXB0aW9uIjoiUHJlZml4IGVhY2ggbGluZSB3aXRoIGl0cyBjb3VudCAoYC1jYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwiaWdub3Jl
-  Q2FzZSI6eyJkZXNjcmlwdGlvbiI6IkZvbGQgY2FzZSAoYC1pYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0aHMiOnsiZGVzY3Jp
-  cHRpb24iOiJGaWxlcyB0byByZWFkLiBPbWl0IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVu
-  Z3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJyZXBlYXRlZCI6eyJkZXNjcmlwdGlvbiI6Ik9ubHkgcHJpbnQgcmVwZWF0ZWQgbGlu
-  ZXMgKGAtZGApLiIsInR5cGUiOiJib29sZWFuIn0sInNraXBDaGFycyI6eyJtaW5pbXVtIjowLCJkZXNjcmlwdGlvbiI6IlNraXAg
-  Y2hhcmFjdGVycyB3aGVuIGNvbXBhcmluZyAoYC1zYCkuIiwidHlwZSI6ImludGVnZXIifSwic2tpcEZpZWxkcyI6eyJtaW5pbXVt
-  IjowLCJkZXNjcmlwdGlvbiI6IlNraXAgZmllbGRzIHdoZW4gY29tcGFyaW5nIChgLWZgKS4iLCJ0eXBlIjoiaW50ZWdlciJ9LCJ1
-  bmlxdWVPbmx5Ijp7ImRlc2NyaXB0aW9uIjoiT25seSBwcmludCB1bmlxdWUgbGluZXMgKGAtdWApLiIsInR5cGUiOiJib29sZWFu
-  In19fQ==
+{"additionalProperties":false,"type":"object","properties":{"count":{"description":"Prefix each line with \
+its count (\`-c\`).","type":"boolean"},"ignoreCase":{"description":"Fold case (\`-i\`).",\
+"type":"boolean"},"paths":{"description":"Files to read. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"repeated":{"description":"Only print repeated lines (\`-d\`).",\
+"type":"boolean"},"skipChars":{"minimum":0,"description":"Skip characters when comparing (\`-s\`).",\
+"type":"integer"},"skipFields":{"minimum":0,"description":"Skip fields when comparing (\`-f\`).",\
+"type":"integer"},"uniqueOnly":{"description":"Only print unique lines (\`-u\`).","type":"boolean"}}}
 `);
 type Input = InputSchemaInput;
 type RowState = { count: number; first: string }
@@ -100,9 +97,8 @@ const collectRows = async function collectRows(
   return output;
 };
 const UNIQ_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkZpbHRlciBhZGphY2VudCBkdXBsaWNhdGUgbGluZXMgd2l0aCBMaW51eCBgdW5pcWAgc2VtYW50aWNz
-  IChgLWNgLCBgLWRgLCBgLXVgLCBgLWlgLCBgLWZgLCBgLXNgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InVuaXEiLCJwaXBl
-  YWJsZSI6ImZpbHRlciJ9
+{"description":"Filter adjacent duplicate lines with Linux \`uniq\` semantics (\`-c\`, \`-d\`, \`-u\`, \
+\`-i\`, \`-f\`, \`-s\`).","mutates":false,"name":"uniq","pipeable":"filter"}
 `;
 export const uniqTool: ToolSpec<Input> = toolSpec<Input>(UNIQ_META, [
   inputSchema,

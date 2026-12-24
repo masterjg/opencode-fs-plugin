@@ -2,66 +2,30 @@ import { optionTables } from './misc-options.js';
 import type { Table } from './misc-tables.js';
 
 const Q1: string = `
-  W1siY292ZXJzIHJlbWFpbmluZyBwYXRoLCBmb3JtYXQgYW5kIGVycm9yIGJyYW5jaGVzIix7IiRzZXR1cCI6MH0sW3siaW5wdXQi
-  OnsicGF0aHMiOlsidGV4dCJdfSwibmFtZSI6InNvcnRzIGEgZmlsZSIsInRvb2wiOiJzb3J0IiwiZXhwZWN0Ijp7InN0ZG91dEVx
-  dWFscyI6ImFcbmJcbmJcbiJ9fSx7ImlucHV0Ijp7InBhdGhzIjpbInRleHQiXX0sIm5hbWUiOiJwYXNzZXMgZHVwbGljYXRlIGxp
-  bmVzIHRocm91Z2ggdW5pcSIsInRvb2wiOiJ1bmlxIiwiZXhwZWN0Ijp7InN0ZG91dEVxdWFscyI6ImJcbmFcbmJcbiJ9fSx7Imlu
-  cHV0Ijp7InBhdGhzIjpbInRleHQiXSwic2V0MSI6ImEiLCJzZXQyIjoieCJ9LCJuYW1lIjoidHJhbnNsYXRlcyBhIGZpbGUiLCJ0
-  b29sIjoidHIiLCJleHBlY3QiOnsic3Rkb3V0Q29udGFpbnMiOiJ4In19LHsiaW5wdXQiOnsic2V0MSI6IlsiLCJzZXQyIjoieCJ9
-  LCJuYW1lIjoiYWNjZXB0cyBhIGxpdGVyYWwgYnJhY2tldCIsInRvb2wiOiJ0ciIsImV4cGVjdCI6eyJzdGRpbiI6IltcbiIsInN0
-  ZG91dEVxdWFscyI6InhcbiJ9fSx7ImlucHV0Ijp7InNldDEiOiJcXHIiLCJzZXQyIjoiWCJ9LCJuYW1lIjoidHJhbnNsYXRlcyBh
-  IGNhcnJpYWdlIHJldHVybiIsInRvb2wiOiJ0ciIsImV4cGVjdCI6eyJzdGRpbiI6ImFcciIsInN0ZG91dENvbnRhaW5zIjoiWCJ9
-  fSx7ImlucHV0Ijp7ImRhdGUiOiJAMCIsInBhdGhzIjpbImV4YWN0Il19LCJuYW1lIjoidG91Y2hlcyBhbiBlcG9jaCB0aW1lc3Rh
-  bXAiLCJ0b29sIjoidG91Y2giLCJleHBlY3QiOnt9fSx7ImlucHV0Ijp7ImRhdGUiOiJAYmFkIiwicGF0aHMiOlsiZXhhY3QiXX0s
-  Im5hbWUiOiJyZWplY3RzIGEgbWFsZm9ybWVkIGRhdGUiLCJ0b29sIjoidG91Y2giLCJleHBlY3QiOiJpbnZhbGlkIn0seyJpbnB1
-  dCI6eyJmb3JtYXQiOiIlIiwicGF0aHMiOlsiZXhhY3QiXX0sIm5hbWUiOiJwcmludHMgYSBsaXRlcmFsIHBlcmNlbnQiLCJ0b29s
-  Ijoic3RhdCIsImV4cGVjdCI6eyJzdGRvdXRFcXVhbHMiOiIlIn19LHsiaW5wdXQiOnsibGluZXMiOnsiJHZhbHVlIjowfSwicGF0
-  aHMiOlsiYWxwaGEiLCJhMiJdLCJ2ZXJib3NlIjp0cnVlfSwibmFtZSI6ImxhYmVscyB2ZXJib3NlIHRhaWxzIiwidG9vbCI6InRh
-  aWwiLCJleHBlY3QiOnsic3Rkb3V0Q29udGFpbnMiOiI9PT4ifX0seyJpbnB1dCI6eyJhbGwiOnRydWUsInBhdGhzIjpbImFscGhh
-  Il19LCJuYW1lIjoicmVwb3J0cyB1c2FnZSBmb3IgYSBoYXJkLWxpbmtlZCBmaWxlIiwidG9vbCI6ImR1IiwiZXhwZWN0Ijp7InN0
-  ZG91dENvbnRhaW5zIjoiYSJ9fSx7ImlucHV0Ijp7Im10aW1lIjoiMCIsInBhdGhzIjpbImFscGhhIl19LCJuYW1lIjoiZmlsdGVy
-  cyBieSBleGFjdCBhZ2UiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6ImEifX0seyJpbnB1dCI6eyJh
-  cmNoaXZlIjoiYXJjaGl2ZS50YXIiLCJtb2RlIjoiY3JlYXRlIiwicGF0aHMiOlsiYXJjaGl2ZSJdfSwibmFtZSI6ImNyZWF0ZXMg
-  YW4gYXJjaGl2ZSIsInRvb2wiOiJ0YXIiLCJleHBlY3QiOnt9fSx7ImlucHV0Ijp7ImFyY2hpdmUiOiJhcmNoaXZlLnRhciIsImRp
-  cmVjdG9yeSI6Im5ld2RpciIsIm1vZGUiOiJleHRyYWN0In0sIm5hbWUiOiJleHRyYWN0cyBhbiBhcmNoaXZlIiwidG9vbCI6InRh
-  ciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImV4aXN0cyI6W3sicGF0aCI6Im5ld2Rpci9hcmNoaXZlIiwidmFs
-  dWUiOnRydWV9XX19XV1d
+[["covers remaining path, format and error branches",{"$setup":0},[{"input":{"paths":["text"]},\
+"name":"sorts a file","tool":"sort","expect":{"stdoutEquals":"a\\nb\\nb\\n"}},{"input":{"paths":["text"]},\
+"name":"passes duplicate lines through uniq","tool":"uniq","expect":{"stdoutEquals":"b\\na\\nb\\n"}},\
+{"input":{"paths":["text"],"set1":"a","set2":"x"},"name":"translates a file","tool":"tr",\
+"expect":{"stdoutContains":"x"}},{"input":{"set1":"[","set2":"x"},"name":"accepts a literal bracket",\
+"tool":"tr","expect":{"stdin":"[\\n","stdoutEquals":"x\\n"}},{"input":{"set1":"\\\\r","set2":"X"},\
+"name":"translates a carriage return","tool":"tr","expect":{"stdin":"a\\r","stdoutContains":"X"}},\
+{"input":{"date":"@0","paths":["exact"]},"name":"touches an epoch timestamp","tool":"touch","expect":{}},\
+{"input":{"date":"@bad","paths":["exact"]},"name":"rejects a malformed date","tool":"touch",\
+"expect":"invalid"},{"input":{"format":"%","paths":["exact"]},"name":"prints a literal percent",\
+"tool":"stat","expect":{"stdoutEquals":"%"}},{"input":{"lines":{"$value":0},"paths":["alpha","a2"],\
+"verbose":true},"name":"labels verbose tails","tool":"tail","expect":{"stdoutContains":"==>"}},\
+{"input":{"all":true,"paths":["alpha"]},"name":"reports usage for a hard-linked file","tool":"du",\
+"expect":{"stdoutContains":"a"}},{"input":{"mtime":"0","paths":["alpha"]},"name":"filters by exact age",\
+"tool":"find","expect":{"stdoutContains":"a"}},{"input":{"archive":"archive.tar","mode":"create",\
+"paths":["archive"]},"name":"creates an archive","tool":"tar","expect":{}},\
+{"input":{"archive":"archive.tar","directory":"newdir","mode":"extract"},"name":"extracts an archive",\
+"tool":"tar","expect":{"before":{"$before":0},"exists":[{"path":"newdir/archive","value":true}]}}]]]
 `;
 
-const HOOKS: string = String.raw `
-{
-  "before": [
-    {
-      "run": [
-        "tar",
-        {
-          "archive": "archive.tar",
-          "mode": "create",
-          "paths": [
-            "archive"
-          ]
-        }
-      ]
-    }
-  ],
-  "setup": [
-    {
-      "entries": {
-        "a2": "a",
-        "alpha": "a",
-        "archive": null,
-        "exact": "x",
-        "hard": {
-          "hardlink": "alpha"
-        },
-        "text": "b\na\nb\n"
-      }
-    }
-  ],
-  "values": [
-    1
-  ]
-}
+const HOOKS: string = `
+{"before":[{"run":["tar",{"archive":"archive.tar","mode":"create","paths":["archive"]}]}],\
+"setup":[{"entries":{"a2":"a","alpha":"a","archive":null,"exact":"x","hard":{"hardlink":"alpha"},\
+"text":"b\\na\\nb\\n"}}],"values":[1]}
 `;
 
 export const MISC_TABLES: readonly Table[] = optionTables(Q1, HOOKS);

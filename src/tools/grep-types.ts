@@ -61,34 +61,28 @@ word:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXR0ZXJuIl0sInByb3Bl
-  cnRpZXMiOnsiYWZ0ZXIiOnsiZGVzY3JpcHRpb24iOiJMaW5lcyBhZnRlciAoYC1BYCkuIiwibWluaW11bSI6MCwidHlwZSI6Imlu
-  dGVnZXIifSwiYmVmb3JlIjp7Im1pbmltdW0iOjAsImRlc2NyaXB0aW9uIjoiTGluZXMgYmVmb3JlIChgLUJgKS4iLCJ0eXBlIjoi
-  aW50ZWdlciJ9LCJjb250ZXh0Ijp7Im1pbmltdW0iOjAsImRlc2NyaXB0aW9uIjoiTGluZXMgb2YgY29udGV4dCAoYC1DYCkuIiwi
-  dHlwZSI6ImludGVnZXIifSwiY291bnQiOnsiZGVzY3JpcHRpb24iOiJQcmludCBtYXRjaCBjb3VudHMgKGAtY2ApLiIsInR5cGUi
-  OiJib29sZWFuIn0sImV4Y2x1ZGUiOnsiZGVzY3JpcHRpb24iOiJTa2lwIG1hdGNoaW5nIGdsb2JzIChgLS1leGNsdWRlYCkuIiwi
-  dHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJleHRlbmRlZCI6eyJkZXNjcmlw
-  dGlvbiI6IkV4dGVuZGVkIHJlZ3VsYXIgZXhwcmVzc2lvbnMgKGAtRWApLiIsInR5cGUiOiJib29sZWFuIn0sImZpbGVzV2l0aE1h
-  dGNoZXMiOnsiZGVzY3JpcHRpb24iOiJPbmx5IHByaW50IG1hdGNoaW5nIGZpbGVuYW1lcyAoYC1sYCkuIiwidHlwZSI6ImJvb2xl
-  YW4ifSwiZmlsZXNXaXRob3V0TWF0Y2giOnsiZGVzY3JpcHRpb24iOiJPbmx5IHByaW50IG5vbi1tYXRjaGluZyBmaWxlbmFtZXMg
-  KGAtTGApLiIsInR5cGUiOiJib29sZWFuIn0sImZpeGVkIjp7ImRlc2NyaXB0aW9uIjoiVHJlYXQgdGhlIHBhdHRlcm4gYXMgbGl0
-  ZXJhbCB0ZXh0IChgLUZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJpZ25vcmVDYXNlIjp7ImRlc2NyaXB0aW9uIjoiQ2FzZS1pbnNl
-  bnNpdGl2ZSBzZWFyY2ggKGAtaWApLiIsInR5cGUiOiJib29sZWFuIn0sImluY2x1ZGUiOnsiZGVzY3JpcHRpb24iOiJPbmx5IHNl
-  YXJjaCBtYXRjaGluZyBnbG9icyAoYC0taW5jbHVkZWApLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwi
-  dHlwZSI6InN0cmluZyJ9fSwiaW52ZXJ0Ijp7ImRlc2NyaXB0aW9uIjoiU2VsZWN0IG5vbi1tYXRjaGluZyBsaW5lcyAoYC12YCku
-  IiwidHlwZSI6ImJvb2xlYW4ifSwibGltaXQiOnsiZGVzY3JpcHRpb24iOiJBbGlhcyBmb3IgYG1heENvdW50YC4iLCJtaW5pbXVt
-  IjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJsaW5lIjp7ImRlc2NyaXB0aW9uIjoiTWF0Y2ggd2hvbGUgbGluZXMgKGAteGApLiIsInR5
-  cGUiOiJib29sZWFuIn0sImxpbmVOdW1iZXJzIjp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgbGluZSBudW1iZXJzIChgLW5gKS4iLCJ0
-  eXBlIjoiYm9vbGVhbiJ9LCJtYXhDb3VudCI6eyJtaW5pbXVtIjoxLCJkZXNjcmlwdGlvbiI6Ik1heGltdW0gbWF0Y2hlcyBwZXIg
-  ZmlsZSAoYC1tYCkuIiwidHlwZSI6ImludGVnZXIifSwibm9GaWxlbmFtZSI6eyJkZXNjcmlwdGlvbiI6Ik5ldmVyIHByaW50IGZp
-  bGVuYW1lcyAoYC1oYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibm9NZXNzYWdlcyI6eyJkZXNjcmlwdGlvbiI6IlN1cHByZXNzIGVy
-  cm9yIG1lc3NhZ2VzIChgLXNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJvbmx5TWF0Y2hpbmciOnsiZGVzY3JpcHRpb24iOiJQcmlu
-  dCBvbmx5IHRoZSBtYXRjaGluZyBwYXJ0cyAoYC1vYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0aCI6eyJkZXNjcmlwdGlvbiI6
-  IkFsaWFzIGZvciBhIHNpbmdsZSBlbGVtZW50IG9mIGBwYXRoc2AuIiwidHlwZSI6InN0cmluZyJ9LCJwYXRocyI6eyJkZXNjcmlw
-  dGlvbiI6IkZpbGVzIG9yIGRpcmVjdG9yaWVzLiBPbWl0IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsi
-  bWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJwYXR0ZXJuIjp7ImRlc2NyaXB0aW9uIjoiU2VhcmNoIHBhdHRlcm4uIiwi
-  dHlwZSI6InN0cmluZyJ9LCJyZWN1cnNpdmUiOnsiZGVzY3JpcHRpb24iOiJTZWFyY2ggZGlyZWN0b3JpZXMgcmVjdXJzaXZlbHkg
-  KGAtcmApLiIsInR5cGUiOiJib29sZWFuIn0sIndpdGhGaWxlbmFtZSI6eyJkZXNjcmlwdGlvbiI6IlByZWZpeCBtYXRjaGVzIHdp
-  dGggZmlsZW5hbWVzIChgLUhgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ3b3JkIjp7ImRlc2NyaXB0aW9uIjoiTWF0Y2ggd2hvbGUg
-  d29yZHMgKGAtd2ApLiIsInR5cGUiOiJib29sZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","required":["pattern"],\
+"properties":{"after":{"description":"Lines after (\`-A\`).","minimum":0,"type":"integer"},\
+"before":{"minimum":0,"description":"Lines before (\`-B\`).","type":"integer"},"context":{"minimum":0,\
+"description":"Lines of context (\`-C\`).","type":"integer"},"count":{"description":"Print match counts \
+(\`-c\`).","type":"boolean"},"exclude":{"description":"Skip matching globs (\`--exclude\`).",\
+"type":"array","items":{"minLength":1,"type":"string"}},"extended":{"description":"Extended regular \
+expressions (\`-E\`).","type":"boolean"},"filesWithMatches":{"description":"Only print matching filenames \
+(\`-l\`).","type":"boolean"},"filesWithoutMatch":{"description":"Only print non-matching filenames \
+(\`-L\`).","type":"boolean"},"fixed":{"description":"Treat the pattern as literal text (\`-F\`).",\
+"type":"boolean"},"ignoreCase":{"description":"Case-insensitive search (\`-i\`).","type":"boolean"},\
+"include":{"description":"Only search matching globs (\`--include\`).","type":"array",\
+"items":{"minLength":1,"type":"string"}},"invert":{"description":"Select non-matching lines (\`-v\`).",\
+"type":"boolean"},"limit":{"description":"Alias for \`maxCount\`.","minimum":1,"type":"integer"},\
+"line":{"description":"Match whole lines (\`-x\`).","type":"boolean"},"lineNumbers":{"description":"Print \
+line numbers (\`-n\`).","type":"boolean"},"maxCount":{"minimum":1,"description":"Maximum matches per file \
+(\`-m\`).","type":"integer"},"noFilename":{"description":"Never print filenames (\`-h\`).",\
+"type":"boolean"},"noMessages":{"description":"Suppress error messages (\`-s\`).","type":"boolean"},\
+"onlyMatching":{"description":"Print only the matching parts (\`-o\`).","type":"boolean"},\
+"path":{"description":"Alias for a single element of \`paths\`.","type":"string"},\
+"paths":{"description":"Files or directories. Omit to read stdin.","type":"array","items":{"minLength":1,\
+"type":"string"}},"pattern":{"description":"Search pattern.","type":"string"},\
+"recursive":{"description":"Search directories recursively (\`-r\`).","type":"boolean"},\
+"withFilename":{"description":"Prefix matches with filenames (\`-H\`).","type":"boolean"},\
+"word":{"description":"Match whole words (\`-w\`).","type":"boolean"}}}
 `);

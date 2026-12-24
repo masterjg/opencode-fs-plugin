@@ -66,9 +66,8 @@ const tinyResultTest = async (): Promise<void> => {
 };
 
 const T1: string = `
-W1siam9iIHN0YXR1cyBwcml2YWN5Iiwia2VlcHMgZXJyb3IgZGV0YWlsIGluIG1lbW9yeSBidXQgbm90IGluIHRoZSBzdGF0dXMg
-ZmlsZSIseyIkaG9vayI6MH1dLFsiam9iIHN0YXR1cyBwcml2YWN5IiwiYm91bmRzIG9uZSByZW5kZXJlZCByZXN1bHQgYW5kIHJl
-Y29yZHMgdHJ1bmNhdGlvbiBtZXRhZGF0YSIseyIkaG9vayI6MX1dXQ==
+[["job status privacy","keeps error detail in memory but not in the status file",{"$hook":0}],["job \
+status privacy","bounds one rendered result and records truncation metadata",{"$hook":1}]]
 `;
 
 suiteTable(T1, [

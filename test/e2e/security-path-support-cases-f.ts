@@ -18,8 +18,7 @@ import type { GatedRun } from '../gated.js';
 import { touchTool } from '../../src/tools/touch.js';
 
 const Q1: string = `
-  W3sibmFtZSI6ImZvbGxvd3MgYW4gaW4tcm9vdCB0b3VjaCBzeW1saW5rIGFuZCBnYXRlcyB0b3VjaCByZWZlcmVuY2VzIiwicnVu
-  IjowfV0=
+[{"name":"follows an in-root touch symlink and gates touch references","run":0}]
 `;
 
 /** Writes both access and modification times of one path. */

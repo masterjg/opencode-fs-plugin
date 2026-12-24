@@ -33,20 +33,17 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJkZXN0aW5hdGlvbiJdLCJw
-  cm9wZXJ0aWVzIjp7ImRlc3RpbmF0aW9uIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9LCJzb3VyY2UiOnsiZGVzY3Jp
-  cHRpb24iOiJBbGlhcyBmb3IgYSBzaW5nbGUgZWxlbWVudCBvZiBgc291cmNlc2AuIiwibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3Ry
-  aW5nIn0sInNvdXJjZXMiOnsibWluSXRlbXMiOjEsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6
-  InN0cmluZyJ9fSwiZm9yY2UiOnsiZGVzY3JpcHRpb24iOiJPdmVyd3JpdGUgZXhpc3RpbmcgZGVzdGluYXRpb25zIChgLWZgKS4i
-  LCJ0eXBlIjoiYm9vbGVhbiJ9LCJub0Nsb2JiZXIiOnsiZGVzY3JpcHRpb24iOiJOZXZlciBvdmVyd3JpdGUgKGAtbmApLiIsInR5
-  cGUiOiJib29sZWFuIn0sInVwZGF0ZSI6eyJkZXNjcmlwdGlvbiI6Ik1vdmUgb25seSB3aGVuIHRoZSBzb3VyY2UgaXMgbmV3ZXIg
-  KGAtdWApLiIsInR5cGUiOiJib29sZWFuIn0sInZlcmJvc2UiOnsiZGVzY3JpcHRpb24iOiJSZXBvcnQgbW92ZWQgcGF0aHMgKGAt
-  dmApLiIsInR5cGUiOiJib29sZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","required":["destination"],\
+"properties":{"destination":{"minLength":1,"type":"string"},"source":{"description":"Alias for a single \
+element of \`sources\`.","minLength":1,"type":"string"},"sources":{"minItems":1,"type":"array",\
+"items":{"minLength":1,"type":"string"}},"force":{"description":"Overwrite existing destinations \
+(\`-f\`).","type":"boolean"},"noClobber":{"description":"Never overwrite (\`-n\`).","type":"boolean"},\
+"update":{"description":"Move only when the source is newer (\`-u\`).","type":"boolean"},\
+"verbose":{"description":"Report moved paths (\`-v\`).","type":"boolean"}}}
 `);
 const MV_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ik1vdmUgb3IgcmVuYW1lIGZpbGVzIGFuZCBkaXJlY3RvcmllcyB3aXRoIExpbnV4IGBtdmAgc2VtYW50
-  aWNzIChgLWZgLCBgLW5gLCBgLXVgLCBgLXZgKS4gQ3Jvc3MtZGV2aWNlIG1vdmVzIGZhbGwgYmFjayB0byBjb3B5LXRoZW4tcmVt
-  b3ZlLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJtdiIsInBpcGVhYmxlIjpmYWxzZX0=
+{"description":"Move or rename files and directories with Linux \`mv\` semantics (\`-f\`, \`-n\`, \`-u\`, \
+\`-v\`). Cross-device moves fall back to copy-then-remove.","mutates":true,"name":"mv","pipeable":false}
 `;
 export const mvTool: ToolSpec<Input> = toolSpec<Input>(MV_META, [
   inputSchema,

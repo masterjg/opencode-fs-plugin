@@ -50,48 +50,40 @@ user:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFjdGlvbiI6eyJkZXNj
-  cmlwdGlvbiI6IldoYXQgdG8gZG8gd2l0aCBtYXRjaGVzLiBEZWZhdWx0IGBwcmludGAuIGBkZWxldGVgL2B0cmFzaGAgYXJlIGRl
-  c3RydWN0aXZlIGFuZCBhc3NlcnQgYGZzX3JtYC9gZnNfdHJhc2hgOyB0aGUgc3RhcnRpbmcgZGlyZWN0b3J5IGl0c2VsZiBpcyBu
-  ZXZlciByZW1vdmVkLiIsImFueU9mIjpbeyJjb25zdCI6InByaW50IiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJkZWxldGUi
-  LCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6InRyYXNoIiwidHlwZSI6InN0cmluZyJ9XX0sImVtcHR5Ijp7ImRlc2NyaXB0aW9u
-  IjoiRW1wdHkgZmlsZXMgb3IgZGlyZWN0b3JpZXMgKGAtZW1wdHlgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJmb2xsb3ciOnsiZGVz
-  Y3JpcHRpb24iOiJGb2xsb3cgc3ltbGlua3MgKGAtTGApLiIsInR5cGUiOiJib29sZWFuIn0sImZzdHlwZSI6eyJkZXNjcmlwdGlv
-  biI6IkZpbGVzeXN0ZW0gdHlwZSwgZS5nLiBleHQ0LCB0bXBmcywgbmZzIChgLWZzdHlwZWApLiIsInR5cGUiOiJzdHJpbmcifSwi
-  Z2lkIjp7ImRlc2NyaXB0aW9uIjoiTnVtZXJpYyBncm91cCBnaWQgKGAtZ2lkYCkuIiwibWluaW11bSI6MCwidHlwZSI6ImludGVn
-  ZXIifSwiZ3JvdXAiOnsiZGVzY3JpcHRpb24iOiJHcm91cCBuYW1lIG9yIGdpZCAoYC1ncm91cGApLiIsInR5cGUiOiJzdHJpbmci
-  fSwiaWxuYW1lIjp7ImRlc2NyaXB0aW9uIjoiQ2FzZS1pbnNlbnNpdGl2ZSBzeW1saW5rIHRhcmdldCBnbG9iIChgLWlsbmFtZWAp
-  LiIsInR5cGUiOiJzdHJpbmcifSwiaW5hbWUiOnsiZGVzY3JpcHRpb24iOiJDYXNlLWluc2Vuc2l0aXZlIGZpbGVuYW1lIGdsb2Ig
-  KGAtaW5hbWVgKS4iLCJ0eXBlIjoic3RyaW5nIn0sImludW0iOnsibWluaW11bSI6MCwiZGVzY3JpcHRpb24iOiJFeGFjdCBpbm9k
-  ZSBudW1iZXIgKGAtaW51bWApLiIsInR5cGUiOiJpbnRlZ2VyIn0sImlyZWdleCI6eyJkZXNjcmlwdGlvbiI6IkNhc2UtaW5zZW5z
-  aXRpdmUgZnVsbC1wYXRoIHJlZ2V4IChgLWlyZWdleGApLiIsInR5cGUiOiJzdHJpbmcifSwibGlua3MiOnsiZGVzY3JpcHRpb24i
-  OiJIYXJkLWxpbmsgY291bnQgZXhwcmVzc2lvbiwgZS5nLiArMSAoYC1saW5rc2ApLiIsInR5cGUiOiJzdHJpbmcifSwibG5hbWUi
-  OnsiZGVzY3JpcHRpb24iOiJTeW1saW5rIHRhcmdldCBnbG9iIChgLWxuYW1lYCkuIiwidHlwZSI6InN0cmluZyJ9LCJtYXhEZXB0
-  aCI6eyJtaW5pbXVtIjowLCJkZXNjcmlwdGlvbiI6Ik1heGltdW0gZGVwdGggKGAtbWF4ZGVwdGhgKS4iLCJ0eXBlIjoiaW50ZWdl
-  ciJ9LCJtaW5EZXB0aCI6eyJkZXNjcmlwdGlvbiI6Ik1pbmltdW0gZGVwdGggKGAtbWluZGVwdGhgKS4iLCJtaW5pbXVtIjowLCJ0
-  eXBlIjoiaW50ZWdlciJ9LCJtbWluIjp7ImRlc2NyaXB0aW9uIjoiTW9kaWZpY2F0aW9uIGFnZSBpbiBtaW51dGVzIChgLW1taW5g
-  KS4iLCJ0eXBlIjoic3RyaW5nIn0sIm10aW1lIjp7ImRlc2NyaXB0aW9uIjoiTW9kaWZpY2F0aW9uIGFnZSBpbiBkYXlzLCBlLmcu
-  ICs3IChgLW10aW1lYCkuIiwidHlwZSI6InN0cmluZyJ9LCJuYW1lIjp7ImRlc2NyaXB0aW9uIjoiRmlsZW5hbWUgZ2xvYiAoYC1u
-  YW1lYCkuIiwidHlwZSI6InN0cmluZyJ9LCJuZXdlciI6eyJkZXNjcmlwdGlvbiI6Ik9ubHkgZW50cmllcyBuZXdlciB0aGFuIHRo
-  aXMgZmlsZSAoYC1uZXdlcmApLiIsInR5cGUiOiJzdHJpbmcifSwibmV3ZXJYWSI6eyJkZXNjcmlwdGlvbiI6IkdOVSAtbmV3ZXJY
-  WSBleHByZXNzaW9uIGFzIFhZOnBhdGgsIGUuZy4gbW06L3RtcC9yZWYuIiwidHlwZSI6InN0cmluZyJ9LCJwYXRoIjp7ImRlc2Ny
-  aXB0aW9uIjoiQWxpYXMgZm9yIGEgc2luZ2xlIGVsZW1lbnQgb2YgYHBhdGhzYC4iLCJ0eXBlIjoic3RyaW5nIn0sInBhdGhQYXR0
-  ZXJuIjp7ImRlc2NyaXB0aW9uIjoiUGF0aCBnbG9iIChgLXBhdGhgKS4iLCJ0eXBlIjoic3RyaW5nIn0sInBhdGhzIjp7ImRlc2Ny
-  aXB0aW9uIjoiU3RhcnRpbmcgcGF0aHMuIERlZmF1bHQ6IFsnLiddLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0
-  aCI6MSwidHlwZSI6InN0cmluZyJ9fSwicGVybSI6eyJkZXNjcmlwdGlvbiI6Ik9jdGFsIHBlcm1pc3Npb24gbW9kZSAoYC1wZXJt
-  YCkuIiwidHlwZSI6InN0cmluZyJ9LCJwcmludDAiOnsiZGVzY3JpcHRpb24iOiJOVUwtc2VwYXJhdGVkIG91dHB1dCAoYC1wcmlu
-  dDBgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwcmludGYiOnsiZGVzY3JpcHRpb24iOiJQZXItbWF0Y2ggZm9ybWF0IHN0cmluZyAo
-  YC1wcmludGZgKS4iLCJ0eXBlIjoic3RyaW5nIn0sInJlY3Vyc2l2ZSI6eyJkZXNjcmlwdGlvbiI6IkRlbGV0ZSBtYXRjaGVkIGRp
-  cmVjdG9yaWVzIHJlY3Vyc2l2ZWx5IChgYWN0aW9uOiBkZWxldGVgIG9ubHkpLiIsInR5cGUiOiJib29sZWFuIn0sInJlZ2V4Ijp7
-  ImRlc2NyaXB0aW9uIjoiRnVsbC1wYXRoIHJlZ3VsYXIgZXhwcmVzc2lvbiAoYC1yZWdleGApLiIsInR5cGUiOiJzdHJpbmcifSwi
-  c2FtZWZpbGUiOnsiZGVzY3JpcHRpb24iOiJTYW1lIGRldmljZSBhbmQgaW5vZGUgYXMgdGhpcyBwYXRoIChgLXNhbWVmaWxlYCku
-  IiwidHlwZSI6InN0cmluZyJ9LCJzaXplIjp7ImRlc2NyaXB0aW9uIjoiU2l6ZSBleHByZXNzaW9uLCBlLmcuICsxMGsgb3IgLTFN
-  IChgLXNpemVgKS4iLCJ0eXBlIjoic3RyaW5nIn0sInNvcnQiOnsiZGVzY3JpcHRpb24iOiJTb3J0IHJlc3VsdHMgbGV4aWNhbGx5
-  LiBEZWZhdWx0OiB0cnVlLiIsInR5cGUiOiJib29sZWFuIn0sInR5cGUiOnsiZGVzY3JpcHRpb24iOiJFbnRyeSB0eXBlIChgLXR5
-  cGVgKS4iLCJhbnlPZiI6W3siY29uc3QiOiJmIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJkIiwidHlwZSI6InN0cmluZyJ9
-  LHsiY29uc3QiOiJsIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJwIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJzIiwi
-  dHlwZSI6InN0cmluZyJ9XX0sInVpZCI6eyJtaW5pbXVtIjowLCJkZXNjcmlwdGlvbiI6Ik51bWVyaWMgb3duZXIgdWlkIChgLXVp
-  ZGApLiIsInR5cGUiOiJpbnRlZ2VyIn0sInVzZXIiOnsiZGVzY3JpcHRpb24iOiJPd25lciBuYW1lIG9yIHVpZCAoYC11c2VyYCku
-  IiwidHlwZSI6InN0cmluZyJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"action":{"description":"What to do with \
+matches. Default \`print\`. \`delete\`/\`trash\` are destructive and assert \`fs_rm\`/\`fs_trash\`; the \
+starting directory itself is never removed.","anyOf":[{"const":"print","type":"string"},{"const":"delete",\
+"type":"string"},{"const":"trash","type":"string"}]},"empty":{"description":"Empty files or directories \
+(\`-empty\`).","type":"boolean"},"follow":{"description":"Follow symlinks (\`-L\`).","type":"boolean"},\
+"fstype":{"description":"Filesystem type, e.g. ext4, tmpfs, nfs (\`-fstype\`).","type":"string"},\
+"gid":{"description":"Numeric group gid (\`-gid\`).","minimum":0,"type":"integer"},\
+"group":{"description":"Group name or gid (\`-group\`).","type":"string"},\
+"ilname":{"description":"Case-insensitive symlink target glob (\`-ilname\`).","type":"string"},\
+"iname":{"description":"Case-insensitive filename glob (\`-iname\`).","type":"string"},\
+"inum":{"minimum":0,"description":"Exact inode number (\`-inum\`).","type":"integer"},\
+"iregex":{"description":"Case-insensitive full-path regex (\`-iregex\`).","type":"string"},\
+"links":{"description":"Hard-link count expression, e.g. +1 (\`-links\`).","type":"string"},\
+"lname":{"description":"Symlink target glob (\`-lname\`).","type":"string"},"maxDepth":{"minimum":0,\
+"description":"Maximum depth (\`-maxdepth\`).","type":"integer"},"minDepth":{"description":"Minimum depth \
+(\`-mindepth\`).","minimum":0,"type":"integer"},"mmin":{"description":"Modification age in minutes \
+(\`-mmin\`).","type":"string"},"mtime":{"description":"Modification age in days, e.g. +7 (\`-mtime\`).",\
+"type":"string"},"name":{"description":"Filename glob (\`-name\`).","type":"string"},\
+"newer":{"description":"Only entries newer than this file (\`-newer\`).","type":"string"},\
+"newerXY":{"description":"GNU -newerXY expression as XY:path, e.g. mm:/tmp/ref.","type":"string"},\
+"path":{"description":"Alias for a single element of \`paths\`.","type":"string"},\
+"pathPattern":{"description":"Path glob (\`-path\`).","type":"string"},"paths":{"description":"Starting \
+paths. Default: ['.'].","type":"array","items":{"minLength":1,"type":"string"}},\
+"perm":{"description":"Octal permission mode (\`-perm\`).","type":"string"},\
+"print0":{"description":"NUL-separated output (\`-print0\`).","type":"boolean"},\
+"printf":{"description":"Per-match format string (\`-printf\`).","type":"string"},\
+"recursive":{"description":"Delete matched directories recursively (\`action: delete\` only).",\
+"type":"boolean"},"regex":{"description":"Full-path regular expression (\`-regex\`).","type":"string"},\
+"samefile":{"description":"Same device and inode as this path (\`-samefile\`).","type":"string"},\
+"size":{"description":"Size expression, e.g. +10k or -1M (\`-size\`).","type":"string"},\
+"sort":{"description":"Sort results lexically. Default: true.","type":"boolean"},\
+"type":{"description":"Entry type (\`-type\`).","anyOf":[{"const":"f","type":"string"},{"const":"d",\
+"type":"string"},{"const":"l","type":"string"},{"const":"p","type":"string"},{"const":"s",\
+"type":"string"}]},"uid":{"minimum":0,"description":"Numeric owner uid (\`-uid\`).","type":"integer"},\
+"user":{"description":"Owner name or uid (\`-user\`).","type":"string"}}}
 `);
 export type Input = InputSchemaInput;

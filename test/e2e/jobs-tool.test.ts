@@ -77,14 +77,12 @@ const waitJob = async function waitJob(
 };
 
 const J1: string = `
-W1siYmFja2dyb3VuZCBmcyBqb2JzIiwiZXhwb3NlcyBiYWNrZ3JvdW5kIG9uIGV2ZXJ5IHRvb2wgYW5kIHJlZ2lzdGVycyBmcy5q
-b2IiLHsiJGhvb2siOjB9XSxbImJhY2tncm91bmQgZnMgam9icyIsInJldHVybnMgaW1tZWRpYXRlbHksIHRoZW4gd2FpdHMgZm9y
-IHRoZSBqb2IgYW5kIHJldHVybnMgaXRzIHJlc3VsdCIseyIkaG9vayI6MX1dLFsiYmFja2dyb3VuZCBmcyBqb2JzIiwidGltZXMg
-b3V0LCByZXBvcnRzIHJ1bm5pbmcgc3RhdGUsIGFuZCBjYW5jZWxzIGEgYmxvY2tlZCBqb2IiLHsiJGhvb2siOjJ9XSxbImJhY2tn
-cm91bmQgZnMgam9icyIsInJldHVybnMgYSBmYWlsZWQgam9iIHN0YXR1cyB3aGVuIHRoZSBiYWNrZ3JvdW5kIHRvb2wgZmFpbHMi
-LHsiJGhvb2siOjN9XSxbImJhY2tncm91bmQgZnMgam9icyIsInByb3BhZ2F0ZXMgbm9uLUZzRXJyb3Igam9iIGNvbnRyb2wgZmFp
-bHVyZXMiLHsiJGhvb2siOjR9XSxbImJhY2tncm91bmQgZnMgam9icyIsInJlamVjdHMgaW52YWxpZCBqb2IgcmVxdWVzdHMiLHsi
-JGhvb2siOjV9XV0=
+[["background fs jobs","exposes background on every tool and registers fs.job",{"$hook":0}],["background \
+fs jobs","returns immediately, then waits for the job and returns its result",{"$hook":1}],["background \
+fs jobs","times out, reports running state, and cancels a blocked job",{"$hook":2}],["background fs jobs",\
+"returns a failed job status when the background tool fails",{"$hook":3}],["background fs jobs",\
+"propagates non-FsError job control failures",{"$hook":4}],["background fs jobs","rejects invalid job \
+requests",{"$hook":5}]]
 `;
 
 const JOB_CASES: readonly SuiteCase[] = decodeHookTriples(J1, [

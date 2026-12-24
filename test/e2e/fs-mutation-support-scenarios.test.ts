@@ -30,14 +30,12 @@ import type { Sandbox } from '../../src/core/sandbox.js';
 aroundEach(installMutationRuntime);
 
 const Q1: string = `
-  W3sidGl0bGUiOiJjcCBkZXN0aW5hdGlvbiBoYXJkZW5pbmciLCJuYW1lIjoib3ZlcndyaXRlcyBhIGRpZmZlcmVudCBpbm9kZSBv
-  biBhbm90aGVyIGRldmljZSIsInJ1biI6MH0seyJ0aXRsZSI6ImNwIGRlc3RpbmF0aW9uIGhhcmRlbmluZyIsIm5hbWUiOiJyZXBv
-  cnRzIGV2ZXJ5IGNvcGllZCBmaWxlIGFuZCBkaXJlY3RvcnkgYXQgY29uY3VycmVuY3kgOCIsInJ1biI6MSwidGltZW91dCI6MzAw
-  MDB9LHsidGl0bGUiOiJjcCBkZXN0aW5hdGlvbiBoYXJkZW5pbmciLCJuYW1lIjoiYm91bmRzIGFjdGl2ZSBjb3BpZXMgYWNyb3Nz
-  IG11bHRpcGxlIGRlZXAgc291cmNlcyIsInJ1biI6Mn0seyJ0aXRsZSI6Im12IGRlc3RpbmF0aW9uIGhhcmRlbmluZyIsIm5hbWUi
-  OiJib3VuZHMgRVhERVYgZmFsbGJhY2sgY29waWVzIHdpdGggdGhlIHNoYXJlZCBsaW1pdGVyIiwicnVuIjozfSx7InRpdGxlIjoi
-  cHJlc2VydmUgaGFyZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgdG8gcHJlc2VydmUgbWV0YWRhdGEgdGhyb3VnaCBhIHN5bWxpbmsi
-  LCJydW4iOjR9XQ==
+[{"title":"cp destination hardening","name":"overwrites a different inode on another device","run":0},\
+{"title":"cp destination hardening","name":"reports every copied file and directory at concurrency 8",\
+"run":1,"timeout":30000},{"title":"cp destination hardening","name":"bounds active copies across multiple \
+deep sources","run":2},{"title":"mv destination hardening","name":"bounds EXDEV fallback copies with the \
+shared limiter","run":3},{"title":"preserve hardening","name":"refuses to preserve metadata through a \
+symlink","run":4}]
 `;
 
 /** Builds deep source trees for concurrency bounds checks. */

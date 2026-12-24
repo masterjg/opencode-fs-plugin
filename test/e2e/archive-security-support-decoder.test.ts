@@ -1,57 +1,45 @@
 import * as support from './archive-security-support-api.js';
 
 support.defineEncodedArchiveTests(`
-  W3siZ3JvdXAiOiJhcmNoaXZlIGRlY29kZXIgaGFyZGVuaW5nIiwibmFtZSI6InJlamVjdHMgYW4gYXIgbWVtYmVyIHNpemUgdGhh
-  dCB3b3VsZCBub3QgYWR2YW5jZSB0aGUgb2Zmc2V0IiwidGltZW91dCI6MjAwMCwic3RlcHMiOltbIndyaXRlQnl0ZXMiLCJuZWdh
-  dGl2ZS5hIix7IiRhciI6WyJhIiwiLTYwIl19XSxbInJlZnVzZSIsImFyIixbeyJhcmNoaXZlIjoibmVnYXRpdmUuYSIsIm1vZGUi
-  OiJsaXN0In0sImFyY2hpdmUiXV0sWyJ3cml0ZUJ5dGVzIiwiYmxhbmstc2l6ZS5hIix7IiRhciI6WyJhIiwiIl19XSxbInJlZnVz
-  ZSIsImFyIixbeyJhcmNoaXZlIjoiYmxhbmstc2l6ZS5hIiwibW9kZSI6Imxpc3QifSwiYXJjaGl2ZSJdXSxbIndyaXRlQnl0ZXMi
-  LCJiYWQtbW9kZS5hIix7IiRhciI6WyJhIiwiMCIsIjk5OTk5OTk5Il19XSxbInJlZnVzZSIsImFyIixbeyJhcmNoaXZlIjoiYmFk
-  LW1vZGUuYSIsIm1vZGUiOiJsaXN0In0sImFyY2hpdmUiXV1dfSx7Imdyb3VwIjoiYXJjaGl2ZSBkZWNvZGVyIGhhcmRlbmluZyIs
-  Im5hbWUiOiJyZWFkcyBhIEdOVS1jb21wYXRpYmxlIGhleGFkZWNpbWFsIG5ld2MgZml4dHVyZSBhbmQgcmVqZWN0cyBpbnZhbGlk
-  IGZpZWxkcyIsInN0ZXBzIjpbWyJ3cml0ZUJ5dGVzIiwiZ251LmNwaW8iLHsiJGZpeHR1cmUiOiJnbnUifV0sWyJydW4iLCJjcGlv
-  Iix7ImFyY2hpdmUiOiJnbnUuY3BpbyIsIm1vZGUiOiJsaXN0In1dLFsiZXhwZWN0U3Rkb3V0RXF1YWwiLCJoZWxsby50eHRcbiJd
-  LFsicnVuIiwiY3BpbyIseyJhcmNoaXZlIjoiZ251LmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxb
-  ImV4cGVjdEZpbGUiLCJvdXQvaGVsbG8udHh0IiwiaGlcbiJdLFsid3JpdGVCeXRlcyIsImJhZC1maWVsZC5jcGlvIix7IiRwYXRj
-  aGVkIjpbeyIkZml4dHVyZSI6ImdudSJ9LDE0LCJ6enp6enp6eiJdfV0sWyJyZWZ1c2UiLCJjcGlvIixbeyJhcmNoaXZlIjoiYmFk
-  LWZpZWxkLmNwaW8iLCJtb2RlIjoibGlzdCJ9LCJhcmNoaXZlIl1dLFsid3JpdGVCeXRlcyIsImJhZC1tb2RlLmNwaW8iLHsiJHBh
-  dGNoZWQiOlt7IiRmaXh0dXJlIjoiZ251In0sMTQsIjAwMDAwMDAxIl19XSxbInJlZnVzZSIsImNwaW8iLFt7ImFyY2hpdmUiOiJi
-  YWQtbW9kZS5jcGlvIiwibW9kZSI6Imxpc3QifSwiYXJjaGl2ZSJdXSxbIndyaXRlQnl0ZXMiLCJ6ZXJvLW1vZGUuY3BpbyIseyIk
-  cGF0Y2hlZCI6W3siJGZpeHR1cmUiOiJnbnUifSwxNCwiMDAwMDAwMDAiXX1dLFsicmVmdXNlIiwiY3BpbyIsW3siYXJjaGl2ZSI6
-  Inplcm8tbW9kZS5jcGlvIiwibW9kZSI6Imxpc3QifSwiYXJjaGl2ZSJdXSxbIndyaXRlQnl0ZXMiLCJiYWQtc2l6ZS5jcGlvIix7
-  IiRwYXRjaGVkIjpbeyIkZml4dHVyZSI6ImdudSJ9LDU0LCJmZmZmZmZmZiJdfV0sWyJyZWZ1c2UiLCJjcGlvIixbeyJhcmNoaXZl
-  IjoiYmFkLXNpemUuY3BpbyIsIm1vZGUiOiJsaXN0In0sImFyY2hpdmUiXV0sWyJ3cml0ZUJ5dGVzIiwiYmFkLW5hbWUtc2l6ZS5j
-  cGlvIix7IiRwYXRjaGVkIjpbeyIkZml4dHVyZSI6ImdudSJ9LDk0LCIwMDAwMDAwMCJdfV0sWyJyZWZ1c2UiLCJjcGlvIixbeyJh
-  cmNoaXZlIjoiYmFkLW5hbWUtc2l6ZS5jcGlvIiwibW9kZSI6Imxpc3QifSwiYXJjaGl2ZSJdXSxbIndyaXRlQnl0ZXMiLCJ1bnBh
-  ZGRlZC5jcGlvIix7IiRuZXdjIjpbImZpbGUiLCJhYmMiXX1dLFsicmVmdXNlIiwiY3BpbyIsW3siYXJjaGl2ZSI6InVucGFkZGVk
-  LmNwaW8iLCJtb2RlIjoibGlzdCJ9LCJhcmNoaXZlIl1dLFsid3JpdGVCeXRlcyIsInRyYWlsaW5nLWp1bmsuY3BpbyIseyIkY29u
-  Y2F0IjpbeyIkZml4dHVyZSI6ImdudSJ9LCJ4Il19XSxbInJlZnVzZSIsImNwaW8iLFt7ImFyY2hpdmUiOiJ0cmFpbGluZy1qdW5r
-  LmNwaW8iLCJtb2RlIjoibGlzdCJ9LCJhcmNoaXZlIl1dLFsid3JpdGVCeXRlcyIsImVtcHR5LWJhZC1uYW1lLmNwaW8iLHsiJHBh
-  dGNoZWQiOlt7IiRyZXBlYXQiOls0OCwxMTBdfSwwLCIwNzA3MDEiXX1dLFsicmVmdXNlIiwiY3BpbyIsW3siYXJjaGl2ZSI6ImVt
-  cHR5LWJhZC1uYW1lLmNwaW8iLCJtb2RlIjoibGlzdCJ9LCJhcmNoaXZlIl1dLFsid3JpdGVCeXRlcyIsImVtcHR5LWhleC1uYW1l
-  LmNwaW8iLHsiJHBhdGNoZWQiOlt7IiRwYXRjaGVkIjpbeyIkcmVwZWF0IjpbNDgsMTEwXX0sMCwiMDcwNzAxIl19LDk0LCJmZmZm
-  ZmZmZiJdfV0sWyJyZWZ1c2UiLCJjcGlvIixbeyJhcmNoaXZlIjoiZW1wdHktaGV4LW5hbWUuY3BpbyIsIm1vZGUiOiJsaXN0In0s
-  ImFyY2hpdmUiXV1dfSx7Imdyb3VwIjoiYXJjaGl2ZSBkZWNvZGVyIGhhcmRlbmluZyIsIm5hbWUiOiJyZWFkcyBzdGF0aWMgbGVn
-  YWN5LW9jdGFsIG9sZC1wYWRkaW5nIG5ld2MgYXJjaGl2ZXMsIGluY2x1ZGluZyBhbiBlbXB0eSBhcmNoaXZlIiwic3RlcHMiOltb
-  IndyaXRlQnl0ZXMiLCJsZWdhY3kuY3BpbyIseyIkZml4dHVyZSI6ImxlZ2FjeSJ9XSxbInJ1biIsImNwaW8iLHsiYXJjaGl2ZSI6
-  ImxlZ2FjeS5jcGlvIiwibW9kZSI6Imxpc3QifV0sWyJleHBlY3RTdGRvdXRFcXVhbCIsImxlZ2FjeS50eHRcbiJdLFsicnVuIiwi
-  Y3BpbyIseyJhcmNoaXZlIjoibGVnYWN5LmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVj
-  dEZpbGUiLCJvdXQvbGVnYWN5LnR4dCIsIm9sZFxuIl0sWyJ3cml0ZUJ5dGVzIiwiZW1wdHktbGVnYWN5LmNwaW8iLHsiJGZpeHR1
-  cmUiOiJsZWdhY3lFbXB0eSJ9XSxbInJ1biIsImNwaW8iLHsiYXJjaGl2ZSI6ImVtcHR5LWxlZ2FjeS5jcGlvIiwibW9kZSI6Imxp
-  c3QifV0sWyJleHBlY3RTdGRvdXRFcXVhbCIsIlxuIl0sWyJleHBlY3RNZW1iZXJzQ291bnQiLDBdXX0seyJncm91cCI6ImFyY2hp
-  dmUgZGVjb2RlciBoYXJkZW5pbmciLCJuYW1lIjoibWFwcyBhIGRpcmVjdG9yeSBtZW1iZXIgY3JlYXRpb24gZmFpbHVyZSB0byBh
-  biBhcmNoaXZlIGVycm9yIiwic3RlcHMiOltbImNwaW8iLCJkaXIuY3BpbyIsW3sibmFtZSI6ImRpciIsIm1vZGUiOjE2ODc3LCJk
-  aXJlY3RvcnkiOnRydWV9XV0sWyJta2RpciIsIm91dCJdLFsid3JpdGUiLCJvdXQvZGlyIiwiYmxvY2tlciJdLFsicmVmdXNlIiwi
-  Y3BpbyIsW3siYXJjaGl2ZSI6ImRpci5jcGlvIiwiZGlyZWN0b3J5Ijoib3V0IiwibW9kZSI6ImV4dHJhY3QifSwiZXhpc3RzIl1d
-  XX0seyJncm91cCI6ImFyY2hpdmUgZGVjb2RlciBoYXJkZW5pbmciLCJuYW1lIjoicm91bmQtdHJpcHMgYSBtZW1iZXIgbGFyZ2Vy
-  IHRoYW4gMTYgTWlCIHRocm91Z2ggaGV4YWRlY2ltYWwgbmV3YyBmaWVsZHMiLCJ0aW1lb3V0IjozMDAwMCwic3RlcHMiOltbImJp
-  Z0NyZWF0ZSJdLFsiYmlnUm91bmRUcmlwIl1dfSx7Imdyb3VwIjoiYXJjaGl2ZSBkZWNvZGVyIGhhcmRlbmluZyIsIm5hbWUiOiJy
-  ZWplY3RzIGFscGhhYmV0aWMgYW5kIG51bWVyaWMgc3VmZml4IG92ZXJmbG93IGJlZm9yZSB3cml0aW5nIGFueSBjaHVuayIsInRp
-  bWVvdXQiOjMwMDAwLCJzdGVwcyI6W1sicmVwZWF0IiwiZGF0YSIsWyJ4Iiw2NzddXSxbInJlZnVzZSIsInNwbGl0IixbeyJieXRl
-  cyI6MSwiaW5wdXQiOiJkYXRhIiwicHJlZml4IjoicyIsInN1ZmZpeExlbmd0aCI6Mn0sImludmFsaWQiXV0sWyJleHBlY3RMZWZ0
-  b3ZlcnMiLCJzIixbXV0sWyJyZXBlYXQiLCJzbWFsbCIsWyJ4IiwxMV1dLFsicmVmdXNlIiwic3BsaXQiLFt7ImJ5dGVzIjoxLCJp
-  bnB1dCI6InNtYWxsIiwibnVtZXJpYyI6dHJ1ZSwicHJlZml4IjoibiIsInN1ZmZpeExlbmd0aCI6MX0sImludmFsaWQiXV0sWyJl
-  eHBlY3RMZWZ0b3ZlcnMiLCJuIixbXV0sWyJydW4iLCJzcGxpdCIseyJieXRlcyI6MiwiaW5wdXQiOiJzbWFsbCIsIm51bWVyaWMi
-  OnRydWUsInByZWZpeCI6Im0iLCJzdWZmaXhMZW5ndGgiOjF9XSxbImV4cGVjdENodW5rcyIsNl0sWyJleHBlY3RMZWZ0b3ZlcnMi
-  LCJtIixbIm0wIiwibTEiLCJtMiIsIm0zIiwibTQiLCJtNSJdXV19XQ==
+[{"group":"archive decoder hardening","name":"rejects an ar member size that would not advance the \
+offset","timeout":2000,"steps":[["writeBytes","negative.a",{"$ar":["a","-60"]}],["refuse","ar",\
+[{"archive":"negative.a","mode":"list"},"archive"]],["writeBytes","blank-size.a",{"$ar":["a",""]}],\
+["refuse","ar",[{"archive":"blank-size.a","mode":"list"},"archive"]],["writeBytes","bad-mode.a",\
+{"$ar":["a","0","99999999"]}],["refuse","ar",[{"archive":"bad-mode.a","mode":"list"},"archive"]]]},\
+{"group":"archive decoder hardening","name":"reads a GNU-compatible hexadecimal newc fixture and rejects \
+invalid fields","steps":[["writeBytes","gnu.cpio",{"$fixture":"gnu"}],["run","cpio",{"archive":"gnu.cpio",\
+"mode":"list"}],["expectStdoutEqual","hello.txt\\n"],["run","cpio",{"archive":"gnu.cpio",\
+"directory":"out","mode":"extract"}],["expectFile","out/hello.txt","hi\\n"],["writeBytes",\
+"bad-field.cpio",{"$patched":[{"$fixture":"gnu"},14,"zzzzzzzz"]}],["refuse","cpio",\
+[{"archive":"bad-field.cpio","mode":"list"},"archive"]],["writeBytes","bad-mode.cpio",\
+{"$patched":[{"$fixture":"gnu"},14,"00000001"]}],["refuse","cpio",[{"archive":"bad-mode.cpio",\
+"mode":"list"},"archive"]],["writeBytes","zero-mode.cpio",{"$patched":[{"$fixture":"gnu"},14,\
+"00000000"]}],["refuse","cpio",[{"archive":"zero-mode.cpio","mode":"list"},"archive"]],["writeBytes",\
+"bad-size.cpio",{"$patched":[{"$fixture":"gnu"},54,"ffffffff"]}],["refuse","cpio",\
+[{"archive":"bad-size.cpio","mode":"list"},"archive"]],["writeBytes","bad-name-size.cpio",\
+{"$patched":[{"$fixture":"gnu"},94,"00000000"]}],["refuse","cpio",[{"archive":"bad-name-size.cpio",\
+"mode":"list"},"archive"]],["writeBytes","unpadded.cpio",{"$newc":["file","abc"]}],["refuse","cpio",\
+[{"archive":"unpadded.cpio","mode":"list"},"archive"]],["writeBytes","trailing-junk.cpio",\
+{"$concat":[{"$fixture":"gnu"},"x"]}],["refuse","cpio",[{"archive":"trailing-junk.cpio","mode":"list"},\
+"archive"]],["writeBytes","empty-bad-name.cpio",{"$patched":[{"$repeat":[48,110]},0,"070701"]}],["refuse",\
+"cpio",[{"archive":"empty-bad-name.cpio","mode":"list"},"archive"]],["writeBytes","empty-hex-name.cpio",\
+{"$patched":[{"$patched":[{"$repeat":[48,110]},0,"070701"]},94,"ffffffff"]}],["refuse","cpio",\
+[{"archive":"empty-hex-name.cpio","mode":"list"},"archive"]]]},{"group":"archive decoder hardening",\
+"name":"reads static legacy-octal old-padding newc archives, including an empty archive",\
+"steps":[["writeBytes","legacy.cpio",{"$fixture":"legacy"}],["run","cpio",{"archive":"legacy.cpio",\
+"mode":"list"}],["expectStdoutEqual","legacy.txt\\n"],["run","cpio",{"archive":"legacy.cpio",\
+"directory":"out","mode":"extract"}],["expectFile","out/legacy.txt","old\\n"],["writeBytes",\
+"empty-legacy.cpio",{"$fixture":"legacyEmpty"}],["run","cpio",{"archive":"empty-legacy.cpio",\
+"mode":"list"}],["expectStdoutEqual","\\n"],["expectMembersCount",0]]},{"group":"archive decoder \
+hardening","name":"maps a directory member creation failure to an archive error","steps":[["cpio",\
+"dir.cpio",[{"name":"dir","mode":16877,"directory":true}]],["mkdir","out"],["write","out/dir","blocker"],\
+["refuse","cpio",[{"archive":"dir.cpio","directory":"out","mode":"extract"},"exists"]]]},\
+{"group":"archive decoder hardening","name":"round-trips a member larger than 16 MiB through hexadecimal \
+newc fields","timeout":30000,"steps":[["bigCreate"],["bigRoundTrip"]]},{"group":"archive decoder \
+hardening","name":"rejects alphabetic and numeric suffix overflow before writing any chunk",\
+"timeout":30000,"steps":[["repeat","data",["x",677]],["refuse","split",[{"bytes":1,"input":"data",\
+"prefix":"s","suffixLength":2},"invalid"]],["expectLeftovers","s",[]],["repeat","small",["x",11]],\
+["refuse","split",[{"bytes":1,"input":"small","numeric":true,"prefix":"n","suffixLength":1},"invalid"]],\
+["expectLeftovers","n",[]],["run","split",{"bytes":2,"input":"small","numeric":true,"prefix":"m",\
+"suffixLength":1}],["expectChunks",6],["expectLeftovers","m",["m0","m1","m2","m3","m4","m5"]]]}]
 `);

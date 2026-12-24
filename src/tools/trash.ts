@@ -28,10 +28,9 @@ paths:s[]
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7ImZvcmNlIjp7ImRlc2NyaXB0aW9uIjoiVHJhc2ggZXZlbiB3aGVuIGEgdGFyZ2V0IGxvb2tzIHVudXN1YWwuIiwidHlw
-  ZSI6ImJvb2xlYW4ifSwicGF0aHMiOnsibWluSXRlbXMiOjEsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwi
-  dHlwZSI6InN0cmluZyJ9fX19
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"force":{"description":"Trash even when a target looks unusual.","type":"boolean"},\
+"paths":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}}}}
 `);
 const uniqueNameStep = async function uniqueNameStep(dir: string, base: string, attempt: number): Promise<string> {
   const candidate: string = attempt === ZERO ? base : `${base}.${String(attempt)}`;
@@ -109,10 +108,9 @@ const trashOne = async (
   }
 };
 const TRASH_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ik1vdmUgZmlsZXMgb3IgZGlyZWN0b3JpZXMgdG8gdGhlIFhERyBob21lIHRyYXNoIGluc3RlYWQgb2Yg
-  ZGVsZXRpbmcgdGhlbSBwZXJtYW5lbnRseS4gQ3Jvc3MtZmlsZXN5c3RlbSBtb3ZlcyBhcmUgcmVmdXNlZDsgdXNlIGBybWAgb3Ig
-  YSBtb3VudCB0cmFzaCBoZWxwZXIgZm9yIHRob3NlLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJ0cmFzaCIsInBpcGVhYmxlIjpm
-  YWxzZX0=
+{"description":"Move files or directories to the XDG home trash instead of deleting them permanently. \
+Cross-filesystem moves are refused; use \`rm\` or a mount trash helper for those.","mutates":true,\
+"name":"trash","pipeable":false}
 `;
 export const trashTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(TRASH_META, [
   mk(inputSchema, /m13v/u),

@@ -31,27 +31,22 @@ import { pathExists } from '../helpers.js';
 aroundEach(installMutationRuntime);
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImNwIGRlc3RpbmF0aW9uIGhhcmRlbmluZyIsInJvd3MiOlt7ImJlZm9yZSI6MCwiY29kZSI6ImludmFsaWQiLCJp
-  bnB1dCI6eyJkZXN0aW5hdGlvbiI6ImRlc3QiLCJyZWN1cnNpdmUiOnRydWUsInNvdXJjZXMiOlsic3JjIl19LCJuYW1lIjoiZmFp
-  bHMgY2xvc2VkIG9uIGFuIGV4aXN0aW5nIHN5bWxpbmsgaW5zaWRlIGEgcmVjdXJzaXZlIGRlc3RpbmF0aW9uIiwic3BlYyI6ImNw
-  IiwidmVyaWZ5IjowfSx7ImJlZm9yZSI6MSwiY29kZSI6ImludmFsaWQiLCJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImRlc3QiLCJy
-  ZWN1cnNpdmUiOnRydWUsInNvdXJjZXMiOlsic3JjIl19LCJuYW1lIjoiZmFpbHMgY2xvc2VkIG9uIGFuIGV4aXN0aW5nIGZpbGUg
-  c3ltbGluayBpbnNpZGUgYSByZWN1cnNpdmUgZGVzdGluYXRpb24iLCJzcGVjIjoiY3AiLCJ2ZXJpZnkiOjF9LHsiYmVmb3JlIjoy
-  LCJjb2RlIjoiaW52YWxpZCIsImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiZGVzdCIsInJlY3Vyc2l2ZSI6dHJ1ZSwic291cmNlcyI6
-  WyJzcmMiXX0sIm5hbWUiOiJyZWplY3RzIGEgaGFyZC1saW5rIGFsaWFzIG5lc3RlZCBpbnNpZGUgYSByZWN1cnNpdmUgZGVzdGlu
-  YXRpb24iLCJzcGVjIjoiY3AiLCJ2ZXJpZnkiOjJ9LHsiYmVmb3JlIjozLCJjb2RlIjoiaW52YWxpZCIsImlucHV0Ijp7ImFyY2hp
-  dmUiOnRydWUsImRlc3RpbmF0aW9uIjoibGluayIsInNvdXJjZXMiOlsibGluayJdfSwibmFtZSI6InJlamVjdHMgYW4gYXJjaGl2
-  ZWQgc3ltbGluayBjb3BpZWQgb250byBpdHNlbGYiLCJzcGVjIjoiY3AiLCJ2ZXJpZnkiOjN9LHsiYmVmb3JlIjo0LCJjb2RlIjoi
-  aW52YWxpZCIsImlucHV0Ijp7ImFyY2hpdmUiOnRydWUsImRlc3RpbmF0aW9uIjoidGFyZ2V0Iiwic291cmNlcyI6WyJsaW5rIl19
-  LCJuYW1lIjoicmVqZWN0cyBjb3B5aW5nIGFuIGFyY2hpdmVkIHN5bWxpbmsgb250byBpdHMgcmVmZXJlbnQiLCJzcGVjIjoiY3Ai
-  LCJ2ZXJpZnkiOjR9LHsiYmVmb3JlIjo1LCJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImxpbmsiLCJzb3VyY2VzIjpbInNyYyJdfSwi
-  bmFtZSI6ImRlbmllcyBhbiBvdXRzaWRlIHRhcmdldCByZWFjaGVkIHRocm91Z2ggYSBkZXN0aW5hdGlvbiBzeW1saW5rIiwib3B0
-  aW9ucyI6eyJkZW55Ijp0cnVlfSwic3BlYyI6ImNwIiwidGhyb3dzIjoicGVybWlzc2lvbiBkZW5pZWQgYnkgdGVzdCIsInZlcmlm
-  eSI6NX0seyJiZWZvcmUiOjYsImNvZGUiOiJpbyIsImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoibG9vcCIsInNvdXJjZXMiOlsic3Jj
-  Il19LCJuYW1lIjoicmVqZWN0cyBhIGRlc3RpbmF0aW9uIHN5bWxpbmsgbG9vcCB3aXRob3V0IHdyaXRpbmciLCJzcGVjIjoiY3Ai
-  LCJ2ZXJpZnkiOjZ9LHsiYmVmb3JlIjo3LCJjb2RlIjoiaW52YWxpZCIsImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiYmV0YSIsInNv
-  dXJjZXMiOlsiYWxwaGEiXX0sIm5hbWUiOiJyZWplY3RzIGEgaGFyZC1saW5rIGFsaWFzIG9mIHRoZSBzb3VyY2UgYmVmb3JlIHdy
-  aXRpbmciLCJzcGVjIjoiY3AiLCJ2ZXJpZnkiOjd9XX0=
+{"title":"cp destination hardening","rows":[{"before":0,"code":"invalid","input":{"destination":"dest",\
+"recursive":true,"sources":["src"]},"name":"fails closed on an existing symlink inside a recursive \
+destination","spec":"cp","verify":0},{"before":1,"code":"invalid","input":{"destination":"dest",\
+"recursive":true,"sources":["src"]},"name":"fails closed on an existing file symlink inside a recursive \
+destination","spec":"cp","verify":1},{"before":2,"code":"invalid","input":{"destination":"dest",\
+"recursive":true,"sources":["src"]},"name":"rejects a hard-link alias nested inside a recursive \
+destination","spec":"cp","verify":2},{"before":3,"code":"invalid","input":{"archive":true,\
+"destination":"link","sources":["link"]},"name":"rejects an archived symlink copied onto itself",\
+"spec":"cp","verify":3},{"before":4,"code":"invalid","input":{"archive":true,"destination":"target",\
+"sources":["link"]},"name":"rejects copying an archived symlink onto its referent","spec":"cp",\
+"verify":4},{"before":5,"input":{"destination":"link","sources":["src"]},"name":"denies an outside target \
+reached through a destination symlink","options":{"deny":true},"spec":"cp","throws":"permission denied by \
+test","verify":5},{"before":6,"code":"io","input":{"destination":"loop","sources":["src"]},\
+"name":"rejects a destination symlink loop without writing","spec":"cp","verify":6},{"before":7,\
+"code":"invalid","input":{"destination":"beta","sources":["alpha"]},"name":"rejects a hard-link alias of \
+the source before writing","spec":"cp","verify":7}]}
 `;
 
 const beforeHooks: readonly MutationRun[] = [

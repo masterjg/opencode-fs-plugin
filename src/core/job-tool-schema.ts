@@ -2,13 +2,11 @@ import { decodeSchema } from './json-schema.js';
 import type { JobManager } from './jobs.js';
 import type { TSchema } from '@sinclair/typebox';
 export const JOB_SCHEMA: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImNhbmNlbCI6eyJkZXNj
-  cmlwdGlvbiI6IkFib3J0IGEgcnVubmluZyBqb2IuIiwidHlwZSI6ImJvb2xlYW4iLCJwYXJhbXMiOltdfSwiaWQiOnsiZGVzY3Jp
-  cHRpb24iOiJCYWNrZ3JvdW5kIGpvYiBpZC4iLCJ0eXBlIjoic3RyaW5nIiwicGFyYW1zIjpbXX0sImxpc3QiOnsiZGVzY3JpcHRp
-  b24iOiJMaXN0IGFsbCBqb2JzLCBuZXdlc3QgZmlyc3QuIiwidHlwZSI6ImJvb2xlYW4iLCJwYXJhbXMiOltdfSwidGltZW91dE1z
-  Ijp7ImRlc2NyaXB0aW9uIjoiTWF4aW11bSB3YWl0IGluIG1pbGxpc2Vjb25kcy4gRGVmYXVsdCA2MDAwMDAuIiwibWF4aW11bSI6
-  NjAwMDAwLCJtaW5pbXVtIjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJ3YWl0Ijp7ImRlc2NyaXB0aW9uIjoiV2FpdCBmb3IgdGhlIGpv
-  YiB0byBmaW5pc2guIiwidHlwZSI6ImJvb2xlYW4iLCJwYXJhbXMiOltdfX19
+{"additionalProperties":false,"type":"object","properties":{"cancel":{"description":"Abort a running \
+job.","type":"boolean","params":[]},"id":{"description":"Background job id.","type":"string","params":[]},\
+"list":{"description":"List all jobs, newest first.","type":"boolean","params":[]},\
+"timeoutMs":{"description":"Maximum wait in milliseconds. Default 600000.","maximum":600000,"minimum":1,\
+"type":"integer"},"wait":{"description":"Wait for the job to finish.","type":"boolean","params":[]}}}
 `);
 export type JobInput = { readonly cancel?: boolean; readonly id?: string }
   & { readonly list?: boolean; readonly timeoutMs?: number }

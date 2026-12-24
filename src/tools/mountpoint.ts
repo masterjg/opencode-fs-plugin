@@ -27,10 +27,9 @@ quiet:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7InBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiUGF0aHMgdG8gdGVzdC4iLCJtaW5JdGVtcyI6MSwidHlwZSI6ImFycmF5Iiwi
-  aXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJxdWlldCI6eyJkZXNjcmlwdGlvbiI6IlByaW50IG5vdGhp
-  bmc7IHVzZSB0aGUgZXhpdCBjb2RlIChgLXFgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"paths":{"description":"Paths to test.","minItems":1,"type":"array","items":{"minLength":1,\
+"type":"string"}},"quiet":{"description":"Print nothing; use the exit code (\`-q\`).","type":"boolean"}}}
 `);
 export type CheckedPath = InputTarget;
 const MOUNT_STATE: Readonly<{ no: string; yes: string }> = { no: 'not a', yes: 'a' };
@@ -81,9 +80,8 @@ export const checkPaths = async (ctx: Ctx, requested: readonly string[], follow:
   return entries;
 };
 const MOUNTPOINT_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlJlcG9ydCB3aGV0aGVyIHBhdGhzIGFyZSBtb3VudCBwb2ludHMgYnkgY29tcGFyaW5nIGRldmljZSBp
-  ZHMgd2l0aCB0aGVpciBwYXJlbnQgKGAtcWApLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoibW91bnRwb2ludCIsInBpcGVhYmxl
-  IjpmYWxzZX0=
+{"description":"Report whether paths are mount points by comparing device ids with their parent \
+(\`-q\`).","mutates":false,"name":"mountpoint","pipeable":false}
 `;
 export const mountpointTool: ToolSpec<Input> = toolSpec<Input>(MOUNTPOINT_META, [
   inputSchema,

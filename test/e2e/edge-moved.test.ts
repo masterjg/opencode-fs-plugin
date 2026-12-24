@@ -35,12 +35,10 @@ const movedCheck: CheckFn = async (result, { root }): Promise<void> => {
 
 /** Cross-device table. */
 const Q1: string = `
-  eyJ0aXRsZSI6Im12IGFuZCB0cmFzaCBjcm9zcy1kZXZpY2UgcGF0aHMiLCJjYXNlcyI6W3siaW5wdXQiOnsiZGVzdGluYXRpb24i
-  OnsiJHZhbHVlIjowfSwic291cmNlcyI6WyJhbHBoYSJdfSwibmFtZSI6ImZhbGxzIGJhY2sgdG8gY29weS1hbmQtcmVtb3ZlIGFj
-  cm9zcyBmaWxlc3lzdGVtcyIsInRvb2wiOiJtdiIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImNoZWNrIjp7IiRj
-  aGVjayI6MH19fSx7ImlucHV0Ijp7InBhdGhzIjpbImFscGhhIl19LCJuYW1lIjoicmVwb3J0cyBjcm9zcy1kZXZpY2UgdHJhc2gg
-  ZmFpbHVyZXMiLCJ0b29sIjoidHJhc2giLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjF9LCJlcnJvciI6ImNyb3NzLWRl
-  dmljZSJ9fV19
+{"title":"mv and trash cross-device paths","cases":[{"input":{"destination":{"$value":0},\
+"sources":["alpha"]},"name":"falls back to copy-and-remove across filesystems","tool":"mv",\
+"expect":{"before":{"$before":0},"check":{"$check":0}}},{"input":{"paths":["alpha"]},"name":"reports \
+cross-device trash failures","tool":"trash","expect":{"before":{"$before":1},"error":"cross-device"}}]}
 `;
 defineJsonSuite(Q1, {
   ...{ before: [moveHook, trashHook], check: [movedCheck] },

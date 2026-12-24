@@ -23,11 +23,10 @@ serial:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImRlbGltaXRlcnMiOnsi
-  ZGVzY3JpcHRpb24iOiJEZWxpbWl0ZXIgY3ljbGUuIERlZmF1bHQ6IHRhYi4iLCJ0eXBlIjoic3RyaW5nIn0sInBhdGhzIjp7ImRl
-  c2NyaXB0aW9uIjoiSW5wdXQgZmlsZXMuIE9taXQgdG8gcmVhZCBzdGRpbi4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5M
-  ZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInNlcmlhbCI6eyJkZXNjcmlwdGlvbiI6IlBhc3RlIG9uZSBmaWxlIGF0IGEgdGlt
-  ZSAoYC1zYCkuIiwidHlwZSI6ImJvb2xlYW4ifX19
+{"additionalProperties":false,"type":"object","properties":{"delimiters":{"description":"Delimiter cycle. \
+Default: tab.","type":"string"},"paths":{"description":"Input files. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"serial":{"description":"Paste one file at a time (\`-s\`).",\
+"type":"boolean"}}}
 `);
 const readTables = async function readTables(ctx: Ctx, targets: Ro<InputTarget[]>, io: Ro<IO>): Promise<string[][]> {
   if (targets.length === ZERO) {
@@ -69,8 +68,8 @@ const pasteRows = function pasteRows(tables: Ro<string[][]>, delimiters: string,
   });
 };
 const PASTE_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ik1lcmdlIGlucHV0IGZpbGVzIGxpbmUgYnkgbGluZSB3aXRoIGEgZGVsaW1pdGVyIGN5Y2xlIChgLWRg
-  LCBgLXNgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InBhc3RlIiwicGlwZWFibGUiOiJzb3VyY2UifQ==
+{"description":"Merge input files line by line with a delimiter cycle (\`-d\`, \`-s\`).","mutates":false,\
+"name":"paste","pipeable":"source"}
 `;
 export const pasteTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PASTE_META, [
   inputSchema,

@@ -57,13 +57,11 @@ const isTextRequest = (
 ): boolean => request.action === 'webfetch' && request.resources[mv('magic0')] === textUrl;
 
 const T1: string = `
-W1siY3VybCByZXF1ZXN0IGNhc2VzIiwic2VuZHMgdGV4dCBhbmQgSlNPTiByZXF1ZXN0IGJvZGllcyIseyIkaG9vayI6MH1dLFsi
-Y3VybCByZXF1ZXN0IGNhc2VzIiwiaG9ub3JzIGZhaWxPbkVycm9yLCBtYXhCeXRlcywgSEVBRCBhbmQgc3RhdHVzIG1ldGFkYXRh
-Iix7IiRob29rIjoxfV0sWyJjdXJsIHJlcXVlc3QgY2FzZXMiLCJyZWplY3RzIGJhZCBVUkxzLCBzY2hlbWVzIGFuZCBjaGVja3N1
-bXMiLHsiJGhvb2siOjJ9XSxbImN1cmwgcmVxdWVzdCBjYXNlcyIsInRpbWVzIG91dCwgYWJvcnRzLCBhbmQgbWFwcyBjb25uZWN0
-aW9uIGZhaWx1cmVzIix7IiRob29rIjozfV0sWyJjdXJsIHJlcXVlc3QgY2FzZXMiLCJwcm9wYWdhdGVzIHBlcm1pc3Npb24gZGVu
-aWFscyIseyIkaG9vayI6NH1dLFsiY3VybCByZXF1ZXN0IGNhc2VzIiwid29ya3MgYXMgYSBwaXBlIHNvdXJjZSIseyIkaG9vayI6
-NX1dXQ==
+[["curl request cases","sends text and JSON request bodies",{"$hook":0}],["curl request cases","honors \
+failOnError, maxBytes, HEAD and status metadata",{"$hook":1}],["curl request cases","rejects bad URLs, \
+schemes and checksums",{"$hook":2}],["curl request cases","times out, aborts, and maps connection \
+failures",{"$hook":3}],["curl request cases","propagates permission denials",{"$hook":4}],["curl request \
+cases","works as a pipe source",{"$hook":5}]]
 `;
 
 const runBodySuites = async (url: Url): Promise<void> => {

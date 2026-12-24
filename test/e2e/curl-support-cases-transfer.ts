@@ -116,9 +116,8 @@ const checksumMismatchTest = async function checksumMismatchTest(url: Url): Prom
 };
 
 const T1: string = `
-W1siY3VybCB0cmFuc2ZlciBjYXNlcyIsImZldGNoZXMgdGV4dCwganNvbiBhbmQgYmluYXJ5IGJvZGllcyIseyIkaG9vayI6MH1d
-LFsiY3VybCB0cmFuc2ZlciBjYXNlcyIsImRvd25sb2FkcyB0byBhIGZpbGUgYXRvbWljYWxseSB3aXRoIGNoZWNrc3VtIHZlcmlm
-aWNhdGlvbiIseyIkaG9vayI6MX1dXQ==
+[["curl transfer cases","fetches text, json and binary bodies",{"$hook":0}],["curl transfer cases",\
+"downloads to a file atomically with checksum verification",{"$hook":1}]]
 `;
 
 const TRANSFER_HOOKS: readonly ((url: Url) => Task)[] = [

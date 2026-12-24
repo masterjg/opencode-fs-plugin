@@ -20,13 +20,12 @@ paths:s[]?
 `;
 type ZipSchemaInput = SchemaInput<ZipSchemaSpec>;
 export const zipSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJhcmNoaXZlIl0sInByb3Bl
-  cnRpZXMiOnsiYXJjaGl2ZSI6eyJkZXNjcmlwdGlvbiI6IlpJUCBhcmNoaXZlIHRvIGNyZWF0ZS4iLCJtaW5MZW5ndGgiOjEsInR5
-  cGUiOiJzdHJpbmcifSwiaW5wdXQiOnsiZGVzY3JpcHRpb24iOiJUZXh0IGRhdGEgdG8gYXJjaGl2ZSB3aGVuIHBhdGhzIGFyZSBv
-  bWl0dGVkLiIsInR5cGUiOiJzdHJpbmcifSwibGV2ZWwiOnsiZGVzY3JpcHRpb24iOiJDb21wcmVzc2lvbiBsZXZlbC4iLCJtYXhp
-  bXVtIjo5LCJtaW5pbXVtIjowLCJ0eXBlIjoiaW50ZWdlciJ9LCJtZW1iZXIiOnsiZGVzY3JpcHRpb24iOiJBcmNoaXZlIG1lbWJl
-  ciBuYW1lIGZvciBzdHJlYW0gaW5wdXQuIiwidHlwZSI6InN0cmluZyJ9LCJwYXRocyI6eyJtaW5JdGVtcyI6MSwidHlwZSI6ImFy
-  cmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19fX0=
+{"additionalProperties":false,"type":"object","required":["archive"],\
+"properties":{"archive":{"description":"ZIP archive to create.","minLength":1,"type":"string"},\
+"input":{"description":"Text data to archive when paths are omitted.","type":"string"},\
+"level":{"description":"Compression level.","maximum":9,"minimum":0,"type":"integer"},\
+"member":{"description":"Archive member name for stream input.","type":"string"},"paths":{"minItems":1,\
+"type":"array","items":{"minLength":1,"type":"string"}}}}
 `);
 type UnzipSchemaSpec = `
 archive:s
@@ -37,13 +36,12 @@ overwrite:b?
 `;
 type UnzipSchemaInput = SchemaInput<UnzipSchemaSpec>;
 export const unzipSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJhcmNoaXZlIl0sInByb3Bl
-  cnRpZXMiOnsiYXJjaGl2ZSI6eyJkZXNjcmlwdGlvbiI6IlpJUCBhcmNoaXZlIHRvIHJlYWQuIiwibWluTGVuZ3RoIjoxLCJ0eXBl
-  Ijoic3RyaW5nIn0sImRpcmVjdG9yeSI6eyJkZXNjcmlwdGlvbiI6IkRlc3RpbmF0aW9uIGRpcmVjdG9yeSAoYC1kYCkuIiwidHlw
-  ZSI6InN0cmluZyJ9LCJtb2RlIjp7ImRlc2NyaXB0aW9uIjoiT3BlcmF0aW9uLiBEZWZhdWx0OiBleHRyYWN0LiIsImFueU9mIjpb
-  eyJjb25zdCI6ImV4dHJhY3QiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6Imxpc3QiLCJ0eXBlIjoic3RyaW5nIn1dfSwibm9P
-  dmVyd3JpdGUiOnsiZGVzY3JpcHRpb24iOiJOZXZlciBvdmVyd3JpdGUgKGAtbmApLiIsInR5cGUiOiJib29sZWFuIn0sIm92ZXJ3
-  cml0ZSI6eyJkZXNjcmlwdGlvbiI6Ik92ZXJ3cml0ZSBleGlzdGluZyBmaWxlcyAoYC1vYCkuIiwidHlwZSI6ImJvb2xlYW4ifX19
+{"additionalProperties":false,"type":"object","required":["archive"],\
+"properties":{"archive":{"description":"ZIP archive to read.","minLength":1,"type":"string"},\
+"directory":{"description":"Destination directory (\`-d\`).","type":"string"},\
+"mode":{"description":"Operation. Default: extract.","anyOf":[{"const":"extract","type":"string"},\
+{"const":"list","type":"string"}]},"noOverwrite":{"description":"Never overwrite (\`-n\`).",\
+"type":"boolean"},"overwrite":{"description":"Overwrite existing files (\`-o\`).","type":"boolean"}}}
 `);
 export type ArchiveTarget = Awaited<ReturnType<typeof planArchiveTarget>>;
 export type EntryKind = 'file' | 'directory' | 'symlink';

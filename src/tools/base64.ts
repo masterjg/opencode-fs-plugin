@@ -28,13 +28,11 @@ wrap:i?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImRlY29kZSI6eyJkZXNj
-  cmlwdGlvbiI6IkRlY29kZSBiYXNlNjQgaW5zdGVhZCBvZiBlbmNvZGluZyAoYC1kYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwiaWdu
-  b3JlR2FyYmFnZSI6eyJkZXNjcmlwdGlvbiI6IkRyb3Agbm9uLWJhc2U2NCBjaGFyYWN0ZXJzIHdoaWxlIGRlY29kaW5nIChgLWlg
-  KS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRvIHJlYWQuIE9taXQgdG8gcmVhZCBz
-  dGRpbi4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sIndyYXAiOnsiZGVz
-  Y3JpcHRpb24iOiJFbmNvZGVkIGxpbmUgd2lkdGg7IDAgZGlzYWJsZXMgd3JhcHBpbmcuIERlZmF1bHQ6IDc2LiIsIm1heGltdW0i
-  OjQwOTYsIm1pbmltdW0iOjAsInR5cGUiOiJpbnRlZ2VyIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"decode":{"description":"Decode base64 \
+instead of encoding (\`-d\`).","type":"boolean"},"ignoreGarbage":{"description":"Drop non-base64 \
+characters while decoding (\`-i\`).","type":"boolean"},"paths":{"description":"Files to read. Omit to \
+read stdin.","type":"array","items":{"minLength":1,"type":"string"}},"wrap":{"description":"Encoded line \
+width; 0 disables wrapping. Default: 76.","maximum":4096,"minimum":0,"type":"integer"}}}
 `);
 type Input = InputSchemaInput;
 const encodeResult = function encodeResult(data: Buf, wrap: number): ToolResult {
@@ -53,9 +51,8 @@ const decodeResult = function decodeResult(data: Buf, ignoreGarbage: boolean): T
   return { ...{ exitCode: ZERO, metadata: { bytes: decoded.length, encoded: false } }, ...{ stdout: decoded } };
 };
 const BASE64_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkVuY29kZSBmaWxlcyBvciBzdGRpbiBhcyBiYXNlNjQsIG9yIGRlY29kZSBiYXNlNjQgKGAtZGAsIGAt
-  aWAsIGAtd2ApLiBEZWNvZGVkIGJ5dGVzIG1heSBiZSBiaW5hcnkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJiYXNlNjQiLCJw
-  aXBlYWJsZSI6InNvdXJjZSJ9
+{"description":"Encode files or stdin as base64, or decode base64 (\`-d\`, \`-i\`, \`-w\`). Decoded bytes \
+may be binary.","mutates":false,"name":"base64","pipeable":"source"}
 `;
 export const base64Tool: ToolSpec<Input> = toolSpec<Input>(BASE64_META, [
   inputSchema,

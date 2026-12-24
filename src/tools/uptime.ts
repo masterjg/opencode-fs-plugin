@@ -24,10 +24,9 @@ pretty:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImxvYWRBdmVyYWdlIjp7
-  ImRlc2NyaXB0aW9uIjoiQXBwZW5kIHRoZSAxLzUvMTUtbWludXRlIGxvYWQgYXZlcmFnZXMuIiwidHlwZSI6ImJvb2xlYW4ifSwi
-  cHJldHR5Ijp7ImRlc2NyaXB0aW9uIjoiSHVtYW4tcmVhZGFibGUgZHVyYXRpb24gaW5zdGVhZCBvZiBzZWNvbmRzIChgLXBgKS4i
-  LCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"loadAverage":{"description":"Append the \
+1/5/15-minute load averages.","type":"boolean"},"pretty":{"description":"Human-readable duration instead \
+of seconds (\`-p\`).","type":"boolean"}}}
 `);
 export const pretty = function pretty(seconds: number): string {
   const days: number = Math.floor(seconds / NUMBER_86400);
@@ -46,9 +45,8 @@ export const pretty = function pretty(seconds: number): string {
   return `up ${parts.join(', ')}`;
 };
 const UPTIME_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlByaW50IHN5c3RlbSB1cHRpbWUgaW4gc2Vjb25kcyBvciBodW1hbi1yZWFkYWJsZSBmb3JtLCBvcHRp
-  b25hbGx5IHdpdGggbG9hZCBhdmVyYWdlcy4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InVwdGltZSIsInBpcGVhYmxlIjpmYWxz
-  ZX0=
+{"description":"Print system uptime in seconds or human-readable form, optionally with load averages.",\
+"mutates":false,"name":"uptime","pipeable":false}
 `;
 export const uptimeTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(UPTIME_META, [
   inputSchema,

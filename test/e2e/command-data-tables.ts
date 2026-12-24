@@ -12,7 +12,7 @@ run: T,
 ];
 
 const tableRows = function tableRows(text: string): readonly unknown[] {
-  const parsed: unknown = JSON.parse(Buffer.from(text, 'base64').toString('utf8'));
+  const parsed: unknown = JSON.parse(text);
   return Array.isArray(parsed) ? parsed : [];
 };
 
@@ -66,12 +66,12 @@ const decodeRow = function decodeRow<T>(row: unknown, hooks: readonly T[]): Tabl
   ];
 };
 
-/** Decodes a base64 JSON table of plain data rows. */
+/** Parses a JSON table of plain data rows. */
 export const decodeJsonRows = function decodeJsonRows(text: string): readonly unknown[] {
   return tableRows(text);
 };
 
-/** Decodes a base64 JSON table of titled hook rows. */
+/** Parses a JSON table of titled hook rows. */
 export const decodeHookTriples = function decodeHookTriples<T>(
   text: string,
   hooks: readonly T[],

@@ -27,16 +27,14 @@ user:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXR0ZXJuIl0sInByb3Bl
-  cnRpZXMiOnsiY291bnQiOnsiZGVzY3JpcHRpb24iOiJQcmludCBvbmx5IHRoZSBtYXRjaCBjb3VudC4iLCJ0eXBlIjoiYm9vbGVh
-  biJ9LCJkZWxpbWl0ZXIiOnsiZGVzY3JpcHRpb24iOiJTZXBhcmF0b3IgYmV0d2VlbiBwaWRzLiBEZWZhdWx0OiBuZXdsaW5lLiIs
-  InR5cGUiOiJzdHJpbmcifSwiZnVsbCI6eyJkZXNjcmlwdGlvbiI6Ik1hdGNoIHRoZSBmdWxsIGNvbW1hbmQgbGluZSBpbnN0ZWFk
-  IG9mIHRoZSBuYW1lLiIsInR5cGUiOiJib29sZWFuIn0sImlnbm9yZUNhc2UiOnsiZGVzY3JpcHRpb24iOiJDYXNlLWluc2Vuc2l0
-  aXZlIG1hdGNoLiIsInR5cGUiOiJib29sZWFuIn0sIm5ld2VzdCI6eyJkZXNjcmlwdGlvbiI6IlJldHVybiBvbmx5IHRoZSBuZXdl
-  c3QgbWF0Y2guIiwidHlwZSI6ImJvb2xlYW4ifSwib2xkZXN0Ijp7ImRlc2NyaXB0aW9uIjoiUmV0dXJuIG9ubHkgdGhlIG9sZGVz
-  dCBtYXRjaC4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXR0ZXJuIjp7ImRlc2NyaXB0aW9uIjoiUHJvY2VzcyBuYW1lIG9yIGNvbW1h
-  bmQtbGluZSByZWdleC4iLCJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifSwidXNlciI6eyJkZXNjcmlwdGlvbiI6Ik9ubHkg
-  cHJvY2Vzc2VzIG93bmVkIGJ5IHRoaXMgdXNlciBuYW1lIG9yIHVpZC4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+{"additionalProperties":false,"type":"object","required":["pattern"],\
+"properties":{"count":{"description":"Print only the match count.","type":"boolean"},\
+"delimiter":{"description":"Separator between pids. Default: newline.","type":"string"},\
+"full":{"description":"Match the full command line instead of the name.","type":"boolean"},\
+"ignoreCase":{"description":"Case-insensitive match.","type":"boolean"},"newest":{"description":"Return \
+only the newest match.","type":"boolean"},"oldest":{"description":"Return only the oldest match.",\
+"type":"boolean"},"pattern":{"description":"Process name or command-line regex.","minLength":1,\
+"type":"string"},"user":{"description":"Only processes owned by this user name or uid.","type":"string"}}}
 `);
 type MatchOptions = { full: boolean; newest: boolean }
   & { oldest: boolean; regex: RegExp }
@@ -92,9 +90,8 @@ const matchOptionsFor = async (input: Ro<InputSchemaInput>): Promise<MatchOption
   };
 };
 const PGREP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkZpbmQgcHJvY2Vzc2VzIGJ5IG5hbWUgb3IgY29tbWFuZC1saW5lIHJlZ2V4IHVzaW5nIC9wcm9jIChg
-  LWZgLCBgLWlgLCBgLXVgLCBgLW5gLCBgLW9gLCBgLWNgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InBncmVwIiwicGlwZWFi
-  bGUiOmZhbHNlfQ==
+{"description":"Find processes by name or command-line regex using /proc (\`-f\`, \`-i\`, \`-u\`, \`-n\`, \
+\`-o\`, \`-c\`).","mutates":false,"name":"pgrep","pipeable":false}
 `;
 export const pgrepTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PGREP_META, [
   inputSchema,

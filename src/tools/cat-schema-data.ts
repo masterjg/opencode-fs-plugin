@@ -1,13 +1,10 @@
 export const CAT_SCHEMA_DATA: string = `
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Im51bWJlciI6eyJkZXNj
-  cmlwdGlvbiI6Ik51bWJlciBhbGwgb3V0cHV0IGxpbmVzIChgLW5gKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJudW1iZXJOb25CbGFu
-  ayI6eyJkZXNjcmlwdGlvbiI6Ik51bWJlciBvbmx5IG5vbi1ibGFuayBsaW5lcyAoYC1iYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwi
-  cGF0aCI6eyJtaW5MZW5ndGgiOjEsImRlc2NyaXB0aW9uIjoiQWxpYXMgZm9yIGEgc2luZ2xlIGVsZW1lbnQgb2YgYHBhdGhzYC4i
-  LCJ0eXBlIjoic3RyaW5nIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gY29uY2F0ZW5hdGUuIE9taXQgdG8gcmVh
-  ZCBzdGRpbi4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInNob3dFbmRz
-  Ijp7ImRlc2NyaXB0aW9uIjoiU2hvdyBsaW5lIGVuZHMgYXMgYCRgIChgLUVgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJzaG93Tm9u
-  UHJpbnRpbmciOnsiZGVzY3JpcHRpb24iOiJTaG93IG5vbi1wcmludGluZyBjaGFyYWN0ZXJzIChgLXZgKS4iLCJ0eXBlIjoiYm9v
-  bGVhbiJ9LCJzaG93VGFicyI6eyJkZXNjcmlwdGlvbiI6IlNob3cgdGFicyBhcyBgXklgIChgLVRgKS4iLCJ0eXBlIjoiYm9vbGVh
-  biJ9LCJzcXVlZXplQmxhbmsiOnsiZGVzY3JpcHRpb24iOiJDb2xsYXBzZSByZXBlYXRlZCBibGFuayBsaW5lcyAoYC1zYCkuIiwi
-  dHlwZSI6ImJvb2xlYW4ifX19
+{"additionalProperties":false,"type":"object","properties":{"number":{"description":"Number all output \
+lines (\`-n\`).","type":"boolean"},"numberNonBlank":{"description":"Number only non-blank lines \
+(\`-b\`).","type":"boolean"},"path":{"minLength":1,"description":"Alias for a single element of \
+\`paths\`.","type":"string"},"paths":{"description":"Files to concatenate. Omit to read stdin.",\
+"type":"array","items":{"minLength":1,"type":"string"}},"showEnds":{"description":"Show line ends as \
+\`$\` (\`-E\`).","type":"boolean"},"showNonPrinting":{"description":"Show non-printing characters \
+(\`-v\`).","type":"boolean"},"showTabs":{"description":"Show tabs as \`^I\` (\`-T\`).","type":"boolean"},\
+"squeezeBlank":{"description":"Collapse repeated blank lines (\`-s\`).","type":"boolean"}}}
 `;

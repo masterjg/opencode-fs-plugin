@@ -10,33 +10,27 @@ import { mv } from '../magic-numbers.js';
 import type { RunSpecResult } from '../helpers.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6InBhdGggaW5wdXRzIGZvciBmaWx0ZXJzIiwiY2FzZXMiOlt7ImlucHV0Ijp7InBhdGhzIjpbImEiXX0sIm5hbWUi
-  OiJyZWFkcyBmaWxlcyBmb3IgdGFjLCByZXYsIG5sLCBmb2xkLCBzaHVmIGFuZCBzdHJpbmdzOiB0YWMiLCJ0b29sIjoidGFjIiwi
-  ZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjowfSwic3Rkb3V0RXF1YWxzIjoiYmJcbmFhXG4ifX0seyJpbnB1dCI6eyJwYXRo
-  cyI6WyJhIl19LCJuYW1lIjoicmVhZHMgZmlsZXMgZm9yIHRhYywgcmV2LCBubCwgZm9sZCwgc2h1ZiBhbmQgc3RyaW5nczogcmV2
-  IiwidG9vbCI6InJldiIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sInN0ZG91dEVxdWFscyI6ImFhXG5iYlxuIn19
-  LHsiaW5wdXQiOnsicGF0aHMiOlsiYSJdLCJ3aWR0aCI6eyIkdmFsdWUiOjB9fSwibmFtZSI6InJlYWRzIGZpbGVzIGZvciB0YWMs
-  IHJldiwgbmwsIGZvbGQsIHNodWYgYW5kIHN0cmluZ3M6IG5sIiwidG9vbCI6Im5sIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVm
-  b3JlIjoyfSwic3Rkb3V0Q29udGFpbnMiOiIgMVx0YWEifX0seyJpbnB1dCI6eyJwYXRocyI6WyJhIl0sIndpZHRoIjp7IiR2YWx1
-  ZSI6MX19LCJuYW1lIjoicmVhZHMgZmlsZXMgZm9yIHRhYywgcmV2LCBubCwgZm9sZCwgc2h1ZiBhbmQgc3RyaW5nczogZm9sZCIs
-  InRvb2wiOiJmb2xkIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjozfSwic3Rkb3V0RXF1YWxzIjoiYVxuYVxuYlxuYlxu
-  In19LHsiaW5wdXQiOnsicGF0aHMiOlsiYSJdfSwibmFtZSI6InJlYWRzIGZpbGVzIGZvciB0YWMsIHJldiwgbmwsIGZvbGQsIHNo
-  dWYgYW5kIHN0cmluZ3M6IHNodWYiLCJ0b29sIjoic2h1ZiIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6NH0sImNoZWNr
-  Ijp7IiRjaGVjayI6MH19fSx7ImlucHV0Ijp7InBhdGhzIjpbImJpbiJdfSwibmFtZSI6InJlYWRzIGZpbGVzIGZvciB0YWMsIHJl
-  diwgbmwsIGZvbGQsIHNodWYgYW5kIHN0cmluZ3M6IHN0cmluZ3MiLCJ0b29sIjoic3RyaW5ncyIsImV4cGVjdCI6eyJiZWZvcmUi
-  OnsiJGJlZm9yZSI6NX0sInN0ZG91dEVxdWFscyI6ImhlbGxvXG53b3JsZFxuIn19LHsiaW5wdXQiOnsicGF0aHMiOlsibG9uZyJd
-  fSwibmFtZSI6ImVuY29kZXMgYW5kIGRlY29kZXMgYmFzZTY0IGZpbGVzIHdpdGggdGhlIGRlZmF1bHQgd3JhcDogZW5jb2RlIiwi
-  dG9vbCI6ImJhc2U2NCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6Nn0sImNoZWNrIjp7IiRjaGVjayI6MX19fSx7Imlu
-  cHV0Ijp7ImRlY29kZSI6dHJ1ZSwicGF0aHMiOlsiYjY0Il19LCJuYW1lIjoiZW5jb2RlcyBhbmQgZGVjb2RlcyBiYXNlNjQgZmls
-  ZXMgd2l0aCB0aGUgZGVmYXVsdCB3cmFwOiBkZWNvZGUiLCJ0b29sIjoiYmFzZTY0IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVm
-  b3JlIjo3fSwic3Rkb3V0RXF1YWxzIjoiaGVsbG8ifX0seyJpbnB1dCI6eyJwYXRocyI6WyJlbXB0eSJdfSwibmFtZSI6ImhhbmRs
-  ZXMgZW1wdHkgb2Qgb3V0cHV0IGFuZCBkZWZhdWx0IHBhc3RlIGRlbGltaXRlcnM6IG9kIGVtcHR5IiwidG9vbCI6Im9kIiwiZXhw
-  ZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo4fSwic3Rkb3V0RXF1YWxzIjoiIn19LHsiaW5wdXQiOnsicGF0aHMiOlsiYSIsImIi
-  XX0sIm5hbWUiOiJoYW5kbGVzIGVtcHR5IG9kIG91dHB1dCBhbmQgZGVmYXVsdCBwYXN0ZSBkZWxpbWl0ZXJzOiBwYXN0ZSBjb2x1
-  bW5zIiwidG9vbCI6InBhc3RlIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo5fSwic3Rkb3V0RXF1YWxzIjoiYVx0Ylxu
-  In19LHsiaW5wdXQiOnsicGF0aHMiOlsiYSIsImIiXSwic2VyaWFsIjp0cnVlfSwibmFtZSI6ImhhbmRsZXMgZW1wdHkgb2Qgb3V0
-  cHV0IGFuZCBkZWZhdWx0IHBhc3RlIGRlbGltaXRlcnM6IHBhc3RlIHNlcmlhbCIsInRvb2wiOiJwYXN0ZSIsImV4cGVjdCI6eyJi
-  ZWZvcmUiOnsiJGJlZm9yZSI6MTB9LCJzdGRvdXRFcXVhbHMiOiJhXG5iXG4ifX1dfQ==
+{"title":"path inputs for filters","cases":[{"input":{"paths":["a"]},"name":"reads files for tac, rev, nl,\
+ fold, shuf and strings: tac","tool":"tac","expect":{"before":{"$before":0},"stdoutEquals":"bb\\naa\\n"}},\
+{"input":{"paths":["a"]},"name":"reads files for tac, rev, nl, fold, shuf and strings: rev","tool":"rev",\
+"expect":{"before":{"$before":1},"stdoutEquals":"aa\\nbb\\n"}},{"input":{"paths":["a"],\
+"width":{"$value":0}},"name":"reads files for tac, rev, nl, fold, shuf and strings: nl","tool":"nl",\
+"expect":{"before":{"$before":2},"stdoutContains":" 1\\taa"}},{"input":{"paths":["a"],\
+"width":{"$value":1}},"name":"reads files for tac, rev, nl, fold, shuf and strings: fold","tool":"fold",\
+"expect":{"before":{"$before":3},"stdoutEquals":"a\\na\\nb\\nb\\n"}},{"input":{"paths":["a"]},\
+"name":"reads files for tac, rev, nl, fold, shuf and strings: shuf","tool":"shuf",\
+"expect":{"before":{"$before":4},"check":{"$check":0}}},{"input":{"paths":["bin"]},"name":"reads files \
+for tac, rev, nl, fold, shuf and strings: strings","tool":"strings","expect":{"before":{"$before":5},\
+"stdoutEquals":"hello\\nworld\\n"}},{"input":{"paths":["long"]},"name":"encodes and decodes base64 files \
+with the default wrap: encode","tool":"base64","expect":{"before":{"$before":6},"check":{"$check":1}}},\
+{"input":{"decode":true,"paths":["b64"]},"name":"encodes and decodes base64 files with the default wrap: \
+decode","tool":"base64","expect":{"before":{"$before":7},"stdoutEquals":"hello"}},\
+{"input":{"paths":["empty"]},"name":"handles empty od output and default paste delimiters: od empty",\
+"tool":"od","expect":{"before":{"$before":8},"stdoutEquals":""}},{"input":{"paths":["a","b"]},\
+"name":"handles empty od output and default paste delimiters: paste columns","tool":"paste",\
+"expect":{"before":{"$before":9},"stdoutEquals":"a\\tb\\n"}},{"input":{"paths":["a","b"],"serial":true},\
+"name":"handles empty od output and default paste delimiters: paste serial","tool":"paste",\
+"expect":{"before":{"$before":10},"stdoutEquals":"a\\nb\\n"}}]}
 `;
 const seedA = FIXTURES.one('a', 'aa\nbb\n');
 const Q1B: readonly BeforeHook[] = [

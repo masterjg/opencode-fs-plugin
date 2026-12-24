@@ -69,13 +69,11 @@ const miscTouchHook: Hook = async function miscTouchHook(context: Ctx): Promise<
 
 /** Misc table. */
 const Q1: string = `
-  eyJ0aXRsZSI6Im1pc2MgZWRnZSBjYXNlcyIsImNhc2VzIjpbeyJpbnB1dCI6eyJzdGFnZXMiOlt7InRvb2wiOiJoYXNoIn1dfSwi
-  bmFtZSI6ImNvdmVycyBtdiwgbG4sIHJlYWRsaW5rLCBwaXBlLCBzZWQgYW5kIHVuaXEgZXJyb3JzIiwidG9vbCI6InBpcGUiLCJl
-  eHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJlcnJvciI6ImludmFsaWQifX0seyJpbnB1dCI6eyJwYXRocyI6WyJhbHBo
-  YSJdLCJ0eXBlIjoiZiJ9LCJuYW1lIjoiY292ZXJzIGN1dCwgdHIsIGd6aXAgYW5kIGR1IGJyYW5jaGVzIiwidG9vbCI6ImZpbmQi
-  LCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjF9LCJzdGRvdXRDb250YWlucyI6ImFscGhhIn19LHsiaW5wdXQiOnsiZm9y
-  bWF0IjoiJXEiLCJwYXRocyI6WyJhbHBoYSJdfSwibmFtZSI6ImNvdmVycyB0b3VjaCB0aW1lc3RhbXAgdmFyaWFudHMgYW5kIHN0
-  YXQgdW5rbm93biB0b2tlbnMiLCJ0b29sIjoic3RhdCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6Mn0sInN0ZG91dENv
-  bnRhaW5zIjoiJXEifX1dfQ==
+{"title":"misc edge cases","cases":[{"input":{"stages":[{"tool":"hash"}]},"name":"covers mv, ln, readlink,\
+ pipe, sed and uniq errors","tool":"pipe","expect":{"before":{"$before":0},"error":"invalid"}},\
+{"input":{"paths":["alpha"],"type":"f"},"name":"covers cut, tr, gzip and du branches","tool":"find",\
+"expect":{"before":{"$before":1},"stdoutContains":"alpha"}},{"input":{"format":"%q","paths":["alpha"]},\
+"name":"covers touch timestamp variants and stat unknown tokens","tool":"stat",\
+"expect":{"before":{"$before":2},"stdoutContains":"%q"}}]}
 `;
 defineJsonSuite(Q1, { ...{ before: [...[miscErrorHook, miscBinaryHook], miscTouchHook] }, setup });

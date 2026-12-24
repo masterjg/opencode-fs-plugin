@@ -5,15 +5,12 @@ export const isRecord = function isRecord(value: unknown): value is Record<strin
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 };
 
-/** Decodes embedded base64 JSON data used by compact test tables. */
-export const decodeBase64Json = function decodeBase64Json(text: string): unknown {
-  const decoded: string = Buffer.from(text, 'base64').toString('utf8');
-  return JSON.parse(decoded);
-};
+/** Parses JSON data used by compact test tables. */
+export const decodeJsonData = (text: string): unknown => JSON.parse(text);
 
-/** Decodes a base64 JSON object whose property values are strings. */
+/** Parses a JSON object whose property values are strings. */
 const decodeStringMap = (text: string): ReadonlyMap<string, string> => {
-  const raw: unknown = decodeBase64Json(text);
+  const raw: unknown = decodeJsonData(text);
   if (isRecord(raw)) {
     const entries: [string, string][] = Object.entries(raw).map(
       ([key, value]: readonly [string, unknown]): [string, string] => {

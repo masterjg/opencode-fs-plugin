@@ -2,11 +2,10 @@ import { runCommandRows } from './command-support-cli-runner.js';
 import { sandboxAHooks } from './command-sandbox-a-hooks.js';
 
 const Q1: string = `
-  W1siY29tbWFuZCBzYW5kYm94IGhlbHBlcnMiLCJkaXNjb3ZlcnMgYW5kIGZpbHRlcnMgYmxvY2tlZCBwYXRocyIseyIkaG9vayI6
-  MH1dLFsiY29tbWFuZCBzYW5kYm94IGhlbHBlcnMiLCJpZ25vcmVzIHBhdGhzIHByaW50ZWQgYnkgdGhlIGNoaWxkIix7IiRob29r
-  IjoxfV0sWyJjb21tYW5kIHNhbmRib3ggaGVscGVycyIsIm5ldmVyIHRyZWF0cyBhIHJlbGF5IGRlbmlhbCBhcyBhIGZpbGVzeXN0
-  ZW0gcGF0aCIseyIkaG9vayI6Mn1dLFsiY29tbWFuZCBzYW5kYm94IGhlbHBlcnMiLCJncmFudHMgbm8gaW1wbGljaXQgcm9vdHMg
-  YW5kIG9ubHkgdGhlIGNvbmZpZ3VyZWQgY29tbWFuZCByb290cyIseyIkaG9vayI6M31dXQ==
+[["command sandbox helpers","discovers and filters blocked paths",{"$hook":0}],["command sandbox helpers",\
+"ignores paths printed by the child",{"$hook":1}],["command sandbox helpers","never treats a relay denial \
+as a filesystem path",{"$hook":2}],["command sandbox helpers","grants no implicit roots and only the \
+configured command roots",{"$hook":3}]]
 `;
 
 runCommandRows(Q1, sandboxAHooks);

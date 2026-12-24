@@ -23,20 +23,18 @@ paths:s[]
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7Im1vZGUiOnsiZGVzY3JpcHRpb24iOiJyYXcsIGNhbm9uaWNhbCAoLWYpLCBleGlzdGluZyAoLWUpLCBvciBtaXNzaW5n
-  ICgtbSkuIERlZmF1bHQ6IHJhdy4iLCJhbnlPZiI6W3siY29uc3QiOiJyYXciLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6ImNh
-  bm9uaWNhbCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoiZXhpc3RpbmciLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6Im1p
-  c3NpbmciLCJ0eXBlIjoic3RyaW5nIn1dfSwibm9OZXdsaW5lIjp7ImRlc2NyaXB0aW9uIjoiRG8gbm90IGFwcGVuZCBhIG5ld2xp
-  bmUgKGAtbmApLiIsInR5cGUiOiJib29sZWFuIn0sInBhdGhzIjp7Im1pbkl0ZW1zIjoxLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6
-  eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX19fQ==
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"mode":{"description":"raw, canonical (-f), existing (-e), or missing (-m). Default: raw.",\
+"anyOf":[{"const":"raw","type":"string"},{"const":"canonical","type":"string"},{"const":"existing",\
+"type":"string"},{"const":"missing","type":"string"}]},"noNewline":{"description":"Do not append a \
+newline (\`-n\`).","type":"boolean"},"paths":{"minItems":1,"type":"array","items":{"minLength":1,\
+"type":"string"}}}}
 `);
 const DEFAULT_MODE = 'raw';
 type Input = InputSchemaInput;
 const READLINK_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlByaW50IHN5bWJvbGljLWxpbmsgdGFyZ2V0cyBvciBjYW5vbmljYWwgcGF0aHMgd2l0aCBMaW51eCBg
-  cmVhZGxpbmtgIHNlbWFudGljcyAoYC1mYCwgYC1lYCwgYC1tYCwgYC1uYCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJyZWFk
-  bGluayIsInBpcGVhYmxlIjpmYWxzZX0=
+{"description":"Print symbolic-link targets or canonical paths with Linux \`readlink\` semantics (\`-f\`, \
+\`-e\`, \`-m\`, \`-n\`).","mutates":false,"name":"readlink","pipeable":false}
 `;
 export const readlinkTool: ToolSpec<Input> = toolSpec<Input>(READLINK_META, [
   inputSchema,

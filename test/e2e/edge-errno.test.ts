@@ -24,24 +24,20 @@ const errnoBeforeB: readonly BeforeHook[] = [
 ];
 
 const Q1: string = `
-  eyJ0aXRsZSI6InRvb2wgZXJybm8gY292ZXJhZ2UiLCJjYXNlcyI6W3siaW5wdXQiOnsiYXJjaGl2ZSI6Im5lc3RlZC5hciIsIm1v
-  ZGUiOiJjcmVhdGUiLCJwYXRocyI6WyJhXFxiIl19LCJuYW1lIjoibWFwcyBhcmNoaXZlIHJlYWQsIG1lbWJlciBhbmQgZXh0cmFj
-  dGlvbiBmYWlsdXJlcyIsInRvb2wiOiJhciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImNoZWNrIjp7IiRjaGVj
-  ayI6MH19fSx7ImlucHV0Ijp7ImFyY2hpdmUiOnRydWUsImRlc3RpbmF0aW9uIjoiY29weSIsInNvdXJjZXMiOlsibG9vcCJdfSwi
-  bmFtZSI6InJldGhyb3dzIGEgbm9uLW1pc3Npbmcgc3ltbGluayByZWZlcmVudCBlcnJvciIsInRvb2wiOiJjcCIsImV4cGVjdCI6
-  eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sImVycm9yIjoiYWNjZXNzIn19LHsiaW5wdXQiOnsiaW5wdXQiOiJkaXIiLCJvdXRwdXQi
-  OiJvdXQuYmluIn0sIm5hbWUiOiJtYXBzIGEgZGlyZWN0b3J5IGlucHV0IHJlYWQgZmFpbHVyZSIsInRvb2wiOiJkZCIsImV4cGVj
-  dCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6Mn0sImVycm9yIjoibm90LWZpbGUifX0seyJpbnB1dCI6eyJsZWZ0IjoibGVmdCIsInJl
-  Y3Vyc2l2ZSI6dHJ1ZSwicmlnaHQiOiJyaWdodCJ9LCJuYW1lIjoibWFwcyBhbiB1bnJlYWRhYmxlIGRpZmYgaW5wdXQgYW5kIHJl
-  cG9ydHMgb25lLXNpZGVkIGVudHJpZXMiLCJ0b29sIjoiZGlmZiIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6M30sImNo
-  ZWNrIjp7IiRjaGVjayI6MX19fSx7ImlucHV0Ijp7ImZvbGxvdyI6dHJ1ZSwib25lRmlsZVN5c3RlbSI6dHJ1ZSwicGF0aHMiOlsi
-  LiJdfSwibmFtZSI6ImRlZHVwZXMgaGFyZCBsaW5rcyBhbmQgc3RheXMgb24gb25lIGZpbGVzeXN0ZW0iLCJ0b29sIjoiZHUiLCJl
-  eHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjR9LCJjaGVjayI6eyIkY2hlY2siOjJ9fX0seyJpbnB1dCI6eyJwYXRocyI6WyIu
-  Il0sInR5cGUiOiJsIn0sIm5hbWUiOiJjb3ZlcnMgZGVmYXVsdCBwYXRocywgc2hhbGxvdyByb290cyBhbmQgc3BlY2lhbCBmaWxl
-  IHR5cGVzIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjV9LCJtZXRhZGF0YSI6eyJmb3VuZCI6
-  eyIkdmFsdWUiOjB9fX19LHsiaW5wdXQiOnsicGF0aHMiOlsib3duZWQiXSwidWlkIjp7IiR2YWx1ZSI6MX19LCJuYW1lIjoibWFw
-  cyBhbiBvd25lcnNoaXAgY2hhbmdlIGZhaWx1cmUiLCJ0b29sIjoiY2hvd24iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUi
-  OjZ9LCJlcnJvciI6ImFjY2VzcyJ9fV19
+{"title":"tool errno coverage","cases":[{"input":{"archive":"nested.ar","mode":"create",\
+"paths":["a\\\\b"]},"name":"maps archive read, member and extraction failures","tool":"ar",\
+"expect":{"before":{"$before":0},"check":{"$check":0}}},{"input":{"archive":true,"destination":"copy",\
+"sources":["loop"]},"name":"rethrows a non-missing symlink referent error","tool":"cp",\
+"expect":{"before":{"$before":1},"error":"access"}},{"input":{"input":"dir","output":"out.bin"},\
+"name":"maps a directory input read failure","tool":"dd","expect":{"before":{"$before":2},\
+"error":"not-file"}},{"input":{"left":"left","recursive":true,"right":"right"},"name":"maps an unreadable \
+diff input and reports one-sided entries","tool":"diff","expect":{"before":{"$before":3},\
+"check":{"$check":1}}},{"input":{"follow":true,"oneFileSystem":true,"paths":["."]},"name":"dedupes hard \
+links and stays on one filesystem","tool":"du","expect":{"before":{"$before":4},"check":{"$check":2}}},\
+{"input":{"paths":["."],"type":"l"},"name":"covers default paths, shallow roots and special file types",\
+"tool":"find","expect":{"before":{"$before":5},"metadata":{"found":{"$value":0}}}},\
+{"input":{"paths":["owned"],"uid":{"$value":1}},"name":"maps an ownership change failure","tool":"chown",\
+"expect":{"before":{"$before":6},"error":"access"}}]}
 `;
 defineJsonSuite(Q1, {
   ...{ before: [...errnoBeforeA, ...errnoBeforeB], check: [...[archiveCheck, diffCheck], duCheck] },

@@ -23,9 +23,8 @@ paths:s[]?
 `;
 type InputSchemaInput = Extract<Exclude<Extract<SchemaInput<InputSchemaSpec>, unknown>, never>, unknown>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7InBhdGhzIjp7ImRlc2Ny
-  aXB0aW9uIjoiRmlsZXMgb3IgZGlyZWN0b3JpZXMgdG8gZnN5bmMuIERlZmF1bHQ6IFsnLiddLiIsInR5cGUiOiJhcnJheSIsIml0
-  ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fX19
+{"additionalProperties":false,"type":"object","properties":{"paths":{"description":"Files or directories \
+to fsync. Default: ['.'].","type":"array","items":{"minLength":1,"type":"string"}}}}
 `);
 type SyncTarget = { full: string; requested: string }
   & { target: ResolvedTarget };
@@ -66,8 +65,7 @@ const runSync = async function runSync(ctx: Ctx, input: Ro<Input>): Exclude<Extr
   return mk(textResult('', { synced: targets.length }), /mmc/u);
 };
 const SYNC_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkZsdXNoIGZpbGUgb3IgZGlyZWN0b3J5IGRhdGEgdG8gZGlzayB3aXRoIGZzeW5jLiBEZWZhdWx0cyB0
-  byB0aGUgcHJvamVjdCByb290OyBOb2RlIGhhcyBubyBnbG9iYWwgc3luYyBzeXNjYWxsLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUi
-  OiJzeW5jIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Flush file or directory data to disk with fsync. Defaults to the project root; Node has \
+no global sync syscall.","mutates":true,"name":"sync","pipeable":false}
 `;
 export const syncTool: ToolSpec<Input> = toolSpec<Input>(SYNC_META, [inputSchema, runSync]);

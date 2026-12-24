@@ -17,33 +17,30 @@ import { requireRecord } from '../../src/core/record-guard.js';
 import { revTool } from '../../src/tools/rev.js';
 import { toolSpec } from '../../src/core/tool-spec.js';
 
-const FIXTURES: readonly [
-  string,
-  string,
-  string,
-  string,
-  string,
-  string,
-] = [
-  'eyJkZXNjcmlwdGlvbiI6IngiLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6IngiLCJwaXBlYWJsZSI6InNpZGV3YXlzIn0=',
-  'eyJkZXNjcmlwdGlvbiI6MCwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJ4IiwicGlwZWFibGUiOiJzb3VyY2UifQ==',
-  'eyJwYXR0ZXJuUHJvcGVydGllcyI6e30sInR5cGUiOiJvYmplY3QifQ==',
-  'ITxhcmNoPgphLyAgICAgICAgICAgICAgICAgICAgICAgICAwICAgICAwICAgICAwICAgICA2NDQgICAgICAgICAgYAo=',
-  'ITxhcmNoPgphLyAgICAgICAgICAgICAgICAgICAgICAgICAwICAgICAwICAgICAwICAgICA2NDQgICAgICAgYmFkYAo=',
-  'ITxhcmNoPgphLyAgICAgICAgICAgICAgICAgICAgICAgICAwICAgICAwICAgICAwICAgICA4ODggICAgICAgICAwYAo=',
-];
-const [
-  BAD_PIPE_META,
-  BAD_FIELDS_META,
-  EMPTY_PATTERN,
-  BAD_BLANK_AR,
-  BAD_SIZE_AR,
-  BAD_MODE_AR,
-] = FIXTURES;
+const BAD_PIPE_META = `
+{"description":"x","mutates":false,"name":"x","pipeable":"sideways"}
+`;
+const BAD_FIELDS_META = `
+{"description":0,"mutates":false,"name":"x","pipeable":"source"}
+`;
+const EMPTY_PATTERN = `
+{"patternProperties":{},"type":"object"}
+`;
+
+/** Builds one malformed ar archive fixture. */
+const arFixture = function arFixture(mode: string, size: string): string {
+  const blanks: string = ' '.repeat(mv('magic6'));
+  const header: string = 'a/'.padEnd(mv('magic16'), ' ')
+    + '0'.padStart(mv('magic12'), ' ')
+    + blanks + blanks
+    + mode.padStart(mv('magic8'), ' ')
+    + size.padStart(mv('magic10'), ' ');
+  return `!<arch>\n${header}\`\n`;
+};
 
 /** Checks one malformed ar archive error message. */
 const expectArError = function expectArError(data: string, message: string): void {
-  expect(() => decodeAr(Buffer.from(data, 'base64'))).toThrow(message);
+  expect(() => decodeAr(Buffer.from(data, 'ascii'))).toThrow(message);
 };
 
 /** Checks invalid tool metadata rejection. */
@@ -95,7 +92,9 @@ it('covers schema, metadata, mode, and ar rejection branches', (): void => {
   expect(() => requireRecord(null, 'record required')).toThrow('record required');
   expect(requireRecord({ present: 'value' }, 'record required')).toEqual({ present: 'value' });
   expect(() => decodeSchema(EMPTY_PATTERN)).toThrow('record schema needs a pattern');
-  expect(decodeSchema('eyJ0eXBlIjoib2JqZWN0In0=')).toBeDefined();
+  expect(decodeSchema(`
+{"type":"object"}
+`)).toBeDefined();
   expectBadMeta(BAD_PIPE_META);
   expectBadMeta(BAD_FIELDS_META);
   for (const [
@@ -112,9 +111,9 @@ it('covers schema, metadata, mode, and ar rejection branches', (): void => {
       who,
     )).toBe(expected);
   }
-  expectArError(BAD_BLANK_AR, 'Invalid ar size field.');
-  expectArError(BAD_SIZE_AR, 'Invalid ar size field.');
-  expectArError(BAD_MODE_AR, 'Invalid ar mode field.');
+  expectArError(arFixture('644', ''), 'Invalid ar size field.');
+  expectArError(arFixture('644', 'bad'), 'Invalid ar size field.');
+  expectArError(arFixture('888', '0'), 'Invalid ar mode field.');
 });
 
 it('covers blank nl lines and rev without a trailing newline', async (): Promise<void> => {

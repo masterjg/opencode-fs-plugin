@@ -10,13 +10,11 @@ import { mv } from '../magic-numbers.js';
 import type { RunSpecResult } from '../helpers.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6InRhYywgcmV2IGFuZCBubCIsImNhc2VzIjpbeyJpbnB1dCI6e30sIm5hbWUiOiJyZXZlcnNlcyBsaW5lcyBhbmQg
-  Y2hhcmFjdGVycyIsInRvb2wiOiJ0YWMiLCJleHBlY3QiOnsic3RkaW4iOiJhXG5iXG4iLCJzdGRvdXRFcXVhbHMiOiJiXG5hXG4i
-  fX0seyJpbnB1dCI6e30sIm5hbWUiOiJyZXZlcnNlcyBsaW5lcyB3aXRob3V0IGEgdHJhaWxpbmcgbmV3bGluZSIsInRvb2wiOiJ0
-  YWMiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNoZWNrIjowfSwic3RkaW4iOiJhXG5iIn19LHsiaW5wdXQiOnsiYWxsIjp0cnVlLCJz
-  ZXBhcmF0b3IiOiI6Iiwic3RhcnQiOnsiJHZhbHVlIjowfSwid2lkdGgiOnsiJHZhbHVlIjoxfX0sIm5hbWUiOiJudW1iZXJzIGV2
-  ZXJ5IGxpbmUgZnJvbSBhIHN0YXJ0IHdpdGggd2lkdGggYW5kIHNlcGFyYXRvciIsInRvb2wiOiJubCIsImV4cGVjdCI6eyJjaGVj
-  ayI6eyIkY2hlY2siOjJ9LCJzdGRpbiI6ImFcblxuYlxuIn19XX0=
+{"title":"tac, rev and nl","cases":[{"input":{},"name":"reverses lines and characters","tool":"tac",\
+"expect":{"stdin":"a\\nb\\n","stdoutEquals":"b\\na\\n"}},{"input":{},"name":"reverses lines without a \
+trailing newline","tool":"tac","expect":{"check":{"$check":0},"stdin":"a\\nb"}},{"input":{"all":true,\
+"separator":":","start":{"$value":0},"width":{"$value":1}},"name":"numbers every line from a start with \
+width and separator","tool":"nl","expect":{"check":{"$check":2},"stdin":"a\\n\\nb\\n"}}]}
 `;
 const expectStdout = function expectStdout(value: string): CheckHook {
   return (result): void => {
@@ -32,29 +30,24 @@ const Q1V: readonly unknown[] = [mv('magic5'), mv('magic3')];
 defineBatchSuite(Q1, { ...{ check: Q1C, setup }, ...{ values: Q1V } });
 
 const Q2: string = `
-  eyJ0aXRsZSI6InBhc3RlIGFuZCBjb21tIiwiY2FzZXMiOlt7ImlucHV0Ijp7ImRlbGltaXRlcnMiOiI6IiwicGF0aHMiOlsiZmly
-  c3QiLCJzZWNvbmQiXX0sIm5hbWUiOiJtZXJnZXMgZmlsZXMgaW4gcGFyYWxsZWwgYW5kIHNlcmlhbCBtb2RlIiwidG9vbCI6InBh
-  c3RlIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjowfSwic3Rkb3V0RXF1YWxzIjoiYToxXG5iOjJcbjozXG4ifX0seyJp
-  bnB1dCI6eyJkZWxpbWl0ZXJzIjoiOi0iLCJwYXRocyI6WyJmaXJzdCJdLCJzZXJpYWwiOnRydWV9LCJuYW1lIjoiY3ljbGVzIGRl
-  bGltaXRlcnMgaW4gc2VyaWFsIG1vZGUiLCJ0b29sIjoicGFzdGUiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjF9LCJz
-  dGRvdXRFcXVhbHMiOiJhOmJcbiJ9fSx7ImlucHV0Ijp7InNlcmlhbCI6dHJ1ZX0sIm5hbWUiOiJwYXN0ZXMgc3RkaW4gc2VyaWFs
-  bHkiLCJ0b29sIjoicGFzdGUiLCJleHBlY3QiOnsic3RkaW4iOiJ4XG55XG4iLCJzdGRvdXRFcXVhbHMiOiJ4XHR5XG4ifX0seyJp
-  bnB1dCI6eyJsZWZ0IjoibGVmdCIsInJpZ2h0IjoicmlnaHQifSwibmFtZSI6ImNvbXBhcmVzIHNvcnRlZCBmaWxlcyB3aXRoIGNv
-  bHVtbiBzdXBwcmVzc2lvbiIsInRvb2wiOiJjb21tIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwic3Rkb3V0RXF1
-  YWxzIjoiYVxuXHRiXG5cdFx0Y1xuXHRkXG5lXG4ifX0seyJpbnB1dCI6eyJsZWZ0IjoibGVmdCIsInJpZ2h0IjoicmlnaHQiLCJz
-  dXBwcmVzczEiOnRydWUsInN1cHByZXNzMyI6dHJ1ZX0sIm5hbWUiOiJzdXBwcmVzc2VzIHRoZSBsZWZ0IGFuZCBjb21tb24gY29s
-  dW1ucyIsInRvb2wiOiJjb21tIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjozfSwic3Rkb3V0RXF1YWxzIjoiYlxuZFxu
-  In19LHsiaW5wdXQiOnsibGVmdCI6ImxlZnQiLCJyaWdodCI6InJpZ2h0Iiwic3VwcHJlc3MyIjp0cnVlLCJzdXBwcmVzczMiOnRy
-  dWV9LCJuYW1lIjoic3VwcHJlc3NlcyB0aGUgcmlnaHQgYW5kIGNvbW1vbiBjb2x1bW5zIiwidG9vbCI6ImNvbW0iLCJleHBlY3Qi
-  OnsiYmVmb3JlIjp7IiRiZWZvcmUiOjR9LCJzdGRvdXRFcXVhbHMiOiJhXG5lXG4ifX0seyJpbnB1dCI6eyJsZWZ0IjoibGVmdCIs
-  Im91dHB1dERlbGltaXRlciI6InwiLCJyaWdodCI6InJpZ2h0In0sIm5hbWUiOiJqb2lucyBjb21tb24gbGluZXMgd2l0aCBhIGN1
-  c3RvbSBkZWxpbWl0ZXIiLCJ0b29sIjoiY29tbSIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6NX0sInN0ZG91dENvbnRh
-  aW5zIjoifHxjIn19LHsiaW5wdXQiOnsibGVmdCI6ImxlZnQiLCJyaWdodCI6InJpZ2h0Iiwic3VwcHJlc3MxIjp0cnVlfSwibmFt
-  ZSI6ImtlZXBzIHRoZSBjb21tb24gY29sdW1uIHdoZW4gb25seSB0aGUgbGVmdCBpcyBzdXBwcmVzc2VkIiwidG9vbCI6ImNvbW0i
-  LCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjZ9LCJjaGVjayI6eyIkY2hlY2siOjB9fX0seyJpbnB1dCI6eyJsZWZ0Ijoi
-  bGVmdCIsInJpZ2h0IjoicmlnaHQiLCJzdXBwcmVzczIiOnRydWV9LCJuYW1lIjoia2VlcHMgdGhlIGxlZnQgY29sdW1uIHdoZW4g
-  b25seSB0aGUgcmlnaHQgaXMgc3VwcHJlc3NlZCIsInRvb2wiOiJjb21tIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo3
-  fSwic3Rkb3V0Q29udGFpbnMiOiJhIn19XX0=
+{"title":"paste and comm","cases":[{"input":{"delimiters":":","paths":["first","second"]},"name":"merges \
+files in parallel and serial mode","tool":"paste","expect":{"before":{"$before":0},\
+"stdoutEquals":"a:1\\nb:2\\n:3\\n"}},{"input":{"delimiters":":-","paths":["first"],"serial":true},\
+"name":"cycles delimiters in serial mode","tool":"paste","expect":{"before":{"$before":1},\
+"stdoutEquals":"a:b\\n"}},{"input":{"serial":true},"name":"pastes stdin serially","tool":"paste",\
+"expect":{"stdin":"x\\ny\\n","stdoutEquals":"x\\ty\\n"}},{"input":{"left":"left","right":"right"},\
+"name":"compares sorted files with column suppression","tool":"comm","expect":{"before":{"$before":2},\
+"stdoutEquals":"a\\n\\tb\\n\\t\\tc\\n\\td\\ne\\n"}},{"input":{"left":"left","right":"right",\
+"suppress1":true,"suppress3":true},"name":"suppresses the left and common columns","tool":"comm",\
+"expect":{"before":{"$before":3},"stdoutEquals":"b\\nd\\n"}},{"input":{"left":"left","right":"right",\
+"suppress2":true,"suppress3":true},"name":"suppresses the right and common columns","tool":"comm",\
+"expect":{"before":{"$before":4},"stdoutEquals":"a\\ne\\n"}},{"input":{"left":"left",\
+"outputDelimiter":"|","right":"right"},"name":"joins common lines with a custom delimiter","tool":"comm",\
+"expect":{"before":{"$before":5},"stdoutContains":"||c"}},{"input":{"left":"left","right":"right",\
+"suppress1":true},"name":"keeps the common column when only the left is suppressed","tool":"comm",\
+"expect":{"before":{"$before":6},"check":{"$check":0}}},{"input":{"left":"left","right":"right",\
+"suppress2":true},"name":"keeps the left column when only the right is suppressed","tool":"comm",\
+"expect":{"before":{"$before":7},"stdoutContains":"a"}}]}
 `;
 const seedCompare = seed({ left: 'a\nc\ne\n', right: 'b\nc\nd\n' });
 const Q2B: readonly BeforeHook[] = [

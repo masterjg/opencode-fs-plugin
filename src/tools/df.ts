@@ -32,13 +32,11 @@ printType:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFsbCI6eyJkZXNjcmlw
-  dGlvbiI6IkluY2x1ZGUgcHNldWRvIGZpbGVzeXN0ZW1zIChgLWFgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJodW1hbiI6eyJkZXNj
-  cmlwdGlvbiI6Ikh1bWFuLXJlYWRhYmxlIHNpemVzIChgLWhgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJpbm9kZXMiOnsiZGVzY3Jp
-  cHRpb24iOiJSZXBvcnQgaW5vZGUgdXNhZ2UgKGAtaWApLiIsInR5cGUiOiJib29sZWFuIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9u
-  IjoiRmlsZXN5c3RlbXMgdG8gcmVwb3J0LiBEZWZhdWx0OiBbJy4nXS4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5n
-  dGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInByaW50VHlwZSI6eyJkZXNjcmlwdGlvbiI6IlByaW50IHRoZSBmaWxlc3lzdGVtIHR5
-  cGUgKGAtVGApLiIsInR5cGUiOiJib29sZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"all":{"description":"Include pseudo \
+filesystems (\`-a\`).","type":"boolean"},"human":{"description":"Human-readable sizes (\`-h\`).",\
+"type":"boolean"},"inodes":{"description":"Report inode usage (\`-i\`).","type":"boolean"},\
+"paths":{"description":"Filesystems to report. Default: ['.'].","type":"array","items":{"minLength":1,\
+"type":"string"}},"printType":{"description":"Print the filesystem type (\`-T\`).","type":"boolean"}}}
 `);
 export const fsFailure = (error: unknown, code: FsErrorCode = 'io'): never => {
   throw fromErrno(error, code);
@@ -89,8 +87,8 @@ const spaceRow = (requested: string, stats: Ro<StatsFs>, type: string, human: bo
   ].join(' ');
 };
 const DF_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlJlcG9ydCBmaWxlc3lzdGVtIHNwYWNlIHVzYWdlIHdpdGggTGludXggYGRmYCBzZW1hbnRpY3MgKGAt
-  aGAsIGAtaWAsIGAtVGAsIGAtYWApLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoiZGYiLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Report filesystem space usage with Linux \`df\` semantics (\`-h\`, \`-i\`, \`-T\`, \
+\`-a\`).","mutates":false,"name":"df","pipeable":false}
 `;
 export const dfTool: ToolSpec<Input> = toolSpec<Input>(DF_META, [
   inputSchema,

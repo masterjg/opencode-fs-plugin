@@ -40,28 +40,24 @@ const CHECKS: Readonly<Record<'logged', LoggedCheck>> = {
 };
 
 const Q1: string = `
-  W3siaW5wdXQiOnsiaW5wdXQiOiJhXG5iXG4iLCJzdGFnZXMiOlt7InRvb2wiOiJyZXYifSx7InRvb2wiOiJ0YWMifV19LCJuYW1l
-  IjoiY2hhaW5zIHJldiBhbmQgdGFjIiwidG9vbCI6InBpcGUiLCJleHBlY3QiOnsic3Rkb3V0RXF1YWxzIjoiYlxuYVxuIn19LHsi
-  aW5wdXQiOnsiaW5wdXQiOiJhXG5iXG4iLCJzdGFnZXMiOlt7ImFyZ3MiOnsic2VwYXJhdG9yIjoiOiIsIndpZHRoIjp7IiR2YWx1
-  ZSI6MH19LCJ0b29sIjoibmwifSx7ImFyZ3MiOnsid2lkdGgiOnsiJHZhbHVlIjoxfX0sInRvb2wiOiJmb2xkIn1dfSwibmFtZSI6
-  ImNoYWlucyBubCBhbmQgZm9sZCIsInRvb2wiOiJwaXBlIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiIDE6YSJ9fSx7Imlu
-  cHV0Ijp7ImlucHV0IjoiaGVsbG8iLCJzdGFnZXMiOlt7ImFyZ3MiOnsid3JhcCI6eyIkdmFsdWUiOjJ9fSwidG9vbCI6ImJhc2U2
-  NCJ9XX0sIm5hbWUiOiJlbmNvZGVzIGJhc2U2NCIsInRvb2wiOiJwaXBlIiwiZXhwZWN0Ijp7InN0ZG91dEVxdWFscyI6ImFHVnNi
-  Rzg9XG4ifX0seyJpbnB1dCI6eyJpbnB1dCI6ImFHVnNiRzg9Iiwic3RhZ2VzIjpbeyJhcmdzIjp7ImRlY29kZSI6dHJ1ZX0sInRv
-  b2wiOiJiYXNlNjQifV19LCJuYW1lIjoiZGVjb2RlcyBiYXNlNjQiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6eyJzdGRvdXRFcXVh
-  bHMiOiJoZWxsbyJ9fSx7ImlucHV0Ijp7InN0YWdlcyI6W3siYXJncyI6eyJwYXRocyI6WyJkYXRhIl19LCJ0b29sIjoiY2F0In0s
-  eyJhcmdzIjp7IndpZHRoIjp7IiR2YWx1ZSI6M319LCJ0b29sIjoib2QifSx7ImFyZ3MiOnsicGF0dGVybiI6ImhlbGxvIn0sInRv
-  b2wiOiJncmVwIn1dfSwibmFtZSI6ImR1bXBzIGJpbmFyeSB0ZXh0IHRocm91Z2ggb2QgYW5kIGdyZXAiLCJ0b29sIjoicGlwZSIs
-  ImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sInN0ZG91dENvbnRhaW5zIjoiaGVsbG8ifX0seyJpbnB1dCI6eyJzdGFn
-  ZXMiOlt7ImFyZ3MiOnsicGF0aHMiOlsiZGF0YSJdfSwidG9vbCI6ImNhdCJ9LHsiYXJncyI6eyJtaW5MZW5ndGgiOnsiJHZhbHVl
-  Ijo0fX0sInRvb2wiOiJzdHJpbmdzIn1dfSwibmFtZSI6ImV4dHJhY3RzIHN0cmluZ3MiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6
-  eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sInN0ZG91dEVxdWFscyI6ImhlbGxvXG53b3JsZFxuIn19LHsiaW5wdXQiOnsic3RhZ2Vz
-  IjpbeyJhcmdzIjp7InBhdGhzIjpbInNvdXJjZSJdfSwidG9vbCI6ImNhdCJ9LHsiYXJncyI6eyJibG9ja1NpemUiOnsiJHZhbHVl
-  IjoxfSwiY291bnQiOnsiJHZhbHVlIjo1fX0sInRvb2wiOiJkZCJ9XX0sIm5hbWUiOiJmZWVkcyBkZCIsInRvb2wiOiJwaXBlIiwi
-  ZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwic3Rkb3V0RXF1YWxzIjoiMDEyMyJ9fSx7ImlucHV0Ijp7InN0YWdlcyI6
-  W3siYXJncyI6eyJwYXRocyI6WyJsb2ciXX0sInRvb2wiOiJjYXQifSx7ImFyZ3MiOnsiYXJjaGl2ZSI6InN0cmVhbS5jcGlvIiwi
-  bWVtYmVyIjoibG9nIiwibW9kZSI6ImNyZWF0ZSJ9LCJ0b29sIjoiY3BpbyJ9XX0sIm5hbWUiOiJmZWVkcyBjcGlvIiwidG9vbCI6
-  InBpcGUiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjN9LCJjaGVjayI6eyIkY2hlY2siOjB9fX1d
+[{"input":{"input":"a\\nb\\n","stages":[{"tool":"rev"},{"tool":"tac"}]},"name":"chains rev and tac",\
+"tool":"pipe","expect":{"stdoutEquals":"b\\na\\n"}},{"input":{"input":"a\\nb\\n",\
+"stages":[{"args":{"separator":":","width":{"$value":0}},"tool":"nl"},{"args":{"width":{"$value":1}},\
+"tool":"fold"}]},"name":"chains nl and fold","tool":"pipe","expect":{"stdoutContains":" 1:a"}},\
+{"input":{"input":"hello","stages":[{"args":{"wrap":{"$value":2}},"tool":"base64"}]},"name":"encodes \
+base64","tool":"pipe","expect":{"stdoutEquals":"aGVsbG8=\\n"}},{"input":{"input":"aGVsbG8=",\
+"stages":[{"args":{"decode":true},"tool":"base64"}]},"name":"decodes base64","tool":"pipe",\
+"expect":{"stdoutEquals":"hello"}},{"input":{"stages":[{"args":{"paths":["data"]},"tool":"cat"},\
+{"args":{"width":{"$value":3}},"tool":"od"},{"args":{"pattern":"hello"},"tool":"grep"}]},"name":"dumps \
+binary text through od and grep","tool":"pipe","expect":{"before":{"$before":0},\
+"stdoutContains":"hello"}},{"input":{"stages":[{"args":{"paths":["data"]},"tool":"cat"},\
+{"args":{"minLength":{"$value":4}},"tool":"strings"}]},"name":"extracts strings","tool":"pipe",\
+"expect":{"before":{"$before":1},"stdoutEquals":"hello\\nworld\\n"}},\
+{"input":{"stages":[{"args":{"paths":["source"]},"tool":"cat"},{"args":{"blockSize":{"$value":1},\
+"count":{"$value":5}},"tool":"dd"}]},"name":"feeds dd","tool":"pipe","expect":{"before":{"$before":2},\
+"stdoutEquals":"0123"}},{"input":{"stages":[{"args":{"paths":["log"]},"tool":"cat"},\
+{"args":{"archive":"stream.cpio","member":"log","mode":"create"},"tool":"cpio"}]},"name":"feeds cpio",\
+"tool":"pipe","expect":{"before":{"$before":3},"check":{"$check":0}}}]
 `;
 const dataHook = FIXTURES.file('data', Buffer.from('hello\0world\n'));
 const Q1B: readonly BeforeHook[] = [

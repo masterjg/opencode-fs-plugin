@@ -36,13 +36,12 @@ size:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7Im5vQ3JlYXRlIjp7ImRlc2NyaXB0aW9uIjoiRG8gbm90IGNyZWF0ZSBtaXNzaW5nIGZpbGVzIChgLWNgKS4iLCJ0eXBl
-  IjoiYm9vbGVhbiJ9LCJub0RlcmVmZXJlbmNlIjp7ImRlc2NyaXB0aW9uIjoiRG8gbm90IGZvbGxvdyBhIGZpbmFsIHN5bWxpbmsg
-  KGAtb2ApLiIsInR5cGUiOiJib29sZWFuIn0sInBhdGhzIjp7Im1pbkl0ZW1zIjoxLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJt
-  aW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInJlZmVyZW5jZSI6eyJkZXNjcmlwdGlvbiI6IlVzZSBhbm90aGVyIGZpbGUn
-  cyBzaXplIChgLXJgKS4iLCJ0eXBlIjoic3RyaW5nIn0sInNpemUiOnsiZGVzY3JpcHRpb24iOiJUYXJnZXQgc2l6ZSwgb3B0aW9u
-  YWxseSByZWxhdGl2ZSB3aXRoIGxlYWRpbmcgKyBvciAtLCBlLmcuIDEwTS4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"noCreate":{"description":"Do not create missing files (\`-c\`).","type":"boolean"},\
+"noDereference":{"description":"Do not follow a final symlink (\`-o\`).","type":"boolean"},\
+"paths":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}},\
+"reference":{"description":"Use another file's size (\`-r\`).","type":"string"},\
+"size":{"description":"Target size, optionally relative with leading + or -, e.g. 10M.","type":"string"}}}
 `);
 const resizeTarget = (
   current: number,
@@ -82,9 +81,9 @@ const applyTruncate = async (request: {
   }
 };
 const TRUNCATE_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlNocmluayBvciBleHRlbmQgZmlsZXMgdG8gYSBzaXplIHdpdGggTGludXggYHRydW5jYXRlYCBzZW1h
-  bnRpY3MgKGAtc2AsIGAtcmAsIGAtY2AsIGAtb2ApLiBTaXplcyBhY2NlcHQgSywgTSwgRywgVCwgUCBhbmQgRSBzdWZmaXhlcy4i
-  LCJtdXRhdGVzIjp0cnVlLCJuYW1lIjoidHJ1bmNhdGUiLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Shrink or extend files to a size with Linux \`truncate\` semantics (\`-s\`, \`-r\`, \
+\`-c\`, \`-o\`). Sizes accept K, M, G, T, P and E suffixes.","mutates":true,"name":"truncate",\
+"pipeable":false}
 `;
 export const truncateTool: ToolSpec<Input> = toolSpec<Input>(TRUNCATE_META, [
   inputSchema,

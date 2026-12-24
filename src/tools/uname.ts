@@ -20,12 +20,11 @@ version:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Imtlcm5lbCI6eyJkZXNj
-  cmlwdGlvbiI6IlByaW50IHRoZSBrZXJuZWwgbmFtZSAoYC1zYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibWFjaGluZSI6eyJkZXNj
-  cmlwdGlvbiI6IlByaW50IHRoZSBtYWNoaW5lIGhhcmR3YXJlIG5hbWUgKGAtbWApLiIsInR5cGUiOiJib29sZWFuIn0sIm5vZGVu
-  YW1lIjp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgdGhlIGhvc3RuYW1lIChgLW5gKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJyZWxlYXNl
-  Ijp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgdGhlIGtlcm5lbCByZWxlYXNlIChgLXJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ2ZXJz
-  aW9uIjp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgdGhlIGtlcm5lbCB2ZXJzaW9uIChgLXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"kernel":{"description":"Print the kernel \
+name (\`-s\`).","type":"boolean"},"machine":{"description":"Print the machine hardware name (\`-m\`).",\
+"type":"boolean"},"nodename":{"description":"Print the hostname (\`-n\`).","type":"boolean"},\
+"release":{"description":"Print the kernel release (\`-r\`).","type":"boolean"},\
+"version":{"description":"Print the kernel version (\`-v\`).","type":"boolean"}}}
 `);
 interface UnameColumn {
   flag: keyof Input;
@@ -45,8 +44,8 @@ const values = (input: Ro<Input>, all: boolean): string[] => {
   return enabled.map((column: Ro<UnameColumn>): string => column.read());
 };
 const UNAME_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlByaW50IHN5c3RlbSBpbmZvcm1hdGlvbiAoYC1zYCwgYC1uYCwgYC1yYCwgYC12YCwgYC1tYCk7IGRl
-  ZmF1bHQgaXMgYWxsIGZpZWxkcy4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InVuYW1lIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Print system information (\`-s\`, \`-n\`, \`-r\`, \`-v\`, \`-m\`); default is all \
+fields.","mutates":false,"name":"uname","pipeable":false}
 `;
 export const unameTool: ToolSpec<Input> = toolSpec<Input>(UNAME_META, [
   inputSchema,

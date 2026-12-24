@@ -7,14 +7,10 @@ export interface NamedRunRow {
   readonly title?: string;
 }
 
-/** Parses a base64-encoded JSON value from compact table text. */
-export const parseBase64Json = (text: string): unknown => {
-  const decoded: string = Buffer.from(text, 'base64').toString('utf8');
-  const parsed: unknown = JSON.parse(decoded);
-  return parsed;
-};
+/** Parses a JSON value from compact table text. */
+export const parseJsonData = (text: string): unknown => JSON.parse(text);
 
-/** Decodes one array of guarded rows from a base64 JSON payload. */
+/** Decodes one array of guarded rows from a JSON payload. */
 export const decodeArray = <T>(
   value: unknown,
   guard: (row: unknown) => row is T,
@@ -73,7 +69,7 @@ const isNamedRunRow = (value: unknown): value is NamedRunRow => {
 
 /** Decodes a named run-row JSON table. */
 export const decodeNamedRuns = (text: string, label: string): readonly NamedRunRow[] => decodeArray(
-  parseBase64Json(text),
+  parseJsonData(text),
   isNamedRunRow,
   label,
 );

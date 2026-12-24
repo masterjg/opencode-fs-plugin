@@ -40,12 +40,11 @@ const runFind = async function runFind(ctx: Ctx, input: Ro<Input>): ToolPromise 
   return printResults(await renderResults(found, scan), input);
 };
 const FIND_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkZpbmQgZW50cmllcyB3aXRoIExpbnV4LWxpa2UgcHJlZGljYXRlczogYC1uYW1lYCwgYC1pbmFtZWAs
-  IGAtcGF0aGAsIGAtbG5hbWVgLCBgLWlsbmFtZWAsIGAtcmVnZXhgLCBgLWlyZWdleGAsIGAtdHlwZWAsIGAtc2l6ZWAsIGAtbXRp
-  bWVgLCBgLW1taW5gLCBgLW1heGRlcHRoYCwgYC1taW5kZXB0aGAsIGAtZW1wdHlgLCBgLXBlcm1gLCBgLXVpZGAsIGAtZ2lkYCwg
-  YC11c2VyYCwgYC1ncm91cGAsIGAtbGlua3NgLCBgLWludW1gLCBgLXNhbWVmaWxlYCwgYC1mc3R5cGVgLCBgLW5ld2VyYCwgYC1u
-  ZXdlclhZYCwgYC1wcmludGZgLCBgLUxgLCBgLXByaW50MGAuIGBhY3Rpb25gIGNhbiBwcmludCwgZGVsZXRlLCBvciB0cmFzaCBt
-  YXRjaGVzOyB0aGUgc3RhcnRpbmcgZGlyZWN0b3J5IGl0c2VsZiBpcyBuZXZlciByZW1vdmVkLiIsIm11dGF0ZXMiOnRydWUsIm5h
-  bWUiOiJmaW5kIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Find entries with Linux-like predicates: \`-name\`, \`-iname\`, \`-path\`, \`-lname\`, \
+\`-ilname\`, \`-regex\`, \`-iregex\`, \`-type\`, \`-size\`, \`-mtime\`, \`-mmin\`, \`-maxdepth\`, \
+\`-mindepth\`, \`-empty\`, \`-perm\`, \`-uid\`, \`-gid\`, \`-user\`, \`-group\`, \`-links\`, \`-inum\`, \
+\`-samefile\`, \`-fstype\`, \`-newer\`, \`-newerXY\`, \`-printf\`, \`-L\`, \`-print0\`. \`action\` can \
+print, delete, or trash matches; the starting directory itself is never removed.","mutates":true,\
+"name":"find","pipeable":false}
 `;
 export const findTool: ToolSpec<Input> = toolSpec<Input>(FIND_META, [inputSchema, runFind]);

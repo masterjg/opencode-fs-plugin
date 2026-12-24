@@ -30,17 +30,15 @@ import { pathExists } from '../helpers.js';
 aroundEach(installMutationRuntime);
 
 const Q1: string = `
-  eyJ0aXRsZSI6Im12IGRlc3RpbmF0aW9uIGhhcmRlbmluZyIsImNhc2VzIjpbeyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6Im1vdmVk
-  Iiwic291cmNlcyI6WyJkYW5nbGluZyJdfSwibmFtZSI6Im1vdmVzIGEgZGFuZ2xpbmcgc3ltbGluayB3aXRob3V0IGEgcmVmZXJl
-  bnQgY2hlY2siLCJ0b29sIjoibXYiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJleGlzdHMiOlt7InBhdGgiOiJk
-  YW5nbGluZyIsInZhbHVlIjpmYWxzZX1dLCJzeW1saW5rIjp7InBhdGgiOiJtb3ZlZCIsInRhcmdldCI6Im1pc3NpbmctdGFyZ2V0
-  In19fSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiYmV0YSIsImZvcmNlIjp0cnVlLCJzb3VyY2VzIjpbImFscGhhIl19LCJuYW1l
-  Ijoic3RpbGwgcmVwbGFjZXMgYW4gZXhpc3RpbmcgZmlsZSB3aXRoIGZvcmNlIiwidG9vbCI6Im12IiwiZXhwZWN0Ijp7ImJlZm9y
-  ZSI6eyIkYmVmb3JlIjoxfSwiZXhpc3RzIjpbeyJwYXRoIjoiYWxwaGEiLCJ2YWx1ZSI6ZmFsc2V9XSwiZmlsZSI6eyJjb250ZW50
-  IjoiYSIsInBhdGgiOiJiZXRhIn19fSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiZGVzdCIsInNvdXJjZXMiOlsic291cmNlIl19
-  LCJuYW1lIjoiY29tcGxldGVzIGEgbW9ja2VkIGNyb3NzLWRldmljZSBtb3ZlIG9udG8gYSByZWd1bGFyIGRlc3RpbmF0aW9uIiwi
-  dG9vbCI6Im12IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwiZXhpc3RzIjpbeyJwYXRoIjoic291cmNlIiwidmFs
-  dWUiOmZhbHNlfV0sImZpbGUiOnsiY29udGVudCI6Im5ldyIsInBhdGgiOiJkZXN0In19fV19
+{"title":"mv destination hardening","cases":[{"input":{"destination":"moved","sources":["dangling"]},\
+"name":"moves a dangling symlink without a referent check","tool":"mv","expect":{"before":{"$before":0},\
+"exists":[{"path":"dangling","value":false}],"symlink":{"path":"moved","target":"missing-target"}}},\
+{"input":{"destination":"beta","force":true,"sources":["alpha"]},"name":"still replaces an existing file \
+with force","tool":"mv","expect":{"before":{"$before":1},"exists":[{"path":"alpha","value":false}],\
+"file":{"content":"a","path":"beta"}}},{"input":{"destination":"dest","sources":["source"]},\
+"name":"completes a mocked cross-device move onto a regular destination","tool":"mv",\
+"expect":{"before":{"$before":2},"exists":[{"path":"source","value":false}],"file":{"content":"new",\
+"path":"dest"}}}]}
 `;
 
 const casesBefore: readonly BeforeHook[] = [
@@ -54,22 +52,18 @@ const casesBefore: readonly BeforeHook[] = [
 defineJsonSuite(Q1, { before: casesBefore, setup });
 
 const Q2: string = `
-  eyJ0aXRsZSI6Im12IGRlc3RpbmF0aW9uIGhhcmRlbmluZyIsInJvd3MiOlt7ImJlZm9yZSI6MCwiY29kZSI6ImludmFsaWQiLCJp
-  bnB1dCI6eyJkZXN0aW5hdGlvbiI6InRhcmdldCIsInNvdXJjZXMiOlsibGluayJdfSwibmFtZSI6InJlamVjdHMgbW92aW5nIGEg
-  c3ltbGluayBvbnRvIGl0cyByZWZlcmVudCIsInNwZWMiOiJtdiIsInZlcmlmeSI6MH0seyJiZWZvcmUiOjEsImNvZGUiOiJub3Qt
-  ZW1wdHkiLCJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImRlc3QiLCJmb3JjZSI6dHJ1ZSwic291cmNlcyI6WyJzb3VyY2UiXX0sIm5h
-  bWUiOiJmYWlscyBpbnN0ZWFkIG9mIGRlbGV0aW5nIGEgbm9uZW1wdHkgZGVzdGluYXRpb24gZGlyZWN0b3J5Iiwic3BlYyI6Im12
-  IiwidmVyaWZ5IjoxfSx7ImJlZm9yZSI6MiwiY29kZSI6ImludmFsaWQiLCJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImRlc3RsaW5r
-  Iiwic291cmNlcyI6WyJzb3VyY2UiXX0sIm5hbWUiOiJyZWZ1c2VzIGEgY3Jvc3MtZGV2aWNlIG1vdmUgb250byBhIGRlc3RpbmF0
-  aW9uIHN5bWxpbmsiLCJzcGVjIjoibXYiLCJ2ZXJpZnkiOjJ9LHsiYmVmb3JlIjozLCJjb2RlIjoiY3Jvc3MtZGV2aWNlIiwiaW5w
-  dXQiOnsiZGVzdGluYXRpb24iOiJkZXN0Iiwibm9DbG9iYmVyIjp0cnVlLCJzb3VyY2VzIjpbInNvdXJjZSJdfSwibmFtZSI6Imtl
-  ZXBzIHRoZSBzb3VyY2Ugd2hlbiBhIGNyb3NzLWRldmljZSBub0Nsb2JiZXIgZGVzdGluYXRpb24gYXBwZWFycyBkdXJpbmcgdGhl
-  IG1vdmUiLCJzcGVjIjoibXYiLCJ2ZXJpZnkiOjN9LHsiYmVmb3JlIjo0LCJjb2RlIjoiY3Jvc3MtZGV2aWNlIiwiY29udGFpbnMi
-  OiJwYXJ0aWFsIGRlc3RpbmF0aW9uIiwiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJkZXN0Iiwic291cmNlcyI6WyJzcmMiXSwidXBk
-  YXRlIjp0cnVlfSwibmFtZSI6ImtlZXBzIGEgc291cmNlIHdoZW4gYSBjcm9zcy1kZXZpY2UgdXBkYXRlIHNraXBzIGEgbmVzdGVk
-  IGVudHJ5Iiwic3BlYyI6Im12IiwidmVyaWZ5Ijo0fSx7ImJlZm9yZSI6NSwiY29kZSI6ImludmFsaWQiLCJpbnB1dCI6eyJkZXN0
-  aW5hdGlvbiI6InNyYy9tb3ZlZCIsInNvdXJjZXMiOlsic3JjIl19LCJuYW1lIjoicmVmdXNlcyBhIGRlc3RpbmF0aW9uIHVuZGVy
-  IHRoZSBzb3VyY2UgZGlyZWN0b3J5IGJlZm9yZSBhbnkgZmFsbGJhY2siLCJzcGVjIjoibXYiLCJ2ZXJpZnkiOjV9XX0=
+{"title":"mv destination hardening","rows":[{"before":0,"code":"invalid","input":{"destination":"target",\
+"sources":["link"]},"name":"rejects moving a symlink onto its referent","spec":"mv","verify":0},\
+{"before":1,"code":"not-empty","input":{"destination":"dest","force":true,"sources":["source"]},\
+"name":"fails instead of deleting a nonempty destination directory","spec":"mv","verify":1},{"before":2,\
+"code":"invalid","input":{"destination":"destlink","sources":["source"]},"name":"refuses a cross-device \
+move onto a destination symlink","spec":"mv","verify":2},{"before":3,"code":"cross-device",\
+"input":{"destination":"dest","noClobber":true,"sources":["source"]},"name":"keeps the source when a \
+cross-device noClobber destination appears during the move","spec":"mv","verify":3},{"before":4,\
+"code":"cross-device","contains":"partial destination","input":{"destination":"dest","sources":["src"],\
+"update":true},"name":"keeps a source when a cross-device update skips a nested entry","spec":"mv",\
+"verify":4},{"before":5,"code":"invalid","input":{"destination":"src/moved","sources":["src"]},\
+"name":"refuses a destination under the source directory before any fallback","spec":"mv","verify":5}]}
 `;
 
 /** Sets both timestamps for each relative path below a root. */

@@ -40,13 +40,13 @@ const runZip = async function runZip(...[
   return mk(await createFromStream({ ...{ archive, ctx }, ...{ input, io } }), /m12g/u);
 };
 const ZIP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSBaSVAgYXJjaGl2ZXMgd2l0aCBjb21tb24gYHppcGAgc2VtYW50aWNzIChgLXJgIGlzIGlt
-  cGxpY2l0LCBjb21wcmVzc2lvbiBsZXZlbCAwLTkpLiBBY2NlcHRzIGBpbnB1dGAvYG1lbWJlcmAgc3RyZWFtIGRhdGEgYW5kIGNh
-  biBjb25zdW1lIHBpcGUgc3RkaW4uIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6InppcCIsInBpcGVhYmxlIjoic2luayJ9
+{"description":"Create ZIP archives with common \`zip\` semantics (\`-r\` is implicit, compression level \
+0-9). Accepts \`input\`/\`member\` stream data and can consume pipe stdin.","mutates":true,"name":"zip",\
+"pipeable":"sink"}
 `;
 export const zipTool: ToolSpec<ZipInput> = toolSpec<ZipInput>(ZIP_META, [zipSchema, runZip]);
 const UNZIP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ikxpc3Qgb3IgZXh0cmFjdCBaSVAgYXJjaGl2ZXMgd2l0aCBjb21tb24gYHVuemlwYCBzZW1hbnRpY3Mg
-  KGAtbGAsIGAtZGAsIGAtb2AsIGAtbmApLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJ1bnppcCIsInBpcGVhYmxlIjpmYWxzZX0=
+{"description":"List or extract ZIP archives with common \`unzip\` semantics (\`-l\`, \`-d\`, \`-o\`, \
+\`-n\`).","mutates":true,"name":"unzip","pipeable":false}
 `;
 export const unzipTool: ToolSpec<UnzipInput> = toolSpec<UnzipInput>(UNZIP_META, [unzipSchema, runUnzip]);

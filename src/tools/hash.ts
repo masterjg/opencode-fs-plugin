@@ -30,15 +30,13 @@ tag:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFsZ29yaXRobSI6eyJk
-  ZXNjcmlwdGlvbiI6Ikhhc2ggYWxnb3JpdGhtLiBEZWZhdWx0OiBzaGEyNTYuIiwiYW55T2YiOlt7ImNvbnN0IjoibWQ1IiwidHlw
-  ZSI6InN0cmluZyJ9LHsiY29uc3QiOiJzaGExIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJzaGEyNTYiLCJ0eXBlIjoic3Ry
-  aW5nIn0seyJjb25zdCI6InNoYTUxMiIsInR5cGUiOiJzdHJpbmcifV19LCJmaWxlcyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRv
-  IGhhc2guIE9taXQgdG8gaGFzaCBzdGRpbi4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJz
-  dHJpbmcifX0sInBhdGgiOnsiZGVzY3JpcHRpb24iOiJBbGlhcyBmb3IgYSBzaW5nbGUgZWxlbWVudCBvZiBgZmlsZXNgLiIsIm1p
-  bkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkFsaWFzIGZvciBgZmlsZXNgLiIsInR5
-  cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwidGFnIjp7ImRlc2NyaXB0aW9uIjoi
-  VXNlIEJTRC1zdHlsZSB0YWdnZWQgb3V0cHV0IChgLS10YWdgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"algorithm":{"description":"Hash algorithm. \
+Default: sha256.","anyOf":[{"const":"md5","type":"string"},{"const":"sha1","type":"string"},\
+{"const":"sha256","type":"string"},{"const":"sha512","type":"string"}]},"files":{"description":"Files to \
+hash. Omit to hash stdin.","type":"array","items":{"minLength":1,"type":"string"}},\
+"path":{"description":"Alias for a single element of \`files\`.","minLength":1,"type":"string"},\
+"paths":{"description":"Alias for \`files\`.","type":"array","items":{"minLength":1,"type":"string"}},\
+"tag":{"description":"Use BSD-style tagged output (\`--tag\`).","type":"boolean"}}}
 `);
 type Algorithm = 'md5' | 'sha1' | 'sha256' | 'sha512';
 const hashFile = async (algorithm: Algorithm, file: string): Promise<string> => {
@@ -61,9 +59,9 @@ const hashStream = async (algorithm: Algorithm, stream: Ro<AsyncIterable<Buffer>
   return hash.digest('hex');
 };
 const HASH_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvbXB1dGUgZmlsZSBjaGVja3N1bXMgbGlrZSBgc2hhMjU2c3VtYC9gbWQ1c3VtYCAoYG1kNWAsIGBz
-  aGExYCwgYHNoYTI1NmAsIGBzaGE1MTJgKS4gSGFzaGVzIG11bHRpcGxlIGZpbGVzIGluIHBhcmFsbGVsOyBvbWl0IGZpbGVzIHRv
-  IGhhc2ggc3RkaW4uIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJoYXNoIiwicGlwZWFibGUiOiJzaW5rIn0=
+{"description":"Compute file checksums like \`sha256sum\`/\`md5sum\` (\`md5\`, \`sha1\`, \`sha256\`, \
+\`sha512\`). Hashes multiple files in parallel; omit files to hash stdin.","mutates":false,"name":"hash",\
+"pipeable":"sink"}
 `;
 export const hashTool: ToolSpec<Input> = toolSpec<Input>(HASH_META, [
   inputSchema,

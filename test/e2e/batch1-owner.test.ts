@@ -24,22 +24,19 @@ const OWNER_PREFIX: string = 'fs-batch1-owner-';
 const setup = sandboxSetup(OWNER_PREFIX);
 
 const Q1: string = `
-  eyJ0aXRsZSI6Im93bmVyIGFuZCBkZCBjYXNlcyIsImNhc2VzIjpbeyJpbnB1dCI6eyJnaWQiOnsiJHZhbHVlIjowfSwicGF0aHMi
-  OlsiZGlyIl0sInJlY3Vyc2l2ZSI6dHJ1ZSwidWlkIjp7IiR2YWx1ZSI6MX19LCJuYW1lIjoiY2hhbmdlcyBvd25lciBhbmQgZ3Jv
-  dXAgcmVjdXJzaXZlbHkiLCJ0b29sIjoiY2hvd24iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJjaGVjayI6eyIk
-  Y2hlY2siOjB9fX0seyJpbnB1dCI6eyJwYXRocyI6WyJmaWxlIl0sInVzZXIiOnsiJHZhbHVlIjoyfX0sIm5hbWUiOiJ1c2VzIG5h
-  bWVzIGFuZCBwcmVzZXJ2ZXMgdGhlIG1pc3NpbmcgaWQiLCJ0b29sIjoiY2hvd24iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZv
-  cmUiOjF9LCJtZXRhZGF0YSI6eyJnaWQiOm51bGwsInVpZCI6eyIkdmFsdWUiOjF9fX19LHsiaW5wdXQiOnsiZ3JvdXAiOnsiJHZh
-  bHVlIjozfSwibm9EZXJlZmVyZW5jZSI6dHJ1ZSwicGF0aHMiOlsibGluayJdfSwibmFtZSI6ImhhbmRsZXMgc3ltbGlua3Mgd2l0
-  aG91dCBkZXJlZmVyZW5jaW5nIiwidG9vbCI6ImNob3duIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwiY2hlY2si
-  OnsiJGNoZWNrIjoxfSwibWV0YWRhdGEiOnsiY2hhbmdlZCI6eyIkdmFsdWUiOjR9fX19LHsiaW5wdXQiOnsicGF0aHMiOlsiZmls
-  ZSJdfSwibmFtZSI6InJlamVjdHMgYSBtaXNzaW5nIHVzZXIgYW5kIGdyb3VwIiwidG9vbCI6ImNob3duIiwiZXhwZWN0IjoiaW52
-  YWxpZCJ9LHsiaW5wdXQiOnsicGF0aHMiOlsiZmlsZSJdLCJ1aWQiOnsiJHZhbHVlIjo0fSwidXNlciI6IngifSwibmFtZSI6InJl
-  amVjdHMgYSB1c2VyIHdpdGggYSBudW1lcmljIHVpZCIsInRvb2wiOiJjaG93biIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0
-  Ijp7ImdpZCI6eyIkdmFsdWUiOjR9LCJncm91cCI6IngiLCJwYXRocyI6WyJmaWxlIl19LCJuYW1lIjoicmVqZWN0cyBhIGdyb3Vw
-  IHdpdGggYSBudW1lcmljIGdpZCIsInRvb2wiOiJjaG93biIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7InBhdGhzIjpb
-  Ii4iLCJhIl19LCJuYW1lIjoiZnN5bmNzIGZpbGVzIGFuZCBkaXJlY3RvcmllcyIsInRvb2wiOiJzeW5jIiwiZXhwZWN0Ijp7ImJl
-  Zm9yZSI6eyIkYmVmb3JlIjozfSwibWV0YWRhdGEiOnsic3luY2VkIjp7IiR2YWx1ZSI6NX19fX1dfQ==
+{"title":"owner and dd cases","cases":[{"input":{"gid":{"$value":0},"paths":["dir"],"recursive":true,\
+"uid":{"$value":1}},"name":"changes owner and group recursively","tool":"chown",\
+"expect":{"before":{"$before":0},"check":{"$check":0}}},{"input":{"paths":["file"],"user":{"$value":2}},\
+"name":"uses names and preserves the missing id","tool":"chown","expect":{"before":{"$before":1},\
+"metadata":{"gid":null,"uid":{"$value":1}}}},{"input":{"group":{"$value":3},"noDereference":true,\
+"paths":["link"]},"name":"handles symlinks without dereferencing","tool":"chown",\
+"expect":{"before":{"$before":2},"check":{"$check":1},"metadata":{"changed":{"$value":4}}}},\
+{"input":{"paths":["file"]},"name":"rejects a missing user and group","tool":"chown","expect":"invalid"},\
+{"input":{"paths":["file"],"uid":{"$value":4},"user":"x"},"name":"rejects a user with a numeric uid",\
+"tool":"chown","expect":"invalid"},{"input":{"gid":{"$value":4},"group":"x","paths":["file"]},\
+"name":"rejects a group with a numeric gid","tool":"chown","expect":"invalid"},{"input":{"paths":[".",\
+"a"]},"name":"fsyncs files and directories","tool":"sync","expect":{"before":{"$before":3},\
+"metadata":{"synced":{"$value":5}}}}]}
 `;
 const seedTree = async ({ root, sb }: DeepReadonly<CaseContext>): Promise<void> => {
   await fs.mkdir(path.join(root, 'dir/sub'), { recursive: true });

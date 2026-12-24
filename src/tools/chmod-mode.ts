@@ -24,16 +24,15 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7ImNoYW5nZXMiOnsiZGVzY3JpcHRpb24iOiJSZXBvcnQgb25seSBhY3R1YWwgY2hhbmdlcyAoYC1jYCkuIiwidHlwZSI6
-  ImJvb2xlYW4ifSwibW9kZSI6eyJkZXNjcmlwdGlvbiI6Ik9jdGFsIG9yIHN5bWJvbGljIG1vZGUsIGUuZy4gNzU1IG9yIHU9cnd4
-  LGdvPXJ4LiIsInR5cGUiOiJzdHJpbmcifSwibm9EZXJlZmVyZW5jZSI6eyJkZXNjcmlwdGlvbiI6IlJlZnVzZSB0byBmb2xsb3cg
-  c3ltbGlua3MgKGAtaGApLiIsInR5cGUiOiJib29sZWFuIn0sInBhdGhzIjp7Im1pbkl0ZW1zIjoxLCJ0eXBlIjoiYXJyYXkiLCJp
-  dGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInJlY3Vyc2l2ZSI6eyJkZXNjcmlwdGlvbiI6IkNoYW5nZSBt
-  b2RlcyByZWN1cnNpdmVseSAoYC1SYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicmVmZXJlbmNlIjp7ImRlc2NyaXB0aW9uIjoiVXNl
-  IGFub3RoZXIgZmlsZSdzIG1vZGUgKGAtLXJlZmVyZW5jZWApLiIsInR5cGUiOiJzdHJpbmcifSwic2lsZW50Ijp7ImRlc2NyaXB0
-  aW9uIjoiU3VwcHJlc3MgbW9zdCBlcnJvcnMgKGAtZmApLiIsInR5cGUiOiJib29sZWFuIn0sInZlcmJvc2UiOnsiZGVzY3JpcHRp
-  b24iOiJSZXBvcnQgZXZlcnkgY2hhbmdlZCBwYXRoIChgLXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"changes":{"description":"Report only actual changes (\`-c\`).","type":"boolean"},\
+"mode":{"description":"Octal or symbolic mode, e.g. 755 or u=rwx,go=rx.","type":"string"},\
+"noDereference":{"description":"Refuse to follow symlinks (\`-h\`).","type":"boolean"},\
+"paths":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}},\
+"recursive":{"description":"Change modes recursively (\`-R\`).","type":"boolean"},\
+"reference":{"description":"Use another file's mode (\`--reference\`).","type":"string"},\
+"silent":{"description":"Suppress most errors (\`-f\`).","type":"boolean"},\
+"verbose":{"description":"Report every changed path (\`-v\`).","type":"boolean"}}}
 `);
 export type Input = InputSchemaInput;
 export interface ModeTarget {

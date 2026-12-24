@@ -123,9 +123,9 @@ const readTargets = async (
   return mk(output, /mx6/u);
 };
 const HEAD_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ik91dHB1dCB0aGUgZmlyc3QgcGFydCBvZiBmaWxlcyBvciBzdGRpbiB3aXRoIExpbnV4IGBoZWFkYCBz
-  ZW1hbnRpY3MgKGAtbmAsIGAtY2AsIGAtcWAsIGAtdmApLiBgc2tpcGAgc2VsZWN0cyBhIGxpbmUgcmFuZ2Ugc3VjaCBhcyBgc2Vk
-  IC1uICcyMCw0MHAnYC4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6ImhlYWQiLCJwaXBlYWJsZSI6ImZpbHRlciJ9
+{"description":"Output the first part of files or stdin with Linux \`head\` semantics (\`-n\`, \`-c\`, \
+\`-q\`, \`-v\`). \`skip\` selects a line range such as \`sed -n '20,40p'\`.","mutates":false,\
+"name":"head","pipeable":"filter"}
 `;
 export const headTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(HEAD_META, [
   inputSchema,

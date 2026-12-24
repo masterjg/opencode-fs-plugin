@@ -13,17 +13,15 @@ verbose:b?
 `;
 type CpioSchemaInput = SchemaInput<CpioSchemaSpec>;
 export const cpioSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJhcmNoaXZlIiwibW9kZSJd
-  LCJwcm9wZXJ0aWVzIjp7ImFyY2hpdmUiOnsiZGVzY3JpcHRpb24iOiJBcmNoaXZlIHBhdGggKGAtRmApLiIsIm1pbkxlbmd0aCI6
-  MSwidHlwZSI6InN0cmluZyJ9LCJkaXJlY3RvcnkiOnsiZGVzY3JpcHRpb24iOiJCYXNlIGRpcmVjdG9yeSBmb3IgbWVtYmVyIG5h
-  bWVzIG9yIGV4dHJhY3Rpb24uIiwidHlwZSI6InN0cmluZyJ9LCJpbnB1dCI6eyJkZXNjcmlwdGlvbiI6IlRleHQgZGF0YSB0byBh
-  cmNoaXZlIHdoZW4gcGF0aHMgYXJlIG9taXR0ZWQuIiwidHlwZSI6InN0cmluZyJ9LCJtZW1iZXIiOnsiZGVzY3JpcHRpb24iOiJB
-  cmNoaXZlIG1lbWJlciBuYW1lIGZvciBzdHJlYW0gaW5wdXQuIiwidHlwZSI6InN0cmluZyJ9LCJtZW1iZXJzIjp7ImRlc2NyaXB0
-  aW9uIjoiT25seSB0aGVzZSBtZW1iZXJzLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0
-  cmluZyJ9fSwibW9kZSI6eyJkZXNjcmlwdGlvbiI6Ik9wZXJhdGlvbiAoYC1vYCwgYC10YCwgYC1pYCkuIiwiYW55T2YiOlt7ImNv
-  bnN0IjoiY3JlYXRlIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJsaXN0IiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJl
-  eHRyYWN0IiwidHlwZSI6InN0cmluZyJ9XX0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiTWVtYmVycyB0byBjcmVhdGUuIiwidHlw
-  ZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJ2ZXJib3NlIjp7ImRlc2NyaXB0aW9u
-  IjoiTGlzdCBwcm9jZXNzZWQgbWVtYmVycyAoYC12YCkuIiwidHlwZSI6ImJvb2xlYW4ifX19
+{"additionalProperties":false,"type":"object","required":["archive","mode"],\
+"properties":{"archive":{"description":"Archive path (\`-F\`).","minLength":1,"type":"string"},\
+"directory":{"description":"Base directory for member names or extraction.","type":"string"},\
+"input":{"description":"Text data to archive when paths are omitted.","type":"string"},\
+"member":{"description":"Archive member name for stream input.","type":"string"},\
+"members":{"description":"Only these members.","type":"array","items":{"minLength":1,"type":"string"}},\
+"mode":{"description":"Operation (\`-o\`, \`-t\`, \`-i\`).","anyOf":[{"const":"create","type":"string"},\
+{"const":"list","type":"string"},{"const":"extract","type":"string"}]},"paths":{"description":"Members to \
+create.","type":"array","items":{"minLength":1,"type":"string"}},"verbose":{"description":"List processed \
+members (\`-v\`).","type":"boolean"}}}
 `);
 export type CpioInput = CpioSchemaInput;

@@ -26,10 +26,9 @@ import { touchTool } from '../../src/tools/touch.js';
 import { truncateTool } from '../../src/tools/truncate.js';
 
 const Q1: string = `
-  W3sibmFtZSI6InJlc29sdmVzIGluLXJvb3QgZGFuZ2xpbmcgc3ltbGlua3MgYW5kIHJlamVjdHMgbGluayBjeWNsZXMiLCJydW4i
-  OjB9LHsibmFtZSI6ImdhdGVzIHRydW5jYXRlIHJlZmVyZW5jZXMgYmVmb3JlIHJlYWRpbmcgdGhlaXIgc2l6ZSIsInJ1biI6MX0s
-  eyJuYW1lIjoiZ2F0ZXMgdG91Y2ggb24gdGhlIHJlYWwgZXh0ZXJuYWwgdGFyZ2V0IiwicnVuIjoyfSx7Im5hbWUiOiJnYXRlcyB0
-  b3VjaCBjcmVhdGlvbiB0aHJvdWdoIGEgZGFuZ2xpbmcgZXh0ZXJuYWwgc3ltbGluayIsInJ1biI6M31d
+[{"name":"resolves in-root dangling symlinks and rejects link cycles","run":0},{"name":"gates truncate \
+references before reading their size","run":1},{"name":"gates touch on the real external target","run":2},\
+{"name":"gates touch creation through a dangling external symlink","run":3}]
 `;
 
 export const MUTATION_CASES_E: readonly MutationCase[] = decodeMutationCases(Q1, [

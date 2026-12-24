@@ -3,23 +3,23 @@ import {
   type HookSets,
   type SetupHook,
 } from '../json-cases.js';
-import { decodeBase64Json } from '../encoded-data.js';
+import { decodeJsonData } from '../encoded-data.js';
 import { defineToolCases } from '../cases.js';
 import { isRecord } from '../values.js';
 
 /** Hooks and setup for a decoded compact JSON suite. */
 export type SuiteArgs = Omit<HookSets, 'setup'> & { readonly setup: SetupHook };
 
-/** Registers one compact base64 JSON suite with hooks and setup. */
+/** Registers one compact JSON suite with hooks and setup. */
 export const defineJsonSuite = function defineJsonSuite(
   text: string,
   context: SuiteArgs,
 ): void {
-  const raw: unknown = decodeBase64Json(text);
+  const raw: unknown = decodeJsonData(text);
   if (!isRecord(raw) || typeof raw.title !== 'string' || !Array.isArray(raw.cases)) {
     throw new TypeError('JSON suite needs title and cases');
   }
-  const cases: string = Buffer.from(JSON.stringify(raw.cases), 'utf8').toString('base64');
+  const cases: string = JSON.stringify(raw.cases);
   const { setup: hookSetup, ...hooks } = context;
   defineToolCases(
     raw.title,

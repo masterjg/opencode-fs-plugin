@@ -30,16 +30,14 @@ const suffixSource: string = `/escape|..\\escape|.|..|a${String.fromCharCode(mv(
 const escapingSuffixes: readonly string[] = suffixSource.split('|');
 
 const Q1: string = `
-  W3sidGl0bGUiOiJta3RlbXAgaGFyZGVuaW5nIiwibmFtZSI6InJlc29sdmVzIGEgcmVsYXRpdmUgdG1wZGlyIGluc2lkZSB0aGUg
-  c2FuZGJveCIsInJ1biI6MH0seyJ0aXRsZSI6Im1rdGVtcCBoYXJkZW5pbmciLCJuYW1lIjoidXNlcyB0aGUgZGVmYXVsdCB0ZW1w
-  bGF0ZSB3aGVuIGl0IGlzIG9taXR0ZWQiLCJydW4iOjF9LHsidGl0bGUiOiJta3RlbXAgaGFyZGVuaW5nIiwibmFtZSI6InVzZXMg
-  dGhlIHRydXN0ZWQgT1MgdG1wZGlyIHdoZW4gdG1wZGlyIGlzIG9taXR0ZWQiLCJydW4iOjJ9LHsidGl0bGUiOiJta3RlbXAgaGFy
-  ZGVuaW5nIiwibmFtZSI6ImNyZWF0ZXMgcHJpdmF0ZSB0ZW1wb3JhcnkgZGlyZWN0b3JpZXMgd2l0aCBleHBsaWNpdCBtb2RlcyIs
-  InJ1biI6M30seyJ0aXRsZSI6Im1rdGVtcCBoYXJkZW5pbmciLCJuYW1lIjoicmVqZWN0cyBlc2NhcGluZyB0ZW1wbGF0ZSBhbmQg
-  c3VmZml4IGNvbXBvbmVudHMgd2l0aG91dCB3cml0aW5nIiwicnVuIjo0fSx7InRpdGxlIjoibWt0ZW1wIGhhcmRlbmluZyIsIm5h
-  bWUiOiJkb2VzIG5vdCByZW5hbWUgYSBmaWxlIG92ZXIgYW4gZXhpc3Rpbmcgc3VmZml4IHRhcmdldCIsInJ1biI6NX0seyJ0aXRs
-  ZSI6Im1rdGVtcCBoYXJkZW5pbmciLCJuYW1lIjoiZG9lcyBub3QgcmVuYW1lIGEgZGlyZWN0b3J5IG92ZXIgYW4gZXhpc3Rpbmcg
-  c3VmZml4IHRhcmdldCIsInJ1biI6Nn1d
+[{"title":"mktemp hardening","name":"resolves a relative tmpdir inside the sandbox","run":0},\
+{"title":"mktemp hardening","name":"uses the default template when it is omitted","run":1},\
+{"title":"mktemp hardening","name":"uses the trusted OS tmpdir when tmpdir is omitted","run":2},\
+{"title":"mktemp hardening","name":"creates private temporary directories with explicit modes","run":3},\
+{"title":"mktemp hardening","name":"rejects escaping template and suffix components without writing",\
+"run":4},{"title":"mktemp hardening","name":"does not rename a file over an existing suffix target",\
+"run":5},{"title":"mktemp hardening","name":"does not rename a directory over an existing suffix target",\
+"run":6}]
 `;
 
 describeJsonScenarios(Q1, [

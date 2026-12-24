@@ -27,9 +27,8 @@ export const downloadInput = (
 ): Record<string, unknown> => ({ ...fields, url: url(suffix) });
 
 const T1: string = `
-W1siY3VybCB0cmFuc2ZlciBjYXNlcyIsImxlYXZlcyBubyB0ZW1wIGZpbGVzIGJlaGluZCB3aGVuIGEgZG93bmxvYWQgZmFpbHMi
-LHsiJGhvb2siOjB9XSxbImN1cmwgdHJhbnNmZXIgY2FzZXMiLCJmb2xsb3dzIHJlZGlyZWN0cywgcmV3cml0ZXMgMzAzLCBhbmQg
-Ym91bmRzIHJlZGlyZWN0IGxvb3BzIix7IiRob29rIjoxfV1d
+[["curl transfer cases","leaves no temp files behind when a download fails",{"$hook":0}],["curl transfer \
+cases","follows redirects, rewrites 303, and bounds redirect loops",{"$hook":1}]]
 `;
 
 const EXTRA_HOOKS: readonly UrlCase[] = [

@@ -2,11 +2,10 @@ import { runCommandRows } from './command-support-cli-runner.js';
 import { sandboxBHooks } from './command-sandbox-b-hooks.js';
 
 const Q1: string = `
-  W1siY29tbWFuZCBzYW5kYm94IGhlbHBlcnMiLCJjbGFzc2lmaWVzIGJsb2NrZWQgcmVzdWx0cyIseyIkaG9vayI6MH1dLFsiY29t
-  bWFuZCBzYW5kYm94IGhlbHBlcnMiLCJrZWVwcyBhY3Rpb25hYmxlIHZpb2xhdGlvbnMgb25seSIseyIkaG9vayI6MX1dLFsiY29t
-  bWFuZCBzYW5kYm94IGhlbHBlcnMiLCJyZWNvZ25pemVzIG9ubHkgYSBuZXQtcHJveHkgY2FwYWJpbGl0eSBnYXAiLHsiJGhvb2si
-  OjJ9XSxbImNvbW1hbmQgc2FuZGJveCBoZWxwZXJzIiwiZXhwbGFpbnMgYSBibG9ja2VkIHJ1biBmb3IgZWFjaCBuZXR3b3JrIG1v
-  ZGUiLHsiJGhvb2siOjN9XV0=
+[["command sandbox helpers","classifies blocked results",{"$hook":0}],["command sandbox helpers","keeps \
+actionable violations only",{"$hook":1}],["command sandbox helpers","recognizes only a net-proxy \
+capability gap",{"$hook":2}],["command sandbox helpers","explains a blocked run for each network mode",\
+{"$hook":3}]]
 `;
 
 runCommandRows(Q1, sandboxBHooks);

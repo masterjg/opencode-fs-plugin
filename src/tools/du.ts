@@ -13,9 +13,9 @@ import type { Row } from './du-walk.js';
 import { toolSpec } from '../core/tool-spec.js';
 import { ZERO } from '../core/numbers.js';
 const DU_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkVzdGltYXRlIGZpbGUgYW5kIGRpcmVjdG9yeSBzcGFjZSB1c2FnZSB3aXRoIExpbnV4IGBkdWAgc2Vt
-  YW50aWNzIChgLXNgLCBgLWFgLCBgLWhgLCBgLWNgLCBgLWRgLCBgLUxgLCBgLXhgKS4gSGFyZCBsaW5rcyBhcmUgY291bnRlZCBv
-  bmNlLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoiZHUiLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Estimate file and directory space usage with Linux \`du\` semantics (\`-s\`, \`-a\`, \
+\`-h\`, \`-c\`, \`-d\`, \`-L\`, \`-x\`). Hard links are counted once.","mutates":false,"name":"du",\
+"pipeable":false}
 `;
 export const duTool: ToolSpec<Input> = toolSpec<Input>(DU_META, [
   inputSchema,

@@ -40,9 +40,8 @@ const capSnapshot = function capSnapshot(manager: DeepReadonly<JobManager>): Cap
 };
 
 const T1: string = `
-W1siam9iIHJldGVudGlvbiBjYXAiLCJob2xkcyBib3RoIGNhcHMgdW5kZXIgc2ltdWx0YW5lb3VzIHN0YXJ0cyIseyIkaG9vayI6
-MH1dLFsiam9iIHJldGVudGlvbiBjYXAiLCJob2xkcyB0aGUgcnVubmluZyBjYXAgdW5kZXIgc2ltdWx0YW5lb3VzIHN0YXJ0cyIs
-eyIkaG9vayI6MX1dXQ==
+[["job retention cap","holds both caps under simultaneous starts",{"$hook":0}],["job retention cap",\
+"holds the running cap under simultaneous starts",{"$hook":1}]]
 `;
 
 type RunBody = () => Promise<RenderedResult>;

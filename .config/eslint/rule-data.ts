@@ -15,9 +15,9 @@ const isRuleRow = function isRuleRow(entry: unknown): entry is RuleRow {
   return typeof member === 'string';
 };
 
-/** Decodes an embedded base64 JSON rule list. */
+/** Parses an embedded JSON rule list. */
 export const decodeRuleList = function decodeRuleList(text: string): RuleList {
-  const data: unknown = JSON.parse(Buffer.from(text, 'base64').toString('utf8'));
+  const data: unknown = JSON.parse(text);
   if (!Array.isArray(data)) {
     throw new TypeError('invalid ESLint rule list');
   }

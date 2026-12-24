@@ -23,7 +23,7 @@ import type { GatedRun } from '../gated.js';
 import type { Stats } from 'node:fs';
 
 const Q1: string = `
-  W3sibmFtZSI6ImtlZXBzIGV4dGVybmFsIHByb3ZlbmFuY2UgdGhyb3VnaCByZWN1cnNpdmUgY2hvd24iLCJydW4iOjB9XQ==
+[{"name":"keeps external provenance through recursive chown","run":0}]
 `;
 
 const assertDeniedOwnership = async function assertDeniedOwnership(

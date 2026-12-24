@@ -103,8 +103,8 @@ const runCp = async (ctx: Ctx, input: Ro<Input>): Exclude<Extract<ToolPromise, u
   });
 };
 const CP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvcHkgZmlsZXMgYW5kIGRpcmVjdG9yaWVzIHdpdGggTGludXggYGNwYCBzZW1hbnRpY3MgKGAtcmAs
-  IGAtYWAsIGAtZmAsIGAtbmAsIGAtdWAsIGAtcGAsIGAtTGAsIGAtdmApLiBNdWx0aXBsZSBzb3VyY2VzIHJlcXVpcmUgYSBkaXJl
-  Y3RvcnkgZGVzdGluYXRpb24uIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImNwIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Copy files and directories with Linux \`cp\` semantics (\`-r\`, \`-a\`, \`-f\`, \`-n\`, \
+\`-u\`, \`-p\`, \`-L\`, \`-v\`). Multiple sources require a directory destination.","mutates":true,\
+"name":"cp","pipeable":false}
 `;
 export const cpTool: ToolSpec<Input> = toolSpec<Input>(CP_META, [inputSchema, runCp]);

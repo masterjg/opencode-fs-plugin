@@ -23,14 +23,13 @@ squeeze:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJzZXQxIl0sInByb3BlcnRp
-  ZXMiOnsiY29tcGxlbWVudCI6eyJkZXNjcmlwdGlvbiI6IlVzZSB0aGUgY29tcGxlbWVudCBvZiBzZXQxIChgLWNgKS4iLCJ0eXBl
-  IjoiYm9vbGVhbiJ9LCJkZWxldGUiOnsiZGVzY3JpcHRpb24iOiJEZWxldGUgY2hhcmFjdGVycyBpbiBzZXQxIChgLWRgKS4iLCJ0
-  eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRvIHJlYWQuIE9taXQgdG8gcmVhZCBzdGRpbi4i
-  LCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInNldDEiOnsiZGVzY3JpcHRp
-  b24iOiJTb3VyY2UgY2hhcmFjdGVyIHNldC4iLCJ0eXBlIjoic3RyaW5nIn0sInNldDIiOnsiZGVzY3JpcHRpb24iOiJSZXBsYWNl
-  bWVudCBjaGFyYWN0ZXIgc2V0LiIsInR5cGUiOiJzdHJpbmcifSwic3F1ZWV6ZSI6eyJkZXNjcmlwdGlvbiI6IlNxdWVlemUgcmVw
-  ZWF0ZWQgY2hhcmFjdGVycyAoYC1zYCkuIiwidHlwZSI6ImJvb2xlYW4ifX19
+{"additionalProperties":false,"type":"object","required":["set1"],\
+"properties":{"complement":{"description":"Use the complement of set1 (\`-c\`).","type":"boolean"},\
+"delete":{"description":"Delete characters in set1 (\`-d\`).","type":"boolean"},\
+"paths":{"description":"Files to read. Omit to read stdin.","type":"array","items":{"minLength":1,\
+"type":"string"}},"set1":{"description":"Source character set.","type":"string"},\
+"set2":{"description":"Replacement character set.","type":"string"},"squeeze":{"description":"Squeeze \
+repeated characters (\`-s\`).","type":"boolean"}}}
 `);
 interface TranslateOptions {
   delete: boolean;
@@ -74,9 +73,8 @@ const translateLine = (
   return output;
 };
 const TR_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlRyYW5zbGF0ZSBvciBkZWxldGUgY2hhcmFjdGVycyB3aXRoIExpbnV4IGB0cmAgc2VtYW50aWNzIChg
-  LWRgLCBgLXNgLCBgLWNgKSBhbmQgc2ltcGxlIHJhbmdlcy9jbGFzc2VzLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoidHIiLCJw
-  aXBlYWJsZSI6ImZpbHRlciJ9
+{"description":"Translate or delete characters with Linux \`tr\` semantics (\`-d\`, \`-s\`, \`-c\`) and \
+simple ranges/classes.","mutates":false,"name":"tr","pipeable":"filter"}
 `;
 export const trTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(TR_META, [
   inputSchema,

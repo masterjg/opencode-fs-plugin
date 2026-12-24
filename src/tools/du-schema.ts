@@ -14,14 +14,12 @@ total:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFsbCI6eyJkZXNjcmlw
-  dGlvbiI6IlByaW50IGV2ZXJ5IGZpbGUsIG5vdCBqdXN0IGRpcmVjdG9yaWVzIChgLWFgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJm
-  b2xsb3ciOnsiZGVzY3JpcHRpb24iOiJGb2xsb3cgc3ltbGlua3MgKGAtTGApLiIsInR5cGUiOiJib29sZWFuIn0sImh1bWFuIjp7
-  ImRlc2NyaXB0aW9uIjoiSHVtYW4tcmVhZGFibGUgc2l6ZXMgKGAtaGApLiIsInR5cGUiOiJib29sZWFuIn0sIm1heERlcHRoIjp7
-  ImRlc2NyaXB0aW9uIjoiTWF4aW11bSByZWN1cnNpb24gZGVwdGggKGAtZGApLiIsIm1pbmltdW0iOjAsInR5cGUiOiJpbnRlZ2Vy
-  In0sIm9uZUZpbGVTeXN0ZW0iOnsiZGVzY3JpcHRpb24iOiJTdGF5IG9uIHRoZSBzdGFydGluZyBmaWxlc3lzdGVtIChgLXhgKS4i
-  LCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IlBhdGhzIHRvIG1lYXN1cmUuIERlZmF1bHQ6IFsnLidd
-  LiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwic3VtbWFyaXplIjp7ImRl
-  c2NyaXB0aW9uIjoiT25seSBwcmludCBhIHRvdGFsIHBlciBhcmd1bWVudCAoYC1zYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwidG90
-  YWwiOnsiZGVzY3JpcHRpb24iOiJQcmludCBhIGdyYW5kIHRvdGFsIChgLWNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"all":{"description":"Print every file, not \
+just directories (\`-a\`).","type":"boolean"},"follow":{"description":"Follow symlinks (\`-L\`).",\
+"type":"boolean"},"human":{"description":"Human-readable sizes (\`-h\`).","type":"boolean"},\
+"maxDepth":{"description":"Maximum recursion depth (\`-d\`).","minimum":0,"type":"integer"},\
+"oneFileSystem":{"description":"Stay on the starting filesystem (\`-x\`).","type":"boolean"},\
+"paths":{"description":"Paths to measure. Default: ['.'].","type":"array","items":{"minLength":1,\
+"type":"string"}},"summarize":{"description":"Only print a total per argument (\`-s\`).",\
+"type":"boolean"},"total":{"description":"Print a grand total (\`-c\`).","type":"boolean"}}}
 `);

@@ -30,17 +30,15 @@ user:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImNvbW1hbmQiOnsiZGVz
-  Y3JpcHRpb24iOiJPbmx5IHByb2Nlc3NlcyB3aG9zZSBjb21tYW5kIGxpbmUgbWF0Y2hlcyB0aGlzIHJlZ2V4LiIsInR5cGUiOiJz
-  dHJpbmcifSwiZm9ybWF0Ijp7ImRlc2NyaXB0aW9uIjoiT3V0cHV0IGZvcm1hdC4gRGVmYXVsdDogdGFibGUuIiwiYW55T2YiOlt7
-  ImNvbnN0IjoidGFibGUiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6Impzb24iLCJ0eXBlIjoic3RyaW5nIn1dfSwibGltaXQi
-  OnsiZGVzY3JpcHRpb24iOiJNYXhpbXVtIHJvd3MuIiwibWluaW11bSI6MSwidHlwZSI6ImludGVnZXIifSwibm9IZWFkZXIiOnsi
-  ZGVzY3JpcHRpb24iOiJPbWl0IHRoZSBoZWFkZXIgcm93LiIsInR5cGUiOiJib29sZWFuIn0sInBpZHMiOnsiZGVzY3JpcHRpb24i
-  OiJPbmx5IHRoZXNlIHByb2Nlc3MgaWRzLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbmltdW0iOjEsInR5cGUiOiJpbnRl
-  Z2VyIn19LCJzb3J0QnkiOnsiZGVzY3JpcHRpb24iOiJTb3J0IGtleS4gRGVmYXVsdDogcGlkLiIsImFueU9mIjpbeyJjb25zdCI6
-  InBpZCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoicnNzIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJzdGFydCIsInR5
-  cGUiOiJzdHJpbmcifV19LCJ1c2VyIjp7ImRlc2NyaXB0aW9uIjoiT25seSBwcm9jZXNzZXMgb3duZWQgYnkgdGhpcyB1c2VyIG5h
-  bWUgb3IgdWlkLiIsInR5cGUiOiJzdHJpbmcifX19
+{"additionalProperties":false,"type":"object","properties":{"command":{"description":"Only processes \
+whose command line matches this regex.","type":"string"},"format":{"description":"Output format. Default: \
+table.","anyOf":[{"const":"table","type":"string"},{"const":"json","type":"string"}]},\
+"limit":{"description":"Maximum rows.","minimum":1,"type":"integer"},"noHeader":{"description":"Omit the \
+header row.","type":"boolean"},"pids":{"description":"Only these process ids.","type":"array",\
+"items":{"minimum":1,"type":"integer"}},"sortBy":{"description":"Sort key. Default: pid.",\
+"anyOf":[{"const":"pid","type":"string"},{"const":"rss","type":"string"},{"const":"start",\
+"type":"string"}]},"user":{"description":"Only processes owned by this user name or uid.",\
+"type":"string"}}}
 `);
 type RowFilters = { pids: Set<number> | undefined; regex: RegExp | undefined }
   & { uid: number | undefined };
@@ -95,9 +93,8 @@ const limitRows = function limitRows(rows: Ro<ProcessInfo[]>, limit: number | un
   return typeof limit === 'undefined' ? [...rows] : rows.slice(ZERO, limit);
 };
 const PS_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ikxpc3QgcHJvY2Vzc2VzIGZyb20gL3Byb2Mgd2l0aCBwaWQsIHBwaWQsIG93bmVyLCBzdGF0ZSwgcnNz
-  IGFuZCBjb21tYW5kLiBGaWx0ZXJzIGJ5IHBpZCwgdXNlciwgb3IgY29tbWFuZCByZWdleDsgc29ydHMgYW5kIGZvcm1hdHMgdGhl
-  IHJlc3VsdC4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6InBzIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, \
+user, or command regex; sorts and formats the result.","mutates":false,"name":"ps","pipeable":false}
 `;
 export const psTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PS_META, [
   inputSchema,

@@ -71,8 +71,7 @@ const runCpio = async function runCpio(
   );
 };
 const CPIO_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSwgbGlzdCwgb3IgZXh0cmFjdCBuZXdjIGNwaW8gYXJjaGl2ZXMgKGAtb2AsIGAtdGAsIGAt
-  aWApOyBzdXBwb3J0cyBzdGRpbiBjcmVhdGUgYW5kIHRyYXZlcnNhbC1zYWZlIGV4dHJhY3Rpb24uIiwibXV0YXRlcyI6dHJ1ZSwi
-  bmFtZSI6ImNwaW8iLCJwaXBlYWJsZSI6InNpbmsifQ==
+{"description":"Create, list, or extract newc cpio archives (\`-o\`, \`-t\`, \`-i\`); supports stdin \
+create and traversal-safe extraction.","mutates":true,"name":"cpio","pipeable":"sink"}
 `;
 export const cpioTool: ToolSpec<CpioInput> = toolSpec<CpioInput>(CPIO_META, [cpioSchema, runCpio]);

@@ -1,15 +1,13 @@
 import { commandHooks } from './command-misc-hooks.js';
 import { runCommandRows } from './command-support-cli-runner.js';
 const Q1: string = `
-  W1siY29tbWFuZCBlbnZpcm9ubWVudCB2YWxpZGF0aW9uIiwicmV0dXJucyBhbiBlbXB0eSBvYmplY3Qgd2hlbiB0aGUgb3B0
-  aW9uIGlzIHVuc2V0Iix7IiRob29rIjo0fV0sWyJjb21tYW5kIGVudmlyb25tZW50IHZhbGlkYXRpb24iLCJhY2NlcHRzIHN0
-  YW5kYXJkIG5hbWVzIGFuZCBzdHJpbmcgdmFsdWVzLCBpbmNsdWRpbmcgZW1wdHkiLHsiJGhvb2siOjV9XSxbImNvbW1hbmQg
-  ZW52aXJvbm1lbnQgdmFsaWRhdGlvbiIsInJlamVjdHMgbm9uLW9iamVjdCBzaGFwZXMiLHsiJGhvb2siOjZ9XSxbImNvbW1h
-  bmQgZW52aXJvbm1lbnQgdmFsaWRhdGlvbiIsInJlamVjdHMgaW52YWxpZCBlbnZpcm9ubWVudCBuYW1lcyB3aXRob3V0IGVj
-  aG9pbmcgdGhlIGtleSIseyIkaG9vayI6N31dLFsiY29tbWFuZCBlbnZpcm9ubWVudCB2YWxpZGF0aW9uIiwicmVqZWN0cyB0
-  aGUgcGx1Z2luLW1hbmFnZWQgUEFUSCBhbmQgVE1QRElSIG5hbWVzIix7IiRob29rIjo4fV0sWyJjb21tYW5kIGVudmlyb25t
-  ZW50IHZhbGlkYXRpb24iLCJyZWplY3RzIG5vbi1zdHJpbmcgYW5kIE5VTCB2YWx1ZXMgd2l0aG91dCBlY2hvaW5nIHRoZSB2
-  YWx1ZSIseyIkaG9vayI6OX1dXQ==
+[["command environment validation","returns an empty object when the option is unset",{"$hook":4}],\
+["command environment validation","accepts standard names and string values, including empty",\
+{"$hook":5}],["command environment validation","rejects non-object shapes",{"$hook":6}],["command \
+environment validation","rejects invalid environment names without echoing the key",{"$hook":7}],\
+["command environment validation","rejects the plugin-managed PATH and TMPDIR names",{"$hook":8}],\
+["command environment validation","rejects non-string and NUL values without echoing the value",\
+{"$hook":9}]]
 `;
 
 runCommandRows(Q1, commandHooks);

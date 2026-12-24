@@ -103,10 +103,9 @@ const searchRequest = async (request: Extract<Ro<SearchRequest>, unknown>): Tool
   return renderSearch(found, targets.length);
 };
 const GREP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlNlYXJjaCBmaWxlIGNvbnRlbnRzIHdpdGggTGludXggYGdyZXBgIHNlbWFudGljcyAoYC1pYCwgYC12
-  YCwgYC1uYCwgYC1IYCwgYC1oYCwgYC1sYCwgYC1MYCwgYC1jYCwgYC1vYCwgYC13YCwgYC14YCwgYC1GYCwgYC1yYCwgYC1BLy1C
-  Ly1DYCwgYC0taW5jbHVkZWAsIGAtLWV4Y2x1ZGVgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6ImdyZXAiLCJwaXBlYWJsZSI6
-  ImZpbHRlciJ9
+{"description":"Search file contents with Linux \`grep\` semantics (\`-i\`, \`-v\`, \`-n\`, \`-H\`, \
+\`-h\`, \`-l\`, \`-L\`, \`-c\`, \`-o\`, \`-w\`, \`-x\`, \`-F\`, \`-r\`, \`-A/-B/-C\`, \`--include\`, \
+\`--exclude\`).","mutates":false,"name":"grep","pipeable":"filter"}
 `;
 export const grepTool: ToolSpec<Input> = toolSpec<Input>(GREP_META, [
   inputSchema,

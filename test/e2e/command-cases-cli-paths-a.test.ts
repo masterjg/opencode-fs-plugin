@@ -2,17 +2,15 @@ import { pathAHooks } from './command-path-a-hooks.js';
 import { runCommandRows } from './command-support-cli-runner.js';
 
 const Q1: string = `
-  W1siY29tbWFuZCBwYXRocyIsInByZXBlbmRzIGNvbmZpZ3VyZWQgcGF0aHMgdG8gdGhlIGNoaWxkIFBBVEggYW5kIGtlZXBzIHRo
-  ZSBob3N0IFBBVEggYWZ0ZXIgdGhlbSIseyIkaG9vayI6MH1dLFsiY29tbWFuZCBwYXRocyIsInJlc29sdmVzIGEgY29tbWFuZCBm
-  cm9tIGEgY29uZmlndXJlZCBwYXRoIGJlZm9yZSB0aGUgaG9zdCBQQVRIIix7IiRob29rIjoxfV0sWyJjb21tYW5kIHBhdGhzIiwi
-  dXNlcyBhIGNvbmZpZ3VyZWQgcGF0aCBpbiBhIHBpcGUgc3RhZ2UiLHsiJGhvb2siOjJ9XSxbImNvbW1hbmQgcGF0aHMiLCJ1c2Vz
-  IG9ubHkgdGhlIGNvbmZpZ3VyZWQgcGF0aHMgZm9yIHRoZSBjaGlsZCBQQVRIIHdoZW4gUEFUSCBpcyB1bnNldCBvciBlbXB0eSIs
-  eyIkaG9vayI6M31dLFsiY29tbWFuZCBwYXRocyIsImRvZXMgbm90IGFkZCBleGVjdXRhYmxlIG5hbWVzIHRvIHRoZSBmc19jb21t
-  YW5kIGFsbG93bGlzdCIseyIkaG9vayI6NH1dLFsiY29tbWFuZCBwYXRocyIsInJlamVjdHMgY29uZmlnLW9ubHkgZmllbGRzIGlu
-  IHRoZSB0b29sIGlucHV0Iix7IiRob29rIjo1fV0sWyJjb21tYW5kIHBhdGhzIiwidmFsaWRhdGVzIGFuZCBjYW5vbmljYWxpemVz
-  IHRoZSBjb21tYW5kUGF0aHMgb3B0aW9uIix7IiRob29rIjo2fV0sWyJjb21tYW5kIHBhdGhzIiwicmVwb3J0cyB0aGUgZmlyc3Qg
-  Y29uZmlndXJlZCBlbnRyeSdzIGVycm9yIGluIGNvbmZpZ3VyZWQgb3JkZXIiLHsiJGhvb2siOjd9XSxbImNvbW1hbmQgcGF0aHMi
-  LCJyZXBvcnRzIGEgbm9uLW1pc3NpbmcgcmVhbHBhdGggZmFpbHVyZSBhcyBhbiBhY2Nlc3MgZXJyb3IiLHsiJGhvb2siOjh9XV0=
+[["command paths","prepends configured paths to the child PATH and keeps the host PATH after them",\
+{"$hook":0}],["command paths","resolves a command from a configured path before the host PATH",\
+{"$hook":1}],["command paths","uses a configured path in a pipe stage",{"$hook":2}],["command paths",\
+"uses only the configured paths for the child PATH when PATH is unset or empty",{"$hook":3}],["command \
+paths","does not add executable names to the fs_command allowlist",{"$hook":4}],["command paths","rejects \
+config-only fields in the tool input",{"$hook":5}],["command paths","validates and canonicalizes the \
+commandPaths option",{"$hook":6}],["command paths","reports the first configured entry's error in \
+configured order",{"$hook":7}],["command paths","reports a non-missing realpath failure as an access \
+error",{"$hook":8}]]
 `;
 
 runCommandRows(Q1, pathAHooks);

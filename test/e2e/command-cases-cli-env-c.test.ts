@@ -9,12 +9,11 @@ import { MAX_ENV_FILE_BYTES } from '../../src/core/env-file.js';
 import { rejectEnvCase } from './command-env-failure-builders.js';
 
 const Q1: string = `
-  W1siY29tbWFuZCBlbnYgZmlsZXMiLCJyZWplY3RzIGFuIG92ZXJzaXplZCBmaWxlIGJlZm9yZSBzcGF3bmluZyIseyIkaG9vayI6
-  MH1dLFsiY29tbWFuZCBlbnYgZmlsZXMiLCJmb2xsb3dzIGEgY29uZmlndXJlZCBzeW1saW5rIHRvIGEgcmVndWxhciBlbnYgZmls
-  ZSIseyIkaG9vayI6MX1dLFsiY29tbWFuZCBlbnYgZmlsZXMiLCJwYXNzZXMgZmlsZSBlbnRyaWVzIGludG8gYSBwaXBlIGNvbW1h
-  bmQgc3RhZ2UiLHsiJGhvb2siOjJ9XSxbImNvbW1hbmQgZW52IGZpbGVzIiwiZG9lcyBub3QgYWRkIGZpbGUtZGVyaXZlZCB2YWx1
-  ZXMgdG8gcmVzdWx0IG1ldGFkYXRhIix7IiRob29rIjozfV0sWyJjb21tYW5kIGVudiBmaWxlcyIsInZhbGlkYXRlcyBhbmQgcmVz
-  b2x2ZXMgdGhlIGNvbW1hbmRFbnZGaWxlcyBvcHRpb24iLHsiJGhvb2siOjR9XV0=
+[["command env files","rejects an oversized file before spawning",{"$hook":0}],["command env files",\
+"follows a configured symlink to a regular env file",{"$hook":1}],["command env files","passes file \
+entries into a pipe command stage",{"$hook":2}],["command env files","does not add file-derived values to \
+result metadata",{"$hook":3}],["command env files","validates and resolves the commandEnvFiles option",\
+{"$hook":4}]]
 `;
 
 const Q1H: readonly CaseRun[] = [

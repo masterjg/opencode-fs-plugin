@@ -34,15 +34,13 @@ user:s?
 `;
 type Input = SchemaInput<FieldSpec>;
 const SCHEMA_TEXT = `
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7ImdpZCI6eyJkZXNjcmlwdGlvbiI6Ik5ldyBudW1lcmljIGdyb3VwIGdpZC4iLCJtaW5pbXVtIjowLCJ0eXBlIjoiaW50
-  ZWdlciJ9LCJncm91cCI6eyJkZXNjcmlwdGlvbiI6Ik5ldyBncm91cCBuYW1lIG9yIGdpZC4iLCJ0eXBlIjoic3RyaW5nIn0sIm5v
-  RGVyZWZlcmVuY2UiOnsiZGVzY3JpcHRpb24iOiJBZmZlY3Qgc3ltbGlua3MgdGhlbXNlbHZlcyAoYC1oYCkuIiwidHlwZSI6ImJv
-  b2xlYW4ifSwicGF0aHMiOnsiZGVzY3JpcHRpb24iOiJQYXRocyB0byBjaGFuZ2UuIiwibWluSXRlbXMiOjEsInR5cGUiOiJhcnJh
-  eSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwicmVjdXJzaXZlIjp7ImRlc2NyaXB0aW9uIjoiRGVz
-  Y2VuZCBpbnRvIGRpcmVjdG9yaWVzIChgLVJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJ1aWQiOnsiZGVzY3JpcHRpb24iOiJOZXcg
-  bnVtZXJpYyBvd25lciB1aWQuIiwibWluaW11bSI6MCwidHlwZSI6ImludGVnZXIifSwidXNlciI6eyJkZXNjcmlwdGlvbiI6Ik5l
-  dyBvd25lciBuYW1lIG9yIHVpZC4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"gid":{"description":"New numeric group gid.","minimum":0,"type":"integer"},\
+"group":{"description":"New group name or gid.","type":"string"},"noDereference":{"description":"Affect \
+symlinks themselves (\`-h\`).","type":"boolean"},"paths":{"description":"Paths to change.","minItems":1,\
+"type":"array","items":{"minLength":1,"type":"string"}},"recursive":{"description":"Descend into \
+directories (\`-R\`).","type":"boolean"},"uid":{"description":"New numeric owner uid.","minimum":0,\
+"type":"integer"},"user":{"description":"New owner name or uid.","type":"string"}}}
 `;
 const inputSchema: TSchema = decodeSchema(SCHEMA_TEXT);
 const assertExclusive = function assertExclusive(
@@ -142,8 +140,7 @@ const chownToolRun = async function chownToolRun(ctx: ChownContext, input: Ro<In
   });
 };
 const CHOWN_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNoYW5nZSBmaWxlIG93bmVyIGFuZC9vciBncm91cCBieSBuYW1lIG9yIGlkIChgLVJgLCBgLWhgKS4g
-  QXQgbGVhc3Qgb25lIG9mIHVzZXIgb3IgZ3JvdXAgaXMgcmVxdWlyZWQuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImNob3duIiwi
-  cGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Change file owner and/or group by name or id (\`-R\`, \`-h\`). At least one of user or \
+group is required.","mutates":true,"name":"chown","pipeable":false}
 `;
 export const chownTool: ToolSpec<Input> = toolSpec<Input>(CHOWN_META, [inputSchema, chownToolRun]);

@@ -15,13 +15,12 @@ paths:s[]?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: Exclude<Extract<Exclude<Extract<TSchema, unknown>, never>, unknown>, never> = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7InBhdGhzIjp7ImRlc2Ny
-  aXB0aW9uIjoiRmlsZXMgdG8gcmVhZC4gT21pdCB0byByZWFkIHN0ZGluLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxl
-  bmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fX19
+{"additionalProperties":false,"type":"object","properties":{"paths":{"description":"Files to read. Omit \
+to read stdin.","type":"array","items":{"minLength":1,"type":"string"}}}}
 `);
 const TAC_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlByaW50IGZpbGVzIG9yIHN0ZGluIHdpdGggdGhlIGxpbmUgb3JkZXIgcmV2ZXJzZWQuIiwibXV0YXRl
-  cyI6ZmFsc2UsIm5hbWUiOiJ0YWMiLCJwaXBlYWJsZSI6InNvdXJjZSJ9
+{"description":"Print files or stdin with the line order reversed.","mutates":false,"name":"tac",\
+"pipeable":"source"}
 `;
 export const tacTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(TAC_META, [
   mk(inputSchema, /m1i8/u),

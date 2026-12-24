@@ -66,32 +66,27 @@ timeoutMs:i?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJjb21tYW5kIl0sInByb3Bl
-  cnRpZXMiOnsiYXJncyI6eyJkZXNjcmlwdGlvbiI6IkFyZ3VtZW50cyBwYXNzZWQgdmVyYmF0aW0gdG8gdGhlIGV4ZWN1dGFibGUu
-  IiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsidHlwZSI6InN0cmluZyJ9fSwiY29tbWFuZCI6eyJkZXNjcmlwdGlvbiI6IkFsbG93
-  bGlzdGVkIGV4ZWN1dGFibGUgbmFtZSwgd2l0aG91dCBhIHBhdGggb3Igc2hlbGwgc3ludGF4LiIsIm1pbkxlbmd0aCI6MSwidHlw
-  ZSI6InN0cmluZyJ9LCJjd2QiOnsiZGVzY3JpcHRpb24iOiJXb3JraW5nIGRpcmVjdG9yeSBpbnNpZGUgdGhlIHByb2plY3QuIERl
-  ZmF1bHQ6IHByb2plY3Qgcm9vdC4iLCJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifSwiZW52VmFycyI6eyJkZXNjcmlwdGlv
-  biI6Ik9iamVjdCBtYXBwaW5nIGVudmlyb25tZW50IHZhcmlhYmxlIG5hbWVzIHRvIHN0cmluZyB2YWx1ZXMuIFNoYWxsb3cgcGVy
-  LWNhbGwgb3ZlcmxheSBvbiB0aGUgcGx1Z2luIGBjb21tYW5kRW52VmFyc2AgYW5kIGBjb21tYW5kRW52RmlsZXNgIHZhbHVlczog
-  c2FtZSBuYW1lIG92ZXJyaWRlcywgdW5zcGVjaWZpZWQgdmFsdWVzIHJlbWFpbi4gU2FtZSBydWxlcyBhcyB0aGUgcGx1Z2luIG9w
-  dGlvbjsgYFBBVEhgIGFuZCBgVE1QRElSYCBhcmUgcmVmdXNlZC4iLCJ0eXBlIjoib2JqZWN0IiwicGF0dGVyblByb3BlcnRpZXMi
-  OnsiXltcXHNcXFNdKiQiOnt9fX0sInN0ZGluIjp7ImRlc2NyaXB0aW9uIjoiVGV4dCBmb3Igc3RkaW4gd2hlbiB0aGUgdG9vbCBp
-  cyBub3QgdXNlZCBpbiBhIHBpcGUuIiwidHlwZSI6InN0cmluZyJ9LCJ0aW1lb3V0TXMiOnsiZGVzY3JpcHRpb24iOiJUaW1lb3V0
-  IGluIG1pbGxpc2Vjb25kcy4gRGVmYXVsdDogMTIwMDAwLiIsIm1heGltdW0iOjYwMDAwMCwibWluaW11bSI6MTAwLCJ0eXBlIjoi
-  aW50ZWdlciJ9fX0=
+{"additionalProperties":false,"type":"object","required":["command"],\
+"properties":{"args":{"description":"Arguments passed verbatim to the executable.","type":"array",\
+"items":{"type":"string"}},"command":{"description":"Allowlisted executable name, without a path or shell \
+syntax.","minLength":1,"type":"string"},"cwd":{"description":"Working directory inside the project. \
+Default: project root.","minLength":1,"type":"string"},"envVars":{"description":"Object mapping \
+environment variable names to string values. Shallow per-call overlay on the plugin \`commandEnvVars\` \
+and \`commandEnvFiles\` values: same name overrides, unspecified values remain. Same rules as the plugin \
+option; \`PATH\` and \`TMPDIR\` are refused.","type":"object","patternProperties":{"^[\\\\s\\\\S]*$":{}}},\
+"stdin":{"description":"Text for stdin when the tool is not used in a pipe.","type":"string"},\
+"timeoutMs":{"description":"Timeout in milliseconds. Default: 120000.","maximum":600000,"minimum":100,\
+"type":"integer"}}}
 `);
 const COMMAND_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlJ1biBhbiBleGVjdXRhYmxlIGFsbG93ZWQgYnkgZnNfY29tbWFuZCBpbiBhIHByb2NhZ2Ugc2FuZGJv
-  eCB3aXRob3V0IGEgc2hlbGwuIERpcmVjdCBjYWxscyByZXR1cm4gSlNPTjsgcGlwZSBzdGFnZXMgcGFzcyByYXcgc3Rkb3V0LiBB
-  biBvcHRpb25hbCBwZXItY2FsbCBgZW52VmFyc2Agb3ZlcndyaXRlcyBzZWxlY3RlZCBwbHVnaW4gYGNvbW1hbmRFbnZWYXJzYCBv
-  ciBgY29tbWFuZEVudkZpbGVzYCB2YWx1ZXMgZm9yIHRoaXMgaW52b2NhdGlvbiBvbmx5LiBUcnVzdGVkIGV4ZWN1dGFibGUgZGly
-  ZWN0b3JpZXMgY29uZmlndXJlZCBieSB0aGUgcGx1Z2luIGBjb21tYW5kUGF0aHNgIG9wdGlvbiBhcmUgc2VhcmNoZWQgYmVmb3Jl
-  IFBBVEg7IHRoZXkgYXJlIG5vdCBwZXItY2FsbCBhcmd1bWVudHMuIE5ldHdvcmsgZWdyZXNzIHVzZXMgcHJvY2FnZSdzIHBlci1y
-  dW4gcHJveHkgKHRyYW5zcGFyZW50IGZvciBwcm94eS11bmF3YXJlIFRDUCBvbiBMaW51eCB0aWVyIFQxKSBhbmQgYXNrcyBmc19j
-  b21tYW5kX25ldHdvcmsgZm9yIGVhY2ggZmxvdydzIGhvc3Q7IElQdjQgVENQIGlzIHN1cHBvcnRlZCwgd2hpbGUgbm9uLUROUyBV
-  RFAvUVVJQyBhbmQgSVB2NiBBQUFBLW9ubHkgdHJhbnNwYXJlbnQgcGF0aHMgYXJlIHVuc3VwcG9ydGVkLiIsIm11dGF0ZXMiOnRy
-  dWUsIm5hbWUiOiJjb21tYW5kIiwicGlwZWFibGUiOiJmaWx0ZXIifQ==
+{"description":"Run an executable allowed by fs_command in a procage sandbox without a shell. Direct \
+calls return JSON; pipe stages pass raw stdout. An optional per-call \`envVars\` overwrites selected \
+plugin \`commandEnvVars\` or \`commandEnvFiles\` values for this invocation only. Trusted executable \
+directories configured by the plugin \`commandPaths\` option are searched before PATH; they are not \
+per-call arguments. Network egress uses procage's per-run proxy (transparent for proxy-unaware TCP on \
+Linux tier T1) and asks fs_command_network for each flow's host; IPv4 TCP is supported, while non-DNS \
+UDP/QUIC and IPv6 AAAA-only transparent paths are unsupported.","mutates":true,"name":"command",\
+"pipeable":"filter"}
 `;
 export const commandTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(COMMAND_META, [
   inputSchema,

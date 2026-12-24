@@ -23,11 +23,10 @@ zeroTerminated:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImhlYWRDb3VudCI6eyJt
-  aW5pbXVtIjoxLCJkZXNjcmlwdGlvbiI6IlByaW50IG9ubHkgdGhpcyBtYW55IGxpbmVzIChgLW5gKS4iLCJ0eXBlIjoiaW50ZWdl
-  ciJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRvIHNodWZmbGUuIE9taXQgdG8gcmVhZCBzdGRpbi4iLCJ0eXBlIjoi
-  YXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInplcm9UZXJtaW5hdGVkIjp7ImRlc2NyaXB0
-  aW9uIjoiTlVMLXNlcGFyYXRlZCByZWNvcmRzIChgLXpgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"headCount":{"minimum":1,"description":"Print \
+only this many lines (\`-n\`).","type":"integer"},"paths":{"description":"Files to shuffle. Omit to read \
+stdin.","type":"array","items":{"minLength":1,"type":"string"}},\
+"zeroTerminated":{"description":"NUL-separated records (\`-z\`).","type":"boolean"}}}
 `);
 const splitRecords = function splitRecords(text: string, delimiter: '\n' | '\0'): string[] {
   const rows: Exclude<Extract<string[], unknown>, never> = mk(text.split(delimiter), /m17z/u);
@@ -48,8 +47,8 @@ const shuffleRows = function shuffleRows(rows: Ro<string[]>): string[] {
   return shuffled;
 };
 const SHUF_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlNodWZmbGUgbGluZXMgb3IgTlVMLXNlcGFyYXRlZCByZWNvcmRzIGZyb20gZmlsZXMgb3Igc3RkaW4g
-  KGAtbmAsIGAtemApLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoic2h1ZiIsInBpcGVhYmxlIjoic291cmNlIn0=
+{"description":"Shuffle lines or NUL-separated records from files or stdin (\`-n\`, \`-z\`).",\
+"mutates":false,"name":"shuf","pipeable":"source"}
 `;
 export const shufTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(SHUF_META, [
   inputSchema,

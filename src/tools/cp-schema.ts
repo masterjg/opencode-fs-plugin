@@ -17,18 +17,15 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJkZXN0aW5hdGlvbiJdLCJw
-  cm9wZXJ0aWVzIjp7ImRlc3RpbmF0aW9uIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9LCJzb3VyY2UiOnsiZGVzY3Jp
-  cHRpb24iOiJBbGlhcyBmb3IgYSBzaW5nbGUgZWxlbWVudCBvZiBgc291cmNlc2AuIiwibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3Ry
-  aW5nIn0sInNvdXJjZXMiOnsibWluSXRlbXMiOjEsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6
-  InN0cmluZyJ9fSwiYXJjaGl2ZSI6eyJkZXNjcmlwdGlvbiI6IkFyY2hpdmUgbW9kZSAoYC1hYCk6IHJlY3Vyc2l2ZSwgcHJlc2Vy
-  dmUsIGtlZXAgc3ltbGlua3MuIiwidHlwZSI6ImJvb2xlYW4ifSwiZGVyZWZlcmVuY2UiOnsiZGVzY3JpcHRpb24iOiJGb2xsb3cg
-  c291cmNlIHN5bWxpbmtzIChgLUxgKTsgZGVmYXVsdCB0cnVlLiIsInR5cGUiOiJib29sZWFuIn0sImZvcmNlIjp7ImRlc2NyaXB0
-  aW9uIjoiT3ZlcndyaXRlIGV4aXN0aW5nIGRlc3RpbmF0aW9ucyAoYC1mYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibm9DbG9iYmVy
-  Ijp7ImRlc2NyaXB0aW9uIjoiTmV2ZXIgb3ZlcndyaXRlIGV4aXN0aW5nIGZpbGVzIChgLW5gKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9
-  LCJwcmVzZXJ2ZSI6eyJkZXNjcmlwdGlvbiI6IlByZXNlcnZlIG1vZGUgYW5kIHRpbWVzdGFtcHMgKGAtcGApLiIsInR5cGUiOiJi
-  b29sZWFuIn0sInJlY3Vyc2l2ZSI6eyJkZXNjcmlwdGlvbiI6IkNvcHkgZGlyZWN0b3JpZXMgcmVjdXJzaXZlbHkgKGAtcmAsIGAt
-  UmApLiIsInR5cGUiOiJib29sZWFuIn0sInVwZGF0ZSI6eyJkZXNjcmlwdGlvbiI6IkNvcHkgb25seSB3aGVuIHRoZSBzb3VyY2Ug
-  aXMgbmV3ZXIgKGAtdWApLiIsInR5cGUiOiJib29sZWFuIn0sInZlcmJvc2UiOnsiZGVzY3JpcHRpb24iOiJSZXBvcnQgY29waWVk
-  IHBhdGhzIChgLXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","required":["destination"],\
+"properties":{"destination":{"minLength":1,"type":"string"},"source":{"description":"Alias for a single \
+element of \`sources\`.","minLength":1,"type":"string"},"sources":{"minItems":1,"type":"array",\
+"items":{"minLength":1,"type":"string"}},"archive":{"description":"Archive mode (\`-a\`): recursive, \
+preserve, keep symlinks.","type":"boolean"},"dereference":{"description":"Follow source symlinks \
+(\`-L\`); default true.","type":"boolean"},"force":{"description":"Overwrite existing destinations \
+(\`-f\`).","type":"boolean"},"noClobber":{"description":"Never overwrite existing files (\`-n\`).",\
+"type":"boolean"},"preserve":{"description":"Preserve mode and timestamps (\`-p\`).","type":"boolean"},\
+"recursive":{"description":"Copy directories recursively (\`-r\`, \`-R\`).","type":"boolean"},\
+"update":{"description":"Copy only when the source is newer (\`-u\`).","type":"boolean"},\
+"verbose":{"description":"Report copied paths (\`-v\`).","type":"boolean"}}}
 `);

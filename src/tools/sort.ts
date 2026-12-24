@@ -60,8 +60,8 @@ const run: (
   return textResult(renderRows(result, separator), { lines: result.length });
 };
 const SORT_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlNvcnQgcmVjb3JkcyB3aXRoIExpbnV4IGBzb3J0YCBzZW1hbnRpY3MgKGAtbmAsIGAtZ2AsIGAtaGAs
-  IGAtVmAsIGAtcmAsIGAtdWAsIGAtZmAsIGAtZGAsIGAtaWAsIGAtYmAsIGAtc2AsIGAtY2AsIGAtQ2AsIGAtemAsIGAta2Aga2V5
-  IHJhbmdlcywgYC10YCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJzb3J0IiwicGlwZWFibGUiOiJmaWx0ZXIifQ==
+{"description":"Sort records with Linux \`sort\` semantics (\`-n\`, \`-g\`, \`-h\`, \`-V\`, \`-r\`, \
+\`-u\`, \`-f\`, \`-d\`, \`-i\`, \`-b\`, \`-s\`, \`-c\`, \`-C\`, \`-z\`, \`-k\` key ranges, \`-t\`).",\
+"mutates":false,"name":"sort","pipeable":"filter"}
 `;
 export const sortTool: ToolSpec<Input> = toolSpec<Input>(SORT_META, [inputSchema, run]);

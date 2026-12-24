@@ -27,11 +27,10 @@ import { mv } from '../magic-numbers.js';
 import type { Stats } from 'node:fs';
 
 const Q1: string = `
-  W3sibmFtZSI6ImdhdGVzIGNobW9kIG9uIHRoZSByZWFsIGV4dGVybmFsIHRhcmdldCIsInJ1biI6MH0seyJuYW1lIjoiZm9sbG93
-  cyBhbiBpbi1yb290IGNobW9kIHN5bWxpbmsgd2l0aG91dCBhbiBleHRlcm5hbCBnYXRlIiwicnVuIjoxfSx7Im5hbWUiOiJuZXZl
-  ciBmb2xsb3dzIHRyYXZlcnNhbCBzeW1saW5rcyBpbiByZWN1cnNpdmUgY2htb2QiLCJydW4iOjJ9LHsibmFtZSI6ImdhdGVzIGNo
-  bW9kIHJlZmVyZW5jZXMgYmVmb3JlIHJlYWRpbmcgdGhlbSIsInJ1biI6M30seyJuYW1lIjoiZ2F0ZXMgY2hvd24gb24gdGhlIHJl
-  YWwgZXh0ZXJuYWwgdGFyZ2V0IiwicnVuIjo0fV0=
+[{"name":"gates chmod on the real external target","run":0},{"name":"follows an in-root chmod symlink \
+without an external gate","run":1},{"name":"never follows traversal symlinks in recursive chmod","run":2},\
+{"name":"gates chmod references before reading them","run":3},{"name":"gates chown on the real external \
+target","run":4}]
 `;
 
 export const MUTATION_CASES_A: readonly MutationCase[] = decodeMutationCases(Q1, [

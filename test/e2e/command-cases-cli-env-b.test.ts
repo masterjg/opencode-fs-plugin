@@ -14,13 +14,12 @@ import {
   twoFileOrderCase,
 } from './command-env-builders.js';
 const Q1: string = `
-  W1siY29tbWFuZCBlbnYgZmlsZXMiLCJtZXJnZXMgY29uZmlndXJlZCB2YWx1ZXMsIGZpbGVzIGluIG9yZGVyLCBhbmQgdGhlIHBl
-  ci1jYWxsIG92ZXJsYXkiLHsiJGhvb2siOjB9XSxbImNvbW1hbmQgZW52IGZpbGVzIiwibGV0cyBhIGxhdGVyIGZpbGUgb3ZlcnJp
-  ZGUgYW4gZWFybGllciBmaWxlIGFuZCB0aGUgY29uZmlndXJlZCB2YWx1ZSIseyIkaG9vayI6MX1dLFsiY29tbWFuZCBlbnYgZmls
-  ZXMiLCJyZS1yZWFkcyBjb25maWd1cmVkIGZpbGVzIG9uIGV2ZXJ5IGNvbW1hbmQiLHsiJGhvb2siOjJ9XSxbImNvbW1hbmQgZW52
-  IGZpbGVzIiwiZmFpbHMgYmVmb3JlIHNwYXduaW5nIHdoZW4gYSBjb25maWd1cmVkIGZpbGUgaXMgbWlzc2luZywgYSBkaXJlY3Rv
-  cnksIG9yIGEgZGV2aWNlIix7IiRob29rIjozfV0sWyJjb21tYW5kIGVudiBmaWxlcyIsImZhaWxzIGJlZm9yZSBzcGF3bmluZyBv
-  biBtYWxmb3JtZWQgZmlsZSBjb250ZW50IHdpdGhvdXQgbGVha2luZyB2YWx1ZXMiLHsiJGhvb2siOjR9XV0=
+[["command env files","merges configured values, files in order, and the per-call overlay",{"$hook":0}],\
+["command env files","lets a later file override an earlier file and the configured value",{"$hook":1}],\
+["command env files","re-reads configured files on every command",{"$hook":2}],["command env files",\
+"fails before spawning when a configured file is missing, a directory, or a device",{"$hook":3}],\
+["command env files","fails before spawning on malformed file content without leaking values",\
+{"$hook":4}]]
 `;
 
 const ROTATE_FIRST: string = 'FS_ENV_ROTATE=first\n';

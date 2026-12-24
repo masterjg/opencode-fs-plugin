@@ -27,12 +27,11 @@ tmpdir:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImRpcmVjdG9yeSI6eyJk
-  ZXNjcmlwdGlvbiI6IkNyZWF0ZSBhIGRpcmVjdG9yeSBpbnN0ZWFkIG9mIGEgZmlsZSAoYC1kYCkuIiwidHlwZSI6ImJvb2xlYW4i
-  fSwic3VmZml4Ijp7ImRlc2NyaXB0aW9uIjoiU3VmZml4IHRvIGFwcGVuZC4iLCJ0eXBlIjoic3RyaW5nIn0sInRlbXBsYXRlIjp7
-  ImRlc2NyaXB0aW9uIjoiVGVtcGxhdGUgY29udGFpbmluZyBhdCBsZWFzdCAzIFggY2hhcmFjdGVycy4gRGVmYXVsdDogdG1wLlhY
-  WFhYWFhYWFguIiwidHlwZSI6InN0cmluZyJ9LCJ0bXBkaXIiOnsiZGVzY3JpcHRpb24iOiJEaXJlY3RvcnkgZm9yIHRoZSB0ZW1w
-  b3JhcnkgcGF0aCAoYC1wYCkuIiwidHlwZSI6InN0cmluZyJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"directory":{"description":"Create a \
+directory instead of a file (\`-d\`).","type":"boolean"},"suffix":{"description":"Suffix to append.",\
+"type":"string"},"template":{"description":"Template containing at least 3 X characters. Default: \
+tmp.XXXXXXXXXX.","type":"string"},"tmpdir":{"description":"Directory for the temporary path (\`-p\`).",\
+"type":"string"}}}
 `);
 const templateTail = (template: string): string => {
   const tail: string = (/X+$/u).exec(template)?.[ZERO] ?? '';
@@ -77,9 +76,9 @@ const assertComponent = (value: string, label: string): void => {
   }
 };
 const MKTEMP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSBhIHVuaXF1ZSB0ZW1wb3JhcnkgZmlsZSBvciBkaXJlY3Rvcnkgd2l0aCBMaW51eCBgbWt0
-  ZW1wYCBzZW1hbnRpY3MgKGAtZGAsIGAtcGAsIGAtdGApLiBUaGUgZGVmYXVsdCBkaXJlY3RvcnkgaXMgdGhlIE9TIHRlbXAgZGly
-  ZWN0b3J5LiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJta3RlbXAiLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Create a unique temporary file or directory with Linux \`mktemp\` semantics (\`-d\`, \
+\`-p\`, \`-t\`). The default directory is the OS temp directory.","mutates":true,"name":"mktemp",\
+"pipeable":false}
 `;
 export const mktempTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(MKTEMP_META, [
   inputSchema,

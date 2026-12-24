@@ -2,14 +2,12 @@ import { runBHooks } from './command-run-b-hooks.js';
 import { runCommandRows } from './command-support-cli-runner.js';
 
 const Q1: string = `
-  W1siY29tbWFuZCIsImRvZXMgbm90IGZvcndhcmQgY2FsbGVyIHByb3h5IHNldHRpbmdzIGFuZCBsZXRzIHByb2NhZ2Ugb3duIGFj
-  dGl2ZSBwcm94eSB2YXJpYWJsZXMiLHsiJGhvb2siOjB9XSxbImNvbW1hbmQiLCJyZWplY3RzIGNvbW1hbmRzIHRoZSBmc19jb21t
-  YW5kIHBlcm1pc3Npb24gZGVuaWVzIix7IiRob29rIjoxfV0sWyJjb21tYW5kIiwicmVqZWN0cyBwYXRocyBhbmQgc2hlbGwgc3lu
-  dGF4IGluIHRoZSBjb21tYW5kIG5hbWUiLHsiJGhvb2siOjJ9XSxbImNvbW1hbmQiLCJyZXNvbHZlcyBjd2QgaW5zaWRlIHRoZSBz
-  YW5kYm94Iix7IiRob29rIjozfV0sWyJjb21tYW5kIiwiYWJvcnRzIG9uIHRoZSBzaWduYWwgYW5kIHJlZnVzZXMgYSBwcmUtYWJv
-  cnRlZCBzaWduYWwiLHsiJGhvb2siOjR9XSxbImNvbW1hbmQiLCJyZWplY3RzIGEgcGVybWl0dGVkIGNvbW1hbmQgdGhhdCBkb2Vz
-  IG5vdCBleGlzdCIseyIkaG9vayI6NX1dLFsiY29tbWFuZCIsImFib3J0cyBkdXJpbmcgc2V0dXAgYmVmb3JlIGEgcmVsYXkgb3Ig
-  Y2hpbGQgc3RhcnRzIix7IiRob29rIjo2fV1d
+[["command","does not forward caller proxy settings and lets procage own active proxy variables",\
+{"$hook":0}],["command","rejects commands the fs_command permission denies",{"$hook":1}],["command",\
+"rejects paths and shell syntax in the command name",{"$hook":2}],["command","resolves cwd inside the \
+sandbox",{"$hook":3}],["command","aborts on the signal and refuses a pre-aborted signal",{"$hook":4}],\
+["command","rejects a permitted command that does not exist",{"$hook":5}],["command","aborts during setup \
+before a relay or child starts",{"$hook":6}]]
 `;
 
 runCommandRows(Q1, runBHooks);

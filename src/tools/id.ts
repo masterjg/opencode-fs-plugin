@@ -25,10 +25,9 @@ only:l(user|group|groups)?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Im9ubHkiOnsiZGVzY3Jp
-  cHRpb24iOiJQcmludCBvbmx5IHVpZCwgZ2lkLCBvciBncm91cCBsaXN0IChgLXVgLCBgLWdgLCBgLUdgKS4iLCJhbnlPZiI6W3si
-  Y29uc3QiOiJ1c2VyIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJncm91cCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0Ijoi
-  Z3JvdXBzIiwidHlwZSI6InN0cmluZyJ9XX19fQ==
+{"additionalProperties":false,"type":"object","properties":{"only":{"description":"Print only uid, gid, \
+or group list (\`-u\`, \`-g\`, \`-G\`).","anyOf":[{"const":"user","type":"string"},{"const":"group",\
+"type":"string"},{"const":"groups","type":"string"}]}}}
 `);
 type IdClass = 'user' | 'group' | 'groups';
 type IdState = { gid: number; groups: { gid: number; name: string }[] }
@@ -84,8 +83,8 @@ const groupsFor = async (user: string, primary: number): Promise<{ gid: number; 
     .map(([gid, name]: Ro<[number, string]>): { gid: number; name: string } => ({ gid, name }));
 };
 const ID_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlByaW50IHRoZSBjdXJyZW50IHVpZCwgZ2lkLCBhbmQgZ3JvdXAgbWVtYmVyc2hpcHMgd2l0aCBuYW1l
-  cyAoYC11YCwgYC1nYCwgYC1HYCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJpZCIsInBpcGVhYmxlIjpmYWxzZX0=
+{"description":"Print the current uid, gid, and group memberships with names (\`-u\`, \`-g\`, \`-G\`).",\
+"mutates":false,"name":"id","pipeable":false}
 `;
 export const idTool: ToolSpec<Input> = toolSpec<Input>(ID_META, [
   inputSchema,

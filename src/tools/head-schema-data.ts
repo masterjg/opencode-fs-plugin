@@ -1,11 +1,9 @@
 export const HEAD_SCHEMA_DATA: string = `
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImJ5dGVzIjp7Im1pbmlt
-  dW0iOjEsImRlc2NyaXB0aW9uIjoiTnVtYmVyIG9mIGJ5dGVzIChgLWNgKS4iLCJ0eXBlIjoiaW50ZWdlciJ9LCJsaW5lcyI6eyJt
-  aW5pbXVtIjoxLCJkZXNjcmlwdGlvbiI6Ik51bWJlciBvZiBsaW5lcy4gRGVmYXVsdDogMTAgKGAtbmApLiIsInR5cGUiOiJpbnRl
-  Z2VyIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gcmVhZC4gT21pdCB0byByZWFkIHN0ZGluLiIsInR5cGUiOiJh
-  cnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwicXVpZXQiOnsiZGVzY3JpcHRpb24iOiJOZXZl
-  ciBwcmludCBmaWxlIGhlYWRlcnMgKGAtcWApLiIsInR5cGUiOiJib29sZWFuIn0sInNraXAiOnsibWluaW11bSI6MCwiZGVzY3Jp
-  cHRpb24iOiJTa2lwIHRoaXMgbWFueSBsZWFkaW5nIGxpbmVzIGJlZm9yZSBvdXRwdXQgKGBzZWQgLW4gJ2EsYnAnYCByYW5nZXMp
-  LiIsInR5cGUiOiJpbnRlZ2VyIn0sInZlcmJvc2UiOnsiZGVzY3JpcHRpb24iOiJBbHdheXMgcHJpbnQgZmlsZSBoZWFkZXJzIChg
-  LXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"bytes":{"minimum":1,"description":"Number of \
+bytes (\`-c\`).","type":"integer"},"lines":{"minimum":1,"description":"Number of lines. Default: 10 \
+(\`-n\`).","type":"integer"},"paths":{"description":"Files to read. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"quiet":{"description":"Never print file headers (\`-q\`).",\
+"type":"boolean"},"skip":{"minimum":0,"description":"Skip this many leading lines before output (\`sed -n \
+'a,bp'\` ranges).","type":"integer"},"verbose":{"description":"Always print file headers (\`-v\`).",\
+"type":"boolean"}}}
 `;

@@ -8,39 +8,32 @@ import { expect } from 'vitest';
 import { mv } from '../magic-numbers.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6Im9wdGlvbiBhbmQgZXJyb3IgYnJhbmNoZXMiLCJjYXNlcyI6W3siaW5wdXQiOnsiZm9ybWF0IjoiZGF0ZSIsInV0
-  YyI6dHJ1ZSwidmFsdWUiOiJAMCJ9LCJuYW1lIjoiY292ZXJzIGRhdGUgc3R5bGVzLCBwcyBtaXNzZXMgYW5kIGNob3duIG5vbi1k
-  aXJlY3RvcmllczogdXRjIGRhdGUiLCJ0b29sIjoiZGF0ZSIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6IjE5NzAifX0seyJp
-  bnB1dCI6eyJmb3JtYXQiOiJkYXRlIiwidmFsdWUiOiJAMCJ9LCJuYW1lIjoiY292ZXJzIGRhdGUgc3R5bGVzLCBwcyBtaXNzZXMg
-  YW5kIGNob3duIG5vbi1kaXJlY3RvcmllczogbG9jYWwgZGF0ZSIsInRvb2wiOiJkYXRlIiwiZXhwZWN0Ijp7ImNoZWNrIjp7IiRj
-  aGVjayI6MH19fSx7ImlucHV0Ijp7ImNvbW1hbmQiOiJkZWZpbml0ZWx5LW5vdC1ydW5uaW5nLXh5eiJ9LCJuYW1lIjoiY292ZXJz
-  IGRhdGUgc3R5bGVzLCBwcyBtaXNzZXMgYW5kIGNob3duIG5vbi1kaXJlY3RvcmllczogcHMgbWlzcyIsInRvb2wiOiJwcyIsImV4
-  cGVjdCI6eyJtZXRhZGF0YSI6eyJwcm9jZXNzZXMiOnsiJHZhbHVlIjowfX19fSx7ImlucHV0Ijp7InBhdGhzIjpbImZpbGUiXSwi
-  cmVjdXJzaXZlIjp0cnVlLCJ1aWQiOnsiJHZhbHVlIjoxfX0sIm5hbWUiOiJjb3ZlcnMgZGF0ZSBzdHlsZXMsIHBzIG1pc3NlcyBh
-  bmQgY2hvd24gbm9uLWRpcmVjdG9yaWVzOiBjaG93biByZWN1cnNpdmUiLCJ0b29sIjoiY2hvd24iLCJleHBlY3QiOnsiYmVmb3Jl
-  Ijp7IiRiZWZvcmUiOjB9LCJtZXRhZGF0YSI6eyJjaGFuZ2VkIjp7IiR2YWx1ZSI6Mn19fX0seyJpbnB1dCI6eyJwYXRocyI6WyIv
-  Il0sInF1aWV0Ijp0cnVlfSwibmFtZSI6ImNvdmVycyBtb3VudCwgc3BsaXQgYW5kIGRkIGVkZ2UgcGF0aHM6IG1vdW50cG9pbnQi
-  LCJ0b29sIjoibW91bnRwb2ludCIsImV4cGVjdCI6eyJleGl0Q29kZSI6eyIkdmFsdWUiOjB9fX0seyJpbnB1dCI6eyJub0hlYWRl
-  ciI6dHJ1ZSwicGF0aHMiOlsiL3RtcCJdfSwibmFtZSI6ImNvdmVycyBtb3VudCwgc3BsaXQgYW5kIGRkIGVkZ2UgcGF0aHM6IGZp
-  bmRtbnQiLCJ0b29sIjoiZmluZG1udCIsImV4cGVjdCI6eyJjaGVjayI6eyIkY2hlY2siOjF9fX0seyJpbnB1dCI6eyJpbnB1dCI6
-  ImRhdGEiLCJsaW5lcyI6eyIkdmFsdWUiOjJ9fSwibmFtZSI6ImNvdmVycyBtb3VudCwgc3BsaXQgYW5kIGRkIGVkZ2UgcGF0aHM6
-  IHNwbGl0IGRlZmF1bHQgcHJlZml4IiwidG9vbCI6InNwbGl0IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoxfSwibWV0
-  YWRhdGEiOnsiZmlsZXMiOlsieGFhIiwieGFiIl19fX0seyJpbnB1dCI6eyJsaW5lcyI6eyIkdmFsdWUiOjJ9LCJwcmVmaXgiOiJw
-  In0sIm5hbWUiOiJjb3ZlcnMgbW91bnQsIHNwbGl0IGFuZCBkZCBlZGdlIHBhdGhzOiBzcGxpdCBzdGRpbiIsInRvb2wiOiJzcGxp
-  dCIsImV4cGVjdCI6eyJtZXRhZGF0YSI6eyJjaHVua3MiOnsiJHZhbHVlIjozfX0sInN0ZGluIjoiMVxuMlxuIn19LHsiaW5wdXQi
-  OnsiYmxvY2tTaXplIjp7IiR2YWx1ZSI6M30sImNvdW50Ijp7IiR2YWx1ZSI6Mn0sImlucHV0IjoiZGF0YSIsInNlZWsiOnsiJHZh
-  bHVlIjoyfX0sIm5hbWUiOiJjb3ZlcnMgbW91bnQsIHNwbGl0IGFuZCBkZCBlZGdlIHBhdGhzOiBkZCBzZWVrIiwidG9vbCI6ImRk
-  IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwiY2hlY2siOnsiJGNoZWNrIjoyfX19LHsiaW5wdXQiOnsiYmxvY2tT
-  aXplIjp7IiR2YWx1ZSI6NH0sImlucHV0IjoiZGF0YSIsInNraXAiOnsiJHZhbHVlIjo1fX0sIm5hbWUiOiJjb3ZlcnMgbW91bnQs
-  IHNwbGl0IGFuZCBkZCBlZGdlIHBhdGhzOiBkZCBwYXN0IGVuZCIsInRvb2wiOiJkZCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJl
-  Zm9yZSI6M30sIm1ldGFkYXRhIjp7ImJ5dGVzIjp7IiR2YWx1ZSI6MH19fX0seyJpbnB1dCI6eyJpbnB1dCI6Im1pc3NpbmcifSwi
-  bmFtZSI6ImNvdmVycyBtb3VudCwgc3BsaXQgYW5kIGRkIGVkZ2UgcGF0aHM6IGRkIG1pc3NpbmcgaW5wdXQiLCJ0b29sIjoiZGQi
-  LCJleHBlY3QiOiJub3QtZm91bmQifSx7ImlucHV0Ijp7fSwibmFtZSI6ImNvdmVycyBkZWZhdWx0IHN5bmMgYW5kIHZlcmJvc2Ug
-  Y3BpbyBleHRyYWN0aW9uOiBzeW5jIiwidG9vbCI6InN5bmMiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjR9LCJtZXRh
-  ZGF0YSI6eyJzeW5jZWQiOnsiJHZhbHVlIjoyfX19fSx7ImlucHV0Ijp7ImFyY2hpdmUiOiJhLmNwaW8iLCJkaXJlY3RvcnkiOiJv
-  dXQiLCJtb2RlIjoiZXh0cmFjdCIsInZlcmJvc2UiOnRydWV9LCJuYW1lIjoiY292ZXJzIGRlZmF1bHQgc3luYyBhbmQgdmVyYm9z
-  ZSBjcGlvIGV4dHJhY3Rpb246IGNwaW8gdmVyYm9zZSBleHRyYWN0IiwidG9vbCI6ImNwaW8iLCJleHBlY3QiOnsiYmVmb3JlIjp7
-  IiRiZWZvcmUiOjV9LCJzdGRvdXRFcXVhbHMiOiJtXG4ifX1dfQ==
+{"title":"option and error branches","cases":[{"input":{"format":"date","utc":true,"value":"@0"},\
+"name":"covers date styles, ps misses and chown non-directories: utc date","tool":"date",\
+"expect":{"stdoutContains":"1970"}},{"input":{"format":"date","value":"@0"},"name":"covers date styles, \
+ps misses and chown non-directories: local date","tool":"date","expect":{"check":{"$check":0}}},\
+{"input":{"command":"definitely-not-running-xyz"},"name":"covers date styles, ps misses and chown \
+non-directories: ps miss","tool":"ps","expect":{"metadata":{"processes":{"$value":0}}}},\
+{"input":{"paths":["file"],"recursive":true,"uid":{"$value":1}},"name":"covers date styles, ps misses and \
+chown non-directories: chown recursive","tool":"chown","expect":{"before":{"$before":0},\
+"metadata":{"changed":{"$value":2}}}},{"input":{"paths":["/"],"quiet":true},"name":"covers mount, split \
+and dd edge paths: mountpoint","tool":"mountpoint","expect":{"exitCode":{"$value":0}}},\
+{"input":{"noHeader":true,"paths":["/tmp"]},"name":"covers mount, split and dd edge paths: findmnt",\
+"tool":"findmnt","expect":{"check":{"$check":1}}},{"input":{"input":"data","lines":{"$value":2}},\
+"name":"covers mount, split and dd edge paths: split default prefix","tool":"split",\
+"expect":{"before":{"$before":1},"metadata":{"files":["xaa","xab"]}}},{"input":{"lines":{"$value":2},\
+"prefix":"p"},"name":"covers mount, split and dd edge paths: split stdin","tool":"split",\
+"expect":{"metadata":{"chunks":{"$value":3}},"stdin":"1\\n2\\n"}},{"input":{"blockSize":{"$value":3},\
+"count":{"$value":2},"input":"data","seek":{"$value":2}},"name":"covers mount, split and dd edge paths: \
+dd seek","tool":"dd","expect":{"before":{"$before":2},"check":{"$check":2}}},\
+{"input":{"blockSize":{"$value":4},"input":"data","skip":{"$value":5}},"name":"covers mount, split and dd \
+edge paths: dd past end","tool":"dd","expect":{"before":{"$before":3},"metadata":{"bytes":{"$value":0}}}},\
+{"input":{"input":"missing"},"name":"covers mount, split and dd edge paths: dd missing input","tool":"dd",\
+"expect":"not-found"},{"input":{},"name":"covers default sync and verbose cpio extraction: sync",\
+"tool":"sync","expect":{"before":{"$before":4},"metadata":{"synced":{"$value":2}}}},\
+{"input":{"archive":"a.cpio","directory":"out","mode":"extract","verbose":true},"name":"covers default \
+sync and verbose cpio extraction: cpio verbose extract","tool":"cpio","expect":{"before":{"$before":5},\
+"stdoutEquals":"m\\n"}}]}
 `;
 const seedData = FIXTURES.one('data', 'a\nb\n');
 const Q1B: readonly BeforeHook[] = [

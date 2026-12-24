@@ -27,14 +27,13 @@ suppress3:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJsZWZ0IiwicmlnaHQiXSwi
-  cHJvcGVydGllcyI6eyJsZWZ0Ijp7ImRlc2NyaXB0aW9uIjoiRmlyc3Qgc29ydGVkIGZpbGUuIiwibWluTGVuZ3RoIjoxLCJ0eXBl
-  Ijoic3RyaW5nIn0sIm91dHB1dERlbGltaXRlciI6eyJkZXNjcmlwdGlvbiI6IkNvbHVtbiBzZXBhcmF0b3IuIERlZmF1bHQ6IHRh
-  Yi4iLCJ0eXBlIjoic3RyaW5nIn0sInJpZ2h0Ijp7ImRlc2NyaXB0aW9uIjoiU2Vjb25kIHNvcnRlZCBmaWxlLiIsIm1pbkxlbmd0
-  aCI6MSwidHlwZSI6InN0cmluZyJ9LCJzdXBwcmVzczEiOnsiZGVzY3JpcHRpb24iOiJTdXBwcmVzcyBjb2x1bW4gMSAoYC0xYCku
-  IiwidHlwZSI6ImJvb2xlYW4ifSwic3VwcHJlc3MyIjp7ImRlc2NyaXB0aW9uIjoiU3VwcHJlc3MgY29sdW1uIDIgKGAtMmApLiIs
-  InR5cGUiOiJib29sZWFuIn0sInN1cHByZXNzMyI6eyJkZXNjcmlwdGlvbiI6IlN1cHByZXNzIGNvbHVtbiAzIChgLTNgKS4iLCJ0
-  eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","required":["left","right"],\
+"properties":{"left":{"description":"First sorted file.","minLength":1,"type":"string"},\
+"outputDelimiter":{"description":"Column separator. Default: tab.","type":"string"},\
+"right":{"description":"Second sorted file.","minLength":1,"type":"string"},\
+"suppress1":{"description":"Suppress column 1 (\`-1\`).","type":"boolean"},\
+"suppress2":{"description":"Suppress column 2 (\`-2\`).","type":"boolean"},\
+"suppress3":{"description":"Suppress column 3 (\`-3\`).","type":"boolean"}}}
 `);
 const readRows = async (ctx: Ctx, left: string, right: string): Promise<CommRows> => {
   const leftFull: string = await resolveFollowedPath(
@@ -56,8 +55,8 @@ const readRows = async (ctx: Ctx, left: string, right: string): Promise<CommRows
   return { left: leftRows, right: rightRows };
 };
 const COMM_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvbXBhcmUgdHdvIHNvcnRlZCBmaWxlcyBjb2x1bW4gYnkgY29sdW1uIChgLTFgLCBgLTJgLCBgLTNg
-  LCBgLS1vdXRwdXQtZGVsaW1pdGVyYCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJjb21tIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Compare two sorted files column by column (\`-1\`, \`-2\`, \`-3\`, \
+\`--output-delimiter\`).","mutates":false,"name":"comm","pipeable":false}
 `;
 export const commTool: ToolSpec<Input> = toolSpec<Input>(COMM_META, [
   inputSchema,

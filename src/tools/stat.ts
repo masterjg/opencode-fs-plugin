@@ -34,14 +34,12 @@ terse:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZpbGVzeXN0ZW0iOnsi
-  ZGVzY3JpcHRpb24iOiJTaG93IGZpbGVzeXN0ZW0gc3RhdHVzIChgLWZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJmb2xsb3ciOnsi
-  ZGVzY3JpcHRpb24iOiJGb2xsb3cgc3ltbGlua3MgKGAtTGApLiIsInR5cGUiOiJib29sZWFuIn0sImZvcm1hdCI6eyJkZXNjcmlw
-  dGlvbiI6InByaW50Zi1zdHlsZSBmb3JtYXQgc3RyaW5nIChgLWNgLCBgLS1wcmludGZgKS4iLCJ0eXBlIjoic3RyaW5nIn0sInBh
-  dGgiOnsiZGVzY3JpcHRpb24iOiJBbGlhcyBmb3IgYSBzaW5nbGUgZWxlbWVudCBvZiBgcGF0aHNgLiIsInR5cGUiOiJzdHJpbmci
-  fSwicGF0aHMiOnsibWluSXRlbXMiOjEsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmlu
-  ZyJ9fSwidGVyc2UiOnsiZGVzY3JpcHRpb24iOiJUZXJzZSBzaW5nbGUtbGluZSBvdXRwdXQgKGAtdGApLiIsInR5cGUiOiJib29s
-  ZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"filesystem":{"description":"Show filesystem \
+status (\`-f\`).","type":"boolean"},"follow":{"description":"Follow symlinks (\`-L\`).","type":"boolean"},\
+"format":{"description":"printf-style format string (\`-c\`, \`--printf\`).","type":"string"},\
+"path":{"description":"Alias for a single element of \`paths\`.","type":"string"},"paths":{"minItems":1,\
+"type":"array","items":{"minLength":1,"type":"string"}},"terse":{"description":"Terse single-line output \
+(\`-t\`).","type":"boolean"}}}
 `);
 type Input = InputSchemaInput;
 const readLink = async (
@@ -116,10 +114,8 @@ const run = async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
   return textResult(blocks.join('\n'), { paths });
 };
 const STAT_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkRpc3BsYXkgZmlsZSBvciBmaWxlc3lzdGVtIHN0YXR1cyB3aXRoIExpbnV4IGBzdGF0YCBzZW1hbnRp
-  Y3MgKGAtTGAsIGAtY2AsIGAtdGAsIGAtZmApLiBTdXBwb3J0cyBjb21tb24gYW5kIGV4dGVuZGVkIHRva2VucyBmb3IgcGF0aCwg
-  c2l6ZSwgdHlwZSwgbW9kZSwgb3duZXIsIHRpbWVzLCBiaXJ0aCB0aW1lLCBkZXZpY2UsIGlub2RlLCBtb3VudCBwb2ludCwgZmls
-  ZXN5c3RlbSB0eXBlIGFuZCBTRUxpbnV4IGNvbnRleHQuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJzdGF0IiwicGlwZWFibGUi
-  OmZhbHNlfQ==
+{"description":"Display file or filesystem status with Linux \`stat\` semantics (\`-L\`, \`-c\`, \`-t\`, \
+\`-f\`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device,\
+ inode, mount point, filesystem type and SELinux context.","mutates":false,"name":"stat","pipeable":false}
 `;
 export const statTool: ToolSpec<Input> = toolSpec<Input>(STAT_META, [inputSchema, run]);

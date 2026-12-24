@@ -1,78 +1,31 @@
 import { defineDecodedSuite } from './misc-options.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImRpcmVjdG9yeSByZW1vdmFsIHRvb2wgY2FzZXMiLCJjYXNlcyI6W3siaW5wdXQiOnsicGFyZW50cyI6dHJ1ZSwi
-  cGF0aHMiOlsiYS9iL2MiXX0sIm5hbWUiOiJybWRpciByZW1vdmVzIHBhcmVudHMgdXAgdG8gdGhlIHNhbmRib3ggcm9vdCIsInRv
-  b2wiOiJybWRpciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImV4aXN0cyI6W3sicGF0aCI6ImEiLCJ2YWx1ZSI6
-  ZmFsc2V9XSwibWV0YWRhdGEiOnsicmVtb3ZlZCI6WyJhL2IvYyIsImEvYiIsImEiXX19fSx7ImlucHV0Ijp7InBhcmVudHMiOnRy
-  dWUsInBhdGhzIjpbImEvYiJdfSwibmFtZSI6InJtZGlyIHN0b3BzIHBhcmVudCByZW1vdmFsIGF0IGEgbm9uLWVtcHR5IHBhcmVu
-  dCIsInRvb2wiOiJybWRpciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sIm1ldGFkYXRhIjp7InJlbW92ZWQiOlsi
-  YS9iIl19fX0seyJpbnB1dCI6eyJwYXRocyI6WyJmaWxlIiwibGluayJdLCJ2ZXJib3NlIjp0cnVlfSwibmFtZSI6InJtIHJlbW92
-  ZXMgZmlsZXMgYW5kIHN5bWxpbmtzIHdpdGhvdXQgdG91Y2hpbmcgbGluayB0YXJnZXRzIiwidG9vbCI6InJtIiwiZXhwZWN0Ijp7
-  ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwiZXhpc3RzIjpbeyJwYXRoIjoiZmlsZSIsInZhbHVlIjpmYWxzZX0seyJwYXRoIjoibGlu
-  ayIsInZhbHVlIjpmYWxzZX0seyJwYXRoIjoidGFyZ2V0IiwidmFsdWUiOnRydWV9XX19LHsiaW5wdXQiOnsicGF0aHMiOlsiZGly
-  Il19LCJuYW1lIjoicm0gcmVxdWlyZXMgcmVjdXJzaW9uIGZvciBkaXJlY3RvcmllcyIsInRvb2wiOiJybSIsImV4cGVjdCI6eyJi
-  ZWZvcmUiOnsiJGJlZm9yZSI6M30sImVycm9yIjoibm90LWZpbGUifX0seyJpbnB1dCI6eyJkaXIiOnRydWUsInBhdGhzIjpbImRp
-  ciJdfSwibmFtZSI6InJtIHJlbW92ZXMgZW1wdHkgZGlyZWN0b3JpZXMgd2l0aCBkaXIiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsi
-  YmVmb3JlIjp7IiRiZWZvcmUiOjR9LCJleGlzdHMiOlt7InBhdGgiOiJkaXIiLCJ2YWx1ZSI6ZmFsc2V9XX19LHsiaW5wdXQiOnsi
-  cGF0aHMiOlsidHJlZSJdLCJyZWN1cnNpdmUiOnRydWV9LCJuYW1lIjoicm0gcmVtb3ZlcyBkaXJlY3RvcnkgdHJlZXMgcmVjdXJz
-  aXZlbHkiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjV9LCJleGlzdHMiOlt7InBhdGgiOiJ0cmVl
-  IiwidmFsdWUiOmZhbHNlfV19fSx7ImlucHV0Ijp7ImZvcmNlIjp0cnVlLCJwYXRocyI6WyJtaXNzaW5nIl19LCJuYW1lIjoicm0g
-  aWdub3JlcyBtaXNzaW5nIHBhdGhzIHdpdGggZm9yY2UiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsibWV0YWRhdGEiOnsicmVtb3Zl
-  ZCI6W119fX0seyJpbnB1dCI6eyJwYXRocyI6WyJmaWxlIl0sInZlcmJvc2UiOmZhbHNlfSwibmFtZSI6InJtIHN1cHByZXNzZXMg
-  dmVyYm9zZSBvdXRwdXQiLCJ0b29sIjoicm0iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjZ9LCJleGlzdHMiOlt7InBh
-  dGgiOiJmaWxlIiwidmFsdWUiOmZhbHNlfV0sInN0ZG91dEVxdWFscyI6IiJ9fSx7ImlucHV0Ijp7InBhdGhzIjpbIm1pc3Npbmci
-  XX0sIm5hbWUiOiJybSByZXBvcnRzIG1pc3NpbmcgcGF0aHMgd2l0aG91dCBmb3JjZSIsInRvb2wiOiJybSIsImV4cGVjdCI6Im5v
-  dC1mb3VuZCJ9LHsiaW5wdXQiOnsiZm9yY2UiOnRydWUsInBhdGhzIjpbIi4iXSwicmVjdXJzaXZlIjp0cnVlfSwibmFtZSI6InJt
-  IGJsb2NrcyB0aGUgc2FuZGJveCByb290IGV2ZW4gd2l0aCBmb3JjZSIsInRvb2wiOiJybSIsImV4cGVjdCI6Im91dHNpZGUifV19
+{"title":"directory removal tool cases","cases":[{"input":{"parents":true,"paths":["a/b/c"]},\
+"name":"rmdir removes parents up to the sandbox root","tool":"rmdir","expect":{"before":{"$before":0},\
+"exists":[{"path":"a","value":false}],"metadata":{"removed":["a/b/c","a/b","a"]}}},\
+{"input":{"parents":true,"paths":["a/b"]},"name":"rmdir stops parent removal at a non-empty parent",\
+"tool":"rmdir","expect":{"before":{"$before":1},"metadata":{"removed":["a/b"]}}},\
+{"input":{"paths":["file","link"],"verbose":true},"name":"rm removes files and symlinks without touching \
+link targets","tool":"rm","expect":{"before":{"$before":2},"exists":[{"path":"file","value":false},\
+{"path":"link","value":false},{"path":"target","value":true}]}},{"input":{"paths":["dir"]},"name":"rm \
+requires recursion for directories","tool":"rm","expect":{"before":{"$before":3},"error":"not-file"}},\
+{"input":{"dir":true,"paths":["dir"]},"name":"rm removes empty directories with dir","tool":"rm",\
+"expect":{"before":{"$before":4},"exists":[{"path":"dir","value":false}]}},{"input":{"paths":["tree"],\
+"recursive":true},"name":"rm removes directory trees recursively","tool":"rm",\
+"expect":{"before":{"$before":5},"exists":[{"path":"tree","value":false}]}},{"input":{"force":true,\
+"paths":["missing"]},"name":"rm ignores missing paths with force","tool":"rm",\
+"expect":{"metadata":{"removed":[]}}},{"input":{"paths":["file"],"verbose":false},"name":"rm suppresses \
+verbose output","tool":"rm","expect":{"before":{"$before":6},"exists":[{"path":"file","value":false}],\
+"stdoutEquals":""}},{"input":{"paths":["missing"]},"name":"rm reports missing paths without force",\
+"tool":"rm","expect":"not-found"},{"input":{"force":true,"paths":["."],"recursive":true},"name":"rm \
+blocks the sandbox root even with force","tool":"rm","expect":"outside"}]}
 `;
 
-const HOOKS: string = String.raw `
-{
-  "before": [
-    {
-      "entries": {
-        "a/b/c": null
-      }
-    },
-    {
-      "entries": {
-        "a/b": null,
-        "a/keep": "x"
-      }
-    },
-    {
-      "entries": {
-        "file": "x",
-        "link": {
-          "absoluteSymlink": "target"
-        },
-        "target": "x"
-      }
-    },
-    {
-      "entries": {
-        "dir": null
-      }
-    },
-    {
-      "entries": {
-        "dir": null
-      }
-    },
-    {
-      "entries": {
-        "tree/nested": null,
-        "tree/nested/file": "x"
-      }
-    },
-    {
-      "entries": {
-        "file": "x"
-      }
-    }
-  ]
-}
+const HOOKS: string = `
+{"before":[{"entries":{"a/b/c":null}},{"entries":{"a/b":null,"a/keep":"x"}},{"entries":{"file":"x",\
+"link":{"absoluteSymlink":"target"},"target":"x"}},{"entries":{"dir":null}},{"entries":{"dir":null}},\
+{"entries":{"tree/nested":null,"tree/nested/file":"x"}},{"entries":{"file":"x"}}]}
 `;
 
 defineDecodedSuite(Q1, HOOKS);

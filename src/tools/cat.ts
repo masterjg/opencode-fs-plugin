@@ -116,9 +116,8 @@ const renderLines = async (stream: Ro<AsyncIterable<Buffer>>, options: Ro<InputS
   return output.join('');
 };
 const CAT_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvbmNhdGVuYXRlIGZpbGVzIG9yIHN0ZGluIHdpdGggTGludXggYGNhdGAgc2VtYW50aWNzIChgLW5g
-  LCBgLWJgLCBgLXNgLCBgLUVgLCBgLVRgLCBgLUFgLCBgLXZgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6ImNhdCIsInBpcGVh
-  YmxlIjoic291cmNlIn0=
+{"description":"Concatenate files or stdin with Linux \`cat\` semantics (\`-n\`, \`-b\`, \`-s\`, \`-E\`, \
+\`-T\`, \`-A\`, \`-v\`).","mutates":false,"name":"cat","pipeable":"source"}
 `;
 export const catTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(CAT_META, [
   inputSchema,

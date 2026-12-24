@@ -80,9 +80,9 @@ const compare = async (call: Ro<DiffCall>): ToolPromise => {
   );
 };
 const DIFF_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvbXBhcmUgZmlsZXMgb3IgZGlyZWN0b3JpZXMgd2l0aCBjb21tb24gYGRpZmZgIHNlbWFudGljcyAo
-  YC11YCwgYC1xYCwgYC1yYCwgYC13YCwgYC1pYCwgYC1VYCwgYC0tZXhjbHVkZWApLiBEaWZmZXJlbmNlcyByZXR1cm4gZXhpdCBj
-  b2RlIDEuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJkaWZmIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Compare files or directories with common \`diff\` semantics (\`-u\`, \`-q\`, \`-r\`, \
+\`-w\`, \`-i\`, \`-U\`, \`--exclude\`). Differences return exit code 1.","mutates":false,"name":"diff",\
+"pipeable":false}
 `;
 export const diffTool: ToolSpec<Input> = toolSpec<Input>(DIFF_META, [
   inputSchema,

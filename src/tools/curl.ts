@@ -97,10 +97,9 @@ const runCurl = async (ctx: Ctx, input: Ro<Input>): ToolPromise => {
   }
 };
 const CURL_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ik1ha2UgYW4gSFRUUChTKSByZXF1ZXN0IGFuZCBlaXRoZXIgcmV0dXJuIHRoZSBib2R5IG9yIHN0cmVh
-  bSBpdCB0byBhIGZpbGUgKGBvdXRwdXRgKS4gVXNlcyBzdHJ1Y3R1cmVkIG9wdGlvbnMsIG5vdCBjdXJsIENMSSBmbGFncy4gU3Vw
-  cG9ydHMgbWV0aG9kcywgaGVhZGVycywgYSB0ZXh0IG9yIEpTT04gYm9keSwgcmVkaXJlY3RzLCB0aW1lb3V0cywgYG1heEJ5dGVz
-  YCwgYW5kIGBjaGVja3N1bWAgdmVyaWZpY2F0aW9uLiBVc2FibGUgYXMgYSBgcGlwZWAgc291cmNlLiIsIm11dGF0ZXMiOnRydWUs
-  Im5hbWUiOiJjdXJsIiwicGlwZWFibGUiOiJzb3VyY2UifQ==
+{"description":"Make an HTTP(S) request and either return the body or stream it to a file (\`output\`). \
+Uses structured options, not curl CLI flags. Supports methods, headers, a text or JSON body, redirects, \
+timeouts, \`maxBytes\`, and \`checksum\` verification. Usable as a \`pipe\` source.","mutates":true,\
+"name":"curl","pipeable":"source"}
 `;
 export const curlTool: ToolSpec<Input> = toolSpec<Input>(CURL_META, [inputSchema, runCurl]);

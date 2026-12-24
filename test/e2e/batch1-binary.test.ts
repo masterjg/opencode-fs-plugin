@@ -15,26 +15,21 @@ import { expect } from 'vitest';
 import { mv } from '../magic-numbers.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImJpbmFyeSB0b29sIGNhc2VzIiwiY2FzZXMiOlt7ImlucHV0Ijp7InBhdGhzIjp7IiR2YWx1ZSI6MH19LCJuYW1l
-  IjoiZGV0ZWN0cyBjb21tb24gZm9ybWF0cyBhbmQgdGV4dCIsInRvb2wiOiJmaWxlIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVm
-  b3JlIjowfSwiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQiOnsibWltZSI6dHJ1ZSwicGF0aHMiOlsicG5nIl19LCJuYW1l
-  IjoicHJpbnRzIE1JTUUgdHlwZXMiLCJ0b29sIjoiZmlsZSIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sInN0ZG91
-  dEVxdWFscyI6InBuZzogaW1hZ2UvcG5nXG4ifX0seyJpbnB1dCI6eyJwYXRocyI6WyJtaXNzaW5nIl19LCJuYW1lIjoicmVqZWN0
-  cyBhIG1pc3NpbmcgcGF0aCIsInRvb2wiOiJmaWxlIiwiZXhwZWN0Ijoibm90LWZvdW5kIn0seyJpbnB1dCI6eyJwYXRocyI6WyIu
-  Il19LCJuYW1lIjoicmVqZWN0cyBhIGRpcmVjdG9yeSIsInRvb2wiOiJmaWxlIiwiZXhwZWN0Ijoibm90LWZpbGUifSx7ImlucHV0
-  Ijp7IndyYXAiOnsiJHZhbHVlIjoxfX0sIm5hbWUiOiJlbmNvZGVzIHdpdGhvdXQgd3JhcHBpbmciLCJ0b29sIjoiYmFzZTY0Iiwi
-  ZXhwZWN0Ijp7InN0ZGluIjoiaGVsbG8iLCJzdGRvdXRFcXVhbHMiOiJhR1ZzYkc4PVxuIn19LHsiaW5wdXQiOnsid3JhcCI6eyIk
-  dmFsdWUiOjJ9fSwibmFtZSI6IndyYXBzIGVuY29kZWQgb3V0cHV0IiwidG9vbCI6ImJhc2U2NCIsImV4cGVjdCI6eyJzdGRpbiI6
-  ImhlbGxvIiwic3Rkb3V0RXF1YWxzIjoiYUdWc1xuYkc4PVxuIn19LHsiaW5wdXQiOnsiZGVjb2RlIjp0cnVlfSwibmFtZSI6ImRl
-  Y29kZXMiLCJ0b29sIjoiYmFzZTY0IiwiZXhwZWN0Ijp7InN0ZGluIjoiYUdWc2JHOD1cbiIsInN0ZG91dEVxdWFscyI6ImhlbGxv
-  In19LHsiaW5wdXQiOnsiZGVjb2RlIjp0cnVlLCJpZ25vcmVHYXJiYWdlIjp0cnVlfSwibmFtZSI6Imlnbm9yZXMgZ2FyYmFnZSB3
-  aGlsZSBkZWNvZGluZyIsInRvb2wiOiJiYXNlNjQiLCJleHBlY3QiOnsic3RkaW4iOiJhRyBWcyFiRzg9Iiwic3Rkb3V0RXF1YWxz
-  IjoiaGVsbG8ifX0seyJpbnB1dCI6eyJkZWNvZGUiOnRydWV9LCJuYW1lIjoiZGVjb2RlcyBiaW5hcnkiLCJ0b29sIjoiYmFzZTY0
-  IiwiZXhwZWN0Ijp7ImNoZWNrIjp7IiRjaGVjayI6MX0sInN0ZGluIjp7IiR2YWx1ZSI6M319fSx7ImlucHV0Ijp7ImRlY29kZSI6
-  dHJ1ZX0sIm5hbWUiOiJyZWplY3RzIG5vbi1iYXNlNjQgY2hhcmFjdGVycyIsInRvb2wiOiJiYXNlNjQiLCJleHBlY3QiOnsiZXJy
-  b3IiOiJpbnZhbGlkIiwic3RkaW4iOiIhISEhIn19LHsiaW5wdXQiOnsiZGVjb2RlIjp0cnVlfSwibmFtZSI6InJlamVjdHMgYSB0
-  cnVuY2F0ZWQgbGVuZ3RoIiwidG9vbCI6ImJhc2U2NCIsImV4cGVjdCI6eyJlcnJvciI6ImludmFsaWQiLCJzdGRpbiI6ImEifX1d
-  fQ==
+{"title":"binary tool cases","cases":[{"input":{"paths":{"$value":0}},"name":"detects common formats and \
+text","tool":"file","expect":{"before":{"$before":0},"check":{"$check":0}}},{"input":{"mime":true,\
+"paths":["png"]},"name":"prints MIME types","tool":"file","expect":{"before":{"$before":1},\
+"stdoutEquals":"png: image/png\\n"}},{"input":{"paths":["missing"]},"name":"rejects a missing path",\
+"tool":"file","expect":"not-found"},{"input":{"paths":["."]},"name":"rejects a directory","tool":"file",\
+"expect":"not-file"},{"input":{"wrap":{"$value":1}},"name":"encodes without wrapping","tool":"base64",\
+"expect":{"stdin":"hello","stdoutEquals":"aGVsbG8=\\n"}},{"input":{"wrap":{"$value":2}},"name":"wraps \
+encoded output","tool":"base64","expect":{"stdin":"hello","stdoutEquals":"aGVs\\nbG8=\\n"}},\
+{"input":{"decode":true},"name":"decodes","tool":"base64","expect":{"stdin":"aGVsbG8=\\n",\
+"stdoutEquals":"hello"}},{"input":{"decode":true,"ignoreGarbage":true},"name":"ignores garbage while \
+decoding","tool":"base64","expect":{"stdin":"aG Vs!bG8=","stdoutEquals":"hello"}},\
+{"input":{"decode":true},"name":"decodes binary","tool":"base64","expect":{"check":{"$check":1},\
+"stdin":{"$value":3}}},{"input":{"decode":true},"name":"rejects non-base64 characters","tool":"base64",\
+"expect":{"error":"invalid","stdin":"!!!!"}},{"input":{"decode":true},"name":"rejects a truncated length",\
+"tool":"base64","expect":{"error":"invalid","stdin":"a"}}]}
 `;
 const seed = rootHook(seedFormats);
 const Q1B: readonly BeforeHook[] = [seed, seed];

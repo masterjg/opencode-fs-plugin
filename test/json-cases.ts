@@ -16,7 +16,7 @@ import {
   TWO,
   ZERO,
 } from '../src/core/numbers.js';
-import { decodeBase64Json } from './encoded-data.js';
+import { decodeJsonData } from './encoded-data.js';
 import type { DeepReadonly } from '../src/core/readonly.js';
 import { isRecord } from './values.js';
 import { TOOLS } from '../src/tool-registry.js';
@@ -81,7 +81,7 @@ const decodeCase = (raw: unknown, hooks: HookSets): ToolCase => {
 };
 
 const parseList = (text: string, message: string): unknown[] => {
-  const raw: unknown = decodeBase64Json(text);
+  const raw: unknown = decodeJsonData(text);
   if (Array.isArray(raw)) {
     return raw;
   }
@@ -152,7 +152,7 @@ export const defineSuite = function defineSuite(
   text: string,
   context: SetupHook | SuiteContext,
 ): void {
-  const raw: unknown = decodeBase64Json(text);
+  const raw: unknown = decodeJsonData(text);
   if (!isRecord(raw)) {
     throw new TypeError('JSON suite needs title and cases');
   }

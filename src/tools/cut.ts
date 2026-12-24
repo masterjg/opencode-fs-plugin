@@ -26,17 +26,15 @@ paths:s[]?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImJ5dGVzIjp7ImRlc2Ny
-  aXB0aW9uIjoiQnl0ZSBsaXN0IChgLWJgKS4iLCJ0eXBlIjoic3RyaW5nIn0sImNoYXJhY3RlcnMiOnsiZGVzY3JpcHRpb24iOiJD
-  aGFyYWN0ZXIgbGlzdCAoYC1jYCkuIiwidHlwZSI6InN0cmluZyJ9LCJjb21wbGVtZW50Ijp7ImRlc2NyaXB0aW9uIjoiU2VsZWN0
-  IHRoZSBjb21wbGVtZW50IChgLS1jb21wbGVtZW50YCkuIiwidHlwZSI6ImJvb2xlYW4ifSwiZGVsaW1pdGVyIjp7ImRlc2NyaXB0
-  aW9uIjoiSW5wdXQgZmllbGQgZGVsaW1pdGVyIChgLWRgKS4gRGVmYXVsdDogdGFiLiIsInR5cGUiOiJzdHJpbmcifSwiZmllbGRz
-  Ijp7ImRlc2NyaXB0aW9uIjoiRmllbGQgbGlzdCwgZS5nLiAxLDMtNSAoYC1mYCkuIiwidHlwZSI6InN0cmluZyJ9LCJvbmx5RGVs
-  aW1pdGVkIjp7ImRlc2NyaXB0aW9uIjoiUHJpbnQgbGluZXMgd2l0aG91dCB0aGUgZGVsaW1pdGVyIHVuY2hhbmdlZCAoYC1zYCku
-  IiwidHlwZSI6ImJvb2xlYW4ifSwib3V0cHV0RGVsaW1pdGVyIjp7ImRlc2NyaXB0aW9uIjoiT3V0cHV0IGZpZWxkIGRlbGltaXRl
-  ciAoYC0tb3V0cHV0LWRlbGltaXRlcmApLiIsInR5cGUiOiJzdHJpbmcifSwicGF0aHMiOnsiZGVzY3JpcHRpb24iOiJGaWxlcyB0
-  byByZWFkLiBPbWl0IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoi
-  c3RyaW5nIn19fX0=
+{"additionalProperties":false,"type":"object","properties":{"bytes":{"description":"Byte list (\`-b\`).",\
+"type":"string"},"characters":{"description":"Character list (\`-c\`).","type":"string"},\
+"complement":{"description":"Select the complement (\`--complement\`).","type":"boolean"},\
+"delimiter":{"description":"Input field delimiter (\`-d\`). Default: tab.","type":"string"},\
+"fields":{"description":"Field list, e.g. 1,3-5 (\`-f\`).","type":"string"},\
+"onlyDelimited":{"description":"Print lines without the delimiter unchanged (\`-s\`).","type":"boolean"},\
+"outputDelimiter":{"description":"Output field delimiter (\`--output-delimiter\`).","type":"string"},\
+"paths":{"description":"Files to read. Omit to read stdin.","type":"array","items":{"minLength":1,\
+"type":"string"}}}}
 `);
 type CutMode = 'fields' | 'chars' | 'bytes';
 const selectMode = (input: Ro<InputSchemaInput>): { mode: CutMode; spec: string } => {
@@ -98,9 +96,9 @@ const cutLine = (
   ).join('');
 };
 const CUT_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlNlbGVjdCBmaWVsZHMsIGNoYXJhY3RlcnMgb3IgYnl0ZXMgd2l0aCBMaW51eCBgY3V0YCBzZW1hbnRp
-  Y3MgKGAtZmAsIGAtY2AsIGAtYmAsIGAtZGAsIGAtLWNvbXBsZW1lbnRgLCBgLS1vdXRwdXQtZGVsaW1pdGVyYCwgYC1zYCkuIiwi
-  bXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJjdXQiLCJwaXBlYWJsZSI6ImZpbHRlciJ9
+{"description":"Select fields, characters or bytes with Linux \`cut\` semantics (\`-f\`, \`-c\`, \`-b\`, \
+\`-d\`, \`--complement\`, \`--output-delimiter\`, \`-s\`).","mutates":false,"name":"cut",\
+"pipeable":"filter"}
 `;
 export const cutTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(CUT_META, [
   inputSchema,

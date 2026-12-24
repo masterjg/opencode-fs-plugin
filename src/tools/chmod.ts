@@ -107,8 +107,7 @@ const runChmod: ToolSpec<Input>['run'] = async (ctx: Ctx, input: Ro<Input>): Too
   return mk(textResult(reportChanged(changed, input), { changed }), /m1ln/u);
 };
 const CHMOD_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNoYW5nZSBmaWxlIG1vZGVzIHdpdGggTGludXggYGNobW9kYCBzZW1hbnRpY3MgKGAtUmAsIGAtLXJl
-  ZmVyZW5jZWAsIGAtdmAsIGAtY2AsIGAtZmApLiBTdXBwb3J0cyBvY3RhbCBhbmQgc3ltYm9saWMgbW9kZXMuIiwibXV0YXRlcyI6
-  dHJ1ZSwibmFtZSI6ImNobW9kIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Change file modes with Linux \`chmod\` semantics (\`-R\`, \`--reference\`, \`-v\`, \`-c\`,\
+ \`-f\`). Supports octal and symbolic modes.","mutates":true,"name":"chmod","pipeable":false}
 `;
 export const chmodTool: ToolSpec<Input> = toolSpec<Input>(CHMOD_META, [inputSchema, runChmod]);

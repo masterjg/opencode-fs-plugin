@@ -48,15 +48,13 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7ImRpciI6eyJkZXNjcmlwdGlvbiI6IlJlbW92ZSBlbXB0eSBkaXJlY3RvcmllcyBsaWtlIGBybSAtZGAuIiwidHlwZSI6
-  ImJvb2xlYW4ifSwiZm9yY2UiOnsiZGVzY3JpcHRpb24iOiJJZ25vcmUgbWlzc2luZyBmaWxlcyBhbmQgbmV2ZXIgcHJvbXB0IChg
-  LWZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJtaW5JdGVtcyI6MSwiZGVzY3JpcHRpb24iOiJGaWxlcywgc3ltbGlu
-  a3Mgb3IgZGlyZWN0b3JpZXMgdG8gcmVtb3ZlLCBsaWtlIGBybSBGSUxFLi4uYC4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJt
-  aW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInJlY3Vyc2l2ZSI6eyJkZXNjcmlwdGlvbiI6IlJlbW92ZSBkaXJlY3Rvcmll
-  cyBhbmQgdGhlaXIgY29udGVudHMgcmVjdXJzaXZlbHkgKGAtcmAsIGAtUmApLiIsInR5cGUiOiJib29sZWFuIn0sInZlcmJvc2Ui
-  OnsiZGVzY3JpcHRpb24iOiJSZXBvcnQgZWFjaCByZW1vdmVkIHBhdGggbGlrZSBgcm0gLXZgLiIsInR5cGUiOiJib29sZWFuIn19
-  fQ==
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"dir":{"description":"Remove empty directories like \`rm -d\`.","type":"boolean"},\
+"force":{"description":"Ignore missing files and never prompt (\`-f\`).","type":"boolean"},\
+"paths":{"minItems":1,"description":"Files, symlinks or directories to remove, like \`rm FILE...\`.",\
+"type":"array","items":{"minLength":1,"type":"string"}},"recursive":{"description":"Remove directories \
+and their contents recursively (\`-r\`, \`-R\`).","type":"boolean"},"verbose":{"description":"Report each \
+removed path like \`rm -v\`.","type":"boolean"}}}
 `);
 const entryBoundary = (ctx: Ctx, target: Ro<ResolvedTarget>, stats: Ro<Stats | BigIntStats>): string => {
   if (stats.isDirectory() && !stats.isSymbolicLink()) {
@@ -130,10 +128,9 @@ const removeOne = async (request: Ro<RemovalRequest>): Promise<RemovalOutcome> =
   });
 };
 const RM_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlJlbW92ZSBmaWxlcywgc3ltbGlua3Mgb3IgZGlyZWN0b3JpZXMgd2l0aCBMaW51eCBgcm1gIHNlbWFu
-  dGljcyAoYC1yYCwgYC1mYCwgYC1kYCwgYC12YCkuIFN5bWxpbmtzIGFyZSByZW1vdmVkIGFzIGxpbmtzOyB0aGVpciB0YXJnZXRz
-  IGFyZSBuZXZlciB0b3VjaGVkLiBUaGUgcHJvamVjdCByb290IGlzIGEgaGFyZCBzdG9wLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUi
-  OiJybSIsInBpcGVhYmxlIjpmYWxzZX0=
+{"description":"Remove files, symlinks or directories with Linux \`rm\` semantics (\`-r\`, \`-f\`, \`-d\`,\
+ \`-v\`). Symlinks are removed as links; their targets are never touched. The project root is a hard \
+stop.","mutates":true,"name":"rm","pipeable":false}
 `;
 export const rmTool: ToolSpec<Input> = toolSpec<Input>(RM_META, [
   inputSchema,

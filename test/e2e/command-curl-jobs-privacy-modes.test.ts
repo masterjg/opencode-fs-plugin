@@ -26,13 +26,11 @@ const permissionBits = function permissionBits(mode: number): number {
 };
 
 const T1: string = `
-W1siam9iIHN0YXR1cyBwcml2YWN5IiwidXNlcyBwcml2YXRlIG1vZGVzIGFuZCBuZXZlciB3cml0ZXMgcmVzdWx0IGNvbnRlbnQi
-LHsiJGhvb2siOjB9XSxbImpvYiBzdGF0dXMgcHJpdmFjeSIsInJlZnVzZXMgYSBzeW1saW5rZWQgam9iIGRpcmVjdG9yeSBhbmQg
-bGVhdmVzIHRoZSBvdXRzaWRlIHRhcmdldCB1bmNoYW5nZWQiLHsiJGhvb2siOjF9XSxbImpvYiBzdGF0dXMgcHJpdmFjeSIsInJl
-ZnVzZXMgYSBzeW1saW5rZWQgaW50ZXJtZWRpYXRlIHBhcmVudCBhbmQgbGVhdmVzIHRoZSBvdXRzaWRlIHRhcmdldCB1bmNoYW5n
-ZWQiLHsiJGhvb2siOjJ9XSxbImpvYiBzdGF0dXMgcHJpdmFjeSIsInN1cHBvcnRzIGFuIG9yZGluYXJ5IG5lc3RlZCBqb2IgZGly
-ZWN0b3J5Iix7IiRob29rIjozfV0sWyJqb2Igc3RhdHVzIHByaXZhY3kiLCJyZWZ1c2VzIHRoZSBmaWxlc3lzdGVtIHJvb3QgYXMg
-YSBqb2IgZGlyZWN0b3J5Iix7IiRob29rIjo0fV1d
+[["job status privacy","uses private modes and never writes result content",{"$hook":0}],["job status \
+privacy","refuses a symlinked job directory and leaves the outside target unchanged",{"$hook":1}],["job \
+status privacy","refuses a symlinked intermediate parent and leaves the outside target unchanged",\
+{"$hook":2}],["job status privacy","supports an ordinary nested job directory",{"$hook":3}],["job status \
+privacy","refuses the filesystem root as a job directory",{"$hook":4}]]
 `;
 
 const MODE_HOOKS: readonly SuiteRun[] = [

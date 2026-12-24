@@ -32,13 +32,12 @@ stdout:b?
 `;
 type GzipSchemaInput = SchemaInput<GzipSchemaSpec>;
 const gzipSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZvcmNlIjp7ImRlc2Ny
-  aXB0aW9uIjoiT3ZlcndyaXRlIGV4aXN0aW5nIG91dHB1dCAoYC1mYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwia2VlcCI6eyJkZXNj
-  cmlwdGlvbiI6IktlZXAgdGhlIGlucHV0IGZpbGUgKGAta2ApLiIsInR5cGUiOiJib29sZWFuIn0sImxldmVsIjp7ImRlc2NyaXB0
-  aW9uIjoiQ29tcHJlc3Npb24gbGV2ZWwgKGAtMWAuLmAtOWApLiIsIm1heGltdW0iOjksIm1pbmltdW0iOjAsInR5cGUiOiJpbnRl
-  Z2VyIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gY29tcHJlc3MuIE9taXQgdG8gcmVhZCBzdGRpbi4iLCJ0eXBl
-  IjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInN0ZG91dCI6eyJkZXNjcmlwdGlvbiI6
-  IldyaXRlIGNvbXByZXNzZWQgZGF0YSB0byBzdGRvdXQgKGAtY2ApLiIsInR5cGUiOiJib29sZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"force":{"description":"Overwrite existing \
+output (\`-f\`).","type":"boolean"},"keep":{"description":"Keep the input file (\`-k\`).",\
+"type":"boolean"},"level":{"description":"Compression level (\`-1\`..\`-9\`).","maximum":9,"minimum":0,\
+"type":"integer"},"paths":{"description":"Files to compress. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"stdout":{"description":"Write compressed data to stdout \
+(\`-c\`).","type":"boolean"}}}
 `);
 type GunzipSchemaSpec = `
 force:b?
@@ -49,20 +48,18 @@ suffix:s?
 `;
 type GunzipSchemaInput = SchemaInput<GunzipSchemaSpec>;
 const gunzipSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZvcmNlIjp7ImRlc2Ny
-  aXB0aW9uIjoiT3ZlcndyaXRlIGV4aXN0aW5nIG91dHB1dCAoYC1mYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwia2VlcCI6eyJkZXNj
-  cmlwdGlvbiI6IktlZXAgdGhlIGlucHV0IGZpbGUgKGAta2ApLiIsInR5cGUiOiJib29sZWFuIn0sInBhdGhzIjp7ImRlc2NyaXB0
-  aW9uIjoiRmlsZXMgdG8gZGVjb21wcmVzcy4gT21pdCB0byByZWFkIHN0ZGluLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1p
-  bkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwic3Rkb3V0Ijp7ImRlc2NyaXB0aW9uIjoiV3JpdGUgZGVjb21wcmVzc2VkIGRh
-  dGEgdG8gc3Rkb3V0IChgLWNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJzdWZmaXgiOnsiZGVzY3JpcHRpb24iOiJJbnB1dCBzdWZm
-  aXguIERlZmF1bHQ6IC5nei4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"force":{"description":"Overwrite existing \
+output (\`-f\`).","type":"boolean"},"keep":{"description":"Keep the input file (\`-k\`).",\
+"type":"boolean"},"paths":{"description":"Files to decompress. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"stdout":{"description":"Write decompressed data to stdout \
+(\`-c\`).","type":"boolean"},"suffix":{"description":"Input suffix. Default: .gz.","type":"string"}}}
 `);
 type GzipInput = GzipSchemaInput;
 type GunzipInput = GunzipSchemaInput;
 const GZIP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvbXByZXNzIGZpbGVzIG9yIHN0ZGluIHdpdGggZ3ppcCBzZW1hbnRpY3MgKGAta2AsIGAtZmAsIGAt
-  Y2AsIGAtMWAuLmAtOWApLiBGaWxlIG1vZGUgd3JpdGVzIGA8bmFtZT4uZ3pgIGFuZCByZW1vdmVzIHRoZSBzb3VyY2UgdW5sZXNz
-  IGtlZXAgaXMgdHJ1ZS4iLCJtdXRhdGVzIjp0cnVlLCJuYW1lIjoiZ3ppcCIsInBpcGVhYmxlIjoiZmlsdGVyIn0=
+{"description":"Compress files or stdin with gzip semantics (\`-k\`, \`-f\`, \`-c\`, \`-1\`..\`-9\`). \
+File mode writes \`<name>.gz\` and removes the source unless keep is true.","mutates":true,"name":"gzip",\
+"pipeable":"filter"}
 `;
 export const gzipTool: ToolSpec<GzipInput> = toolSpec<GzipInput>(GZIP_META, [
   gzipSchema,
@@ -76,9 +73,8 @@ export const gzipTool: ToolSpec<GzipInput> = toolSpec<GzipInput>(GZIP_META, [
   }),
 ]);
 const GUNZIP_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkRlY29tcHJlc3MgZ3ppcCBmaWxlcyBvciBzdGRpbiAoYC1rYCwgYC1mYCwgYC1jYCwgc3VmZml4KS4g
-  RmlsZSBtb2RlIHN0cmlwcyB0aGUgc3VmZml4IGFuZCByZW1vdmVzIHRoZSBzb3VyY2UgdW5sZXNzIGtlZXAgaXMgdHJ1ZS4iLCJt
-  dXRhdGVzIjp0cnVlLCJuYW1lIjoiZ3VuemlwIiwicGlwZWFibGUiOiJmaWx0ZXIifQ==
+{"description":"Decompress gzip files or stdin (\`-k\`, \`-f\`, \`-c\`, suffix). File mode strips the \
+suffix and removes the source unless keep is true.","mutates":true,"name":"gunzip","pipeable":"filter"}
 `;
 export const gunzipTool: ToolSpec<GunzipInput> = toolSpec<GunzipInput>(GUNZIP_META, [
   gunzipSchema,

@@ -25,14 +25,12 @@ width:i?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFsbCI6eyJkZXNjcmlw
-  dGlvbiI6Ik51bWJlciBibGFuayBsaW5lcyB0b28gKGAtYmFgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJkZXNjcmlw
-  dGlvbiI6IkZpbGVzIHRvIHJlYWQuIE9taXQgdG8gcmVhZCBzdGRpbi4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5n
-  dGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInNlcGFyYXRvciI6eyJkZXNjcmlwdGlvbiI6Ik51bWJlciBzZXBhcmF0b3IgKGAtc2Ap
-  LiBEZWZhdWx0OiB0YWIuIiwidHlwZSI6InN0cmluZyJ9LCJzdGFydCI6eyJtaW5pbXVtIjoxLCJkZXNjcmlwdGlvbiI6IkZpcnN0
-  IGxpbmUgbnVtYmVyIChgLXZgKS4gRGVmYXVsdDogMS4iLCJ0eXBlIjoiaW50ZWdlciJ9LCJ3aWR0aCI6eyJtaW5pbXVtIjoxLCJt
-  YXhpbXVtIjoyMCwiZGVzY3JpcHRpb24iOiJOdW1iZXIgd2lkdGggKGAtd2ApLiBEZWZhdWx0OiA2LiIsInR5cGUiOiJpbnRlZ2Vy
-  In19fQ==
+{"additionalProperties":false,"type":"object","properties":{"all":{"description":"Number blank lines too \
+(\`-ba\`).","type":"boolean"},"paths":{"description":"Files to read. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"separator":{"description":"Number separator (\`-s\`). Default: \
+tab.","type":"string"},"start":{"minimum":1,"description":"First line number (\`-v\`). Default: 1.",\
+"type":"integer"},"width":{"minimum":1,"maximum":20,"description":"Number width (\`-w\`). Default: 6.",\
+"type":"integer"}}}
 `);
 interface NumberedText {
   count: number;
@@ -81,8 +79,8 @@ const numberLines = async function numberLines(data: Buf, input: Ro<InputSchemaI
   return { count: output.length, text: output.join('') };
 };
 const NL_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ik51bWJlciBsaW5lcyBvZiBmaWxlcyBvciBzdGRpbiAoYC1iYWAsIGAtdmAsIGAtd2AsIGAtc2ApLiIs
-  Im11dGF0ZXMiOmZhbHNlLCJuYW1lIjoibmwiLCJwaXBlYWJsZSI6InNvdXJjZSJ9
+{"description":"Number lines of files or stdin (\`-ba\`, \`-v\`, \`-w\`, \`-s\`).","mutates":false,\
+"name":"nl","pipeable":"source"}
 `;
 export const nlTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(NL_META, [
   inputSchema,

@@ -136,10 +136,9 @@ const runTar = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): Extract<ToolPromi
   );
 };
 const TAR_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSwgbGlzdCBvciBleHRyYWN0IHRhciBhcmNoaXZlcyB3aXRoIGNvbW1vbiBgdGFyYCBzZW1h
-  bnRpY3MgKGAtY2AsIGAteGAsIGAtdGAsIGAtZmAsIGAtemAsIGAtQ2AsIGAtLXN0cmlwLWNvbXBvbmVudHNgLCBgLS1leGNsdWRl
-  YCkuIENyZWF0ZSBhY2NlcHRzIGBpbnB1dGAvYG1lbWJlcmAgc3RyZWFtIGRhdGEgYW5kIGNhbiBjb25zdW1lIHBpcGUgc3RkaW47
-  IGV4dHJhY3Rpb24gcmVqZWN0cyBwYXRoIGVzY2FwZXMuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6InRhciIsInBpcGVhYmxlIjoi
-  c2luayJ9
+{"description":"Create, list or extract tar archives with common \`tar\` semantics (\`-c\`, \`-x\`, \
+\`-t\`, \`-f\`, \`-z\`, \`-C\`, \`--strip-components\`, \`--exclude\`). Create accepts \
+\`input\`/\`member\` stream data and can consume pipe stdin; extraction rejects path escapes.",\
+"mutates":true,"name":"tar","pipeable":"sink"}
 `;
 export const tarTool: ToolSpec<Input> = toolSpec<Input>(TAR_META, [inputSchema, runTar]);

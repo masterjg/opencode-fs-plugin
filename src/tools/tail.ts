@@ -117,9 +117,8 @@ const run = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => {
   )).toString('utf8'), { paths });
 };
 const TAIL_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ik91dHB1dCB0aGUgbGFzdCBwYXJ0IG9mIGZpbGVzIG9yIHN0ZGluIHdpdGggTGludXggYHRhaWxgIHNl
-  bWFudGljcyAoYC1uYCwgYC1uICtOYCwgYC1jYCwgYC1xYCwgYC12YCkuIEJvdW5kZWQgZm9sbG93IG1vZGUgKGAtZmApIHJlcXVp
-  cmVzIG9uZSBmaWxlIGFuZCBhIHRpbWVvdXQuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJ0YWlsIiwicGlwZWFibGUiOiJmaWx0
-  ZXIifQ==
+{"description":"Output the last part of files or stdin with Linux \`tail\` semantics (\`-n\`, \`-n +N\`, \
+\`-c\`, \`-q\`, \`-v\`). Bounded follow mode (\`-f\`) requires one file and a timeout.","mutates":false,\
+"name":"tail","pipeable":"filter"}
 `;
 export const tailTool: ToolSpec<Input> = toolSpec<Input>(TAIL_META, [inputSchema, run]);

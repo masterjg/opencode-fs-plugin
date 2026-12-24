@@ -34,17 +34,15 @@ script:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImV4cHJlc3Npb24iOnsi
-  ZGVzY3JpcHRpb24iOiJBbGlhcyBmb3IgYSBzaW5nbGUgZWxlbWVudCBvZiBgZXhwcmVzc2lvbnNgLiIsIm1pbkxlbmd0aCI6MSwi
-  dHlwZSI6InN0cmluZyJ9LCJleHByZXNzaW9ucyI6eyJkZXNjcmlwdGlvbiI6IkFkZGl0aW9uYWwgLWUgZXhwcmVzc2lvbnMuIiwi
-  dHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJleHRlbmRlZFJlZ2V4cCI6eyJk
-  ZXNjcmlwdGlvbiI6IlVzZSBleHRlbmRlZCByZWd1bGFyIGV4cHJlc3Npb25zIChgLUVgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJp
-  blBsYWNlIjp7ImRlc2NyaXB0aW9uIjoiRWRpdCBmaWxlcyBpbiBwbGFjZSAoYC1pYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0
-  aCI6eyJkZXNjcmlwdGlvbiI6IkFsaWFzIGZvciBhIHNpbmdsZSBlbGVtZW50IG9mIGBwYXRoc2AuIiwibWluTGVuZ3RoIjoxLCJ0
-  eXBlIjoic3RyaW5nIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gcHJvY2Vzcy4gT21pdCB0byByZWFkIHN0ZGlu
-  LiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwicXVpZXQiOnsiZGVzY3Jp
-  cHRpb24iOiJTdXBwcmVzcyBhdXRvbWF0aWMgb3V0cHV0IChgLW5gKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJzY3JpcHQiOnsiZGVz
-  Y3JpcHRpb24iOiJzZWQgc3Vic3RpdHV0aW9uLCBlLmcuIHMvb2xkL25ldy9nLiIsInR5cGUiOiJzdHJpbmcifX19
+{"additionalProperties":false,"type":"object","properties":{"expression":{"description":"Alias for a \
+single element of \`expressions\`.","minLength":1,"type":"string"},\
+"expressions":{"description":"Additional -e expressions.","type":"array","items":{"minLength":1,\
+"type":"string"}},"extendedRegexp":{"description":"Use extended regular expressions (\`-E\`).",\
+"type":"boolean"},"inPlace":{"description":"Edit files in place (\`-i\`).","type":"boolean"},\
+"path":{"description":"Alias for a single element of \`paths\`.","minLength":1,"type":"string"},\
+"paths":{"description":"Files to process. Omit to read stdin.","type":"array","items":{"minLength":1,\
+"type":"string"}},"quiet":{"description":"Suppress automatic output (\`-n\`).","type":"boolean"},\
+"script":{"description":"sed substitution, e.g. s/old/new/g.","type":"string"}}}
 `);
 type SedInput = { expression?: string; expressions?: string[] }
   & { extendedRegexp?: boolean; inPlace?: boolean }
@@ -139,10 +137,9 @@ const runSed = async function runSed(ctx: Ctx, input: Extract<Ro<SedInput>, unkn
   );
 };
 const SED_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkFwcGx5IGBzL3BhdHRlcm4vcmVwbGFjZW1lbnQvZmxhZ3NgIHN1YnN0aXR1dGlvbnMgd2l0aCBMaW51
-  eCBgc2VkYCBzZW1hbnRpY3MgZm9yIHRoZSBjb21tb24gc3Vic3RpdHV0aW9uIGZvcm0gKGAtZWAsIGAtaWAsIGAtRWAsIGAtbmAp
-  LiBGdWxsIHNlZCBjb21tYW5kIGxhbmd1YWdlIGlzIG5vdCBzdXBwb3J0ZWQuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJzZWQi
-  LCJwaXBlYWJsZSI6ImZpbHRlciJ9
+{"description":"Apply \`s/pattern/replacement/flags\` substitutions with Linux \`sed\` semantics for the \
+common substitution form (\`-e\`, \`-i\`, \`-E\`, \`-n\`). Full sed command language is not supported.",\
+"mutates":false,"name":"sed","pipeable":"filter"}
 `;
 export const sedTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(SED_META, [
   inputSchema,

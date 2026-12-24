@@ -39,11 +39,10 @@ const DIFF_FIXTURE: Readonly<Record<string, Fixture>> = {
 
 /** Diff table. */
 const Q1: string = `
-  W3siaW5wdXQiOnsibGVmdCI6ImxlZnQiLCJyZWN1cnNpdmUiOnRydWUsInJpZ2h0IjoicmlnaHQifSwibmFtZSI6ImNvdmVycyBk
-  aXJlY3RvcmllcywgaWdub3JlcywgYmluYXJ5IGFuZCBicmllZiBtb2RlcyIsInRvb2wiOiJkaWZmIiwiZXhwZWN0Ijp7ImJlZm9y
-  ZSI6eyIkYmVmb3JlIjowfSwiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQiOnsiZXhjbHVkZSI6WyIqLmxvZyJdLCJsZWZ0
-  IjoiYSIsInJlY3Vyc2l2ZSI6dHJ1ZSwicmlnaHQiOiJiIn0sIm5hbWUiOiJjb3ZlcnMgZXhjbHVkZWQgZGlyZWN0b3J5IG5hbWVz
-  IiwidG9vbCI6ImRpZmYiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjF9LCJzdGRvdXRFcXVhbHMiOiIifX1d
+[{"input":{"left":"left","recursive":true,"right":"right"},"name":"covers directories, ignores, binary \
+and brief modes","tool":"diff","expect":{"before":{"$before":0},"check":{"$check":0}}},\
+{"input":{"exclude":["*.log"],"left":"a","recursive":true,"right":"b"},"name":"covers excluded directory \
+names","tool":"diff","expect":{"before":{"$before":1},"stdoutEquals":""}}]
 `;
 const Q1B: readonly BeforeHook[] = [
   async ({ root }: DeepReadonly<CaseContext>): Promise<void> => await seed(root, DIFF_FIXTURE),

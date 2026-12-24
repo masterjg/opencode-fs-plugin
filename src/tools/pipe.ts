@@ -22,22 +22,19 @@ stages:o(args:r(u)?,tool:s)[]
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJzdGFnZXMiXSwicHJvcGVy
-  dGllcyI6eyJhcHBlbmQiOnsiZGVzY3JpcHRpb24iOiJBcHBlbmQgdG8gb3V0cHV0IGluc3RlYWQgb2Ygb3ZlcndyaXRpbmcsIGxp
-  a2UgYD4+IGZpbGVgLiIsInR5cGUiOiJib29sZWFuIn0sImlucHV0Ijp7ImRlc2NyaXB0aW9uIjoiSW5pdGlhbCBzdGRpbiB0ZXh0
-  IHdoZW4gdGhlIGZpcnN0IHN0YWdlIHJlYWRzIGZyb20gc3RkaW4uIiwidHlwZSI6InN0cmluZyJ9LCJvdXRwdXQiOnsiZGVzY3Jp
-  cHRpb24iOiJXcml0ZSBmaW5hbCBzdGRvdXQgdG8gdGhpcyBmaWxlLCBsaWtlIGA+IGZpbGVgLiIsInR5cGUiOiJzdHJpbmcifSwi
-  c3RhZ2VzIjp7Im1heEl0ZW1zIjo1MCwibWluSXRlbXMiOjEsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7ImFkZGl0aW9uYWxQcm9w
-  ZXJ0aWVzIjpmYWxzZSwidHlwZSI6Im9iamVjdCIsInJlcXVpcmVkIjpbInRvb2wiXSwicHJvcGVydGllcyI6eyJhcmdzIjp7InR5
-  cGUiOiJvYmplY3QiLCJwYXR0ZXJuUHJvcGVydGllcyI6eyJeKC4qKSQiOnt9fX0sInRvb2wiOnsiZGVzY3JpcHRpb24iOiJQaXBl
-  IHN0YWdlIHRvb2wgbmFtZSwgZS5nLiBjYXQsIGdyZXAsIHNvcnQuIiwibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19fX19
-  fQ==
+{"additionalProperties":false,"type":"object","required":["stages"],\
+"properties":{"append":{"description":"Append to output instead of overwriting, like \`>> file\`.",\
+"type":"boolean"},"input":{"description":"Initial stdin text when the first stage reads from stdin.",\
+"type":"string"},"output":{"description":"Write final stdout to this file, like \`> file\`.",\
+"type":"string"},"stages":{"maxItems":50,"minItems":1,"type":"array",\
+"items":{"additionalProperties":false,"type":"object","required":["tool"],\
+"properties":{"args":{"type":"object","patternProperties":{"^(.*)$":{}}},"tool":{"description":"Pipe \
+stage tool name, e.g. cat, grep, sort.","minLength":1,"type":"string"}}}}}}
 `);
 const PIPE_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvbXBvc2UgZnMgdG9vbHMgaW50byBhIExpbnV4LXN0eWxlIHBpcGVsaW5lLiBTdGFnZXMgcnVuIHNl
-  cXVlbnRpYWxseTsgc3RkaW4vc3Rkb3V0IGFyZSBidWZmZXJzOyBvbmx5IHBpcGVhYmxlIHRvb2xzIGFyZSBhbGxvd2VkLiBgb3V0
-  cHV0YCBhbmQgYGFwcGVuZGAgYWN0IGFzIGEgZmluYWwgdGVlLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJwaXBlIiwicGlwZWFi
-  bGUiOmZhbHNlfQ==
+{"description":"Compose fs tools into a Linux-style pipeline. Stages run sequentially; stdin/stdout are \
+buffers; only pipeable tools are allowed. \`output\` and \`append\` act as a final tee.","mutates":true,\
+"name":"pipe","pipeable":false}
 `;
 export const pipeTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(PIPE_META, [
   inputSchema,

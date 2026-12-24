@@ -30,22 +30,20 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJkZXN0aW5hdGlvbiJdLCJw
-  cm9wZXJ0aWVzIjp7ImRlc3RpbmF0aW9uIjp7ImRlc2NyaXB0aW9uIjoiTGluayBwYXRoLCBvciBhbiBleGlzdGluZyBkaXJlY3Rv
-  cnkgZm9yIG11bHRpcGxlIHNvdXJjZXMuIiwibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn0sImZvcmNlIjp7ImRlc2NyaXB0
-  aW9uIjoiUmVwbGFjZSBleGlzdGluZyBkZXN0aW5hdGlvbnMgKGAtZmApLiIsInR5cGUiOiJib29sZWFuIn0sIm5vRGVyZWZlcmVu
-  Y2UiOnsiZGVzY3JpcHRpb24iOiJIYXJkLWxpbmsgYSBzeW1saW5rIGl0c2VsZiAoYC1QYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwi
-  cmVsYXRpdmUiOnsiZGVzY3JpcHRpb24iOiJDcmVhdGUgcmVsYXRpdmUgc3ltYm9saWMgbGlua3MgKGAtcmApLiIsInR5cGUiOiJi
-  b29sZWFuIn0sInNvdXJjZSI6eyJkZXNjcmlwdGlvbiI6IkFsaWFzIGZvciBhIHNpbmdsZSBlbGVtZW50IG9mIGBzb3VyY2VzYC4i
-  LCJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifSwic291cmNlcyI6eyJtaW5JdGVtcyI6MSwidHlwZSI6ImFycmF5IiwiaXRl
-  bXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJzeW1ib2xpYyI6eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSBzeW1i
-  b2xpYyBsaW5rcyAoYC1zYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwidmVyYm9zZSI6eyJkZXNjcmlwdGlvbiI6IlJlcG9ydCBjcmVh
-  dGVkIGxpbmtzIChgLXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","required":["destination"],\
+"properties":{"destination":{"description":"Link path, or an existing directory for multiple sources.",\
+"minLength":1,"type":"string"},"force":{"description":"Replace existing destinations (\`-f\`).",\
+"type":"boolean"},"noDereference":{"description":"Hard-link a symlink itself (\`-P\`).","type":"boolean"},\
+"relative":{"description":"Create relative symbolic links (\`-r\`).","type":"boolean"},\
+"source":{"description":"Alias for a single element of \`sources\`.","minLength":1,"type":"string"},\
+"sources":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}},\
+"symbolic":{"description":"Create symbolic links (\`-s\`).","type":"boolean"},\
+"verbose":{"description":"Report created links (\`-v\`).","type":"boolean"}}}
 `);
 const LN_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSBoYXJkIG9yIHN5bWJvbGljIGxpbmtzIHdpdGggTGludXggYGxuYCBzZW1hbnRpY3MgKGAt
-  c2AsIGAtZmAsIGAtUGAsIGAtcmAsIGAtdmApLiBTeW1ib2xpYyB0YXJnZXRzIG1heSBiZSBkYW5nbGluZzsgaGFyZC1saW5rIHNv
-  dXJjZXMgbXVzdCBleGlzdC4iLCJtdXRhdGVzIjp0cnVlLCJuYW1lIjoibG4iLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Create hard or symbolic links with Linux \`ln\` semantics (\`-s\`, \`-f\`, \`-P\`, \`-r\`,\
+ \`-v\`). Symbolic targets may be dangling; hard-link sources must exist.","mutates":true,"name":"ln",\
+"pipeable":false}
 `;
 export const lnTool: ToolSpec<Input> = toolSpec<Input>(LN_META, [
   inputSchema,

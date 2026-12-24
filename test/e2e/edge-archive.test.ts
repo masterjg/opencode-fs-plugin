@@ -74,14 +74,12 @@ const checkZipExtract: CheckFn = async (result, context): Promise<void> => {
 
 /** Archive table. */
 const Q1: string = `
-  eyJ0aXRsZSI6ImFyY2hpdmUgZWRnZSBjYXNlcyIsImNhc2VzIjpbeyJpbnB1dCI6eyJhcmNoaXZlIjoiYS50YXIiLCJtb2RlIjoi
-  bGlzdCJ9LCJuYW1lIjoiY292ZXJzIHRhciB2ZXJib3NlLCBleGNsdWRlLCBzdHJpcCBhbmQgc3ltbGlua3MiLCJ0b29sIjoidGFy
-  IiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjowfSwiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQiOnsiYXJjaGl2
-  ZSI6ImxpbmsudGFyIiwibW9kZSI6ImV4dHJhY3QifSwibmFtZSI6InJlamVjdHMgdGFyIHBhdGggdHJhdmVyc2FsIGFuZCBzeW1s
-  aW5rIGVzY2FwZXMiLCJ0b29sIjoidGFyIiwiZXhwZWN0Ijp7ImVycm9yIjoiYXJjaGl2ZSIsImJlZm9yZSI6eyIkYmVmb3JlIjox
-  fX19LHsiaW5wdXQiOnsiYXJjaGl2ZSI6ImEuemlwIiwibW9kZSI6Imxpc3QifSwibmFtZSI6ImNvdmVycyB6aXAgc3ltbGlua3Mg
-  YW5kIGxhenkgbGlzdCBleHRyYWN0aW9uIiwidG9vbCI6InVuemlwIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwi
-  Y2hlY2siOnsiJGNoZWNrIjoxfSwic3Rkb3V0Q29udGFpbnMiOiJkaXIvbGluayJ9fV19
+{"title":"archive edge cases","cases":[{"input":{"archive":"a.tar","mode":"list"},"name":"covers tar \
+verbose, exclude, strip and symlinks","tool":"tar","expect":{"before":{"$before":0},\
+"check":{"$check":0}}},{"input":{"archive":"link.tar","mode":"extract"},"name":"rejects tar path \
+traversal and symlink escapes","tool":"tar","expect":{"error":"archive","before":{"$before":1}}},\
+{"input":{"archive":"a.zip","mode":"list"},"name":"covers zip symlinks and lazy list extraction",\
+"tool":"unzip","expect":{"before":{"$before":2},"check":{"$check":1},"stdoutContains":"dir/link"}}]}
 `;
 defineJsonSuite(Q1, {
   ...{ before: [...[archiveVerboseHook, archiveUnsafeHook], archiveZipHook] },

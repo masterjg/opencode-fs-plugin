@@ -1,82 +1,64 @@
 import * as support from './archive-security-support-api.js';
 
 support.defineEncodedArchiveTests(`
-  W3siZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InBsYW5zIGV2ZXJ5IHRhciBleHRyYWN0aW9uIHRhcmdl
-  dCBiZWZvcmUgd3JpdGluZyIsInN0ZXBzIjpbWyJ3cml0ZSIsImEiLCJhIl0sWyJ3cml0ZSIsImIiLCJiIl0sWyJydW4iLCJ0YXIi
-  LHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJ0d28udGFyIiwicGF0aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwidGFy
-  IixbeyJtb2RlIjoiZXh0cmFjdCIsImFyY2hpdmUiOiJ0d28udGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImZzX3RhciJdXSxbImV4
-  cGVjdE1pc3NpbmciLCJvdXQvYSJdLFsiZXhwZWN0TWlzc2luZyIsIm91dC9iIl1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhh
-  cmRlbmluZyIsIm5hbWUiOiJwbGFucyBldmVyeSB6aXAgZXh0cmFjdGlvbiB0YXJnZXQgYmVmb3JlIHdyaXRpbmciLCJzdGVwcyI6
-  W1sid3JpdGUiLCJhIiwiYSJdLFsid3JpdGUiLCJiIiwiYiJdLFsicnVuIiwiemlwIix7ImFyY2hpdmUiOiJ0d28uemlwIiwicGF0
-  aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwidW56aXAiLFt7ImFyY2hpdmUiOiJ0d28uemlwIiwiZGlyZWN0b3J5Ijoib3V0
-  In0sImZzX3VuemlwIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9hIl0sWyJleHBlY3RNaXNzaW5nIiwib3V0L2IiXV19LHsiZ3Jv
-  dXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InBsYW5zIGV2ZXJ5IGNwaW8gZXh0cmFjdGlvbiB0YXJnZXQgYmVm
-  b3JlIHdyaXRpbmciLCJzdGVwcyI6W1sid3JpdGUiLCJhIiwiYSJdLFsid3JpdGUiLCJiIiwiYiJdLFsicnVuIiwiY3BpbyIseyJt
-  b2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6InR3by5jcGlvIiwicGF0aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwiY3BpbyIs
-  W3sibW9kZSI6ImV4dHJhY3QiLCJhcmNoaXZlIjoidHdvLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQifSwiZnNfY3BpbyJdXSxbImV4
-  cGVjdE1pc3NpbmciLCJvdXQvYSJdLFsiZXhwZWN0TWlzc2luZyIsIm91dC9iIl1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhh
-  cmRlbmluZyIsIm5hbWUiOiJwbGFucyBldmVyeSBhciBleHRyYWN0aW9uIHRhcmdldCBiZWZvcmUgd3JpdGluZyIsInN0ZXBzIjpb
-  WyJ3cml0ZSIsImEiLCJhIl0sWyJ3cml0ZSIsImIiLCJiIl0sWyJydW4iLCJhciIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6
-  InR3by5hIiwicGF0aHMiOlsiYSIsImIiXX1dLFsicHJlZmxpZ2h0IiwiYXIiLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6
-  InR3by5hIiwiZGlyZWN0b3J5Ijoib3V0In0sImZzX2FyIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9hIl0sWyJleHBlY3RNaXNz
-  aW5nIiwib3V0L2IiXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgYSB0YXIgZmls
-  ZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbInJ1biIsInRhciIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2
-  ZSI6ImZpbGUudGFyIiwiaW5wdXQiOiJ4IiwibWVtYmVyIjoiZmlsZSJ9XSxbIm1rZGlyIiwib3V0Il0sWyJzeW1saW5rIiwib3V0
-  L2ZpbGUiLHsiJG91dHNpZGVGaWxlIjp0cnVlfV0sWyJyZWZ1c2UiLCJ0YXIiLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6
-  ImZpbGUudGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImFyY2hpdmUiXV0sWyJleHBlY3ROb1JlcXVlc3QiLCJvdXQvZmlsZSJdLFsi
-  ZXhwZWN0T3V0c2lkZU9yaWdpbmFsIl0sWyJleHBlY3RMaW5rIiwib3V0L2ZpbGUiLHRydWVdLFsiZXhwZWN0UmVhZERpciIseyIk
-  b3V0c2lkZSI6IiJ9LFsidGFyZ2V0LnR4dCJdXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InJl
-  ZnVzZXMgYSB6aXAgZmlsZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbInJ1biIsInppcCIseyJhcmNoaXZl
-  IjoiZmlsZS56aXAiLCJpbnB1dCI6IngiLCJtZW1iZXIiOiJmaWxlIn1dLFsibWtkaXIiLCJvdXQiXSxbInN5bWxpbmsiLCJvdXQv
-  ZmlsZSIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxbInJlZnVzZSIsInVuemlwIixbeyJhcmNoaXZlIjoiZmlsZS56aXAiLCJkaXJl
-  Y3RvcnkiOiJvdXQifSwiYXJjaGl2ZSJdXSxbImV4cGVjdE5vUmVxdWVzdCIsIm91dC9maWxlIl0sWyJleHBlY3RPdXRzaWRlT3Jp
-  Z2luYWwiXSxbImV4cGVjdExpbmsiLCJvdXQvZmlsZSIsdHJ1ZV0sWyJleHBlY3RSZWFkRGlyIix7IiRvdXRzaWRlIjoiIn0sWyJ0
-  YXJnZXQudHh0Il1dXX0seyJncm91cCI6ImZpbmFsIHJldmlldyBoYXJkZW5pbmciLCJuYW1lIjoicmVmdXNlcyBhIGNwaW8gZmls
-  ZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbInJ1biIsImNwaW8iLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hp
-  dmUiOiJmaWxlLmNwaW8iLCJpbnB1dCI6IngiLCJtZW1iZXIiOiJmaWxlIn1dLFsibWtkaXIiLCJvdXQiXSxbInN5bWxpbmsiLCJv
-  dXQvZmlsZSIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxbInJlZnVzZSIsImNwaW8iLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2
-  ZSI6ImZpbGUuY3BpbyIsImRpcmVjdG9yeSI6Im91dCJ9LCJhcmNoaXZlIl1dLFsiZXhwZWN0Tm9SZXF1ZXN0Iiwib3V0L2ZpbGUi
-  XSxbImV4cGVjdE91dHNpZGVPcmlnaW5hbCJdLFsiZXhwZWN0TGluayIsIm91dC9maWxlIix0cnVlXSxbImV4cGVjdFJlYWREaXIi
-  LHsiJG91dHNpZGUiOiIifSxbInRhcmdldC50eHQiXV1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhhcmRlbmluZyIsIm5hbWUi
-  OiJyZWZ1c2VzIGEgYXIgZmlsZSBkZXN0aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbIndyaXRlIiwic291cmNlIiwi
-  eCJdLFsicnVuIiwiYXIiLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJmaWxlLmEiLCJwYXRocyI6WyJzb3VyY2UiXX1dLFsi
-  bWtkaXIiLCJvdXQiXSxbInN5bWxpbmsiLCJvdXQvc291cmNlIix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsicmVmdXNlIiwiYXIi
-  LFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6ImZpbGUuYSIsImRpcmVjdG9yeSI6Im91dCJ9LCJhcmNoaXZlIl1dLFsiZXhw
-  ZWN0Tm9SZXF1ZXN0Iiwib3V0L3NvdXJjZSJdLFsiZXhwZWN0T3V0c2lkZU9yaWdpbmFsIl0sWyJleHBlY3RMaW5rIiwib3V0L3Nv
-  dXJjZSIsdHJ1ZV0sWyJleHBlY3RSZWFkRGlyIix7IiRvdXRzaWRlIjoiIn0sWyJ0YXJnZXQudHh0Il1dXX0seyJncm91cCI6ImZp
-  bmFsIHJldmlldyBoYXJkZW5pbmciLCJuYW1lIjoicmVmdXNlcyBhIHRhciBkaXJlY3RvcnkgZGVzdGluYXRpb24gZmluYWwgc3lt
-  bGluayIsInN0ZXBzIjpbWyJta2RpciIsImRpciJdLFsicnVuIiwidGFyIix7Im1vZGUiOiJjcmVhdGUiLCJhcmNoaXZlIjoiZGly
-  LnRhciIsInBhdGhzIjpbImRpciJdfV0sWyJ0cmFwIiwiZGlyIix7IiRvdXRzaWRlIjoiIn1dLFsicmVmdXNlIiwidGFyIixbeyJt
-  b2RlIjoiZXh0cmFjdCIsImFyY2hpdmUiOiJkaXIudGFyIiwiZGlyZWN0b3J5Ijoib3V0In0sImFyY2hpdmUiXV0sWyJleHBlY3RM
-  aW5rIiwib3V0L2RpciIsdHJ1ZV0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwiXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFy
-  ZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgYSB6aXAgZGlyZWN0b3J5IGRlc3RpbmF0aW9uIGZpbmFsIHN5bWxpbmsiLCJzdGVwcyI6
-  W1sibWtkaXIiLCJkaXIiXSxbInJ1biIsInppcCIseyJhcmNoaXZlIjoiZGlyLnppcCIsInBhdGhzIjpbImRpciJdfV0sWyJ0cmFw
-  IiwiZGlyIix7IiRvdXRzaWRlIjoiIn1dLFsicmVmdXNlIiwidW56aXAiLFt7ImFyY2hpdmUiOiJkaXIuemlwIiwiZGlyZWN0b3J5
-  Ijoib3V0In0sImFyY2hpdmUiXV0sWyJleHBlY3RMaW5rIiwib3V0L2RpciIsdHJ1ZV0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwi
-  XV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InJlZnVzZXMgYSBjcGlvIGRpcmVjdG9yeSBkZXN0
-  aW5hdGlvbiBmaW5hbCBzeW1saW5rIiwic3RlcHMiOltbIm1rZGlyIiwiZGlyIl0sWyJydW4iLCJjcGlvIix7Im1vZGUiOiJjcmVh
-  dGUiLCJhcmNoaXZlIjoiZGlyLmNwaW8iLCJwYXRocyI6WyJkaXIiXX1dLFsidHJhcCIsImRpciIseyIkb3V0c2lkZSI6IiJ9XSxb
-  InJlZnVzZSIsImNwaW8iLFt7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6ImRpci5jcGlvIiwiZGlyZWN0b3J5Ijoib3V0In0s
-  ImFyY2hpdmUiXV0sWyJleHBlY3RMaW5rIiwib3V0L2RpciIsdHJ1ZV0sWyJleHBlY3RPdXRzaWRlT3JpZ2luYWwiXV19LHsiZ3Jv
-  dXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InN0cmlwcyBzZXR1aWQvc2V0Z2lkIG9uIHRhciBleHRyYWN0aW9u
-  Iiwic3RlcHMiOltbIndyaXRlIiwic2V0dWlkIiwiIyEvYmluL3NoXG4iXSxbImNobW9kIiwic2V0dWlkIiwzNTY1XSxbImV4cGVj
-  dFNwZWNpYWwiLCJzZXR1aWQiLDMwNzJdLFsicnVuIiwidGFyIix7Im1vZGUiOiJjcmVhdGUiLCJhcmNoaXZlIjoibW9kZS50YXIi
-  LCJwYXRocyI6WyJzZXR1aWQiXX1dLFsicnVuIiwidGFyIix7Im1vZGUiOiJleHRyYWN0IiwiYXJjaGl2ZSI6Im1vZGUudGFyIiwi
-  ZGlyZWN0b3J5Ijoib3V0In1dLFsiZXhwZWN0U3BlY2lhbCIsIm91dC9zZXR1aWQiLDBdLFsiZXhwZWN0RmlsZSIsIm91dC9zZXR1
-  aWQiLCIjIS9iaW4vc2hcbiJdXX0seyJncm91cCI6ImZpbmFsIHJldmlldyBoYXJkZW5pbmciLCJuYW1lIjoic3RyaXBzIHNldHVp
-  ZC9zZXRnaWQgb24gemlwIGV4dHJhY3Rpb24iLCJzdGVwcyI6W1sid3JpdGUiLCJzZXR1aWQiLCIjIS9iaW4vc2hcbiJdLFsiY2ht
-  b2QiLCJzZXR1aWQiLDM1NjVdLFsiZXhwZWN0U3BlY2lhbCIsInNldHVpZCIsMzA3Ml0sWyJydW4iLCJ6aXAiLHsiYXJjaGl2ZSI6
-  Im1vZGUuemlwIiwicGF0aHMiOlsic2V0dWlkIl19XSxbInJ1biIsInVuemlwIix7ImFyY2hpdmUiOiJtb2RlLnppcCIsImRpcmVj
-  dG9yeSI6Im91dCJ9XSxbImV4cGVjdFNwZWNpYWwiLCJvdXQvc2V0dWlkIiwwXSxbImV4cGVjdEZpbGUiLCJvdXQvc2V0dWlkIiwi
-  IyEvYmluL3NoXG4iXV19LHsiZ3JvdXAiOiJmaW5hbCByZXZpZXcgaGFyZGVuaW5nIiwibmFtZSI6InN0cmlwcyBzZXR1aWQvc2V0
-  Z2lkIG9uIGNwaW8gZXh0cmFjdGlvbiIsInN0ZXBzIjpbWyJ3cml0ZSIsInNldHVpZCIsIiMhL2Jpbi9zaFxuIl0sWyJjaG1vZCIs
-  InNldHVpZCIsMzU2NV0sWyJleHBlY3RTcGVjaWFsIiwic2V0dWlkIiwzMDcyXSxbInJ1biIsImNwaW8iLHsibW9kZSI6ImNyZWF0
-  ZSIsImFyY2hpdmUiOiJtb2RlLmNwaW8iLCJwYXRocyI6WyJzZXR1aWQiXX1dLFsicnVuIiwiY3BpbyIseyJtb2RlIjoiZXh0cmFj
-  dCIsImFyY2hpdmUiOiJtb2RlLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQifV0sWyJleHBlY3RTcGVjaWFsIiwib3V0L3NldHVpZCIs
-  MF0sWyJleHBlY3RGaWxlIiwib3V0L3NldHVpZCIsIiMhL2Jpbi9zaFxuIl1dfSx7Imdyb3VwIjoiZmluYWwgcmV2aWV3IGhhcmRl
-  bmluZyIsIm5hbWUiOiJzdHJpcHMgc2V0dWlkL3NldGdpZCBvbiBhciBleHRyYWN0aW9uIiwic3RlcHMiOltbIndyaXRlIiwic2V0
-  dWlkIiwiIyEvYmluL3NoXG4iXSxbImNobW9kIiwic2V0dWlkIiwzNTY1XSxbImV4cGVjdFNwZWNpYWwiLCJzZXR1aWQiLDMwNzJd
-  LFsicnVuIiwiYXIiLHsibW9kZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJtb2RlLmEiLCJwYXRocyI6WyJzZXR1aWQiXX1dLFsicnVu
-  IiwiYXIiLHsibW9kZSI6ImV4dHJhY3QiLCJhcmNoaXZlIjoibW9kZS5hIiwiZGlyZWN0b3J5Ijoib3V0In1dLFsiZXhwZWN0U3Bl
-  Y2lhbCIsIm91dC9zZXR1aWQiLDBdLFsiZXhwZWN0RmlsZSIsIm91dC9zZXR1aWQiLCIjIS9iaW4vc2hcbiJdXX1d
+[{"group":"final review hardening","name":"plans every tar extraction target before writing",\
+"steps":[["write","a","a"],["write","b","b"],["run","tar",{"mode":"create","archive":"two.tar",\
+"paths":["a","b"]}],["preflight","tar",[{"mode":"extract","archive":"two.tar","directory":"out"},\
+"fs_tar"]],["expectMissing","out/a"],["expectMissing","out/b"]]},{"group":"final review hardening",\
+"name":"plans every zip extraction target before writing","steps":[["write","a","a"],["write","b","b"],\
+["run","zip",{"archive":"two.zip","paths":["a","b"]}],["preflight","unzip",[{"archive":"two.zip",\
+"directory":"out"},"fs_unzip"]],["expectMissing","out/a"],["expectMissing","out/b"]]},{"group":"final \
+review hardening","name":"plans every cpio extraction target before writing","steps":[["write","a","a"],\
+["write","b","b"],["run","cpio",{"mode":"create","archive":"two.cpio","paths":["a","b"]}],["preflight",\
+"cpio",[{"mode":"extract","archive":"two.cpio","directory":"out"},"fs_cpio"]],["expectMissing","out/a"],\
+["expectMissing","out/b"]]},{"group":"final review hardening","name":"plans every ar extraction target \
+before writing","steps":[["write","a","a"],["write","b","b"],["run","ar",{"mode":"create",\
+"archive":"two.a","paths":["a","b"]}],["preflight","ar",[{"mode":"extract","archive":"two.a",\
+"directory":"out"},"fs_ar"]],["expectMissing","out/a"],["expectMissing","out/b"]]},{"group":"final review \
+hardening","name":"refuses a tar file destination final symlink","steps":[["run","tar",{"mode":"create",\
+"archive":"file.tar","input":"x","member":"file"}],["mkdir","out"],["symlink","out/file",\
+{"$outsideFile":true}],["refuse","tar",[{"mode":"extract","archive":"file.tar","directory":"out"},\
+"archive"]],["expectNoRequest","out/file"],["expectOutsideOriginal"],["expectLink","out/file",true],\
+["expectReadDir",{"$outside":""},["target.txt"]]]},{"group":"final review hardening","name":"refuses a \
+zip file destination final symlink","steps":[["run","zip",{"archive":"file.zip","input":"x",\
+"member":"file"}],["mkdir","out"],["symlink","out/file",{"$outsideFile":true}],["refuse","unzip",\
+[{"archive":"file.zip","directory":"out"},"archive"]],["expectNoRequest","out/file"],\
+["expectOutsideOriginal"],["expectLink","out/file",true],["expectReadDir",{"$outside":""},\
+["target.txt"]]]},{"group":"final review hardening","name":"refuses a cpio file destination final \
+symlink","steps":[["run","cpio",{"mode":"create","archive":"file.cpio","input":"x","member":"file"}],\
+["mkdir","out"],["symlink","out/file",{"$outsideFile":true}],["refuse","cpio",[{"mode":"extract",\
+"archive":"file.cpio","directory":"out"},"archive"]],["expectNoRequest","out/file"],\
+["expectOutsideOriginal"],["expectLink","out/file",true],["expectReadDir",{"$outside":""},\
+["target.txt"]]]},{"group":"final review hardening","name":"refuses a ar file destination final symlink",\
+"steps":[["write","source","x"],["run","ar",{"mode":"create","archive":"file.a","paths":["source"]}],\
+["mkdir","out"],["symlink","out/source",{"$outsideFile":true}],["refuse","ar",[{"mode":"extract",\
+"archive":"file.a","directory":"out"},"archive"]],["expectNoRequest","out/source"],\
+["expectOutsideOriginal"],["expectLink","out/source",true],["expectReadDir",{"$outside":""},\
+["target.txt"]]]},{"group":"final review hardening","name":"refuses a tar directory destination final \
+symlink","steps":[["mkdir","dir"],["run","tar",{"mode":"create","archive":"dir.tar","paths":["dir"]}],\
+["trap","dir",{"$outside":""}],["refuse","tar",[{"mode":"extract","archive":"dir.tar","directory":"out"},\
+"archive"]],["expectLink","out/dir",true],["expectOutsideOriginal"]]},{"group":"final review hardening",\
+"name":"refuses a zip directory destination final symlink","steps":[["mkdir","dir"],["run","zip",\
+{"archive":"dir.zip","paths":["dir"]}],["trap","dir",{"$outside":""}],["refuse","unzip",\
+[{"archive":"dir.zip","directory":"out"},"archive"]],["expectLink","out/dir",true],\
+["expectOutsideOriginal"]]},{"group":"final review hardening","name":"refuses a cpio directory \
+destination final symlink","steps":[["mkdir","dir"],["run","cpio",{"mode":"create","archive":"dir.cpio",\
+"paths":["dir"]}],["trap","dir",{"$outside":""}],["refuse","cpio",[{"mode":"extract","archive":"dir.cpio",\
+"directory":"out"},"archive"]],["expectLink","out/dir",true],["expectOutsideOriginal"]]},{"group":"final \
+review hardening","name":"strips setuid/setgid on tar extraction","steps":[["write","setuid",\
+"#!/bin/sh\\n"],["chmod","setuid",3565],["expectSpecial","setuid",3072],["run","tar",{"mode":"create",\
+"archive":"mode.tar","paths":["setuid"]}],["run","tar",{"mode":"extract","archive":"mode.tar",\
+"directory":"out"}],["expectSpecial","out/setuid",0],["expectFile","out/setuid","#!/bin/sh\\n"]]},\
+{"group":"final review hardening","name":"strips setuid/setgid on zip extraction","steps":[["write",\
+"setuid","#!/bin/sh\\n"],["chmod","setuid",3565],["expectSpecial","setuid",3072],["run","zip",\
+{"archive":"mode.zip","paths":["setuid"]}],["run","unzip",{"archive":"mode.zip","directory":"out"}],\
+["expectSpecial","out/setuid",0],["expectFile","out/setuid","#!/bin/sh\\n"]]},{"group":"final review \
+hardening","name":"strips setuid/setgid on cpio extraction","steps":[["write","setuid","#!/bin/sh\\n"],\
+["chmod","setuid",3565],["expectSpecial","setuid",3072],["run","cpio",{"mode":"create",\
+"archive":"mode.cpio","paths":["setuid"]}],["run","cpio",{"mode":"extract","archive":"mode.cpio",\
+"directory":"out"}],["expectSpecial","out/setuid",0],["expectFile","out/setuid","#!/bin/sh\\n"]]},\
+{"group":"final review hardening","name":"strips setuid/setgid on ar extraction","steps":[["write",\
+"setuid","#!/bin/sh\\n"],["chmod","setuid",3565],["expectSpecial","setuid",3072],["run","ar",\
+{"mode":"create","archive":"mode.a","paths":["setuid"]}],["run","ar",{"mode":"extract","archive":"mode.a",\
+"directory":"out"}],["expectSpecial","out/setuid",0],["expectFile","out/setuid","#!/bin/sh\\n"]]}]
 `);

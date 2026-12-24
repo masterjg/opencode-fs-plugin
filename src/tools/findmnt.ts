@@ -26,11 +26,10 @@ paths:s[]?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZzVHlwZSI6eyJkZXNj
-  cmlwdGlvbiI6Ik9ubHkgdGhpcyBmaWxlc3lzdGVtIHR5cGUuIiwidHlwZSI6InN0cmluZyJ9LCJub0hlYWRlciI6eyJkZXNjcmlw
-  dGlvbiI6Ik9taXQgdGhlIGhlYWRlciByb3cuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0aHMiOnsiZGVzY3JpcHRpb24iOiJPbmx5
-  IG1vdW50cyBjb250YWluaW5nIHRoZXNlIHBhdGhzLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlw
-  ZSI6InN0cmluZyJ9fX19
+{"additionalProperties":false,"type":"object","properties":{"fsType":{"description":"Only this filesystem \
+type.","type":"string"},"noHeader":{"description":"Omit the header row.","type":"boolean"},\
+"paths":{"description":"Only mounts containing these paths.","type":"array","items":{"minLength":1,\
+"type":"string"}}}}
 `);
 type Mount = { fsType: string; options: string }
   & { source: string; target: string };
@@ -48,9 +47,8 @@ export const parseMount = (line: string): Mount => {
   };
 };
 const FINDMNT_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ikxpc3QgbW91bnRlZCBmaWxlc3lzdGVtcyBmcm9tIC9wcm9jL3NlbGYvbW91bnRpbmZvIHdpdGggdGFy
-  Z2V0LCBzb3VyY2UsIHR5cGUsIGFuZCBvcHRpb25zIChgLVRgLCBgLXRgLCBgLW5gKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6
-  ImZpbmRtbnQiLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"List mounted filesystems from /proc/self/mountinfo with target, source, type, and options \
+(\`-T\`, \`-t\`, \`-n\`).","mutates":false,"name":"findmnt","pipeable":false}
 `;
 export const findmntTool: ToolSpec<Input> = toolSpec<Input>(FINDMNT_META, [
   inputSchema,

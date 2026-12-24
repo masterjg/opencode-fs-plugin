@@ -36,15 +36,13 @@ paths:s[]?
 `;
 type ArSchemaInput = SchemaInput<ArSchemaSpec>;
 const arSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJtb2RlIiwiYXJjaGl2ZSJd
-  LCJwcm9wZXJ0aWVzIjp7Im1lbWJlcnMiOnsiZGVzY3JpcHRpb24iOiJPbmx5IHRoZXNlIG1lbWJlcnMuIiwidHlwZSI6ImFycmF5
-  IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJtb2RlIjp7ImRlc2NyaXB0aW9uIjoiT3BlcmF0aW9u
-  LiIsImFueU9mIjpbeyJjb25zdCI6ImNyZWF0ZSIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoibGlzdCIsInR5cGUiOiJzdHJp
-  bmcifSx7ImNvbnN0IjoiZXh0cmFjdCIsInR5cGUiOiJzdHJpbmcifV19LCJhcmNoaXZlIjp7ImRlc2NyaXB0aW9uIjoiQXJjaGl2
-  ZSBwYXRoLiIsIm1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9LCJkaXJlY3RvcnkiOnsiZGVzY3JpcHRpb24iOiJFeHRyYWN0
-  aW9uIGRpcmVjdG9yeS4gRGVmYXVsdDogY3VycmVudC4iLCJ0eXBlIjoic3RyaW5nIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoi
-  RmlsZXMgdG8gYXJjaGl2ZSAoY3JlYXRlKS4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJz
-  dHJpbmcifX19fQ==
+{"additionalProperties":false,"type":"object","required":["mode","archive"],\
+"properties":{"members":{"description":"Only these members.","type":"array","items":{"minLength":1,\
+"type":"string"}},"mode":{"description":"Operation.","anyOf":[{"const":"create","type":"string"},\
+{"const":"list","type":"string"},{"const":"extract","type":"string"}]},"archive":{"description":"Archive \
+path.","minLength":1,"type":"string"},"directory":{"description":"Extraction directory. Default: \
+current.","type":"string"},"paths":{"description":"Files to archive (create).","type":"array",\
+"items":{"minLength":1,"type":"string"}}}}
 `);
 type ArInput = ArSchemaInput;
 const createArchive = async (ctx: Ctx, input: Ro<ArInput>, archive: Ro<ResolvedTarget>): ToolPromise => {
@@ -84,8 +82,7 @@ const runAr = async (ctx: Ctx, input: Ro<ArInput>): ToolPromise => {
   return textResult('', { extracted: chosen.length });
 };
 const AR_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSwgbGlzdCwgb3IgZXh0cmFjdCBVbml4IGBhcmAgYXJjaGl2ZXMgKEdOVSBzaG9ydCBuYW1l
-  cywgbW9kZSBhbmQgbXRpbWUgcHJlc2VydmVkIG9uIGNyZWF0ZSkuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImFyIiwicGlwZWFi
-  bGUiOmZhbHNlfQ==
+{"description":"Create, list, or extract Unix \`ar\` archives (GNU short names, mode and mtime preserved \
+on create).","mutates":true,"name":"ar","pipeable":false}
 `;
 export const arTool: ToolSpec<ArInput> = toolSpec<ArInput>(AR_META, [arSchema, runAr]);

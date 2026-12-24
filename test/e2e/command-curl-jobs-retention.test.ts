@@ -15,10 +15,9 @@ import { stringOf } from '../values.js';
 import { suiteTable } from './command-security-support.js';
 
 const T1: string = `
-W1siam9iIHJldGVudGlvbiBjYXAiLCJldmljdHMgdGhlIG9sZGVzdCBmaW5pc2hlZCBqb2IgYW5kIHJlbW92ZXMgaXRzIHN0YXR1
-cyBmaWxlIix7IiRob29rIjowfV0sWyJqb2IgcmV0ZW50aW9uIGNhcCIsImtlZXBzIGEgcnVubmluZyBqb2Igd2hpbGUgZXZpY3Rp
-bmcgZmluaXNoZWQgb25lcyIseyIkaG9vayI6MX1dLFsiam9iIHJldGVudGlvbiBjYXAiLCJyZWplY3RzIGEgbmV3IGpvYiB3aGVu
-IG9ubHkgcnVubmluZyBqb2JzIGZpbGwgdGhlIHJldGFpbmVkIHdpbmRvdyIseyIkaG9vayI6Mn1dXQ==
+[["job retention cap","evicts the oldest finished job and removes its status file",{"$hook":0}],["job \
+retention cap","keeps a running job while evicting finished ones",{"$hook":1}],["job retention cap",\
+"rejects a new job when only running jobs fill the retained window",{"$hook":2}]]
 `;
 
 suiteTable(T1, [

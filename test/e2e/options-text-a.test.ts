@@ -1,62 +1,35 @@
 import { registerOptionTables } from './misc-options.js';
 
 const Q1: string = `
-  W1siY2F0IGhhbmRsZXMgdGFicywgbm9uLXByaW50aW5nIGJ5dGVzIGFuZCBtaXNzaW5nIGlucHV0Iix7IiRzZXR1cCI6MH0sW3si
-  aW5wdXQiOnsic2hvd1RhYnMiOnRydWV9LCJuYW1lIjoiZXhwYW5kcyB0YWJzIiwidG9vbCI6ImNhdCIsImV4cGVjdCI6eyJzdGRp
-  biI6ImFcdGJcbiIsInN0ZG91dENvbnRhaW5zIjoiYV5JYiJ9fSx7ImlucHV0Ijp7InNob3dOb25QcmludGluZyI6dHJ1ZX0sIm5h
-  bWUiOiJtYXJrcyBub24tcHJpbnRpbmcgYnl0ZXMiLCJ0b29sIjoiY2F0IiwiZXhwZWN0Ijp7InN0ZGluIjoiYVx1MDAwMWJcbiIs
-  InN0ZG91dENvbnRhaW5zIjoiXkEifX0seyJpbnB1dCI6e30sIm5hbWUiOiJyZWplY3RzIGEgcmVxdWVzdCB3aXRob3V0IGlucHV0
-  IiwidG9vbCI6ImNhdCIsImV4cGVjdCI6ImludmFsaWQifV1dLFsiaGVhZCBhbmQgdGFpbCBjb3ZlciBxdWlldCwgYnl0ZXMsIHN0
-  ZGluIGFuZCBvcHRpb24gZXJyb3JzIix7IiRzZXR1cCI6MX0sW3siaW5wdXQiOnsibGluZXMiOnsiJHZhbHVlIjowfSwicGF0aHMi
-  OlsiYWxwaGEiLCJhbHBoYSJdLCJxdWlldCI6dHJ1ZX0sIm5hbWUiOiJoZWFkIHN1cHByZXNzZXMgaGVhZGVycyB3aGVuIHF1aWV0
-  IiwidG9vbCI6ImhlYWQiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQiOnsiYnl0ZXMiOnsiJHZhbHVl
-  IjoxfX0sIm5hbWUiOiJoZWFkIHJlYWRzIGJ5dGVzIGZyb20gc3RkaW4iLCJ0b29sIjoiaGVhZCIsImV4cGVjdCI6eyJzdGRpbiI6
-  ImFiY2RlZiIsInN0ZG91dEVxdWFscyI6ImFiIn19LHsiaW5wdXQiOnsibGluZXMiOnsiJHZhbHVlIjowfX0sIm5hbWUiOiJoZWFk
-  IHJlYWRzIGxpbmVzIGZyb20gc3RkaW4iLCJ0b29sIjoiaGVhZCIsImV4cGVjdCI6eyJzdGRpbiI6ImFcbmJcbiIsInN0ZG91dEVx
-  dWFscyI6ImFcbiJ9fSx7ImlucHV0Ijp7ImxpbmVzIjp7IiR2YWx1ZSI6MX0sInBhdGhzIjpbImFscGhhIl0sInNraXAiOnsiJHZh
-  bHVlIjowfX0sIm5hbWUiOiJoZWFkIHNraXBzIGxlYWRpbmcgbGluZXMiLCJ0b29sIjoiaGVhZCIsImV4cGVjdCI6eyJzdGRvdXRF
-  cXVhbHMiOiIyXG4zXG4ifX0seyJpbnB1dCI6eyJsaW5lcyI6eyIkdmFsdWUiOjF9LCJwYXRocyI6WyJhbHBoYSJdLCJza2lwIjp7
-  IiR2YWx1ZSI6Mn19LCJuYW1lIjoiaGVhZCBza2lwcyBwYXN0IHRoZSBlbmQiLCJ0b29sIjoiaGVhZCIsImV4cGVjdCI6eyJzdGRv
-  dXRFcXVhbHMiOiIifX0seyJpbnB1dCI6eyJsaW5lcyI6eyIkdmFsdWUiOjB9LCJza2lwIjp7IiR2YWx1ZSI6MH19LCJuYW1lIjoi
-  aGVhZCBza2lwcyBsaW5lcyBmcm9tIHN0ZGluIiwidG9vbCI6ImhlYWQiLCJleHBlY3QiOnsic3RkaW4iOiJhXG5iXG5jXG4iLCJz
-  dGRvdXRFcXVhbHMiOiJiXG4ifX0seyJpbnB1dCI6eyJsaW5lcyI6eyIkdmFsdWUiOjB9LCJza2lwIjp7IiR2YWx1ZSI6MH19LCJu
-  YW1lIjoiaGVhZCBza2lwcyBhbiB1bnRlcm1pbmF0ZWQgbGluZSIsInRvb2wiOiJoZWFkIiwiZXhwZWN0Ijp7InN0ZGluIjoiYVxu
-  YiIsInN0ZG91dEVxdWFscyI6ImIifX0seyJpbnB1dCI6eyJieXRlcyI6eyIkdmFsdWUiOjB9LCJwYXRocyI6WyJhbHBoYSJdLCJz
-  a2lwIjp7IiR2YWx1ZSI6MH19LCJuYW1lIjoiaGVhZCByZWplY3RzIHNraXAgd2l0aCBieXRlcyIsInRvb2wiOiJoZWFkIiwiZXhw
-  ZWN0IjoiaW52YWxpZCJ9LHsiaW5wdXQiOnsiYnl0ZXMiOnsiJHZhbHVlIjowfSwibGluZXMiOnsiJHZhbHVlIjowfSwicGF0aHMi
-  OlsiYWxwaGEiXX0sIm5hbWUiOiJoZWFkIHJlamVjdHMgbGluZXMgd2l0aCBieXRlcyIsInRvb2wiOiJoZWFkIiwiZXhwZWN0Ijoi
-  aW52YWxpZCJ9LHsiaW5wdXQiOnsibGluZXMiOnsiJHZhbHVlIjowfSwicGF0aHMiOlsiYWxwaGEiLCJhbHBoYSJdLCJxdWlldCI6
-  dHJ1ZX0sIm5hbWUiOiJ0YWlsIHN1cHByZXNzZXMgaGVhZGVycyB3aGVuIHF1aWV0IiwidG9vbCI6InRhaWwiLCJleHBlY3QiOnsi
-  Y2hlY2siOnsiJGNoZWNrIjoxfX19LHsiaW5wdXQiOnsiYnl0ZXMiOnsiJHZhbHVlIjoxfX0sIm5hbWUiOiJ0YWlsIHJlYWRzIGJ5
-  dGVzIGZyb20gc3RkaW4iLCJ0b29sIjoidGFpbCIsImV4cGVjdCI6eyJzdGRpbiI6ImFiY2RlZiIsInN0ZG91dEVxdWFscyI6ImVm
-  In19LHsiaW5wdXQiOnsiYnl0ZXMiOnsiJHZhbHVlIjowfSwibGluZXMiOnsiJHZhbHVlIjowfSwicGF0aHMiOlsiYWxwaGEiXX0s
-  Im5hbWUiOiJ0YWlsIHJlamVjdHMgbGluZXMgd2l0aCBieXRlcyIsInRvb2wiOiJ0YWlsIiwiZXhwZWN0IjoiaW52YWxpZCJ9XV1d
+[["cat handles tabs, non-printing bytes and missing input",{"$setup":0},[{"input":{"showTabs":true},\
+"name":"expands tabs","tool":"cat","expect":{"stdin":"a\\tb\\n","stdoutContains":"a^Ib"}},\
+{"input":{"showNonPrinting":true},"name":"marks non-printing bytes","tool":"cat",\
+"expect":{"stdin":"a\\u0001b\\n","stdoutContains":"^A"}},{"input":{},"name":"rejects a request without \
+input","tool":"cat","expect":"invalid"}]],["head and tail cover quiet, bytes, stdin and option errors",\
+{"$setup":1},[{"input":{"lines":{"$value":0},"paths":["alpha","alpha"],"quiet":true},"name":"head \
+suppresses headers when quiet","tool":"head","expect":{"check":{"$check":0}}},\
+{"input":{"bytes":{"$value":1}},"name":"head reads bytes from stdin","tool":"head",\
+"expect":{"stdin":"abcdef","stdoutEquals":"ab"}},{"input":{"lines":{"$value":0}},"name":"head reads lines \
+from stdin","tool":"head","expect":{"stdin":"a\\nb\\n","stdoutEquals":"a\\n"}},\
+{"input":{"lines":{"$value":1},"paths":["alpha"],"skip":{"$value":0}},"name":"head skips leading lines",\
+"tool":"head","expect":{"stdoutEquals":"2\\n3\\n"}},{"input":{"lines":{"$value":1},"paths":["alpha"],\
+"skip":{"$value":2}},"name":"head skips past the end","tool":"head","expect":{"stdoutEquals":""}},\
+{"input":{"lines":{"$value":0},"skip":{"$value":0}},"name":"head skips lines from stdin","tool":"head",\
+"expect":{"stdin":"a\\nb\\nc\\n","stdoutEquals":"b\\n"}},{"input":{"lines":{"$value":0},\
+"skip":{"$value":0}},"name":"head skips an unterminated line","tool":"head","expect":{"stdin":"a\\nb",\
+"stdoutEquals":"b"}},{"input":{"bytes":{"$value":0},"paths":["alpha"],"skip":{"$value":0}},"name":"head \
+rejects skip with bytes","tool":"head","expect":"invalid"},{"input":{"bytes":{"$value":0},\
+"lines":{"$value":0},"paths":["alpha"]},"name":"head rejects lines with bytes","tool":"head",\
+"expect":"invalid"},{"input":{"lines":{"$value":0},"paths":["alpha","alpha"],"quiet":true},"name":"tail \
+suppresses headers when quiet","tool":"tail","expect":{"check":{"$check":1}}},\
+{"input":{"bytes":{"$value":1}},"name":"tail reads bytes from stdin","tool":"tail",\
+"expect":{"stdin":"abcdef","stdoutEquals":"ef"}},{"input":{"bytes":{"$value":0},"lines":{"$value":0},\
+"paths":["alpha"]},"name":"tail rejects lines with bytes","tool":"tail","expect":"invalid"}]]]
 `;
 
-const HOOKS: string = String.raw `
-{
-  "check": [
-    {
-      "lacks": "==>"
-    },
-    {
-      "lacks": "==>"
-    }
-  ],
-  "setup": [
-    {},
-    {
-      "entries": {
-        "alpha": "1\n2\n3\n"
-      }
-    }
-  ],
-  "values": [
-    1,
-    2,
-    10
-  ]
-}
+const HOOKS: string = `
+{"check":[{"lacks":"==>"},{"lacks":"==>"}],"setup":[{},{"entries":{"alpha":"1\\n2\\n3\\n"}}],"values":[1,\
+2,10]}
 `;
 
 registerOptionTables(Q1, HOOKS);

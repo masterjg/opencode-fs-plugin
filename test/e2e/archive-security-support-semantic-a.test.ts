@@ -1,41 +1,33 @@
 import * as support from './archive-security-support-api.js';
 
 support.defineEncodedArchiveTests(`
-  W3siZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoicmVqZWN0cyBhIHRhciBzeW1saW5rIGFuY2VzdG9y
-  IGFmdGVyIHN0cmlwLWNvbXBvbmVudHMgY2Fub25pY2FsaXphdGlvbiIsInN0ZXBzIjpbWyJlbmNvZGVkIiwidGFyIixbInN0cmlw
-  LnRhciIsW3sibmFtZSI6InByZWZpeC9saW5rIiwibW9kZSI6NDE0NzEsInRhcmdldCI6InN1YiJ9LHsibmFtZSI6InByZWZpeC9s
-  aW5rL2ZpbGUiLCJtb2RlIjozMzE4OCwiZGF0YSI6InB3bmVkIn1dXV0sWyJ0cmFwIiwic3ViIix7IiRvdXRzaWRlIjoiIn1dLFsi
-  cmVmdXNlIiwidGFyIixbeyJhcmNoaXZlIjoic3RyaXAudGFyIiwiZGlyZWN0b3J5Ijoib3V0IiwibW9kZSI6ImV4dHJhY3QiLCJz
-  dHJpcENvbXBvbmVudHMiOjF9LCJhcmNoaXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9saW5rIl0sWyJleHBlY3RNaXNzaW5n
-  Iix7IiRvdXRzaWRlIjoicHduIn1dXX0seyJncm91cCI6ImZpbmFsIHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUiOiJyZWplY3Rz
-  IGNhbm9uaWNhbCBhbmQgZHVwbGljYXRlIGFyY2hpdmUgc3ltbGluayBjb2xsaXNpb25zIiwic3RlcHMiOltbImNwaW8iLCJjYW5v
-  bmljYWwuY3BpbyIsW3sibmFtZSI6ImEvLi9saW5rIiwibW9kZSI6NDE0NzEsInRhcmdldCI6InN1YiJ9LHsibmFtZSI6ImEvbGlu
-  ay9maWxlIiwibW9kZSI6MzMxODgsImRhdGEiOiJwd25lZCJ9XV0sWyJjcGlvIiwiZHVwbGljYXRlLmNwaW8iLFt7Im5hbWUiOiJs
-  aW5rIiwibW9kZSI6NDE0NzEsInRhcmdldCI6InN1YiJ9LHsibmFtZSI6ImxpbmsiLCJtb2RlIjozMzE4OCwiZGF0YSI6InB3bmVk
-  In1dXSxbInRyYXAiLCJzdWIiLHsiJG91dHNpZGUiOiIifV0sWyJyZWZ1c2UiLCJjcGlvIixbeyJhcmNoaXZlIjoiY2Fub25pY2Fs
-  LmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9LCJhcmNoaXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91
-  dC9saW5rIl0sWyJyZWZ1c2UiLCJjcGlvIixbeyJhcmNoaXZlIjoiZHVwbGljYXRlLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJt
-  b2RlIjoiZXh0cmFjdCJ9LCJhcmNoaXZlIl1dLFsiZXhwZWN0TWlzc2luZyIsIm91dC9saW5rIl0sWyJleHBlY3RNaXNzaW5nIix7
-  IiRvdXRzaWRlIjoicHduIn1dXX0seyJncm91cCI6ImZpbmFsIHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUiOiJhcHBsaWVzIHNh
-  ZmUgWklQIGRlZmF1bHRzIHdoZW4gVW5peCBtb2RlIGJpdHMgYXJlIGFic2VudCIsInN0ZXBzIjpbWyJlbmNvZGVkIiwiemlwIixb
-  ImRvcy56aXAiLFt7Im5hbWUiOiJkb3MudHh0IiwibW9kZSI6MCwiZGF0YSI6ImRvcyJ9LHsibmFtZSI6ImRvc2Rpci8iLCJtb2Rl
-  IjowLCJkaXJlY3RvcnkiOnRydWV9XV1dLFsicnVuIiwidW56aXAiLHsiYXJjaGl2ZSI6ImRvcy56aXAiLCJkaXJlY3RvcnkiOiJv
-  dXQifV0sWyJleHBlY3RNb2RlIiwib3V0L2Rvcy50eHQiLDQyMF0sWyJleHBlY3RNb2RlIiwib3V0L2Rvc2RpciIsNDkzXSxbImV4
-  cGVjdEZpbGUiLCJvdXQvZG9zLnR4dCIsImRvcyJdXX0seyJncm91cCI6ImZpbmFsIHNlbWFudGljIGhhcmRlbmluZyIsIm5hbWUi
-  OiJhcHBsaWVzIG9ubHkgdGhlIGxhc3QgZHVwbGljYXRlIGRpcmVjdG9yeSBtb2RlIiwic3RlcHMiOltbImNwaW8iLCJkdXBsaWNh
-  dGUtZGlyLmNwaW8iLFt7Im5hbWUiOiJkIiwibW9kZSI6MTY1NzYsImRpcmVjdG9yeSI6dHJ1ZX0seyJuYW1lIjoiZCIsIm1vZGUi
-  OjE2ODc3LCJkaXJlY3RvcnkiOnRydWV9XV0sWyJydW4iLCJjcGlvIix7ImFyY2hpdmUiOiJkdXBsaWNhdGUtZGlyLmNwaW8iLCJk
-  aXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdE1vZGUiLCJvdXQvZCIsNDkzXSxbImNwaW8iLCJhbGlh
-  cy1kaXIuY3BpbyIsW3sibmFtZSI6ImQiLCJtb2RlIjoxNjU3NiwiZGlyZWN0b3J5Ijp0cnVlfSx7Im5hbWUiOiIuL2QiLCJtb2Rl
-  IjoxNjg3NywiZGlyZWN0b3J5Ijp0cnVlfV1dLFsicnVuIiwiY3BpbyIseyJhcmNoaXZlIjoiYWxpYXMtZGlyLmNwaW8iLCJkaXJl
-  Y3RvcnkiOiJhbGlhcy1vdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdE1vZGUiLCJhbGlhcy1vdXQvZCIsNDkzXV19LHsi
-  Z3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoidXBkYXRlcyBhbiBleGlzdGluZyB1bnJlYWRhYmxlIGRp
-  cmVjdG9yeSBtb2RlIiwic3RlcHMiOltbImNwaW8iLCJ1bnJlYWRhYmxlLmNwaW8iLFt7Im5hbWUiOiJkIiwibW9kZSI6MTY4Nzcs
-  ImRpcmVjdG9yeSI6dHJ1ZX1dXSxbIm1rZGlyIiwib3V0L2QiXSxbImNobW9kIiwib3V0L2QiLDIwMV0sWyJydW4iLCJjcGlvIix7
-  ImFyY2hpdmUiOiJ1bnJlYWRhYmxlLmNwaW8iLCJkaXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9XSxbImV4cGVjdE1v
-  ZGUiLCJvdXQvZCIsNDkzXV19LHsiZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoibmV2ZXIgY2htb2Rz
-  IGEgc3ltbGluayB0YXJnZXQgdGhyb3VnaCB0aGUgZGlyZWN0b3J5IGhlbHBlciIsInN0ZXBzIjpbWyJta2RpciIseyIkb3V0c2lk
-  ZSI6Im1vZGUtdGFyZ2V0In1dLFsiY2htb2QiLHsiJG91dHNpZGUiOiJtb2RlLXRhcmdldCJ9LDQ0OF0sWyJkaXJMaW5rIiwiZGly
-  LWxpbmsiLHsiJG91dHNpZGUiOiJtb2RlLXRhcmdldCJ9XSxbImV4cGVjdENobW9kUmVqZWN0IiwiZGlyLWxpbmsiLDQ5M10sWyJl
-  eHBlY3RNb2RlIix7IiRvdXRzaWRlIjoibW9kZS10YXJnZXQifSw0NDhdXX1d
+[{"group":"final semantic hardening","name":"rejects a tar symlink ancestor after strip-components \
+canonicalization","steps":[["encoded","tar",["strip.tar",[{"name":"prefix/link","mode":41471,\
+"target":"sub"},{"name":"prefix/link/file","mode":33188,"data":"pwned"}]]],["trap","sub",{"$outside":""}],\
+["refuse","tar",[{"archive":"strip.tar","directory":"out","mode":"extract","stripComponents":1},\
+"archive"]],["expectMissing","out/link"],["expectMissing",{"$outside":"pwn"}]]},{"group":"final semantic \
+hardening","name":"rejects canonical and duplicate archive symlink collisions","steps":[["cpio",\
+"canonical.cpio",[{"name":"a/./link","mode":41471,"target":"sub"},{"name":"a/link/file","mode":33188,\
+"data":"pwned"}]],["cpio","duplicate.cpio",[{"name":"link","mode":41471,"target":"sub"},{"name":"link",\
+"mode":33188,"data":"pwned"}]],["trap","sub",{"$outside":""}],["refuse","cpio",\
+[{"archive":"canonical.cpio","directory":"out","mode":"extract"},"archive"]],["expectMissing","out/link"],\
+["refuse","cpio",[{"archive":"duplicate.cpio","directory":"out","mode":"extract"},"archive"]],\
+["expectMissing","out/link"],["expectMissing",{"$outside":"pwn"}]]},{"group":"final semantic hardening",\
+"name":"applies safe ZIP defaults when Unix mode bits are absent","steps":[["encoded","zip",["dos.zip",\
+[{"name":"dos.txt","mode":0,"data":"dos"},{"name":"dosdir/","mode":0,"directory":true}]]],["run","unzip",\
+{"archive":"dos.zip","directory":"out"}],["expectMode","out/dos.txt",420],["expectMode","out/dosdir",493],\
+["expectFile","out/dos.txt","dos"]]},{"group":"final semantic hardening","name":"applies only the last \
+duplicate directory mode","steps":[["cpio","duplicate-dir.cpio",[{"name":"d","mode":16576,\
+"directory":true},{"name":"d","mode":16877,"directory":true}]],["run","cpio",\
+{"archive":"duplicate-dir.cpio","directory":"out","mode":"extract"}],["expectMode","out/d",493],["cpio",\
+"alias-dir.cpio",[{"name":"d","mode":16576,"directory":true},{"name":"./d","mode":16877,\
+"directory":true}]],["run","cpio",{"archive":"alias-dir.cpio","directory":"alias-out","mode":"extract"}],\
+["expectMode","alias-out/d",493]]},{"group":"final semantic hardening","name":"updates an existing \
+unreadable directory mode","steps":[["cpio","unreadable.cpio",[{"name":"d","mode":16877,\
+"directory":true}]],["mkdir","out/d"],["chmod","out/d",201],["run","cpio",{"archive":"unreadable.cpio",\
+"directory":"out","mode":"extract"}],["expectMode","out/d",493]]},{"group":"final semantic hardening",\
+"name":"never chmods a symlink target through the directory helper","steps":[["mkdir",\
+{"$outside":"mode-target"}],["chmod",{"$outside":"mode-target"},448],["dirLink","dir-link",\
+{"$outside":"mode-target"}],["expectChmodReject","dir-link",493],["expectMode",{"$outside":"mode-target"},\
+448]]}]
 `);

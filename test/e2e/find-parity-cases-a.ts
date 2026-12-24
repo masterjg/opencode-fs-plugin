@@ -25,46 +25,37 @@ import type { RunSpecResult } from '../helpers.js';
 import type { ToolCase } from '../cases.js';
 
 const Q1: string = `
-  W3siaW5wdXQiOnsibG5hbWUiOiIqLnR4dCIsInBhdGhzIjpbIi4iXX0sIm5hbWUiOiJtYXRjaGVzIHN5bWxpbmsgdGFyZ2V0cyBh
-  bmQgZnVsbC1wYXRoIHJlZ2V4ZXMiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJjaGVjayI6eyIkY2hlY2siOjB9fX0seyJpbnB1
-  dCI6eyJpbG5hbWUiOiJBLlRYVCIsInBhdGhzIjpbIi4iXX0sIm5hbWUiOiJtYXRjaGVzIHN5bWxpbmsgdGFyZ2V0cyBhbmQgZnVs
-  bC1wYXRoIHJlZ2V4ZXM6IGlsbmFtZSIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7ImNoZWNrIjp7IiRjaGVjayI6MX19fSx7Imlu
-  cHV0Ijp7ImxuYW1lIjoiKi5ub25lIiwicGF0aHMiOlsiLiJdfSwibmFtZSI6Im1hdGNoZXMgc3ltbGluayB0YXJnZXRzIGFuZCBm
-  dWxsLXBhdGggcmVnZXhlczogbG5hbWUgbWlzcyIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7ImNoZWNrIjp7IiRjaGVjayI6Mn19
-  fSx7ImlucHV0Ijp7ImlsbmFtZSI6Iioubm9uZSIsInBhdGhzIjpbIi4iXX0sIm5hbWUiOiJtYXRjaGVzIHN5bWxpbmsgdGFyZ2V0
-  cyBhbmQgZnVsbC1wYXRoIHJlZ2V4ZXM6IGlsbmFtZSBtaXNzIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNo
-  ZWNrIjozfX19LHsiaW5wdXQiOnsicGF0aHMiOlsiLiJdLCJyZWdleCI6ImFcXC50eHQkIn0sIm5hbWUiOiJtYXRjaGVzIHN5bWxp
-  bmsgdGFyZ2V0cyBhbmQgZnVsbC1wYXRoIHJlZ2V4ZXM6IHJlZ2V4IiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsi
-  JGNoZWNrIjo0fX19LHsiaW5wdXQiOnsiaXJlZ2V4IjoiQVxcLlRYVCQiLCJwYXRocyI6WyIuIl19LCJuYW1lIjoibWF0Y2hlcyBz
-  eW1saW5rIHRhcmdldHMgYW5kIGZ1bGwtcGF0aCByZWdleGVzOiBpcmVnZXgiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJjaGVj
-  ayI6eyIkY2hlY2siOjV9fX0seyJpbnB1dCI6eyJwYXRocyI6WyIuIl0sInVpZCI6eyIkdmFsdWUiOjB9fSwibmFtZSI6Im1hdGNo
-  ZXMgb3duZXJzLCBncm91cHMsIGxpbmtzLCBpbm9kZXMgYW5kIHNhbWUtZmlsZSIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7ImNo
-  ZWNrIjp7IiRjaGVjayI6Nn19fSx7ImlucHV0Ijp7ImdpZCI6eyIkdmFsdWUiOjF9LCJwYXRocyI6WyIuIl19LCJuYW1lIjoibWF0
-  Y2hlcyBvd25lcnMsIGdyb3VwcywgbGlua3MsIGlub2RlcyBhbmQgc2FtZS1maWxlOiBnaWQiLCJ0b29sIjoiZmluZCIsImV4cGVj
-  dCI6eyJjaGVjayI6eyIkY2hlY2siOjd9fX0seyJpbnB1dCI6eyJwYXRocyI6WyIuIl0sInVzZXIiOnsiJHZhbHVlIjoyfX0sIm5h
-  bWUiOiJtYXRjaGVzIG93bmVycywgZ3JvdXBzLCBsaW5rcywgaW5vZGVzIGFuZCBzYW1lLWZpbGU6IHVzZXIgbmFtZSIsInRvb2wi
-  OiJmaW5kIiwiZXhwZWN0Ijp7ImNoZWNrIjp7IiRjaGVjayI6OH19fSx7ImlucHV0Ijp7Imdyb3VwIjp7IiR2YWx1ZSI6M30sInBh
-  dGhzIjpbIi4iXX0sIm5hbWUiOiJtYXRjaGVzIG93bmVycywgZ3JvdXBzLCBsaW5rcywgaW5vZGVzIGFuZCBzYW1lLWZpbGU6IG51
-  bWVyaWMgZ3JvdXAiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJjaGVjayI6eyIkY2hlY2siOjl9fX0seyJpbnB1dCI6eyJwYXRo
-  cyI6WyIuIl0sInVzZXIiOiJkZWZpbml0ZWx5LW5vdC1hLXVzZXIifSwibmFtZSI6Im1hdGNoZXMgb3duZXJzLCBncm91cHMsIGxp
-  bmtzLCBpbm9kZXMgYW5kIHNhbWUtZmlsZTogdW5rbm93biB1c2VyIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsi
-  JGNoZWNrIjoxMH19fSx7ImlucHV0Ijp7ImxpbmtzIjoiKzEiLCJwYXRocyI6WyIuIl19LCJuYW1lIjoibWF0Y2hlcyBvd25lcnMs
-  IGdyb3VwcywgbGlua3MsIGlub2RlcyBhbmQgc2FtZS1maWxlOiBsaW5rcyIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7ImNoZWNr
-  Ijp7IiRjaGVjayI6MTF9fX0seyJpbnB1dCI6eyJwYXRocyI6WyIuIl19LCJuYW1lIjoibWF0Y2hlcyBvd25lcnMsIGdyb3Vwcywg
-  bGlua3MsIGlub2RlcyBhbmQgc2FtZS1maWxlOiBpbm9kZSIsInRvb2wiOiJmaW5kIiwiZXhwZWN0Ijp7ImNoZWNrIjp7IiRjaGVj
-  ayI6MTJ9fX0seyJpbnB1dCI6eyJwYXRocyI6WyIuIl0sInNhbWVmaWxlIjoiYS50eHQifSwibmFtZSI6Im1hdGNoZXMgb3duZXJz
-  LCBncm91cHMsIGxpbmtzLCBpbm9kZXMgYW5kIHNhbWUtZmlsZTogc2FtZWZpbGUiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJj
-  aGVjayI6eyIkY2hlY2siOjEzfX19LHsiaW5wdXQiOnsiZnN0eXBlIjoidG1wZnMiLCJwYXRocyI6WyIuIl19LCJuYW1lIjoibWF0
-  Y2hlcyBmaWxlc3lzdGVtIHR5cGUgYW5kIG5ld2VyWFkiLCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJjaGVjayI6eyIkY2hlY2si
-  OjE0fX19LHsiaW5wdXQiOnsibmV3ZXJYWSI6Im1tOnJlZmVyZW5jZSIsInBhdGhzIjpbIi4iXX0sIm5hbWUiOiJtYXRjaGVzIGZp
-  bGVzeXN0ZW0gdHlwZSBhbmQgbmV3ZXJYWTogcmVmZXJlbmNlIG10aW1lIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiYmVmb3Jl
-  Ijp7IiRiZWZvcmUiOjB9LCJjaGVjayI6eyIkY2hlY2siOjE1fX19LHsiaW5wdXQiOnsicGF0aHMiOlsiLiJdLCJzaXplIjoiKzFj
-  IiwidHlwZSI6ImYifSwibmFtZSI6Im1hdGNoZXMgZmlsZXN5c3RlbSB0eXBlIGFuZCBuZXdlclhZOiBzaXplIGJ5dGVzIiwidG9v
-  bCI6ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNoZWNrIjoxNn19fSx7ImlucHV0Ijp7InBhdGhzIjpbIi4iXSwic2l6ZSI6
-  Ii0xMHciLCJ0eXBlIjoiZiJ9LCJuYW1lIjoibWF0Y2hlcyBmaWxlc3lzdGVtIHR5cGUgYW5kIG5ld2VyWFk6IHNpemUgd29yZHMi
-  LCJ0b29sIjoiZmluZCIsImV4cGVjdCI6eyJjaGVjayI6eyIkY2hlY2siOjE3fX19LHsiaW5wdXQiOnsicGF0aHMiOlsiLiJdLCJz
-  aXplIjoiMWIiLCJ0eXBlIjoiZiJ9LCJuYW1lIjoibWF0Y2hlcyBmaWxlc3lzdGVtIHR5cGUgYW5kIG5ld2VyWFk6IHNpemUgYmxv
-  Y2tzIiwidG9vbCI6ImZpbmQiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNoZWNrIjoxOH19fV0=
+[{"input":{"lname":"*.txt","paths":["."]},"name":"matches symlink targets and full-path regexes",\
+"tool":"find","expect":{"check":{"$check":0}}},{"input":{"ilname":"A.TXT","paths":["."]},"name":"matches \
+symlink targets and full-path regexes: ilname","tool":"find","expect":{"check":{"$check":1}}},\
+{"input":{"lname":"*.none","paths":["."]},"name":"matches symlink targets and full-path regexes: lname \
+miss","tool":"find","expect":{"check":{"$check":2}}},{"input":{"ilname":"*.none","paths":["."]},\
+"name":"matches symlink targets and full-path regexes: ilname miss","tool":"find",\
+"expect":{"check":{"$check":3}}},{"input":{"paths":["."],"regex":"a\\\\.txt$"},"name":"matches symlink \
+targets and full-path regexes: regex","tool":"find","expect":{"check":{"$check":4}}},\
+{"input":{"iregex":"A\\\\.TXT$","paths":["."]},"name":"matches symlink targets and full-path regexes: \
+iregex","tool":"find","expect":{"check":{"$check":5}}},{"input":{"paths":["."],"uid":{"$value":0}},\
+"name":"matches owners, groups, links, inodes and same-file","tool":"find",\
+"expect":{"check":{"$check":6}}},{"input":{"gid":{"$value":1},"paths":["."]},"name":"matches owners, \
+groups, links, inodes and same-file: gid","tool":"find","expect":{"check":{"$check":7}}},\
+{"input":{"paths":["."],"user":{"$value":2}},"name":"matches owners, groups, links, inodes and same-file: \
+user name","tool":"find","expect":{"check":{"$check":8}}},{"input":{"group":{"$value":3},"paths":["."]},\
+"name":"matches owners, groups, links, inodes and same-file: numeric group","tool":"find",\
+"expect":{"check":{"$check":9}}},{"input":{"paths":["."],"user":"definitely-not-a-user"},"name":"matches \
+owners, groups, links, inodes and same-file: unknown user","tool":"find",\
+"expect":{"check":{"$check":10}}},{"input":{"links":"+1","paths":["."]},"name":"matches owners, groups, \
+links, inodes and same-file: links","tool":"find","expect":{"check":{"$check":11}}},\
+{"input":{"paths":["."]},"name":"matches owners, groups, links, inodes and same-file: inode",\
+"tool":"find","expect":{"check":{"$check":12}}},{"input":{"paths":["."],"samefile":"a.txt"},\
+"name":"matches owners, groups, links, inodes and same-file: samefile","tool":"find",\
+"expect":{"check":{"$check":13}}},{"input":{"fstype":"tmpfs","paths":["."]},"name":"matches filesystem \
+type and newerXY","tool":"find","expect":{"check":{"$check":14}}},{"input":{"newerXY":"mm:reference",\
+"paths":["."]},"name":"matches filesystem type and newerXY: reference mtime","tool":"find",\
+"expect":{"before":{"$before":0},"check":{"$check":15}}},{"input":{"paths":["."],"size":"+1c","type":"f"},\
+"name":"matches filesystem type and newerXY: size bytes","tool":"find","expect":{"check":{"$check":16}}},\
+{"input":{"paths":["."],"size":"-10w","type":"f"},"name":"matches filesystem type and newerXY: size \
+words","tool":"find","expect":{"check":{"$check":17}}},{"input":{"paths":["."],"size":"1b","type":"f"},\
+"name":"matches filesystem type and newerXY: size blocks","tool":"find","expect":{"check":{"$check":18}}}]
 `;
 const Q1B: readonly BeforeHook[] = [
   seedReference,

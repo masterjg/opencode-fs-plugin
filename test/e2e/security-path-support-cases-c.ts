@@ -28,11 +28,10 @@ import { touchTool } from '../../src/tools/touch.js';
 import { truncateTool } from '../../src/tools/truncate.js';
 
 const Q1: string = `
-  W3sibmFtZSI6InJlc29sdmVzIHBhcmVudCBzeW1saW5rcyBmb3Igbm9EZXJlZmVyZW5jZSBtdXRhdGlvbnMiLCJydW4iOjB9LHsi
-  bmFtZSI6ImdhdGVzIG5vRGVyZWZlcmVuY2UgdG91Y2ggYW5kIHRydW5jYXRlIHRocm91Z2ggYSBwYXJlbnQgc3ltbGluayIsInJ1
-  biI6MX0seyJuYW1lIjoicmVmdXNlcyBjaG93biBvbiB0aGUgc2FuZGJveCByb290IGJlZm9yZSBwZXJtaXNzaW9uIG9yIG11dGF0
-  aW9uIiwicnVuIjoyfSx7Im5hbWUiOiJ1c2VzIGRpcmVjdG9yeSB0YXJnZXRzIGFuZCBjb25zZXJ2YXRpdmUgcmVmZXJlbmNlIGJv
-  dW5kYXJpZXMiLCJydW4iOjN9XQ==
+[{"name":"resolves parent symlinks for noDereference mutations","run":0},{"name":"gates noDereference \
+touch and truncate through a parent symlink","run":1},{"name":"refuses chown on the sandbox root before \
+permission or mutation","run":2},{"name":"uses directory targets and conservative reference boundaries",\
+"run":3}]
 `;
 
 /** Runs the denied no-dereference touch and checks unchanged state. */

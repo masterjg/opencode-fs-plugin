@@ -18,10 +18,9 @@ import type { Sandbox } from '../../src/core/sandbox.js';
 aroundEach(installMutationRuntime);
 
 const Q1: string = `
-  W3sidGl0bGUiOiJta3RlbXAgaGFyZGVuaW5nIiwibmFtZSI6ImdhdGVzIGFuIG91dHNpZGUgdG1wZGlyIGFuZCBjcmVhdGVzIG5v
-  dGhpbmcgd2hlbiBkZW5pZWQiLCJydW4iOjB9LHsidGl0bGUiOiJta3RlbXAgaGFyZGVuaW5nIiwibmFtZSI6ImdhdGVzIGEgdG1w
-  ZGlyIHN5bWxpbmsgYnkgaXRzIG91dHNpZGUgdGFyZ2V0IiwicnVuIjoxfSx7InRpdGxlIjoibWt0ZW1wIGhhcmRlbmluZyIsIm5h
-  bWUiOiJtYXBzIGEgY3JlYXRpb24gZmFpbHVyZSB0byBhIHN0YWJsZSBlcnJvciBjb2RlIiwicnVuIjoyfV0=
+[{"title":"mktemp hardening","name":"gates an outside tmpdir and creates nothing when denied","run":0},\
+{"title":"mktemp hardening","name":"gates a tmpdir symlink by its outside target","run":1},\
+{"title":"mktemp hardening","name":"maps a creation failure to a stable error code","run":2}]
 `;
 
 type AllowRunner = (input: unknown, outside: string) => Promise<RunSpecResult<unknown>>;

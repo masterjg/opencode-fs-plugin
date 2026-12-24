@@ -12,15 +12,13 @@ import { mv } from '../magic-numbers.js';
 import { setup } from './batch1-binary-support.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImJpbmFyeSB0b29sIGNhc2VzIiwiY2FzZXMiOlt7ImlucHV0Ijp7InBhdGhzIjpbImRhdGEiXSwid2lkdGgiOnsi
-  JHZhbHVlIjowfX0sIm5hbWUiOiJkdW1wcyBoZXggd2l0aCBvZmZzZXRzIiwidG9vbCI6Im9kIiwiZXhwZWN0Ijp7ImJlZm9yZSI6
-  eyIkYmVmb3JlIjowfSwiY2hlY2siOnsiJGNoZWNrIjowfX19LHsiaW5wdXQiOnsibGVuZ3RoIjp7IiR2YWx1ZSI6MX0sIm9mZnNl
-  dCI6eyIkdmFsdWUiOjJ9LCJwYXRocyI6WyJkYXRhIl19LCJuYW1lIjoic2xpY2VzIHRoZSBkdW1wIiwidG9vbCI6Im9kIiwiZXhw
-  ZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoxfSwic3Rkb3V0Q29udGFpbnMiOiI2NTZjIn19LHsiaW5wdXQiOnt9LCJuYW1lIjoi
-  ZmlsdGVycyBwcmludGFibGUgcnVucyIsInRvb2wiOiJzdHJpbmdzIiwiZXhwZWN0Ijp7InN0ZGluIjoiYWJjXHUwMDAwaGVsbG8g
-  d29ybGRcdTAwMDB4eSIsInN0ZG91dEVxdWFscyI6ImhlbGxvIHdvcmxkXG4ifX0seyJpbnB1dCI6eyJtaW5MZW5ndGgiOnsiJHZh
-  bHVlIjoxfX0sIm5hbWUiOiJob25vcnMgdGhlIG1pbmltdW0gcnVuIGxlbmd0aCIsInRvb2wiOiJzdHJpbmdzIiwiZXhwZWN0Ijp7
-  InN0ZGluIjoiYWJjXHUwMDAwaGVsbG9cdTAwMDAiLCJzdGRvdXRFcXVhbHMiOiJhYmNcbmhlbGxvXG4ifX1dfQ==
+{"title":"binary tool cases","cases":[{"input":{"paths":["data"],"width":{"$value":0}},"name":"dumps hex \
+with offsets","tool":"od","expect":{"before":{"$before":0},"check":{"$check":0}}},\
+{"input":{"length":{"$value":1},"offset":{"$value":2},"paths":["data"]},"name":"slices the dump",\
+"tool":"od","expect":{"before":{"$before":1},"stdoutContains":"656c"}},{"input":{},"name":"filters \
+printable runs","tool":"strings","expect":{"stdin":"abc\\u0000hello world\\u0000xy","stdoutEquals":"hello \
+world\\n"}},{"input":{"minLength":{"$value":1}},"name":"honors the minimum run length","tool":"strings",\
+"expect":{"stdin":"abc\\u0000hello\\u0000","stdoutEquals":"abc\\nhello\\n"}}]}
 `;
 const seedData = writeHook({ data: 'hello\n' });
 const Q1B: readonly BeforeHook[] = [...repeatHooks(seedData, mv('magic2'))];

@@ -86,11 +86,10 @@ const listRequest = async ({ ctx, input }: Ro<{ ctx: RunContext; input: Input }>
   return textResult(blocks.filter((block: string): boolean => block.length > ZERO).join('\n\n'), { paths });
 };
 const LS_META: string = `
-  eyJkZXNjcmlwdGlvbiI6Ikxpc3QgZmlsZXMgYW5kIGRpcmVjdG9yaWVzIHdpdGggTGludXggYGxzYCBzZW1hbnRpY3MgKGAtYWAs
-  IGAtQWAsIGAtbGAsIGAtaGAsIGAtUmAsIGAtZGAsIGAtaWAsIGAtRmAsIGAtdGAsIGAtU2AsIGAtcmAsIGAtMWAsIGAtc2AsIGAt
-  bmAsIGAtZ2AsIGAtb2AsIGAtcGAsIGAtUWAsIGAtdmAsIGAtWGAsIGAtLXRpbWUtc3R5bGVgLCBgLS1oaWRlYCwgYC0taWdub3Jl
-  YCwgYC0tZ3JvdXAtZGlyZWN0b3JpZXMtZmlyc3RgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6ImxzIiwicGlwZWFibGUiOmZh
-  bHNlfQ==
+{"description":"List files and directories with Linux \`ls\` semantics (\`-a\`, \`-A\`, \`-l\`, \`-h\`, \
+\`-R\`, \`-d\`, \`-i\`, \`-F\`, \`-t\`, \`-S\`, \`-r\`, \`-1\`, \`-s\`, \`-n\`, \`-g\`, \`-o\`, \`-p\`, \
+\`-Q\`, \`-v\`, \`-X\`, \`--time-style\`, \`--hide\`, \`--ignore\`, \`--group-directories-first\`).",\
+"mutates":false,"name":"ls","pipeable":false}
 `;
 export const lsTool: ToolSpec<Input> = toolSpec<Input>(LS_META, [
   inputSchema,

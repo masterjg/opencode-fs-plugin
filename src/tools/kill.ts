@@ -20,16 +20,14 @@ signal:l(CHLD|CONT|HUP|INT|KILL|QUIT|STOP|TERM|USR1|USR2)?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwaWRzIl0sInByb3BlcnRp
-  ZXMiOnsiZHJ5UnVuIjp7ImRlc2NyaXB0aW9uIjoiUmVwb3J0IHRhcmdldHMgd2l0aG91dCBzaWduYWxsaW5nIHRoZW0uIiwidHlw
-  ZSI6ImJvb2xlYW4ifSwicGlkcyI6eyJkZXNjcmlwdGlvbiI6IlByb2Nlc3MgaWRzIHRvIHNpZ25hbC4gUGlkIDAsIDEsIGFuZCBu
-  ZWdhdGl2ZSBncm91cHMgYXJlIHJlamVjdGVkLiIsIm1pbkl0ZW1zIjoxLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5pbXVt
-  IjoyLCJ0eXBlIjoiaW50ZWdlciJ9fSwic2lnbmFsIjp7ImRlc2NyaXB0aW9uIjoiU2lnbmFsIG5hbWUuIERlZmF1bHQ6IFRFUk0u
-  IiwiYW55T2YiOlt7ImNvbnN0IjoiQ0hMRCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoiQ09OVCIsInR5cGUiOiJzdHJpbmci
-  fSx7ImNvbnN0IjoiSFVQIiwidHlwZSI6InN0cmluZyJ9LHsiY29uc3QiOiJJTlQiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6
-  IktJTEwiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlFVSVQiLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlNUT1AiLCJ0
-  eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlRFUk0iLCJ0eXBlIjoic3RyaW5nIn0seyJjb25zdCI6IlVTUjEiLCJ0eXBlIjoic3Ry
-  aW5nIn0seyJjb25zdCI6IlVTUjIiLCJ0eXBlIjoic3RyaW5nIn1dfX19
+{"additionalProperties":false,"type":"object","required":["pids"],\
+"properties":{"dryRun":{"description":"Report targets without signalling them.","type":"boolean"},\
+"pids":{"description":"Process ids to signal. Pid 0, 1, and negative groups are rejected.","minItems":1,\
+"type":"array","items":{"minimum":2,"type":"integer"}},"signal":{"description":"Signal name. Default: \
+TERM.","anyOf":[{"const":"CHLD","type":"string"},{"const":"CONT","type":"string"},{"const":"HUP",\
+"type":"string"},{"const":"INT","type":"string"},{"const":"KILL","type":"string"},{"const":"QUIT",\
+"type":"string"},{"const":"STOP","type":"string"},{"const":"TERM","type":"string"},{"const":"USR1",\
+"type":"string"},{"const":"USR2","type":"string"}]}}}
 `);
 const killOrThrow = function killOrThrow(pid: number, signal: NodeJS.Signals): void {
   try {
@@ -65,9 +63,9 @@ const dryRunReport = function dryRunReport(input: Ro<InputSchemaInput>, signalle
   return `${signalled.map((pid: number): string => `would signal ${String(pid)} (${name})`).join('\n')}\n`;
 };
 const KILL_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlNlbmQgYSBzaWduYWwgdG8gcHJvY2Vzc2VzIChgSFVQYCwgYElOVGAsIGBRVUlUYCwgYEtJTExgLCBg
-  VEVSTWAsIGBVU1IxYCwgYFVTUjJgLCBgU1RPUGAsIGBDT05UYCkuIFBpZCAxIGFuZCBwcm9jZXNzIGdyb3VwcyBhcmUgbmV2ZXIg
-  dGFyZ2V0ZWQuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6ImtpbGwiLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Send a signal to processes (\`HUP\`, \`INT\`, \`QUIT\`, \`KILL\`, \`TERM\`, \`USR1\`, \
+\`USR2\`, \`STOP\`, \`CONT\`). Pid 1 and process groups are never targeted.","mutates":true,"name":"kill",\
+"pipeable":false}
 `;
 export const killTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(KILL_META, [
   inputSchema,

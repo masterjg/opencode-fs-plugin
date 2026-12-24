@@ -24,12 +24,11 @@ width:i?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Imxlbmd0aCI6eyJtaW5p
-  bXVtIjoxLCJkZXNjcmlwdGlvbiI6Ik1heGltdW0gYnl0ZXMgdG8gZHVtcC4iLCJ0eXBlIjoiaW50ZWdlciJ9LCJvZmZzZXQiOnsi
-  bWluaW11bSI6MCwiZGVzY3JpcHRpb24iOiJTdGFydCBieXRlIG9mZnNldC4gRGVmYXVsdDogMC4iLCJ0eXBlIjoiaW50ZWdlciJ9
-  LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRvIGR1bXAuIE9taXQgdG8gcmVhZCBzdGRpbi4iLCJ0eXBlIjoiYXJyYXki
-  LCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sIndpZHRoIjp7Im1pbmltdW0iOjEsIm1heGltdW0iOjY0
-  LCJkZXNjcmlwdGlvbiI6IkJ5dGVzIHBlciBsaW5lLiBEZWZhdWx0OiAxNi4iLCJ0eXBlIjoiaW50ZWdlciJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"length":{"minimum":1,"description":"Maximum \
+bytes to dump.","type":"integer"},"offset":{"minimum":0,"description":"Start byte offset. Default: 0.",\
+"type":"integer"},"paths":{"description":"Files to dump. Omit to read stdin.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"width":{"minimum":1,"maximum":64,"description":"Bytes per line. \
+Default: 16.","type":"integer"}}}
 `);
 const hexGroups = (row: Buf): string => {
   const groups: Exclude<Extract<Exclude<Extract<string[], unknown>, never>, unknown>, never> = [];
@@ -62,8 +61,8 @@ const dumpLines = (slice: Buf, offset: number, width: number): string[] => {
   return lines;
 };
 const OD_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkhleCBkdW1wIGZpbGVzIG9yIHN0ZGluIHdpdGggb2Zmc2V0cyBhbmQgYW4gQVNDSUkgY29sdW1uIChg
-  LWpgLCBgLU5gLCBgLXdgKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6Im9kIiwicGlwZWFibGUiOiJzb3VyY2UifQ==
+{"description":"Hex dump files or stdin with offsets and an ASCII column (\`-j\`, \`-N\`, \`-w\`).",\
+"mutates":false,"name":"od","pipeable":"source"}
 `;
 export const odTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(OD_META, [
   mk(inputSchema, /m1i1/u),

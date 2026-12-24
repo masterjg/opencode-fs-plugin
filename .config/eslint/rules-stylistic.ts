@@ -2,26 +2,21 @@ import { decodeRuleList } from './rule-data.js';
 
 /** Stylistic ESLint rule entries. */
 export const STYLISTIC_RULES = decodeRuleList(`
-  W1siQHN0eWxpc3RpYy9hcnJvdy1wYXJlbnMiLFsiZXJyb3IiLCJhcy1uZWVkZWQiXV0sWyJAc3R5bGlzdGljL2NvbW1hLWRhbmds
-  ZSIsWyJlcnJvciIsImFsd2F5cy1tdWx0aWxpbmUiXV0sWyJAc3R5bGlzdGljL2N1cmx5LW5ld2xpbmUiLFsiZXJyb3IiLHsiY29u
-  c2lzdGVudCI6ZmFsc2UsIm1pbkVsZW1lbnRzIjoxLCJtdWx0aWxpbmUiOnRydWV9XV0sWyJAc3R5bGlzdGljL2luZGVudCIsWyJl
-  cnJvciIsMix7IlZhcmlhYmxlRGVjbGFyYXRvciI6ImZpcnN0In1dXSxbIkBzdHlsaXN0aWMvbGluZXMtYXJvdW5kLWNvbW1lbnQi
-  LFsiZXJyb3IiLHsiYWZ0ZXJIYXNoYmFuZ0NvbW1lbnQiOnRydWUsImFsbG93QXJyYXlTdGFydCI6dHJ1ZSwiYWxsb3dCbG9ja1N0
-  YXJ0Ijp0cnVlLCJhbGxvd0NsYXNzU3RhcnQiOnRydWUsImFsbG93T2JqZWN0U3RhcnQiOnRydWUsImFwcGx5RGVmYXVsdElnbm9y
-  ZVBhdHRlcm5zIjpmYWxzZSwiYmVmb3JlTGluZUNvbW1lbnQiOnRydWV9XV0sWyJAc3R5bGlzdGljL2xpbmVzLWJldHdlZW4tY2xh
-  c3MtbWVtYmVycyIsWyJlcnJvciIsImFsd2F5cyIseyJleGNlcHRBZnRlck92ZXJsb2FkIjpmYWxzZX1dXSxbIkBzdHlsaXN0aWMv
-  bGlzdC1zdHlsZSIsWyJlcnJvciIseyJzaW5nbGVMaW5lIjp7Im1heEl0ZW1zIjoyfX1dXSxbIkBzdHlsaXN0aWMvbWF4LWxlbiIs
-  WyJlcnJvciIseyJjb2RlIjoxMjAsInRhYldpZHRoIjoyfV1dLFsiQHN0eWxpc3RpYy9tdWx0aWxpbmUtdGVybmFyeSIsWyJlcnJv
-  ciIsImFsd2F5cy1tdWx0aWxpbmUiXV0sWyJAc3R5bGlzdGljL25vLWNvbmZ1c2luZy1hcnJvdyIsWyJlcnJvciIseyJhbGxvd1Bh
-  cmVucyI6ZmFsc2V9XV0sWyJAc3R5bGlzdGljL25vLW1peGVkLW9wZXJhdG9ycyIsImVycm9yIl0sWyJAc3R5bGlzdGljL25vLW1p
-  eGVkLXNwYWNlcy1hbmQtdGFicyIsImVycm9yIl0sWyJAc3R5bGlzdGljL25vLW11bHRpcGxlLWVtcHR5LWxpbmVzIixbImVycm9y
-  Iix7Im1heCI6MX1dXSxbIkBzdHlsaXN0aWMvbm8tdGFicyIsImVycm9yIl0sWyJAc3R5bGlzdGljL29uZS12YXItZGVjbGFyYXRp
-  b24tcGVyLWxpbmUiLCJvZmYiXSxbIkBzdHlsaXN0aWMvb3BlcmF0b3ItbGluZWJyZWFrIixbImVycm9yIiwiYmVmb3JlIl1dLFsi
-  QHN0eWxpc3RpYy9wYWRkZWQtYmxvY2tzIixbImVycm9yIiwibmV2ZXIiXV0sWyJAc3R5bGlzdGljL3F1b3RlLXByb3BzIixbImVy
-  cm9yIiwiYXMtbmVlZGVkIl1dLFsiQHN0eWxpc3RpYy9xdW90ZXMiLFsiZXJyb3IiLCJzaW5nbGUiLHsiYWxsb3dUZW1wbGF0ZUxp
-  dGVyYWxzIjoiYXZvaWRFc2NhcGUiLCJhdm9pZEVzY2FwZSI6dHJ1ZX1dXSxbIkBzdHlsaXN0aWMvc3BhY2UtYmVmb3JlLWZ1bmN0
-  aW9uLXBhcmVuIixbImVycm9yIix7ImFub255bW91cyI6Im5ldmVyIiwibmFtZWQiOiJuZXZlciJ9XV0sWyJAc3R5bGlzdGljL3Rl
-  bXBsYXRlLXRhZy1zcGFjaW5nIixbImVycm9yIiwiYWx3YXlzIl1dLFsiQHN0eWxpc3RpYy93cmFwLWlpZmUiLFsiZXJyb3IiLCJp
-  bnNpZGUiLHsiZnVuY3Rpb25Qcm90b3R5cGVNZXRob2RzIjp0cnVlfV1dLFsiQHN0eWxpc3RpYy95aWVsZC1zdGFyLXNwYWNpbmci
-  LFsiZXJyb3IiLCJiZWZvcmUiXV1d
+[["@stylistic/arrow-parens",["error","as-needed"]],["@stylistic/comma-dangle",["error",\
+"always-multiline"]],["@stylistic/curly-newline",["error",{"consistent":false,"minElements":1,\
+"multiline":true}]],["@stylistic/indent",["error",2,{"VariableDeclarator":"first"}]],\
+["@stylistic/lines-around-comment",["error",{"afterHashbangComment":true,"allowArrayStart":true,\
+"allowBlockStart":true,"allowClassStart":true,"allowObjectStart":true,"applyDefaultIgnorePatterns":false,\
+"beforeLineComment":true}]],["@stylistic/lines-between-class-members",["error","always",\
+{"exceptAfterOverload":false}]],["@stylistic/list-style",["error",{"singleLine":{"maxItems":2}}]],\
+["@stylistic/max-len",["error",{"code":120,"tabWidth":2}]],["@stylistic/multiline-ternary",["error",\
+"always-multiline"]],["@stylistic/no-confusing-arrow",["error",{"allowParens":false}]],\
+["@stylistic/no-mixed-operators","error"],["@stylistic/no-mixed-spaces-and-tabs","error"],\
+["@stylistic/no-multiple-empty-lines",["error",{"max":1}]],["@stylistic/no-tabs","error"],\
+["@stylistic/one-var-declaration-per-line","off"],["@stylistic/operator-linebreak",["error","before"]],\
+["@stylistic/padded-blocks",["error","never"]],["@stylistic/quote-props",["error","as-needed"]],\
+["@stylistic/quotes",["error","single",{"allowTemplateLiterals":"avoidEscape","avoidEscape":true}]],\
+["@stylistic/space-before-function-paren",["error",{"anonymous":"never","named":"never"}]],\
+["@stylistic/template-tag-spacing",["error","always"]],["@stylistic/wrap-iife",["error","inside",\
+{"functionPrototypeMethods":true}]],["@stylistic/yield-star-spacing",["error","before"]]]
 `);

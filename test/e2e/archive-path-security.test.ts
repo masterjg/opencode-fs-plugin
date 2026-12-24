@@ -1,41 +1,32 @@
 import * as support from './archive-security-support-api.js';
 
 support.defineEncodedArchiveTests(`
-  W3siZ3JvdXAiOiJmaW5hbCBzeW1saW5rIG91dHB1dCB3cml0ZXMiLCJuYW1lIjoiZ2F0ZXMgdGVlIGFuZCB3cml0ZXMgdGhlIGNh
-  bm9uaWNhbCB0YXJnZXQgb25seSB3aGVuIGV4dGVybmFsIGlzIGFsbG93ZWQiLCJzdGVwcyI6W1sic3ltbGluayIsInRlZS1saW5r
-  Iix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsidW50b3VjaGVkIiwidGVlIix7ImNvbnRlbnQiOiJwd25lZCIsInBhdGhzIjpbInRl
-  ZS1saW5rIl19XSxbInJ1biIsInRlZSIseyJjb250ZW50IjoicHduZWQiLCJwYXRocyI6WyJ0ZWUtbGluayJdfV0sWyJleHBlY3RG
-  aWxlIix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX0sInB3bmVkIl0sWyJleHBlY3RMaW5rIiwidGVlLWxpbmsiXSxbImV4cGVjdFJlcXVl
-  c3RlZCIsImZzX3RlZSIseyIkb3V0c2lkZUZpbGUiOnRydWV9XV19LHsiZ3JvdXAiOiJmaW5hbCBzeW1saW5rIG91dHB1dCB3cml0
-  ZXMiLCJuYW1lIjoiZ2F0ZXMgZ3ppcCBhbmQgZ3VuemlwIG91dHB1dHMgdGhyb3VnaCBhIHN5bWxpbmsiLCJzdGVwcyI6W1sid3Jp
-  dGUiLCJnemluIiwiaGVsbG8iXSxbImd6aXBGaWxlIiwicGFja2VkLmd6IiwiaGVsbG8iXSxbInN5bWxpbmsiLCJnemluLmd6Iix7
-  IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsic3ltbGluayIsInBhY2tlZCIseyIkb3V0c2lkZUZpbGUiOnRydWV9XSxbImFsbFVudG91
-  Y2hlZCIsW1siZ3ppcCIseyJwYXRocyI6WyJnemluIl19XSxbImd1bnppcCIseyJwYXRocyI6WyJwYWNrZWQuZ3oiXX1dXV1dfSx7
-  Imdyb3VwIjoiZmluYWwgc3ltbGluayBvdXRwdXQgd3JpdGVzIiwibmFtZSI6ImdhdGVzIHNwbGl0LCBkZCBhbmQgcGlwZSBvdXRw
-  dXQgdGhyb3VnaCBhIHN5bWxpbmsiLCJzdGVwcyI6W1sid3JpdGUiLCJkYXRhIiwiaGVsbG8iXSxbInN5bWxpbmsiLCJ4YWEiLHsi
-  JG91dHNpZGVGaWxlIjp0cnVlfV0sWyJzeW1saW5rIiwiZGQtb3V0Iix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsic3ltbGluayIs
-  InBpcGUtb3V0Iix7IiRvdXRzaWRlRmlsZSI6dHJ1ZX1dLFsidW50b3VjaGVkIiwic3BsaXQiLHsiYnl0ZXMiOjEwLCJpbnB1dCI6
-  ImRhdGEiLCJwcmVmaXgiOiJ4In1dLFsiZXhwZWN0RXhpc3RzIiwieGFhIl0sWyJhbGxVbnRvdWNoZWQiLFtbImRkIix7ImlucHV0
-  IjoiZGF0YSIsIm91dHB1dCI6ImRkLW91dCJ9XSxbInBpcGUiLHsiaW5wdXQiOiJoZWxsb1xuIiwib3V0cHV0IjoicGlwZS1vdXQi
-  LCJzdGFnZXMiOlt7InRvb2wiOiJyZXYifV19XV1dXX0seyJncm91cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdyaXRlcyIsIm5h
-  bWUiOiJ3cml0ZXMgYW4gYWxsb3dlZCBwaXBlIG91dHB1dCB3aXRoIGFwcGVuZCBhbmQgcmVqZWN0cyBhIGRpcmVjdG9yeSBzaW5r
-  Iiwic3RlcHMiOltbIndyaXRlIiwib3V0LnR4dCIsImEiXSxbInJ1biIsInBpcGUiLHsiYXBwZW5kIjp0cnVlLCJpbnB1dCI6ImJc
-  biIsIm91dHB1dCI6Im91dC50eHQiLCJzdGFnZXMiOlt7InRvb2wiOiJyZXYifV19XSxbImV4cGVjdEZpbGUiLCJvdXQudHh0Iiwi
-  YWJcbiJdLFsicmVmdXNlIiwidGVlIixbeyJjb250ZW50IjoieCIsInBhdGhzIjpbIi4iXX0sIm5vdC1maWxlIl1dXX0seyJncm91
-  cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdyaXRlcyIsIm5hbWUiOiJzdHJlYW1zIHRvIGFuIG91dHB1dCBhbmQgd3JhcHMgYSBm
-  YWlsaW5nIHN0cmVhbSIsInN0ZXBzIjpbWyJzdHJlYW1DaGVjayJdXX0seyJncm91cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdy
-  aXRlcyIsIm5hbWUiOiJnYXRlcyB0YXIgY3JlYXRlIHRocm91Z2ggYW4gZXh0ZXJuYWwgYXJjaGl2ZSBzeW1saW5rIiwic3RlcHMi
-  OltbInN5bWxpbmsiLCJhcmNoaXZlLWxpbmsiLHsiJG91dHNpZGVGaWxlIjp0cnVlfV0sWyJ1bnRvdWNoZWQiLCJ0YXIiLHsibW9k
-  ZSI6ImNyZWF0ZSIsImFyY2hpdmUiOiJhcmNoaXZlLWxpbmsiLCJpbnB1dCI6IngiLCJtZW1iZXIiOiJtZW1iZXIifV1dfSx7Imdy
-  b3VwIjoiZmluYWwgc3ltbGluayBvdXRwdXQgd3JpdGVzIiwibmFtZSI6ImdhdGVzIHppcCBjcmVhdGUgdGhyb3VnaCBhbiBleHRl
-  cm5hbCBhcmNoaXZlIHN5bWxpbmsiLCJzdGVwcyI6W1sic3ltbGluayIsImFyY2hpdmUtbGluayIseyIkb3V0c2lkZUZpbGUiOnRy
-  dWV9XSxbInVudG91Y2hlZCIsInppcCIseyJhcmNoaXZlIjoiYXJjaGl2ZS1saW5rIiwiaW5wdXQiOiJ4IiwibWVtYmVyIjoibWVt
-  YmVyIn1dXX0seyJncm91cCI6ImZpbmFsIHN5bWxpbmsgb3V0cHV0IHdyaXRlcyIsIm5hbWUiOiJnYXRlcyBjcGlvIGNyZWF0ZSB0
-  aHJvdWdoIGFuIGV4dGVybmFsIGFyY2hpdmUgc3ltbGluayIsInN0ZXBzIjpbWyJzeW1saW5rIiwiYXJjaGl2ZS1saW5rIix7IiRv
-  dXRzaWRlRmlsZSI6dHJ1ZX1dLFsidW50b3VjaGVkIiwiY3BpbyIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6ImFyY2hpdmUt
-  bGluayIsImlucHV0IjoieCIsIm1lbWJlciI6Im1lbWJlciJ9XV19LHsiZ3JvdXAiOiJmaW5hbCBzeW1saW5rIG91dHB1dCB3cml0
-  ZXMiLCJuYW1lIjoiZ2F0ZXMgYXIgY3JlYXRlIHRocm91Z2ggYW4gZXh0ZXJuYWwgYXJjaGl2ZSBzeW1saW5rIiwic3RlcHMiOltb
-  IndyaXRlIiwibWVtYmVyLnR4dCIsIngiXSxbInN5bWxpbmsiLCJhcmNoaXZlLWxpbmsiLHsiJG91dHNpZGVGaWxlIjp0cnVlfV0s
-  WyJ1bnRvdWNoZWQiLCJhciIseyJtb2RlIjoiY3JlYXRlIiwiYXJjaGl2ZSI6ImFyY2hpdmUtbGluayIsInBhdGhzIjpbIm1lbWJl
-  ci50eHQiXX1dXX1d
+[{"group":"final symlink output writes","name":"gates tee and writes the canonical target only when \
+external is allowed","steps":[["symlink","tee-link",{"$outsideFile":true}],["untouched","tee",\
+{"content":"pwned","paths":["tee-link"]}],["run","tee",{"content":"pwned","paths":["tee-link"]}],\
+["expectFile",{"$outsideFile":true},"pwned"],["expectLink","tee-link"],["expectRequested","fs_tee",\
+{"$outsideFile":true}]]},{"group":"final symlink output writes","name":"gates gzip and gunzip outputs \
+through a symlink","steps":[["write","gzin","hello"],["gzipFile","packed.gz","hello"],["symlink",\
+"gzin.gz",{"$outsideFile":true}],["symlink","packed",{"$outsideFile":true}],["allUntouched",[["gzip",\
+{"paths":["gzin"]}],["gunzip",{"paths":["packed.gz"]}]]]]},{"group":"final symlink output writes",\
+"name":"gates split, dd and pipe output through a symlink","steps":[["write","data","hello"],["symlink",\
+"xaa",{"$outsideFile":true}],["symlink","dd-out",{"$outsideFile":true}],["symlink","pipe-out",\
+{"$outsideFile":true}],["untouched","split",{"bytes":10,"input":"data","prefix":"x"}],["expectExists",\
+"xaa"],["allUntouched",[["dd",{"input":"data","output":"dd-out"}],["pipe",{"input":"hello\\n",\
+"output":"pipe-out","stages":[{"tool":"rev"}]}]]]]},{"group":"final symlink output writes","name":"writes \
+an allowed pipe output with append and rejects a directory sink","steps":[["write","out.txt","a"],["run",\
+"pipe",{"append":true,"input":"b\\n","output":"out.txt","stages":[{"tool":"rev"}]}],["expectFile",\
+"out.txt","ab\\n"],["refuse","tee",[{"content":"x","paths":["."]},"not-file"]]]},{"group":"final symlink \
+output writes","name":"streams to an output and wraps a failing stream","steps":[["streamCheck"]]},\
+{"group":"final symlink output writes","name":"gates tar create through an external archive symlink",\
+"steps":[["symlink","archive-link",{"$outsideFile":true}],["untouched","tar",{"mode":"create",\
+"archive":"archive-link","input":"x","member":"member"}]]},{"group":"final symlink output writes",\
+"name":"gates zip create through an external archive symlink","steps":[["symlink","archive-link",\
+{"$outsideFile":true}],["untouched","zip",{"archive":"archive-link","input":"x","member":"member"}]]},\
+{"group":"final symlink output writes","name":"gates cpio create through an external archive symlink",\
+"steps":[["symlink","archive-link",{"$outsideFile":true}],["untouched","cpio",{"mode":"create",\
+"archive":"archive-link","input":"x","member":"member"}]]},{"group":"final symlink output writes",\
+"name":"gates ar create through an external archive symlink","steps":[["write","member.txt","x"],\
+["symlink","archive-link",{"$outsideFile":true}],["untouched","ar",{"mode":"create",\
+"archive":"archive-link","paths":["member.txt"]}]]}]
 `);

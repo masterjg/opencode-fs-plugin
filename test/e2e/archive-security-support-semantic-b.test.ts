@@ -1,32 +1,25 @@
 import * as support from './archive-security-support-api.js';
 
 support.defineEncodedArchiveTests(`
-  W3siZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1lIjoiYXBwbGllcyB1bWFzayB0byBhcmNoaXZlIGZpbGUg
-  bW9kZXMgYW5kIHByZXNlcnZlcyBleHBsaWNpdCAwMDAwIiwic3RlcHMiOltbImV4cGVjdFNhZmVNb2RlcyIsW1siZmlsZSIsNDM4
-  LDE4LDQyMF0sWyJmaWxlIiw1MTEsMTgsNDkzXSxbImZpbGUiLDAsMTgsMF0sWyJkaXIiLDEwMjMsMTgsMTAwNV1dXSxbImNwaW8i
-  LCJ1bWFzay5jcGlvIixbeyJuYW1lIjoiZmlsZTY2NiIsIm1vZGUiOjMzMjA2LCJkYXRhIjoieCJ9LHsibmFtZSI6ImZpbGU3Nzci
-  LCJtb2RlIjozMzI3OSwiZGF0YSI6IngifSx7Im5hbWUiOiJmaWxlMDAwIiwibW9kZSI6MzI3NjgsImRhdGEiOiJ4In1dXSxbInJ1
-  biIsImNwaW8iLHsiYXJjaGl2ZSI6InVtYXNrLmNwaW8iLCJkaXJlY3RvcnkiOiJjcGlvLW91dCIsIm1vZGUiOiJleHRyYWN0In1d
-  LFsiZXhwZWN0TW9kZSIsImNwaW8tb3V0L2ZpbGU2NjYiLDQyMF0sWyJleHBlY3RNb2RlIiwiY3Bpby1vdXQvZmlsZTc3NyIsNDkz
-  XSxbImV4cGVjdE1vZGUiLCJjcGlvLW91dC9maWxlMDAwIiwwXSxbInRhck1vZGVzIiwidW1hc2sudGFyIixbNDM4LDUxMSwwXV0s
-  WyJydW4iLCJ0YXIiLHsiYXJjaGl2ZSI6InVtYXNrLnRhciIsImRpcmVjdG9yeSI6InRhci1vdXQiLCJtb2RlIjoiZXh0cmFjdCJ9
-  XSxbImV4cGVjdE1vZGUiLCJ0YXItb3V0L2ZpbGUwIiw0MjBdLFsiZXhwZWN0TW9kZSIsInRhci1vdXQvZmlsZTEiLDQ5M10sWyJl
-  eHBlY3RNb2RlIiwidGFyLW91dC9maWxlMiIsMF1dfSx7Imdyb3VwIjoiZmluYWwgc2VtYW50aWMgaGFyZGVuaW5nIiwibmFtZSI6
-  ImFwcGxpZXMgYXJjaGl2ZSBtb2RlcyB0aHJvdWdoIHRoZSBvcGVuIGhhbmRsZSBhbmQga2VlcHMgY29udGVudHMiLCJzdGVwcyI6
-  W1sid3JpdGUiLCJmaWxlIiwibmV3Il0sWyJjaG1vZCIsImZpbGUiLDQzOF0sWyJydW4iLCJ0YXIiLHsiYXJjaGl2ZSI6ImhhbmRs
-  ZS50YXIiLCJtb2RlIjoiY3JlYXRlIiwicGF0aHMiOlsiZmlsZSJdfV0sWyJta2RpciIsIm91dCJdLFsid3JpdGUiLCJvdXQvZmls
-  ZSIsIm9sZCJdLFsiY2htb2QiLCJvdXQvZmlsZSIsMzg0XSxbInJ1biIsInRhciIseyJhcmNoaXZlIjoiaGFuZGxlLnRhciIsImRp
-  cmVjdG9yeSI6Im91dCIsIm1vZGUiOiJleHRyYWN0In1dLFsiZXhwZWN0RmlsZSIsIm91dC9maWxlIiwibmV3Il0sWyJleHBlY3RN
-  b2RlIiwib3V0L2ZpbGUiLDQyMF0sWyJ3cml0ZSIsInpmaWxlIiwiemlwLW5ldyJdLFsiY2htb2QiLCJ6ZmlsZSIsNDM4XSxbInJ1
-  biIsInppcCIseyJhcmNoaXZlIjoiaGFuZGxlLnppcCIsInBhdGhzIjpbInpmaWxlIl19XSxbIndyaXRlIiwib3V0L3pmaWxlIiwi
-  emlwLW9sZCJdLFsiY2htb2QiLCJvdXQvemZpbGUiLDM4NF0sWyJydW4iLCJ1bnppcCIseyJhcmNoaXZlIjoiaGFuZGxlLnppcCIs
-  ImRpcmVjdG9yeSI6Im91dCIsIm92ZXJ3cml0ZSI6dHJ1ZX1dLFsiZXhwZWN0RmlsZSIsIm91dC96ZmlsZSIsInppcC1uZXciXSxb
-  ImV4cGVjdE1vZGUiLCJvdXQvemZpbGUiLDQyMF1dfSx7Imdyb3VwIjoiZmluYWwgc2VtYW50aWMgaGFyZGVuaW5nIiwibmFtZSI6
-  InJlcG9ydHMgZGlyZWN0b3J5IGhhbmRsZSBjaG1vZCBlcnJvcnMiLCJzdGVwcyI6W1siZXhwZWN0Q2htb2RDb2RlIix7IiRyb290
-  IjoibWlzc2luZyJ9LFs0OTMsIm5vdC1mb3VuZCJdXV19LHsiZ3JvdXAiOiJmaW5hbCBzZW1hbnRpYyBoYXJkZW5pbmciLCJuYW1l
-  Ijoic2tpcHMgZHVwbGljYXRlIFpJUCBtZW1iZXJzIHdpdGggbm9PdmVyd3JpdGUiLCJzdGVwcyI6W1siZW5jb2RlZCIsInppcCIs
-  WyJkdXBsaWNhdGUuemlwIixbeyJuYW1lIjoiZHVwLnR4dCIsIm1vZGUiOjMzMTg4LCJkYXRhIjoiZmlyc3QifSx7Im5hbWUiOiJk
-  dXAudHh0IiwibW9kZSI6MzMxODgsImRhdGEiOiJzZWNvbmQifV1dXSxbInJ1biIsInVuemlwIix7ImFyY2hpdmUiOiJkdXBsaWNh
-  dGUuemlwIiwiZGlyZWN0b3J5Ijoib3V0Iiwibm9PdmVyd3JpdGUiOnRydWV9XSxbImV4cGVjdEZpbGUiLCJvdXQvZHVwLnR4dCIs
-  ImZpcnN0Il0sWyJleHBlY3RNZW1iZXJzIixbImR1cC50eHQiXV1dfV0=
+[{"group":"final semantic hardening","name":"applies umask to archive file modes and preserves explicit \
+0000","steps":[["expectSafeModes",[["file",438,18,420],["file",511,18,493],["file",0,18,0],["dir",1023,18,\
+1005]]],["cpio","umask.cpio",[{"name":"file666","mode":33206,"data":"x"},{"name":"file777","mode":33279,\
+"data":"x"},{"name":"file000","mode":32768,"data":"x"}]],["run","cpio",{"archive":"umask.cpio",\
+"directory":"cpio-out","mode":"extract"}],["expectMode","cpio-out/file666",420],["expectMode",\
+"cpio-out/file777",493],["expectMode","cpio-out/file000",0],["tarModes","umask.tar",[438,511,0]],["run",\
+"tar",{"archive":"umask.tar","directory":"tar-out","mode":"extract"}],["expectMode","tar-out/file0",420],\
+["expectMode","tar-out/file1",493],["expectMode","tar-out/file2",0]]},{"group":"final semantic hardening",\
+"name":"applies archive modes through the open handle and keeps contents","steps":[["write","file","new"],\
+["chmod","file",438],["run","tar",{"archive":"handle.tar","mode":"create","paths":["file"]}],["mkdir",\
+"out"],["write","out/file","old"],["chmod","out/file",384],["run","tar",{"archive":"handle.tar",\
+"directory":"out","mode":"extract"}],["expectFile","out/file","new"],["expectMode","out/file",420],\
+["write","zfile","zip-new"],["chmod","zfile",438],["run","zip",{"archive":"handle.zip",\
+"paths":["zfile"]}],["write","out/zfile","zip-old"],["chmod","out/zfile",384],["run","unzip",\
+{"archive":"handle.zip","directory":"out","overwrite":true}],["expectFile","out/zfile","zip-new"],\
+["expectMode","out/zfile",420]]},{"group":"final semantic hardening","name":"reports directory handle \
+chmod errors","steps":[["expectChmodCode",{"$root":"missing"},[493,"not-found"]]]},{"group":"final \
+semantic hardening","name":"skips duplicate ZIP members with noOverwrite","steps":[["encoded","zip",\
+["duplicate.zip",[{"name":"dup.txt","mode":33188,"data":"first"},{"name":"dup.txt","mode":33188,\
+"data":"second"}]]],["run","unzip",{"archive":"duplicate.zip","directory":"out","noOverwrite":true}],\
+["expectFile","out/dup.txt","first"],["expectMembers",["dup.txt"]]]}]
 `);

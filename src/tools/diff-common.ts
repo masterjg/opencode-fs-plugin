@@ -27,16 +27,14 @@ unified:i?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJsZWZ0IiwicmlnaHQiXSwi
-  cHJvcGVydGllcyI6eyJicmllZiI6eyJkZXNjcmlwdGlvbiI6Ik9ubHkgcmVwb3J0IHdoZXRoZXIgZmlsZXMgZGlmZmVyIChgLXFg
-  KS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJleGNsdWRlIjp7ImRlc2NyaXB0aW9uIjoiRXhjbHVkZSBnbG9icyBmb3IgZGlyZWN0b3Jp
-  ZXMuIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJpZ25vcmVDYXNlIjp7
-  ImRlc2NyaXB0aW9uIjoiSWdub3JlIGNhc2UgKGAtaWApLiIsInR5cGUiOiJib29sZWFuIn0sImlnbm9yZVdoaXRlc3BhY2UiOnsi
-  ZGVzY3JpcHRpb24iOiJJZ25vcmUgd2hpdGVzcGFjZSBjaGFuZ2VzIChgLXdgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJsZWZ0Ijp7
-  Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9LCJyZWN1cnNpdmUiOnsiZGVzY3JpcHRpb24iOiJDb21wYXJlIGRpcmVjdG9y
-  aWVzIHJlY3Vyc2l2ZWx5IChgLXJgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJyaWdodCI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJz
-  dHJpbmcifSwidW5pZmllZCI6eyJkZXNjcmlwdGlvbiI6IkNvbnRleHQgbGluZXMgKGAtVWApLiBEZWZhdWx0OiAzLiIsIm1pbmlt
-  dW0iOjAsInR5cGUiOiJpbnRlZ2VyIn19fQ==
+{"additionalProperties":false,"type":"object","required":["left","right"],\
+"properties":{"brief":{"description":"Only report whether files differ (\`-q\`).","type":"boolean"},\
+"exclude":{"description":"Exclude globs for directories.","type":"array","items":{"minLength":1,\
+"type":"string"}},"ignoreCase":{"description":"Ignore case (\`-i\`).","type":"boolean"},\
+"ignoreWhitespace":{"description":"Ignore whitespace changes (\`-w\`).","type":"boolean"},\
+"left":{"minLength":1,"type":"string"},"recursive":{"description":"Compare directories recursively \
+(\`-r\`).","type":"boolean"},"right":{"minLength":1,"type":"string"},"unified":{"description":"Context \
+lines (\`-U\`). Default: 3.","minimum":0,"type":"integer"}}}
 `);
 export interface DiffCall {
   readonly ctx: RunContext;

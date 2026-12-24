@@ -19,10 +19,9 @@ paths:s[]?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Im1pbkxlbmd0aCI6eyJt
-  aW5pbXVtIjoxLCJtYXhpbXVtIjoyNTUsImRlc2NyaXB0aW9uIjoiTWluaW11bSBwcmludGFibGUgcnVuIGxlbmd0aC4gRGVmYXVs
-  dDogNC4iLCJ0eXBlIjoiaW50ZWdlciJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRvIHNjYW4uIE9taXQgdG8gcmVh
-  ZCBzdGRpbi4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX19fQ==
+{"additionalProperties":false,"type":"object","properties":{"minLength":{"minimum":1,"maximum":255,\
+"description":"Minimum printable run length. Default: 4.","type":"integer"},"paths":{"description":"Files \
+to scan. Omit to read stdin.","type":"array","items":{"minLength":1,"type":"string"}}}}
 `);
 const extract = function extract(data: Buf, minLength: number): string {
   const text: string = data.toString('latin1');
@@ -30,8 +29,8 @@ const extract = function extract(data: Buf, minLength: number): string {
   return matches.length === ZERO ? '' : `${matches.join('\n')}\n`;
 };
 const STRINGS_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkV4dHJhY3QgcHJpbnRhYmxlIEFTQ0lJIHJ1bnMgZnJvbSBiaW5hcnkgZmlsZXMgb3Igc3RkaW4gKGAt
-  bmAgbWluaW11bSBsZW5ndGgpLiIsIm11dGF0ZXMiOmZhbHNlLCJuYW1lIjoic3RyaW5ncyIsInBpcGVhYmxlIjoic291cmNlIn0=
+{"description":"Extract printable ASCII runs from binary files or stdin (\`-n\` minimum length).",\
+"mutates":false,"name":"strings","pipeable":"source"}
 `;
 export const stringsTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(STRINGS_META, [
   inputSchema,

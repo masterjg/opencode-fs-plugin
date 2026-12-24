@@ -20,29 +20,24 @@ import { mv } from '../magic-numbers.js';
 import type { RunSpecResult } from '../helpers.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImFyY2hpdmUgdG9vbHMiLCJjYXNlcyI6W3siaW5wdXQiOnsiYXJjaGl2ZSI6InRyZWUuY3BpbyIsIm1vZGUiOiJj
-  cmVhdGUiLCJwYXRocyI6WyJ0cmVlIl0sInZlcmJvc2UiOnRydWV9LCJuYW1lIjoiY3BpbyBjcmVhdGVzLCBsaXN0cyBhbmQgZXh0
-  cmFjdHMgdHJlZXM6IGNyZWF0ZSIsInRvb2wiOiJjcGlvIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjowfSwic3Rkb3V0
-  Q29udGFpbnMiOiJ0cmVlL2EifX0seyJpbnB1dCI6eyJhcmNoaXZlIjoidHJlZS5jcGlvIiwibW9kZSI6Imxpc3QifSwibmFtZSI6
-  ImNwaW8gY3JlYXRlcywgbGlzdHMgYW5kIGV4dHJhY3RzIHRyZWVzOiBsaXN0IiwidG9vbCI6ImNwaW8iLCJleHBlY3QiOnsiYmVm
-  b3JlIjp7IiRiZWZvcmUiOjF9LCJzdGRvdXRDb250YWlucyI6InRyZWUvc3ViL2IifX0seyJpbnB1dCI6eyJhcmNoaXZlIjoidHJl
-  ZS5jcGlvIiwiZGlyZWN0b3J5Ijoib3V0IiwibW9kZSI6ImV4dHJhY3QifSwibmFtZSI6ImNwaW8gY3JlYXRlcywgbGlzdHMgYW5k
-  IGV4dHJhY3RzIHRyZWVzOiBleHRyYWN0IiwidG9vbCI6ImNwaW8iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjJ9LCJj
-  aGVjayI6eyIkY2hlY2siOjB9LCJmaWxlIjp7ImNvbnRlbnQiOiJhXG4iLCJwYXRoIjoib3V0L3RyZWUvYSJ9fX0seyJpbnB1dCI6
-  eyJhcmNoaXZlIjoidHJlZS5jcGlvIiwibWVtYmVycyI6WyJ0cmVlL2EiXSwibW9kZSI6Imxpc3QifSwibmFtZSI6ImNwaW8gY3Jl
-  YXRlcywgbGlzdHMgYW5kIGV4dHJhY3RzIHRyZWVzOiBmaWx0ZXJlZCBsaXN0IiwidG9vbCI6ImNwaW8iLCJleHBlY3QiOnsiYmVm
-  b3JlIjp7IiRiZWZvcmUiOjN9LCJzdGRvdXRFcXVhbHMiOiJ0cmVlL2FcbiJ9fSx7ImlucHV0Ijp7ImFyY2hpdmUiOiJzdHJlYW0u
-  Y3BpbyIsImlucHV0IjoiaGVsbG8iLCJtZW1iZXIiOiJoZWxsby50eHQiLCJtb2RlIjoiY3JlYXRlIiwidmVyYm9zZSI6dHJ1ZX0s
-  Im5hbWUiOiJjcGlvIGFjY2VwdHMgc3RyZWFtIGlucHV0IGFuZCByZWplY3RzIHVuc2FmZSBvciBjb3JydXB0IGFyY2hpdmVzOiBj
-  cmVhdGUgZnJvbSBpbnB1dCIsInRvb2wiOiJjcGlvIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiaGVsbG8udHh0In19LHsi
-  aW5wdXQiOnsiYXJjaGl2ZSI6InN0cmVhbS5jcGlvIiwibW9kZSI6Imxpc3QifSwibmFtZSI6ImNwaW8gYWNjZXB0cyBzdHJlYW0g
-  aW5wdXQgYW5kIHJlamVjdHMgdW5zYWZlIG9yIGNvcnJ1cHQgYXJjaGl2ZXM6IGxpc3Qgc3RyZWFtIiwidG9vbCI6ImNwaW8iLCJl
-  eHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjR9LCJzdGRvdXRFcXVhbHMiOiJoZWxsby50eHRcbiJ9fSx7ImlucHV0Ijp7ImFy
-  Y2hpdmUiOiJiYWQuY3BpbyIsIm1vZGUiOiJjcmVhdGUifSwibmFtZSI6ImNwaW8gYWNjZXB0cyBzdHJlYW0gaW5wdXQgYW5kIHJl
-  amVjdHMgdW5zYWZlIG9yIGNvcnJ1cHQgYXJjaGl2ZXM6IG1pc3Npbmcgc291cmNlIiwidG9vbCI6ImNwaW8iLCJleHBlY3QiOiJp
-  bnZhbGlkIn0seyJpbnB1dCI6eyJhcmNoaXZlIjoiYmFkLmNwaW8iLCJpbnB1dCI6IngiLCJtZW1iZXIiOiIuLi9ldmlsIiwibW9k
-  ZSI6ImNyZWF0ZSJ9LCJuYW1lIjoiY3BpbyBhY2NlcHRzIHN0cmVhbSBpbnB1dCBhbmQgcmVqZWN0cyB1bnNhZmUgb3IgY29ycnVw
-  dCBhcmNoaXZlczogdW5zYWZlIG1lbWJlciIsInRvb2wiOiJjcGlvIiwiZXhwZWN0IjoiYXJjaGl2ZSJ9XX0=
+{"title":"archive tools","cases":[{"input":{"archive":"tree.cpio","mode":"create","paths":["tree"],\
+"verbose":true},"name":"cpio creates, lists and extracts trees: create","tool":"cpio",\
+"expect":{"before":{"$before":0},"stdoutContains":"tree/a"}},{"input":{"archive":"tree.cpio",\
+"mode":"list"},"name":"cpio creates, lists and extracts trees: list","tool":"cpio",\
+"expect":{"before":{"$before":1},"stdoutContains":"tree/sub/b"}},{"input":{"archive":"tree.cpio",\
+"directory":"out","mode":"extract"},"name":"cpio creates, lists and extracts trees: extract",\
+"tool":"cpio","expect":{"before":{"$before":2},"check":{"$check":0},"file":{"content":"a\\n",\
+"path":"out/tree/a"}}},{"input":{"archive":"tree.cpio","members":["tree/a"],"mode":"list"},"name":"cpio \
+creates, lists and extracts trees: filtered list","tool":"cpio","expect":{"before":{"$before":3},\
+"stdoutEquals":"tree/a\\n"}},{"input":{"archive":"stream.cpio","input":"hello","member":"hello.txt",\
+"mode":"create","verbose":true},"name":"cpio accepts stream input and rejects unsafe or corrupt archives: \
+create from input","tool":"cpio","expect":{"stdoutContains":"hello.txt"}},\
+{"input":{"archive":"stream.cpio","mode":"list"},"name":"cpio accepts stream input and rejects unsafe or \
+corrupt archives: list stream","tool":"cpio","expect":{"before":{"$before":4},\
+"stdoutEquals":"hello.txt\\n"}},{"input":{"archive":"bad.cpio","mode":"create"},"name":"cpio accepts \
+stream input and rejects unsafe or corrupt archives: missing source","tool":"cpio","expect":"invalid"},\
+{"input":{"archive":"bad.cpio","input":"x","member":"../evil","mode":"create"},"name":"cpio accepts \
+stream input and rejects unsafe or corrupt archives: unsafe member","tool":"cpio","expect":"archive"}]}
 `;
 const streamArchive = async ({ sb }: DeepReadonly<CaseContext>): Promise<void> => {
   const req: Record<string, unknown> = { ...{ archive: 'stream.cpio', input: 'hello' } };

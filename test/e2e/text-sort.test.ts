@@ -1,53 +1,39 @@
 import { defineDecodedSuite } from './misc-options.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6InRleHQsIHNvcnQsIHNlZCBhbmQgcGlwZSB0b29scyIsImNhc2VzIjpbeyJpbnB1dCI6eyJudW1lcmljIjp0cnVl
-  LCJ1bmlxdWUiOnRydWV9LCJuYW1lIjoic29ydHMgbnVtZXJpY2FsbHkgYW5kIHVuaXF1ZWx5IiwidG9vbCI6InNvcnQiLCJleHBl
-  Y3QiOnsic3RkaW4iOiIxMCBiXG4yIGFcbjIgYVxuIiwic3Rkb3V0RXF1YWxzIjoiMiBhXG4xMCBiXG4ifX0seyJpbnB1dCI6eyJy
-  ZXZlcnNlIjp0cnVlfSwibmFtZSI6InJldmVyc2VzIHRoZSBvcmRlciIsInRvb2wiOiJzb3J0IiwiZXhwZWN0Ijp7InN0ZGluIjoi
-  YVxuYlxuIiwic3Rkb3V0RXF1YWxzIjoiYlxuYVxuIn19LHsiaW5wdXQiOnsiZmllbGQiOnsiJHZhbHVlIjowfSwiaWdub3JlQ2Fz
-  ZSI6dHJ1ZSwic2VwYXJhdG9yIjoiICJ9LCJuYW1lIjoic29ydHMgYnkgYSBjYXNlLWluc2Vuc2l0aXZlIGZpZWxkIiwidG9vbCI6
-  InNvcnQiLCJleHBlY3QiOnsic3RkaW4iOiJ4IEJcbnkgYVxuIiwic3Rkb3V0RXF1YWxzIjoieSBhXG54IEJcbiJ9fSx7ImlucHV0
-  Ijp7ImNvdW50Ijp0cnVlfSwibmFtZSI6ImNvdW50cyBkdXBsaWNhdGUgZ3JvdXBzIiwidG9vbCI6InVuaXEiLCJleHBlY3QiOnsi
-  c3RkaW4iOiJhXG5hXG5iXG4iLCJzdGRvdXRDb250YWlucyI6IjIgYSJ9fSx7ImlucHV0Ijp7InJlcGVhdGVkIjp0cnVlfSwibmFt
-  ZSI6ImtlZXBzIG9ubHkgcmVwZWF0ZWQgbGluZXMiLCJ0b29sIjoidW5pcSIsImV4cGVjdCI6eyJzdGRpbiI6ImFcbmFcbmJcbiIs
-  InN0ZG91dEVxdWFscyI6ImFcbiJ9fSx7ImlucHV0Ijp7Imlnbm9yZUNhc2UiOnRydWUsInVuaXF1ZU9ubHkiOnRydWV9LCJuYW1l
-  Ijoia2VlcHMgdW5pcXVlIGxpbmVzIGlnbm9yaW5nIGNhc2UiLCJ0b29sIjoidW5pcSIsImV4cGVjdCI6eyJzdGRpbiI6ImFcbkFc
-  bmJcbiIsInN0ZG91dEVxdWFscyI6ImJcbiJ9fSx7ImlucHV0Ijp7InNraXBDaGFycyI6eyIkdmFsdWUiOjF9LCJza2lwRmllbGRz
-  Ijp7IiR2YWx1ZSI6Mn19LCJuYW1lIjoic2tpcHMgbGVhZGluZyBmaWVsZHMiLCJ0b29sIjoidW5pcSIsImV4cGVjdCI6eyJzdGRp
-  biI6InggYVxueSBhXG4iLCJzdGRvdXRFcXVhbHMiOiJ4IGFcbiJ9fSx7ImlucHV0Ijp7ImRlbGltaXRlciI6IjoiLCJmaWVsZHMi
-  OiIxLDMifSwibmFtZSI6ImN1dHMgc2VsZWN0ZWQgZmllbGRzIiwidG9vbCI6ImN1dCIsImV4cGVjdCI6eyJzdGRpbiI6ImE6Yjpj
-  OmRcbiIsInN0ZG91dEVxdWFscyI6ImE6Y1xuIn19LHsiaW5wdXQiOnsiY29tcGxlbWVudCI6dHJ1ZSwiZGVsaW1pdGVyIjoiOiIs
-  ImZpZWxkcyI6IjIifSwibmFtZSI6ImNvbXBsZW1lbnRzIGEgZmllbGQiLCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7InN0ZGluIjoi
-  YTpiOmNcbiIsInN0ZG91dEVxdWFscyI6ImE6Y1xuIn19LHsiaW5wdXQiOnsiY2hhcmFjdGVycyI6IjEtMiJ9LCJuYW1lIjoiY3V0
-  cyBjaGFyYWN0ZXIgcmFuZ2VzIiwidG9vbCI6ImN1dCIsImV4cGVjdCI6eyJzdGRpbiI6ImFiY2RcbiIsInN0ZG91dEVxdWFscyI6
-  ImFiXG4ifX0seyJpbnB1dCI6eyJieXRlcyI6IjIifSwibmFtZSI6ImN1dHMgYnl0ZXMiLCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7
-  InN0ZGluIjoiYWJjXG4iLCJzdGRvdXRFcXVhbHMiOiJiXG4ifX0seyJpbnB1dCI6eyJkZWxpbWl0ZXIiOiI6IiwiZmllbGRzIjoi
-  MSIsIm9ubHlEZWxpbWl0ZWQiOnRydWV9LCJuYW1lIjoia2VlcHMgbGluZXMgd2l0aG91dCBhIGRlbGltaXRlciIsInRvb2wiOiJj
-  dXQiLCJleHBlY3QiOnsic3RkaW4iOiJwbGFpblxuYTpiXG4iLCJzdGRvdXRFcXVhbHMiOiJwbGFpblxuYVxuIn19LHsiaW5wdXQi
-  Ont9LCJuYW1lIjoicmVqZWN0cyBhIHJlcXVlc3Qgd2l0aCBubyBzZWxlY3RvciIsInRvb2wiOiJjdXQiLCJleHBlY3QiOnsiZXJy
-  b3IiOiJpbnZhbGlkIiwic3RkaW4iOiJ4In19LHsiaW5wdXQiOnsic2V0MSI6ImEteiIsInNldDIiOiJBLVoifSwibmFtZSI6InRy
-  YW5zbGF0ZXMgYSByYW5nZSIsInRvb2wiOiJ0ciIsImV4cGVjdCI6eyJzdGRpbiI6ImFiY1xuIiwic3Rkb3V0RXF1YWxzIjoiQUJD
-  XG4ifX0seyJpbnB1dCI6eyJkZWxldGUiOnRydWUsInNldDEiOiIwLTkifSwibmFtZSI6ImRlbGV0ZXMgYSByYW5nZSIsInRvb2wi
-  OiJ0ciIsImV4cGVjdCI6eyJzdGRpbiI6ImExYjJcbiIsInN0ZG91dEVxdWFscyI6ImFiXG4ifX0seyJpbnB1dCI6eyJzZXQxIjoi
-  YSIsInNxdWVlemUiOnRydWV9LCJuYW1lIjoic3F1ZWV6ZXMgcmVwZWF0cyIsInRvb2wiOiJ0ciIsImV4cGVjdCI6eyJzdGRpbiI6
-  ImFhYWJcbiIsInN0ZG91dEVxdWFscyI6ImFiXG4ifX0seyJpbnB1dCI6eyJjb21wbGVtZW50Ijp0cnVlLCJkZWxldGUiOnRydWUs
-  InNldDEiOiJhLXoifSwibmFtZSI6ImRlbGV0ZXMgdGhlIGNvbXBsZW1lbnQgb2YgYSByYW5nZSIsInRvb2wiOiJ0ciIsImV4cGVj
-  dCI6eyJzdGRpbiI6ImExYiFcbiIsInN0ZG91dEVxdWFscyI6ImFiXG4ifX0seyJpbnB1dCI6eyJzZXQxIjoiWzpkaWdpdDpdIiwi
-  c2V0MiI6IngifSwibmFtZSI6InRyYW5zbGF0ZXMgYSBjaGFyYWN0ZXIgY2xhc3MiLCJ0b29sIjoidHIiLCJleHBlY3QiOnsic3Rk
-  aW4iOiJhMWIyXG4iLCJzdGRvdXRFcXVhbHMiOiJheGJ4XG4ifX0seyJpbnB1dCI6eyJzZXQxIjoiXFwifSwibmFtZSI6InJlamVj
-  dHMgYSBkYW5nbGluZyBiYWNrc2xhc2giLCJ0b29sIjoidHIiLCJleHBlY3QiOnsiZXJyb3IiOiJpbnZhbGlkIiwic3RkaW4iOiJ4
-  In19XX0=
+{"title":"text, sort, sed and pipe tools","cases":[{"input":{"numeric":true,"unique":true},"name":"sorts \
+numerically and uniquely","tool":"sort","expect":{"stdin":"10 b\\n2 a\\n2 a\\n","stdoutEquals":"2 a\\n10 \
+b\\n"}},{"input":{"reverse":true},"name":"reverses the order","tool":"sort","expect":{"stdin":"a\\nb\\n",\
+"stdoutEquals":"b\\na\\n"}},{"input":{"field":{"$value":0},"ignoreCase":true,"separator":" "},\
+"name":"sorts by a case-insensitive field","tool":"sort","expect":{"stdin":"x B\\ny a\\n",\
+"stdoutEquals":"y a\\nx B\\n"}},{"input":{"count":true},"name":"counts duplicate groups","tool":"uniq",\
+"expect":{"stdin":"a\\na\\nb\\n","stdoutContains":"2 a"}},{"input":{"repeated":true},"name":"keeps only \
+repeated lines","tool":"uniq","expect":{"stdin":"a\\na\\nb\\n","stdoutEquals":"a\\n"}},\
+{"input":{"ignoreCase":true,"uniqueOnly":true},"name":"keeps unique lines ignoring case","tool":"uniq",\
+"expect":{"stdin":"a\\nA\\nb\\n","stdoutEquals":"b\\n"}},{"input":{"skipChars":{"$value":1},\
+"skipFields":{"$value":2}},"name":"skips leading fields","tool":"uniq","expect":{"stdin":"x a\\ny a\\n",\
+"stdoutEquals":"x a\\n"}},{"input":{"delimiter":":","fields":"1,3"},"name":"cuts selected fields",\
+"tool":"cut","expect":{"stdin":"a:b:c:d\\n","stdoutEquals":"a:c\\n"}},{"input":{"complement":true,\
+"delimiter":":","fields":"2"},"name":"complements a field","tool":"cut","expect":{"stdin":"a:b:c\\n",\
+"stdoutEquals":"a:c\\n"}},{"input":{"characters":"1-2"},"name":"cuts character ranges","tool":"cut",\
+"expect":{"stdin":"abcd\\n","stdoutEquals":"ab\\n"}},{"input":{"bytes":"2"},"name":"cuts bytes",\
+"tool":"cut","expect":{"stdin":"abc\\n","stdoutEquals":"b\\n"}},{"input":{"delimiter":":","fields":"1",\
+"onlyDelimited":true},"name":"keeps lines without a delimiter","tool":"cut",\
+"expect":{"stdin":"plain\\na:b\\n","stdoutEquals":"plain\\na\\n"}},{"input":{},"name":"rejects a request \
+with no selector","tool":"cut","expect":{"error":"invalid","stdin":"x"}},{"input":{"set1":"a-z",\
+"set2":"A-Z"},"name":"translates a range","tool":"tr","expect":{"stdin":"abc\\n",\
+"stdoutEquals":"ABC\\n"}},{"input":{"delete":true,"set1":"0-9"},"name":"deletes a range","tool":"tr",\
+"expect":{"stdin":"a1b2\\n","stdoutEquals":"ab\\n"}},{"input":{"set1":"a","squeeze":true},\
+"name":"squeezes repeats","tool":"tr","expect":{"stdin":"aaab\\n","stdoutEquals":"ab\\n"}},\
+{"input":{"complement":true,"delete":true,"set1":"a-z"},"name":"deletes the complement of a range",\
+"tool":"tr","expect":{"stdin":"a1b!\\n","stdoutEquals":"ab\\n"}},{"input":{"set1":"[:digit:]","set2":"x"},\
+"name":"translates a character class","tool":"tr","expect":{"stdin":"a1b2\\n","stdoutEquals":"axbx\\n"}},\
+{"input":{"set1":"\\\\"},"name":"rejects a dangling backslash","tool":"tr","expect":{"error":"invalid",\
+"stdin":"x"}}]}
 `;
 
-const HOOKS: string = String.raw `
-{
-  "values": [
-    2,
-    0,
-    1
-  ]
-}
+const HOOKS: string = `
+{"values":[2,0,1]}
 `;
 
 defineDecodedSuite(Q1, HOOKS);

@@ -1,41 +1,30 @@
 import { registerOptionTables } from './misc-options.js';
 
 const Q1: string = `
-  W1siY3V0IGNvdmVycyBvdXRwdXQgZGVsaW1pdGVyIGFuZCBpbnZhbGlkIHJhbmdlcyIseyIkc2V0dXAiOjB9LFt7ImlucHV0Ijp7
-  ImRlbGltaXRlciI6IjoiLCJmaWVsZHMiOiIxLDIiLCJvdXRwdXREZWxpbWl0ZXIiOiItIn0sIm5hbWUiOiJ1c2VzIGEgY3VzdG9t
-  IG91dHB1dCBkZWxpbWl0ZXIiLCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7InN0ZGluIjoiYTpiOmNcbiIsInN0ZG91dEVxdWFscyI6
-  ImEtYlxuIn19LHsiaW5wdXQiOnsiZmllbGRzIjoiMCJ9LCJuYW1lIjoicmVqZWN0cyBmaWVsZCB6ZXJvIiwidG9vbCI6ImN1dCIs
-  ImV4cGVjdCI6eyJlcnJvciI6ImludmFsaWQiLCJzdGRpbiI6ImEifX0seyJpbnB1dCI6eyJmaWVsZHMiOiIxIn0sIm5hbWUiOiJk
-  ZWZhdWx0cyB0byB0YWIgZGVsaW1pdGVycyIsInRvb2wiOiJjdXQiLCJleHBlY3QiOnsic3RkaW4iOiJhXHRiXG4iLCJzdGRvdXRF
-  cXVhbHMiOiJhXG4ifX0seyJpbnB1dCI6eyJmaWVsZHMiOiJ4In0sIm5hbWUiOiJyZWplY3RzIGEgbm9uLW51bWVyaWMgZmllbGQi
-  LCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7ImVycm9yIjoiaW52YWxpZCIsInN0ZGluIjoiYSJ9fSx7ImlucHV0Ijp7ImZpZWxkcyI6
-  IjEtIn0sIm5hbWUiOiJhY2NlcHRzIGFuIG9wZW4gcmFuZ2UiLCJ0b29sIjoiY3V0IiwiZXhwZWN0Ijp7InN0ZGluIjoiYTpiOmNc
-  biIsInN0ZG91dEVxdWFscyI6ImE6YjpjXG4ifX1dXSxbInRyIGNvdmVycyBlc2NhcGVzLCBjbGFzc2VzLCByYW5nZXMgYW5kIGlu
-  dmFsaWQgaW5wdXQiLHsiJHNldHVwIjoxfSxbeyJpbnB1dCI6eyJzZXQxIjoiXFx0Iiwic2V0MiI6IlgifSwibmFtZSI6InRyYW5z
-  bGF0ZXMgdGFiIGVzY2FwZXMiLCJ0b29sIjoidHIiLCJleHBlY3QiOnsic3RkaW4iOiJhXHRiXHRcbiIsInN0ZG91dEVxdWFscyI6
-  ImFYYlhcbiJ9fSx7ImlucHV0Ijp7InNldDEiOiJbOm5vcGU6XSIsInNldDIiOiJ4In0sIm5hbWUiOiJyZWplY3RzIGFuIHVua25v
-  d24gY2xhc3MiLCJ0b29sIjoidHIiLCJleHBlY3QiOnsiZXJyb3IiOiJpbnZhbGlkIiwic3RkaW4iOiJhIn19LHsiaW5wdXQiOnsi
-  c2V0MSI6Ils6dXBwZXI6XSIsInNldDIiOiJ4In0sIm5hbWUiOiJ0cmFuc2xhdGVzIHVwcGVyIGNhc2UiLCJ0b29sIjoidHIiLCJl
-  eHBlY3QiOnsic3RkaW4iOiJBYlxuIiwic3Rkb3V0RXF1YWxzIjoieGJcbiJ9fSx7ImlucHV0Ijp7InNldDEiOiJ6LWEiLCJzZXQy
-  IjoieCJ9LCJuYW1lIjoicmVqZWN0cyBhIHJldmVyc2VkIHJhbmdlIiwidG9vbCI6InRyIiwiZXhwZWN0Ijp7ImVycm9yIjoiaW52
-  YWxpZCIsInN0ZGluIjoiYSJ9fSx7ImlucHV0Ijp7InNldDEiOiJbOmxvd2VyOl0iLCJzZXQyIjoieCJ9LCJuYW1lIjoidHJhbnNs
-  YXRlcyBsb3dlciBjYXNlIiwidG9vbCI6InRyIiwiZXhwZWN0Ijp7InN0ZGluIjoiYWJcbiIsInN0ZG91dEVxdWFscyI6Inh4XG4i
-  fX0seyJpbnB1dCI6eyJzZXQxIjoiWzpzcGFjZTpdIiwic2V0MiI6Il8ifSwibmFtZSI6InRyYW5zbGF0ZXMgd2hpdGVzcGFjZSIs
-  InRvb2wiOiJ0ciIsImV4cGVjdCI6eyJzdGRpbiI6ImEgYlxuIiwic3Rkb3V0RXF1YWxzIjoiYV9iXG4ifX0seyJpbnB1dCI6eyJz
-  ZXQxIjoiWzphbHBoYTpdIiwic2V0MiI6IngifSwibmFtZSI6InRyYW5zbGF0ZXMgbGV0dGVycyIsInRvb2wiOiJ0ciIsImV4cGVj
-  dCI6eyJzdGRpbiI6ImFaXG4iLCJzdGRvdXRFcXVhbHMiOiJ4eFxuIn19LHsiaW5wdXQiOnsic2V0MSI6Ils6YmFkIn0sIm5hbWUi
-  OiJyZWplY3RzIGFuIHVudGVybWluYXRlZCBjbGFzcyIsInRvb2wiOiJ0ciIsImV4cGVjdCI6eyJlcnJvciI6ImludmFsaWQiLCJz
-  dGRpbiI6IngifX0seyJpbnB1dCI6eyJzZXQxIjoiYS16Iiwic2V0MiI6IngifSwibmFtZSI6ImFjY2VwdHMgYSBkZXNjZW5kaW5n
-  IHJhbmdlIiwidG9vbCI6InRyIiwiZXhwZWN0Ijp7InN0ZGluIjoiYSJ9fV1dXQ==
+[["cut covers output delimiter and invalid ranges",{"$setup":0},[{"input":{"delimiter":":","fields":"1,2",\
+"outputDelimiter":"-"},"name":"uses a custom output delimiter","tool":"cut","expect":{"stdin":"a:b:c\\n",\
+"stdoutEquals":"a-b\\n"}},{"input":{"fields":"0"},"name":"rejects field zero","tool":"cut",\
+"expect":{"error":"invalid","stdin":"a"}},{"input":{"fields":"1"},"name":"defaults to tab delimiters",\
+"tool":"cut","expect":{"stdin":"a\\tb\\n","stdoutEquals":"a\\n"}},{"input":{"fields":"x"},"name":"rejects \
+a non-numeric field","tool":"cut","expect":{"error":"invalid","stdin":"a"}},{"input":{"fields":"1-"},\
+"name":"accepts an open range","tool":"cut","expect":{"stdin":"a:b:c\\n","stdoutEquals":"a:b:c\\n"}}]],\
+["tr covers escapes, classes, ranges and invalid input",{"$setup":1},[{"input":{"set1":"\\\\t",\
+"set2":"X"},"name":"translates tab escapes","tool":"tr","expect":{"stdin":"a\\tb\\t\\n",\
+"stdoutEquals":"aXbX\\n"}},{"input":{"set1":"[:nope:]","set2":"x"},"name":"rejects an unknown class",\
+"tool":"tr","expect":{"error":"invalid","stdin":"a"}},{"input":{"set1":"[:upper:]","set2":"x"},\
+"name":"translates upper case","tool":"tr","expect":{"stdin":"Ab\\n","stdoutEquals":"xb\\n"}},\
+{"input":{"set1":"z-a","set2":"x"},"name":"rejects a reversed range","tool":"tr",\
+"expect":{"error":"invalid","stdin":"a"}},{"input":{"set1":"[:lower:]","set2":"x"},"name":"translates \
+lower case","tool":"tr","expect":{"stdin":"ab\\n","stdoutEquals":"xx\\n"}},{"input":{"set1":"[:space:]",\
+"set2":"_"},"name":"translates whitespace","tool":"tr","expect":{"stdin":"a b\\n",\
+"stdoutEquals":"a_b\\n"}},{"input":{"set1":"[:alpha:]","set2":"x"},"name":"translates letters",\
+"tool":"tr","expect":{"stdin":"aZ\\n","stdoutEquals":"xx\\n"}},{"input":{"set1":"[:bad"},"name":"rejects \
+an unterminated class","tool":"tr","expect":{"error":"invalid","stdin":"x"}},{"input":{"set1":"a-z",\
+"set2":"x"},"name":"accepts a descending range","tool":"tr","expect":{"stdin":"a"}}]]]
 `;
 
-const HOOKS: string = String.raw `
-{
-  "setup": [
-    {},
-    {}
-  ]
-}
+const HOOKS: string = `
+{"setup":[{},{}]}
 `;
 
 registerOptionTables(Q1, HOOKS);

@@ -117,7 +117,6 @@ const buildNode = function buildNode(node: RawNode, optional: boolean): TSchema 
   return optional ? typebox.optional(schema) : schema;
 };
 export const decodeSchema = function decodeSchema(source: string): TSchema {
-  const json: string = Buffer.from(source, 'base64').toString('utf8');
-  const parsed: unknown = JSON.parse(json);
+  const parsed: unknown = JSON.parse(source);
   return buildNode(asNode(parsed), false);
 };

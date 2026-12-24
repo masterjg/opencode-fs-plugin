@@ -1,62 +1,39 @@
 import { defineDecodedSuite } from './misc-options.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImFsaWFzIGNhc2VzIiwiY2FzZXMiOlt7ImlucHV0Ijp7InBhdGgiOiJhLnR4dCJ9LCJuYW1lIjoic3RhdCBhY2Nl
-  cHRzIHBhdGgiLCJ0b29sIjoic3RhdCIsImV4cGVjdCI6eyJtZXRhZGF0YSI6eyJwYXRocyI6WyJhLnR4dCJdfSwic3Rkb3V0Q29u
-  dGFpbnMiOiJhLnR4dCJ9fSx7ImlucHV0Ijp7fSwibmFtZSI6InN0YXQgcmVqZWN0cyBhbiBlbXB0eSBwYXRoIGxpc3QiLCJ0b29s
-  Ijoic3RhdCIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7InBhdGgiOiJhLnR4dCJ9LCJuYW1lIjoibHMgYWNjZXB0cyBw
-  YXRoIiwidG9vbCI6ImxzIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiYS50eHQifX0seyJpbnB1dCI6eyJwYXRoIjoiYS50
-  eHQifSwibmFtZSI6ImNhdCBhY2NlcHRzIHBhdGgiLCJ0b29sIjoiY2F0IiwiZXhwZWN0Ijp7InN0ZG91dEVxdWFscyI6ImhlbGxv
-  XG4ifX0seyJpbnB1dCI6eyJuYW1lIjoiYS50eHQiLCJwYXRoIjoiLiJ9LCJuYW1lIjoiZmluZCBhY2NlcHRzIHBhdGgiLCJ0b29s
-  IjoiZmluZCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6ImEudHh0In19LHsiaW5wdXQiOnsiY29udGVudCI6Im5ld1xuIiwi
-  cGF0aCI6Im5ldy50eHQifSwibmFtZSI6InRlZSBhY2NlcHRzIHBhdGggd2l0aCBjb250ZW50IiwidG9vbCI6InRlZSIsImV4cGVj
-  dCI6eyJmaWxlIjp7ImNvbnRlbnQiOiJuZXdcbiIsInBhdGgiOiJuZXcudHh0In19fSx7ImlucHV0Ijp7ImNvbnRlbnQiOiJwYXNz
-  XG4ifSwibmFtZSI6InRlZSBhY2NlcHRzIGNvbnRlbnQgd2l0aG91dCBwYXRocyIsInRvb2wiOiJ0ZWUiLCJleHBlY3QiOnsibWV0
-  YWRhdGEiOnsiZmlsZXMiOltdfSwic3Rkb3V0RXF1YWxzIjoicGFzc1xuIn19LHsiaW5wdXQiOnsicGF0aHMiOlsiYS50eHQiXX0s
-  Im5hbWUiOiJoYXNoIGFjY2VwdHMgcGF0aHMiLCJ0b29sIjoiaGFzaCIsImV4cGVjdCI6eyJzdGRvdXRNYXRjaGVzIjp7IiRyZWdl
-  eHAiOlsiWzAtOWEtZl17NjR9IiwidSJdfX19LHsiaW5wdXQiOnsicGF0aCI6ImEudHh0In0sIm5hbWUiOiJoYXNoIGFjY2VwdHMg
-  cGF0aCIsInRvb2wiOiJoYXNoIiwiZXhwZWN0Ijp7InN0ZG91dE1hdGNoZXMiOnsiJHJlZ2V4cCI6WyJbMC05YS1mXXs2NH0iLCJ1
-  Il19fX0seyJpbnB1dCI6eyJmaWxlcyI6WyJhLnR4dCJdfSwibmFtZSI6Imhhc2ggYWNjZXB0cyBmaWxlcyIsInRvb2wiOiJoYXNo
-  IiwiZXhwZWN0Ijp7InN0ZG91dE1hdGNoZXMiOnsiJHJlZ2V4cCI6WyJbMC05YS1mXXs2NH0iLCJ1Il19fX0seyJpbnB1dCI6e30s
-  Im5hbWUiOiJoYXNoIHJlYWRzIHN0ZGluIHdoZW4gbm8gZmlsZXMgYXJlIGdpdmVuIiwidG9vbCI6Imhhc2giLCJleHBlY3QiOnsi
-  c3RkaW4iOiJoZWxsb1xuIiwic3Rkb3V0Q29udGFpbnMiOiIgIC0ifX0seyJpbnB1dCI6eyJwYXRocyI6WyJkMSIsImQyIl19LCJu
-  YW1lIjoibWtkaXIgY3JlYXRlcyBldmVyeSBwYXRocyBlbnRyeSIsInRvb2wiOiJta2RpciIsImV4cGVjdCI6eyJleGlzdHMiOlt7
-  InBhdGgiOiJkMSIsInZhbHVlIjp0cnVlfSx7InBhdGgiOiJkMiIsInZhbHVlIjp0cnVlfV0sIm1ldGFkYXRhIjp7ImNyZWF0ZWQi
-  OnRydWUsInBhdGhzIjpbImQxIiwiZDIiXX19fSx7ImlucHV0Ijp7InBhdGgiOiJkMSIsInBhdGhzIjpbImQyIl19LCJuYW1lIjoi
-  bWtkaXIgcmVqZWN0cyBwYXRoIGNvbWJpbmVkIHdpdGggcGF0aHMiLCJ0b29sIjoibWtkaXIiLCJleHBlY3QiOiJpbnZhbGlkIn0s
-  eyJpbnB1dCI6e30sIm5hbWUiOiJta2RpciByZWplY3RzIGFuIGVtcHR5IHJlcXVlc3QiLCJ0b29sIjoibWtkaXIiLCJleHBlY3Qi
-  OiJpbnZhbGlkIn0seyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImIudHh0Iiwic291cmNlIjoiYS50eHQifSwibmFtZSI6ImNwIGFj
-  Y2VwdHMgc291cmNlIiwidG9vbCI6ImNwIiwiZXhwZWN0Ijp7ImZpbGUiOnsiY29udGVudCI6ImhlbGxvXG4iLCJwYXRoIjoiYi50
-  eHQifX19LHsiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJiLnR4dCJ9LCJuYW1lIjoiY3AgcmVqZWN0cyBhbiBlbXB0eSBzb3VyY2Ug
-  bGlzdCIsInRvb2wiOiJjcCIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiZC50eHQiLCJzb3Vy
-  Y2UiOiJjLnR4dCJ9LCJuYW1lIjoibXYgYWNjZXB0cyBzb3VyY2UiLCJ0b29sIjoibXYiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRi
-  ZWZvcmUiOjB9LCJleGlzdHMiOlt7InBhdGgiOiJjLnR4dCIsInZhbHVlIjpmYWxzZX1dLCJmaWxlIjp7ImNvbnRlbnQiOiJtb3Zl
-  XG4iLCJwYXRoIjoiZC50eHQifX19LHsiaW5wdXQiOnsiZGVzdGluYXRpb24iOiJkLnR4dCJ9LCJuYW1lIjoibXYgcmVqZWN0cyBh
-  biBlbXB0eSBzb3VyY2UgbGlzdCIsInRvb2wiOiJtdiIsImV4cGVjdCI6ImludmFsaWQifSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9u
-  IjoibGluayIsInNvdXJjZSI6ImEudHh0Iiwic3ltYm9saWMiOnRydWV9LCJuYW1lIjoibG4gYWNjZXB0cyBzb3VyY2UiLCJ0b29s
-  IjoibG4iLCJleHBlY3QiOnsic3ltbGluayI6eyJwYXRoIjoibGluayIsInRhcmdldCI6ImEudHh0In19fSx7ImlucHV0Ijp7ImRl
-  c3RpbmF0aW9uIjoibGluayJ9LCJuYW1lIjoibG4gcmVqZWN0cyBhbiBlbXB0eSBzb3VyY2UgbGlzdCIsInRvb2wiOiJsbiIsImV4
-  cGVjdCI6ImludmFsaWQifV19
+{"title":"alias cases","cases":[{"input":{"path":"a.txt"},"name":"stat accepts path","tool":"stat",\
+"expect":{"metadata":{"paths":["a.txt"]},"stdoutContains":"a.txt"}},{"input":{},"name":"stat rejects an \
+empty path list","tool":"stat","expect":"invalid"},{"input":{"path":"a.txt"},"name":"ls accepts path",\
+"tool":"ls","expect":{"stdoutContains":"a.txt"}},{"input":{"path":"a.txt"},"name":"cat accepts path",\
+"tool":"cat","expect":{"stdoutEquals":"hello\\n"}},{"input":{"name":"a.txt","path":"."},"name":"find \
+accepts path","tool":"find","expect":{"stdoutContains":"a.txt"}},{"input":{"content":"new\\n",\
+"path":"new.txt"},"name":"tee accepts path with content","tool":"tee",\
+"expect":{"file":{"content":"new\\n","path":"new.txt"}}},{"input":{"content":"pass\\n"},"name":"tee \
+accepts content without paths","tool":"tee","expect":{"metadata":{"files":[]},"stdoutEquals":"pass\\n"}},\
+{"input":{"paths":["a.txt"]},"name":"hash accepts paths","tool":"hash",\
+"expect":{"stdoutMatches":{"$regexp":["[0-9a-f]{64}","u"]}}},{"input":{"path":"a.txt"},"name":"hash \
+accepts path","tool":"hash","expect":{"stdoutMatches":{"$regexp":["[0-9a-f]{64}","u"]}}},\
+{"input":{"files":["a.txt"]},"name":"hash accepts files","tool":"hash",\
+"expect":{"stdoutMatches":{"$regexp":["[0-9a-f]{64}","u"]}}},{"input":{},"name":"hash reads stdin when no \
+files are given","tool":"hash","expect":{"stdin":"hello\\n","stdoutContains":"  -"}},\
+{"input":{"paths":["d1","d2"]},"name":"mkdir creates every paths entry","tool":"mkdir",\
+"expect":{"exists":[{"path":"d1","value":true},{"path":"d2","value":true}],"metadata":{"created":true,\
+"paths":["d1","d2"]}}},{"input":{"path":"d1","paths":["d2"]},"name":"mkdir rejects path combined with \
+paths","tool":"mkdir","expect":"invalid"},{"input":{},"name":"mkdir rejects an empty request",\
+"tool":"mkdir","expect":"invalid"},{"input":{"destination":"b.txt","source":"a.txt"},"name":"cp accepts \
+source","tool":"cp","expect":{"file":{"content":"hello\\n","path":"b.txt"}}},\
+{"input":{"destination":"b.txt"},"name":"cp rejects an empty source list","tool":"cp","expect":"invalid"},\
+{"input":{"destination":"d.txt","source":"c.txt"},"name":"mv accepts source","tool":"mv",\
+"expect":{"before":{"$before":0},"exists":[{"path":"c.txt","value":false}],"file":{"content":"move\\n",\
+"path":"d.txt"}}},{"input":{"destination":"d.txt"},"name":"mv rejects an empty source list","tool":"mv",\
+"expect":"invalid"},{"input":{"destination":"link","source":"a.txt","symbolic":true},"name":"ln accepts \
+source","tool":"ln","expect":{"symlink":{"path":"link","target":"a.txt"}}},\
+{"input":{"destination":"link"},"name":"ln rejects an empty source list","tool":"ln","expect":"invalid"}]}
 `;
 
-const HOOKS: string = String.raw `
-{
-  "before": [
-    {
-      "entries": {
-        "c.txt": "move\n"
-      }
-    }
-  ],
-  "setup": [
-    {
-      "entries": {
-        "a.txt": "hello\n",
-        "g.txt": "one\ntwo\n"
-      }
-    }
-  ]
-}
+const HOOKS: string = `
+{"before":[{"entries":{"c.txt":"move\\n"}}],"setup":[{"entries":{"a.txt":"hello\\n",\
+"g.txt":"one\\ntwo\\n"}}]}
 `;
 
 defineDecodedSuite(Q1, HOOKS);

@@ -1,52 +1,33 @@
 import { defineDecodedSuite } from './misc-options.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6InRleHQsIHNvcnQsIHNlZCBhbmQgcGlwZSB0b29scyIsImNhc2VzIjpbeyJpbnB1dCI6eyJzY3JpcHQiOiJzL2Zv
-  by9iYXIvZyJ9LCJuYW1lIjoic3Vic3RpdHV0ZXMgZXZlcnkgbWF0Y2ggaW4gYSBzdHJlYW0iLCJ0b29sIjoic2VkIiwiZXhwZWN0
-  Ijp7InN0ZGluIjoiZm9vIGZvb1xuIiwic3Rkb3V0RXF1YWxzIjoiYmFyIGJhclxuIn19LHsiaW5wdXQiOnsiaW5QbGFjZSI6dHJ1
-  ZSwicGF0aHMiOlsiYSJdLCJzY3JpcHQiOiJzL2Zvby9iYXIvIn0sIm5hbWUiOiJzdWJzdGl0dXRlcyBpbiBwbGFjZSIsInRvb2wi
-  OiJzZWQiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJmaWxlIjp7ImNvbnRlbnQiOiJiYXJcbiIsInBhdGgiOiJh
-  In19fSx7ImlucHV0Ijp7ImV4cHJlc3Npb25zIjpbInMvYi9jLyJdLCJzY3JpcHQiOiJzL2EvYi8ifSwibmFtZSI6ImNoYWlucyBz
-  Y3JpcHQgYW5kIGV4cHJlc3Npb25zIiwidG9vbCI6InNlZCIsImV4cGVjdCI6eyJzdGRpbiI6ImFcbiIsInN0ZG91dEVxdWFscyI6
-  ImNcbiJ9fSx7ImlucHV0Ijp7InNjcmlwdCI6ImQifSwibmFtZSI6InJlamVjdHMgYW4gdW5zdXBwb3J0ZWQgY29tbWFuZCIsInRv
-  b2wiOiJzZWQiLCJleHBlY3QiOnsiZXJyb3IiOiJ1bnN1cHBvcnRlZCIsInN0ZGluIjoieCJ9fSx7ImlucHV0Ijp7ImluUGxhY2Ui
-  OnRydWUsInNjcmlwdCI6InMvYS9iLyJ9LCJuYW1lIjoicmVqZWN0cyBpbi1wbGFjZSBlZGl0aW5nIHdpdGhvdXQgcGF0aHMiLCJ0
-  b29sIjoic2VkIiwiZXhwZWN0IjoiaW52YWxpZCJ9LHsiaW5wdXQiOnsic2NyaXB0Ijoicy9hXFwvYi9jLyJ9LCJuYW1lIjoiYWNj
-  ZXB0cyBlc2NhcGVkIGRlbGltaXRlcnMiLCJ0b29sIjoic2VkIiwiZXhwZWN0Ijp7InN0ZGluIjoiYS9iXG4iLCJzdGRvdXRFcXVh
-  bHMiOiJjXG4ifX0seyJpbnB1dCI6eyJzY3JpcHQiOiJzL2Zvby9iYXIvIn0sIm5hbWUiOiJrZWVwcyBhIG1pc3NpbmcgdHJhaWxp
-  bmcgbmV3bGluZSIsInRvb2wiOiJzZWQiLCJleHBlY3QiOnsic3RkaW4iOiJmb28iLCJzdGRvdXRFcXVhbHMiOiJiYXIifX0seyJp
-  bnB1dCI6eyJleHRlbmRlZFJlZ2V4cCI6dHJ1ZSwic2NyaXB0Ijoicy9mb28vYmFyLyJ9LCJuYW1lIjoic3Vic3RpdHV0ZXMgd2l0
-  aCBleHRlbmRlZCByZWdleHAgZW5hYmxlZCIsInRvb2wiOiJzZWQiLCJleHBlY3QiOnsic3RkaW4iOiJmb29cbiIsInN0ZG91dEVx
-  dWFscyI6ImJhclxuIn19LHsiaW5wdXQiOnsic2NyaXB0Ijoicy9hYiJ9LCJuYW1lIjoicmVqZWN0cyBhIG1hbGZvcm1lZCBzY3Jp
-  cHQiLCJ0b29sIjoic2VkIiwiZXhwZWN0Ijp7ImVycm9yIjoiaW52YWxpZCIsInN0ZGluIjoieCJ9fSx7ImlucHV0Ijp7InNjcmlw
-  dCI6InMvYVxcIn0sIm5hbWUiOiJyZWplY3RzIGEgdHJhaWxpbmcgYmFja3NsYXNoIiwidG9vbCI6InNlZCIsImV4cGVjdCI6eyJl
-  cnJvciI6ImludmFsaWQiLCJzdGRpbiI6IngifX0seyJpbnB1dCI6eyJvdXRwdXQiOiJvdXQiLCJzdGFnZXMiOlt7ImFyZ3MiOnsi
-  cGF0aHMiOlsibG9nIl19LCJ0b29sIjoiY2F0In0seyJhcmdzIjp7ImludmVydCI6dHJ1ZSwicGF0dGVybiI6IkVSUk9SIn0sInRv
-  b2wiOiJncmVwIn0seyJhcmdzIjp7InVuaXF1ZSI6dHJ1ZX0sInRvb2wiOiJzb3J0In1dfSwibmFtZSI6ImNoYWlucyBzdGFnZXMg
-  YW5kIHdyaXRlcyB0aGUgb3V0cHV0IGZpbGUiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0s
-  ImZpbGUiOnsiY29udGVudCI6ImFcbmJcbiIsInBhdGgiOiJvdXQifSwibWV0YWRhdGEiOnsib3V0cHV0Ijoib3V0In0sInN0ZG91
-  dEVxdWFscyI6ImFcbmJcbiJ9fSx7ImlucHV0Ijp7InN0YWdlcyI6W3sidG9vbCI6Im5vcGUifV19LCJuYW1lIjoicmVqZWN0cyBh
-  biB1bmtub3duIHRvb2wiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6InVuc3VwcG9ydGVkIn0seyJpbnB1dCI6eyJzdGFnZXMiOlt7
-  InRvb2wiOiJjcCJ9XX0sIm5hbWUiOiJyZWplY3RzIGEgbm9uLXBpcGVhYmxlIHRvb2wiLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6
-  InVuc3VwcG9ydGVkIn0seyJpbnB1dCI6eyJzdGFnZXMiOlt7ImFyZ3MiOnsicGF0dGVybiI6IngifSwidG9vbCI6ImdyZXAifV19
-  LCJuYW1lIjoicmVqZWN0cyBhIHN0YWdlIHdpdGhvdXQgc3RkaW4iLCJ0b29sIjoicGlwZSIsImV4cGVjdCI6ImludmFsaWQifV19
+{"title":"text, sort, sed and pipe tools","cases":[{"input":{"script":"s/foo/bar/g"},"name":"substitutes \
+every match in a stream","tool":"sed","expect":{"stdin":"foo foo\\n","stdoutEquals":"bar bar\\n"}},\
+{"input":{"inPlace":true,"paths":["a"],"script":"s/foo/bar/"},"name":"substitutes in place","tool":"sed",\
+"expect":{"before":{"$before":0},"file":{"content":"bar\\n","path":"a"}}},\
+{"input":{"expressions":["s/b/c/"],"script":"s/a/b/"},"name":"chains script and expressions","tool":"sed",\
+"expect":{"stdin":"a\\n","stdoutEquals":"c\\n"}},{"input":{"script":"d"},"name":"rejects an unsupported \
+command","tool":"sed","expect":{"error":"unsupported","stdin":"x"}},{"input":{"inPlace":true,\
+"script":"s/a/b/"},"name":"rejects in-place editing without paths","tool":"sed","expect":"invalid"},\
+{"input":{"script":"s/a\\\\/b/c/"},"name":"accepts escaped delimiters","tool":"sed",\
+"expect":{"stdin":"a/b\\n","stdoutEquals":"c\\n"}},{"input":{"script":"s/foo/bar/"},"name":"keeps a \
+missing trailing newline","tool":"sed","expect":{"stdin":"foo","stdoutEquals":"bar"}},\
+{"input":{"extendedRegexp":true,"script":"s/foo/bar/"},"name":"substitutes with extended regexp enabled",\
+"tool":"sed","expect":{"stdin":"foo\\n","stdoutEquals":"bar\\n"}},{"input":{"script":"s/ab"},\
+"name":"rejects a malformed script","tool":"sed","expect":{"error":"invalid","stdin":"x"}},\
+{"input":{"script":"s/a\\\\"},"name":"rejects a trailing backslash","tool":"sed",\
+"expect":{"error":"invalid","stdin":"x"}},{"input":{"output":"out","stages":[{"args":{"paths":["log"]},\
+"tool":"cat"},{"args":{"invert":true,"pattern":"ERROR"},"tool":"grep"},{"args":{"unique":true},\
+"tool":"sort"}]},"name":"chains stages and writes the output file","tool":"pipe",\
+"expect":{"before":{"$before":1},"file":{"content":"a\\nb\\n","path":"out"},"metadata":{"output":"out"},\
+"stdoutEquals":"a\\nb\\n"}},{"input":{"stages":[{"tool":"nope"}]},"name":"rejects an unknown tool",\
+"tool":"pipe","expect":"unsupported"},{"input":{"stages":[{"tool":"cp"}]},"name":"rejects a non-pipeable \
+tool","tool":"pipe","expect":"unsupported"},{"input":{"stages":[{"args":{"pattern":"x"},"tool":"grep"}]},\
+"name":"rejects a stage without stdin","tool":"pipe","expect":"invalid"}]}
 `;
 
-const HOOKS: string = String.raw `
-{
-  "before": [
-    {
-      "entries": {
-        "a": "foo\n"
-      }
-    },
-    {
-      "entries": {
-        "log": "b\na\nb\nERROR\n"
-      }
-    }
-  ]
-}
+const HOOKS: string = `
+{"before":[{"entries":{"a":"foo\\n"}},{"entries":{"log":"b\\na\\nb\\nERROR\\n"}}]}
 `;
 
 defineDecodedSuite(Q1, HOOKS);

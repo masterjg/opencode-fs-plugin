@@ -26,12 +26,11 @@ value:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImZvcm1hdCI6eyJkZXNj
-  cmlwdGlvbiI6Ik91dHB1dCBzdHlsZS4gRGVmYXVsdDogaXNvLiIsImFueU9mIjpbeyJjb25zdCI6ImlzbyIsInR5cGUiOiJzdHJp
-  bmcifSx7ImNvbnN0IjoidW5peCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoicmZjIiwidHlwZSI6InN0cmluZyJ9LHsiY29u
-  c3QiOiJkYXRlIiwidHlwZSI6InN0cmluZyJ9XX0sInV0YyI6eyJkZXNjcmlwdGlvbiI6IlVzZSBVVEMgKGAtdWApLiIsInR5cGUi
-  OiJib29sZWFuIn0sInZhbHVlIjp7ImRlc2NyaXB0aW9uIjoiRGF0ZSBzdHJpbmcgcGFyc2VkIGJ5IERhdGUucGFyc2UsIG9yIEBl
-  cG9jaCBzZWNvbmRzIChgLWRgKS4iLCJ0eXBlIjoic3RyaW5nIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"format":{"description":"Output style. \
+Default: iso.","anyOf":[{"const":"iso","type":"string"},{"const":"unix","type":"string"},{"const":"rfc",\
+"type":"string"},{"const":"date","type":"string"}]},"utc":{"description":"Use UTC (\`-u\`).",\
+"type":"boolean"},"value":{"description":"Date string parsed by Date.parse, or @epoch seconds (\`-d\`).",\
+"type":"string"}}}
 `);
 type DateFormat = 'date' | 'iso' | 'unix' | 'rfc';
 const parseDate = (value: string | undefined): Date => {
@@ -77,9 +76,8 @@ const dateText = function dateText(date: Ro<Date>, epoch: number, input: Ro<Inpu
   return zonedDateText(date, input);
 };
 const DATE_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlByaW50IHRoZSBjdXJyZW50IGRhdGUgb3IgYSBwYXJzZWQgZGF0ZSBhcyBJU08sIFVuaXggc2Vjb25k
-  cywgUkZDIDI4MjIsIG9yIEpTIGRhdGUgdGV4dCAoYC11YCwgYC1kYCwgYC1JYCkuIiwibXV0YXRlcyI6ZmFsc2UsIm5hbWUiOiJk
-  YXRlIiwicGlwZWFibGUiOmZhbHNlfQ==
+{"description":"Print the current date or a parsed date as ISO, Unix seconds, RFC 2822, or JS date text \
+(\`-u\`, \`-d\`, \`-I\`).","mutates":false,"name":"date","pipeable":false}
 `;
 export const dateTool: ToolSpec<Input> = toolSpec<Input>(DATE_META, [
   inputSchema,

@@ -29,8 +29,7 @@ const checkMeta = function checkMeta(record: RawRecord): ToolMeta {
   return { ...{ description, mutates }, ...{ name, pipeable: asPipeMode(pipeable) } };
 };
 const parseMeta = function parseMeta(source: string): ToolMeta {
-  const text: string = Buffer.from(source, 'base64').toString('utf8');
-  const parsed: unknown = JSON.parse(text);
+  const parsed: unknown = JSON.parse(source);
   const record: RawRecord = requireRecord(parsed, 'invalid tool metadata');
   return checkMeta(record);
 };

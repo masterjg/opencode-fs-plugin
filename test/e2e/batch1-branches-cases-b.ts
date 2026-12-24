@@ -27,43 +27,34 @@ import { mv } from '../magic-numbers.js';
 
 /** CASES_B branch cases. */
 const Q1: string = `
-  W3siaW5wdXQiOnsibGVmdCI6ImVtcHR5MSIsInJpZ2h0IjoiZW1wdHkyIn0sIm5hbWUiOiJjb3ZlcnMgZGQgbGltaXRzIGFuZCBj
-  b21tIHJlYWQgZmFpbHVyZXM6IGNvbW0gY29tcGFyZXMgZW1wdHkgZmlsZXMiLCJ0b29sIjoiY29tbSIsImV4cGVjdCI6eyJiZWZv
-  cmUiOnsiJGJlZm9yZSI6MH0sInN0ZG91dEVxdWFscyI6IiJ9fSx7ImlucHV0Ijp7fSwibmFtZSI6ImNvdmVycyBkYXRlIGRlZmF1
-  bHRzLCBmaW5kbW50IGhlYWRlcnMgYW5kIHVwdGltZSBkdXJhdGlvbnM6IGRhdGUgZGVmYXVsdHMgdG8gSVNPIG91dHB1dCIsInRv
-  b2wiOiJkYXRlIiwiZXhwZWN0Ijp7ImNoZWNrIjp7IiRjaGVjayI6MH0sInN0ZG91dE1hdGNoZXMiOnsiJHJlZ2V4cCI6WyJeXFxk
-  ezR9LVxcZHsyfS1cXGR7Mn1UIiwidSJdfX19LHsiaW5wdXQiOnt9LCJuYW1lIjoiY292ZXJzIGRhdGUgZGVmYXVsdHMsIGZpbmRt
-  bnQgaGVhZGVycyBhbmQgdXB0aW1lIGR1cmF0aW9uczogZmluZG1udCBwcmludHMgdGhlIGRlZmF1bHQgaGVhZGVyIiwidG9vbCI6
-  ImZpbmRtbnQiLCJleHBlY3QiOnsiY2hlY2siOnsiJGNoZWNrIjoxfSwic3Rkb3V0Q29udGFpbnMiOiJUQVJHRVQgU09VUkNFIEZT
-  VFlQRSBPUFRJT05TIn19LHsiaW5wdXQiOnsiYXJjaGl2ZSI6ImJsYW5rLmEiLCJtb2RlIjoibGlzdCJ9LCJuYW1lIjoic2tpcHMg
-  c3ltYm9sIHRhYmxlcyBhbmQgZGVmYXVsdHMgYmxhbmsgYXIgZmllbGRzOiBhciBsaXN0cyBhIGJsYW5rIG1lbWJlciBoZWFkZXIi
-  LCJ0b29sIjoiYXIiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjF9LCJzdGRvdXRFcXVhbHMiOiJiLnR4dFxuIn19LHsi
-  aW5wdXQiOnsiYXJjaGl2ZSI6ImJsYW5rLmEiLCJtb2RlIjoiZXh0cmFjdCJ9LCJuYW1lIjoic2tpcHMgc3ltYm9sIHRhYmxlcyBh
-  bmQgZGVmYXVsdHMgYmxhbmsgYXIgZmllbGRzOiBhciBleHRyYWN0cyBhIGJsYW5rIG1lbWJlciBoZWFkZXIiLCJ0b29sIjoiYXIi
-  LCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjJ9LCJtZXRhZGF0YSI6eyJleHRyYWN0ZWQiOnsiJHZhbHVlIjowfX19fSx7
-  ImlucHV0Ijp7ImFyY2hpdmUiOiJ0cnVuYy5hIiwibW9kZSI6Imxpc3QifSwibmFtZSI6InJlamVjdHMgdHJ1bmNhdGVkIGFuZCB1
-  bnNhZmUgYXIgYXJjaGl2ZXM6IGFyIHJlamVjdHMgYSB0cnVuY2F0ZWQgbWVtYmVyIiwidG9vbCI6ImFyIiwiZXhwZWN0Ijp7ImJl
-  Zm9yZSI6eyIkYmVmb3JlIjozfSwiZXJyb3IiOiJhcmNoaXZlIn19LHsiaW5wdXQiOnsiYXJjaGl2ZSI6ImV2aWwuYSIsIm1vZGUi
-  OiJleHRyYWN0In0sIm5hbWUiOiJyZWplY3RzIHRydW5jYXRlZCBhbmQgdW5zYWZlIGFyIGFyY2hpdmVzOiBhciByZWplY3RzIGEg
-  dHJhdmVyc2FsIG1lbWJlciIsInRvb2wiOiJhciIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6NH0sImVycm9yIjoiYXJj
-  aGl2ZSJ9fSx7ImlucHV0Ijp7ImFyY2hpdmUiOiJzaG9ydC5jcGlvIiwibW9kZSI6Imxpc3QifSwibmFtZSI6ImhhbmRsZXMgY3Bp
-  byB0cnVuY2F0aW9uLCBiYWQgbWFnaWMgYW5kIHVuc2FmZSBtZW1iZXJzOiBjcGlvIHJlamVjdHMgYSB0cnVuY2F0ZWQgaGVhZGVy
-  IiwidG9vbCI6ImNwaW8iLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjV9LCJlcnJvciI6ImFyY2hpdmUifX0seyJpbnB1
-  dCI6eyJhcmNoaXZlIjoiYmFkLmNwaW8iLCJtb2RlIjoibGlzdCJ9LCJuYW1lIjoiaGFuZGxlcyBjcGlvIHRydW5jYXRpb24sIGJh
-  ZCBtYWdpYyBhbmQgdW5zYWZlIG1lbWJlcnM6IGNwaW8gcmVqZWN0cyBiYWQgbWFnaWMiLCJ0b29sIjoiY3BpbyIsImV4cGVjdCI6
-  eyJiZWZvcmUiOnsiJGJlZm9yZSI6Nn0sImVycm9yIjoiYXJjaGl2ZSJ9fSx7ImlucHV0Ijp7ImFyY2hpdmUiOiJldmlsLmNwaW8i
-  LCJkaXJlY3RvcnkiOiJvdXQiLCJtb2RlIjoiZXh0cmFjdCJ9LCJuYW1lIjoiaGFuZGxlcyBjcGlvIHRydW5jYXRpb24sIGJhZCBt
-  YWdpYyBhbmQgdW5zYWZlIG1lbWJlcnM6IGNwaW8gcmVqZWN0cyBhIHRyYXZlcnNhbCBtZW1iZXIiLCJ0b29sIjoiY3BpbyIsImV4
-  cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6N30sImVycm9yIjoiYXJjaGl2ZSJ9fSx7ImlucHV0Ijp7ImFyY2hpdmUiOiJzdGRp
-  bi5jcGlvIiwibW9kZSI6Imxpc3QifSwibmFtZSI6ImhhbmRsZXMgY3BpbyB0cnVuY2F0aW9uLCBiYWQgbWFnaWMgYW5kIHVuc2Fm
-  ZSBtZW1iZXJzOiBjcGlvIGxpc3RzIGEgbWVtYmVyIGNyZWF0ZWQgZnJvbSBzdGRpbiIsInRvb2wiOiJjcGlvIiwiZXhwZWN0Ijp7
-  ImJlZm9yZSI6eyIkYmVmb3JlIjo4fSwic3Rkb3V0RXF1YWxzIjoic3RkaW5cbiJ9fSx7ImlucHV0Ijp7ImFyY2hpdmUiOiJwbGFp
-  bi5jcGlvIiwibW9kZSI6Imxpc3QifSwibmFtZSI6ImhhbmRsZXMgY3BpbyB0cnVuY2F0aW9uLCBiYWQgbWFnaWMgYW5kIHVuc2Fm
-  ZSBtZW1iZXJzOiBjcGlvIGxpc3RzIGEgbWVtYmVyIGNyZWF0ZWQgZnJvbSBwYXRocyIsInRvb2wiOiJjcGlvIiwiZXhwZWN0Ijp7
-  ImJlZm9yZSI6eyIkYmVmb3JlIjo5fSwic3Rkb3V0RXF1YWxzIjoiZmlsZVxuIn19LHsiaW5wdXQiOnsiYXJjaGl2ZSI6InBsYWlu
-  LmNwaW8iLCJtb2RlIjoiZXh0cmFjdCJ9LCJuYW1lIjoiaGFuZGxlcyBjcGlvIHRydW5jYXRpb24sIGJhZCBtYWdpYyBhbmQgdW5z
-  YWZlIG1lbWJlcnM6IGNwaW8gZXh0cmFjdHMgYSBwbGFpbiBtZW1iZXIiLCJ0b29sIjoiY3BpbyIsImV4cGVjdCI6eyJiZWZvcmUi
-  OnsiJGJlZm9yZSI6MTB9LCJtZXRhZGF0YSI6eyJleHRyYWN0ZWQiOnsiJHZhbHVlIjowfX19fV0=
+[{"input":{"left":"empty1","right":"empty2"},"name":"covers dd limits and comm read failures: comm \
+compares empty files","tool":"comm","expect":{"before":{"$before":0},"stdoutEquals":""}},{"input":{},\
+"name":"covers date defaults, findmnt headers and uptime durations: date defaults to ISO output",\
+"tool":"date","expect":{"check":{"$check":0},"stdoutMatches":{"$regexp":["^\\\\d{4}-\\\\d{2}-\\\\d{2}T",\
+"u"]}}},{"input":{},"name":"covers date defaults, findmnt headers and uptime durations: findmnt prints \
+the default header","tool":"findmnt","expect":{"check":{"$check":1},"stdoutContains":"TARGET SOURCE \
+FSTYPE OPTIONS"}},{"input":{"archive":"blank.a","mode":"list"},"name":"skips symbol tables and defaults \
+blank ar fields: ar lists a blank member header","tool":"ar","expect":{"before":{"$before":1},\
+"stdoutEquals":"b.txt\\n"}},{"input":{"archive":"blank.a","mode":"extract"},"name":"skips symbol tables \
+and defaults blank ar fields: ar extracts a blank member header","tool":"ar",\
+"expect":{"before":{"$before":2},"metadata":{"extracted":{"$value":0}}}},{"input":{"archive":"trunc.a",\
+"mode":"list"},"name":"rejects truncated and unsafe ar archives: ar rejects a truncated member",\
+"tool":"ar","expect":{"before":{"$before":3},"error":"archive"}},{"input":{"archive":"evil.a",\
+"mode":"extract"},"name":"rejects truncated and unsafe ar archives: ar rejects a traversal member",\
+"tool":"ar","expect":{"before":{"$before":4},"error":"archive"}},{"input":{"archive":"short.cpio",\
+"mode":"list"},"name":"handles cpio truncation, bad magic and unsafe members: cpio rejects a truncated \
+header","tool":"cpio","expect":{"before":{"$before":5},"error":"archive"}},{"input":{"archive":"bad.cpio",\
+"mode":"list"},"name":"handles cpio truncation, bad magic and unsafe members: cpio rejects bad magic",\
+"tool":"cpio","expect":{"before":{"$before":6},"error":"archive"}},{"input":{"archive":"evil.cpio",\
+"directory":"out","mode":"extract"},"name":"handles cpio truncation, bad magic and unsafe members: cpio \
+rejects a traversal member","tool":"cpio","expect":{"before":{"$before":7},"error":"archive"}},\
+{"input":{"archive":"stdin.cpio","mode":"list"},"name":"handles cpio truncation, bad magic and unsafe \
+members: cpio lists a member created from stdin","tool":"cpio","expect":{"before":{"$before":8},\
+"stdoutEquals":"stdin\\n"}},{"input":{"archive":"plain.cpio","mode":"list"},"name":"handles cpio \
+truncation, bad magic and unsafe members: cpio lists a member created from paths","tool":"cpio",\
+"expect":{"before":{"$before":9},"stdoutEquals":"file\\n"}},{"input":{"archive":"plain.cpio",\
+"mode":"extract"},"name":"handles cpio truncation, bad magic and unsafe members: cpio extracts a plain \
+member","tool":"cpio","expect":{"before":{"$before":10},"metadata":{"extracted":{"$value":0}}}}]
 `;
 const blankHeader = arHeader(
   'b.txt',

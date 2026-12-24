@@ -79,17 +79,15 @@ const timeoutCase = (script: string, timeoutMs: number): CaseRun => async ({ sb 
 };
 
 const Q1: string = `
-  W1siY29tbWFuZCIsInJ1bnMgYSBwZXJtaXR0ZWQgY29tbWFuZCBhbmQgcmV0dXJucyBKU09OIix7IiRob29rIjowfV0sWyJjb21t
-  YW5kIiwiY2FwdHVyZXMgc3RkZXJyIGFuZCBhIG5vbi16ZXJvIGV4aXQgY29kZSIseyIkaG9vayI6MX1dLFsiY29tbWFuZCIsInBh
-  c3NlcyBhcmd1bWVudHMgdmVyYmF0aW0gd2l0aG91dCBhIHNoZWxsIix7IiRob29rIjoyfV0sWyJjb21tYW5kIiwiZmVlZHMgZGly
-  ZWN0IHN0ZGluIix7IiRob29rIjozfV0sWyJjb21tYW5kIiwidGltZXMgb3V0IGFuZCBraWxscyB0aGUgcHJvY2VzcyIseyIkaG9v
-  ayI6NH1dLFsiY29tbWFuZCIsInJldHVybnMgdGhlIGZ1bGwgc3Rkb3V0Iix7IiRob29rIjo1fV0sWyJjb21tYW5kIiwicmVqZWN0
-  cyBOVUwgYnl0ZXMgaW4gYXJndW1lbnRzIix7IiRob29rIjo2fV0sWyJjb21tYW5kIiwicmV0dXJucyBleGl0IGNvZGUgMSB3aGVu
-  IHRoZSBjaGlsZCBpcyBraWxsZWQgYnkgYSBzaWduYWwiLHsiJGhvb2siOjd9XSxbImNvbW1hbmQiLCJyZXR1cm5zIHRoZSBmdWxs
-  IHN0ZGVyciIseyIkaG9vayI6OH1dLFsiY29tbWFuZCIsImZvcmNlcyBTSUdLSUxMIHdoZW4gdGhlIGNoaWxkIGlnbm9yZXMgU0lH
-  VEVSTSIseyIkaG9vayI6OX1dLFsiY29tbWFuZCIsInN1cnZpdmVzIGEgY2hpbGQgY2xvc2luZyBzdGRpbiBiZWZvcmUgdGhlIHdy
-  aXRlIGNvbXBsZXRlcyIseyIkaG9vayI6MTB9XSxbImNvbW1hbmQiLCJyZXBvcnRzIGEgbWlzc2luZyBleGVjdXRhYmxlIix7IiRo
-  b29rIjoxMX1dLFsiY29tbWFuZCIsIndvcmtzIGFzIGEgcGlwZSBzb3VyY2UiLHsiJGhvb2siOjEyfV1d
+[["command","runs a permitted command and returns JSON",{"$hook":0}],["command","captures stderr and a \
+non-zero exit code",{"$hook":1}],["command","passes arguments verbatim without a shell",{"$hook":2}],\
+["command","feeds direct stdin",{"$hook":3}],["command","times out and kills the process",{"$hook":4}],\
+["command","returns the full stdout",{"$hook":5}],["command","rejects NUL bytes in arguments",\
+{"$hook":6}],["command","returns exit code 1 when the child is killed by a signal",{"$hook":7}],\
+["command","returns the full stderr",{"$hook":8}],["command","forces SIGKILL when the child ignores \
+SIGTERM",{"$hook":9}],["command","survives a child closing stdin before the write completes",\
+{"$hook":10}],["command","reports a missing executable",{"$hook":11}],["command","works as a pipe source",\
+{"$hook":12}]]
 `;
 
 const Q1H: readonly CaseRun[] = [

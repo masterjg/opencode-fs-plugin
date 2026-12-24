@@ -39,15 +39,13 @@ suffixLength:i?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFkZGl0aW9uYWxTdWZm
-  aXgiOnsiZGVzY3JpcHRpb24iOiJFeHRyYSBzdWZmaXggYXBwZW5kZWQgdG8gZXZlcnkgbmFtZSAoYC0tYWRkaXRpb25hbC1zdWZm
-  aXhgKS4iLCJ0eXBlIjoic3RyaW5nIn0sImJ5dGVzIjp7ImRlc2NyaXB0aW9uIjoiQnl0ZXMgcGVyIGNodW5rIChgLWJgKS4iLCJt
-  aW5pbXVtIjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJpbnB1dCI6eyJkZXNjcmlwdGlvbiI6IkZpbGUgdG8gc3BsaXQuIE9taXQgdG8g
-  cmVhZCBzdGRpbi4iLCJ0eXBlIjoic3RyaW5nIn0sImxpbmVzIjp7ImRlc2NyaXB0aW9uIjoiTGluZXMgcGVyIGNodW5rIChgLWxg
-  KS4iLCJtaW5pbXVtIjoxLCJ0eXBlIjoiaW50ZWdlciJ9LCJudW1lcmljIjp7ImRlc2NyaXB0aW9uIjoiTnVtZXJpYyBzdWZmaXhl
-  cyAoYC1kYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwicHJlZml4Ijp7ImRlc2NyaXB0aW9uIjoiT3V0cHV0IG5hbWUgcHJlZml4LiBE
-  ZWZhdWx0OiB4LiIsInR5cGUiOiJzdHJpbmcifSwic3VmZml4TGVuZ3RoIjp7ImRlc2NyaXB0aW9uIjoiU3VmZml4IGxlbmd0aCAo
-  YC1hYCkuIERlZmF1bHQ6IDIuIiwibWF4aW11bSI6MTYsIm1pbmltdW0iOjEsInR5cGUiOiJpbnRlZ2VyIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"additionalSuffix":{"description":"Extra \
+suffix appended to every name (\`--additional-suffix\`).","type":"string"},"bytes":{"description":"Bytes \
+per chunk (\`-b\`).","minimum":1,"type":"integer"},"input":{"description":"File to split. Omit to read \
+stdin.","type":"string"},"lines":{"description":"Lines per chunk (\`-l\`).","minimum":1,"type":"integer"},\
+"numeric":{"description":"Numeric suffixes (\`-d\`).","type":"boolean"},"prefix":{"description":"Output \
+name prefix. Default: x.","type":"string"},"suffixLength":{"description":"Suffix length (\`-a\`). \
+Default: 2.","maximum":16,"minimum":1,"type":"integer"}}}
 `);
 type SplitOptions = { additional: string; numeric: boolean }
   & { prefix: string; suffixLength: number };
@@ -111,8 +109,7 @@ const runSplit = async (ctx: Ctx, input: Ro<Input>, io: Ro<IO>): ToolPromise => 
   return textResult('', { chunks: chunks.length, files: names });
 };
 const SPLIT_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlNwbGl0IGEgZmlsZSBpbnRvIGxpbmUgb3IgYnl0ZSBjaHVua3Mgd2l0aCBhbHBoYWJldGljIG9yIG51
-  bWVyaWMgc3VmZml4ZXMgKGAtbGAsIGAtYmAsIGAtYWAsIGAtZGApLiIsIm11dGF0ZXMiOnRydWUsIm5hbWUiOiJzcGxpdCIsInBp
-  cGVhYmxlIjpmYWxzZX0=
+{"description":"Split a file into line or byte chunks with alphabetic or numeric suffixes (\`-l\`, \`-b\`,\
+ \`-a\`, \`-d\`).","mutates":true,"name":"split","pipeable":false}
 `;
 export const splitTool: ToolSpec<Input> = toolSpec<Input>(SPLIT_META, [inputSchema, runSplit]);

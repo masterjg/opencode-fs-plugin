@@ -47,11 +47,7 @@ const handlerFor = function handlerFor(operation: string): Handler {
   throw new TypeError(`unknown archive step: ${operation}`);
 };
 
-const parseData = (text: string): unknown => {
-  const compact: string = text.replace(/\s+/gu, '');
-  const raw: Buffer = Buffer.from(compact, 'base64');
-  return JSON.parse(raw.toString('utf8'));
-};
+const parseData = (text: string): unknown => JSON.parse(text);
 
 const decodeCase = function decodeCase(value: unknown): SuiteCase {
   const source = recordOf(value, 'archive case');

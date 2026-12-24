@@ -22,10 +22,10 @@ paths:s[]
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7Im1pbWUiOnsiZGVzY3JpcHRpb24iOiJQcmludCBNSU1FIHR5cGVzIGluc3RlYWQgb2YgZGVzY3JpcHRpb25zLiIsInR5
-  cGUiOiJib29sZWFuIn0sInBhdGhzIjp7ImRlc2NyaXB0aW9uIjoiRmlsZXMgdG8gaW5zcGVjdC4iLCJtaW5JdGVtcyI6MSwidHlw
-  ZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19fX0=
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"mime":{"description":"Print MIME types instead of descriptions.","type":"boolean"},\
+"paths":{"description":"Files to inspect.","minItems":1,"type":"array","items":{"minLength":1,\
+"type":"string"}}}}
 `);
 const SAMPLE_BYTES: number = 1024;
 const readHead = async (handle: Ro<Awaited<ReturnType<typeof fs.open>>>): Promise<Buffer> => {
@@ -46,9 +46,8 @@ const readSample = async (full: string): Promise<Buffer> => {
   }
 };
 const FILE_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IklkZW50aWZ5IGZpbGUgdHlwZXMgYnkgY29udGVudCBtYWdpYyAoRUxGLCBpbWFnZXMsIGFyY2hpdmVz
-  LCBjb21wcmVzc2lvbiwgU1FMaXRlLCB3YXNtLCB0ZXh0LCBkYXRhKS4iLCJtdXRhdGVzIjpmYWxzZSwibmFtZSI6ImZpbGUiLCJw
-  aXBlYWJsZSI6ZmFsc2V9
+{"description":"Identify file types by content magic (ELF, images, archives, compression, SQLite, wasm, \
+text, data).","mutates":false,"name":"file","pipeable":false}
 `;
 export const fileTool: ToolSpec<Input> = toolSpec<Input>(FILE_META, [
   inputSchema,

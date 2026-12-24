@@ -42,14 +42,12 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7Imlnbm9yZU5vbkVtcHR5Ijp7ImRlc2NyaXB0aW9uIjoiSWdub3JlIG5vbi1lbXB0eSBkaXJlY3RvcmllcyBsaWtlIGAt
-  LWlnbm9yZS1mYWlsLW9uLW5vbi1lbXB0eWAuIiwidHlwZSI6ImJvb2xlYW4ifSwicGFyZW50cyI6eyJkZXNjcmlwdGlvbiI6IlJl
-  bW92ZSBub3ctZW1wdHkgcGFyZW50IGRpcmVjdG9yaWVzIGxpa2UgYHJtZGlyIC1wYC4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRo
-  cyI6eyJtaW5JdGVtcyI6MSwiZGVzY3JpcHRpb24iOiJFbXB0eSBkaXJlY3RvcmllcyB0byByZW1vdmUsIGxpa2UgYHJtZGlyIERJ
-  Ui4uLmAuIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19LCJ2ZXJib3NlIjp7
-  ImRlc2NyaXB0aW9uIjoiUmVwb3J0IGVhY2ggcmVtb3ZlZCBkaXJlY3RvcnkgbGlrZSBgcm1kaXIgLXZgLiIsInR5cGUiOiJib29s
-  ZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"ignoreNonEmpty":{"description":"Ignore non-empty directories like \
+\`--ignore-fail-on-non-empty\`.","type":"boolean"},"parents":{"description":"Remove now-empty parent \
+directories like \`rmdir -p\`.","type":"boolean"},"paths":{"minItems":1,"description":"Empty directories \
+to remove, like \`rmdir DIR...\`.","type":"array","items":{"minLength":1,"type":"string"}},\
+"verbose":{"description":"Report each removed directory like \`rmdir -v\`.","type":"boolean"}}}
 `);
 const removeDirectory = async function removeDirectory(task: Ro<RemovalTask<RmdirOptions>>): Promise<RemovalOutcome> {
   try {
@@ -132,9 +130,9 @@ const removeOne = async function removeOne(request: Ro<RemovalRequest<RmdirOptio
   return { removed: [...outcome.removed, ...parents.removed], warnings: [...outcome.warnings, ...parents.warnings] };
 };
 const RMDIR_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IlJlbW92ZSBvbmUgb3IgbW9yZSBlbXB0eSBkaXJlY3RvcmllcyB3aXRoIExpbnV4IGBybWRpcmAgc2Vt
-  YW50aWNzIChgLXBgLCBgLXZgLCBgLS1pZ25vcmUtZmFpbC1vbi1ub24tZW1wdHlgKS4gU3ltbGlua3MgYW5kIG5vbi1lbXB0eSBk
-  aXJlY3RvcmllcyBhcmUgcmVmdXNlZC4iLCJtdXRhdGVzIjp0cnVlLCJuYW1lIjoicm1kaXIiLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Remove one or more empty directories with Linux \`rmdir\` semantics (\`-p\`, \`-v\`, \
+\`--ignore-fail-on-non-empty\`). Symlinks and non-empty directories are refused.","mutates":true,\
+"name":"rmdir","pipeable":false}
 `;
 export const rmdirTool: ToolSpec<Input> = toolSpec<Input>(RMDIR_META, [
   inputSchema,

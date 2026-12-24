@@ -17,15 +17,13 @@ import {
 } from '../named-keys.js';
 
 const Q1: string = `
-  W1siY29tbWFuZCBlbnZpcm9ubWVudCIsInBhc3NlcyBjb25maWd1cmVkIGVudHJpZXMgaW50byBhIHBpcGUgY29tbWFuZCBzdGFn
-  ZSIseyIkaG9vayI6MH1dLFsiY29tbWFuZCBlbnZpcm9ubWVudCIsIm92ZXJsYXlzIHBlci1jYWxsIGVudHJpZXMgaW4gYSBwaXBl
-  IGNvbW1hbmQgc3RhZ2UiLHsiJGhvb2siOjF9XSxbImNvbW1hbmQgZW52aXJvbm1lbnQiLCJkb2VzIG5vdCBmb3J3YXJkIHVucmVs
-  YXRlZCBwYXJlbnQgZW52aXJvbm1lbnQgdmFyaWFibGVzIix7IiRob29rIjoyfV0sWyJjb21tYW5kIGVudmlyb25tZW50Iiwib3Zl
-  cnJpZGVzIHByZXNldCB2YWx1ZXMgd2hpbGUgcHJvY2FnZSBvd25zIGFjdGl2ZSBwcm94eSB2YXJpYWJsZXMiLHsiJGhvb2siOjN9
-  XSxbImNvbW1hbmQgZW52aXJvbm1lbnQiLCJrZWVwcyBUTVBESVIgdG9vbC1tYW5hZ2VkIHVuZGVyIHRoZSBjb25maWd1cmVkIHRl
-  bXAgcm9vdCIseyIkaG9vayI6NH1dLFsiY29tbWFuZCBlbnZpcm9ubWVudCIsInJlamVjdHMgaW52YWxpZCBwZXItY2FsbCBlbnRy
-  aWVzIHdpdGhvdXQgcnVubmluZyBvciBsZWFraW5nIHZhbHVlcyIseyIkaG9vayI6NX1dLFsiY29tbWFuZCBlbnZpcm9ubWVudCIs
-  ImRvZXMgbm90IGFkZCBwZXItY2FsbCB2YWx1ZXMgdG8gcmVzdWx0IG1ldGFkYXRhIix7IiRob29rIjo2fV1d
+[["command environment","passes configured entries into a pipe command stage",{"$hook":0}],["command \
+environment","overlays per-call entries in a pipe command stage",{"$hook":1}],["command environment",\
+"does not forward unrelated parent environment variables",{"$hook":2}],["command environment","overrides \
+preset values while procage owns active proxy variables",{"$hook":3}],["command environment","keeps \
+TMPDIR tool-managed under the configured temp root",{"$hook":4}],["command environment","rejects invalid \
+per-call entries without running or leaking values",{"$hook":5}],["command environment","does not add \
+per-call values to result metadata",{"$hook":6}]]
 `;
 
 const Q1H: readonly CaseRun[] = [

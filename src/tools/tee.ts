@@ -37,13 +37,11 @@ paths:s[]?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImFwcGVuZCI6eyJkZXNj
-  cmlwdGlvbiI6IkFwcGVuZCBpbnN0ZWFkIG9mIG92ZXJ3cml0aW5nIChgLWFgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJjb250ZW50
-  Ijp7ImRlc2NyaXB0aW9uIjoiVGV4dCB0byB3cml0ZSB3aGVuIG5vIHN0ZGluIGlzIGF2YWlsYWJsZS4iLCJ0eXBlIjoic3RyaW5n
-  In0sInBhdGgiOnsibWluTGVuZ3RoIjoxLCJkZXNjcmlwdGlvbiI6IkFsaWFzIGZvciBhIHNpbmdsZSBlbGVtZW50IG9mIGBwYXRo
-  c2AuIiwidHlwZSI6InN0cmluZyJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRvIHdyaXRlLiBFbXB0eSBtZWFucyBw
-  YXNzIHRocm91Z2ggb25seS4iLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX19
-  fQ==
+{"additionalProperties":false,"type":"object","properties":{"append":{"description":"Append instead of \
+overwriting (\`-a\`).","type":"boolean"},"content":{"description":"Text to write when no stdin is \
+available.","type":"string"},"path":{"minLength":1,"description":"Alias for a single element of \
+\`paths\`.","type":"string"},"paths":{"description":"Files to write. Empty means pass through only.",\
+"type":"array","items":{"minLength":1,"type":"string"}}}}
 `);
 const teeData = async (input: Ro<InputSchemaInput>, io: Ro<IO>): Promise<Buffer> => {
   if (typeof input.content !== 'undefined') {
@@ -86,9 +84,8 @@ const writeTargets = async (
   });
 };
 const TEE_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvcHkgc3RkaW4gdG8gb25lIG9yIG1vcmUgZmlsZXMgYW5kIHN0ZG91dCB3aXRoIExpbnV4IGB0ZWVg
-  IHNlbWFudGljcyAoYC1hYCkuIFVzZSBgY29udGVudGAgd2hlbiBjYWxsaW5nIGl0IG91dHNpZGUgYSBwaXBlLiIsIm11dGF0ZXMi
-  OnRydWUsIm5hbWUiOiJ0ZWUiLCJwaXBlYWJsZSI6ImZpbHRlciJ9
+{"description":"Copy stdin to one or more files and stdout with Linux \`tee\` semantics (\`-a\`). Use \
+\`content\` when calling it outside a pipe.","mutates":true,"name":"tee","pipeable":"filter"}
 `;
 export const teeTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(TEE_META, [
   inputSchema,

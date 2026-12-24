@@ -1,61 +1,34 @@
 import { registerOptionTables } from './misc-options.js';
 
 const Q1: string = `
-  W1sid2MgY292ZXJzIGV2ZXJ5IGZsYWcgYW5kIG11bHRpcGxlIHRvdGFscyIseyIkc2V0dXAiOjB9LFt7ImlucHV0Ijp7ImJ5dGVz
-  Ijp0cnVlLCJjaGFycyI6dHJ1ZSwibGluZXMiOnRydWUsIm1heExpbmVMZW5ndGgiOnRydWUsInBhdGhzIjpbImFscGhhIl0sIndv
-  cmRzIjp0cnVlfSwibmFtZSI6ImNvdW50cyBldmVyeSByZXF1ZXN0ZWQgbWV0cmljIiwidG9vbCI6IndjIiwiZXhwZWN0Ijp7InN0
-  ZG91dENvbnRhaW5zIjoiYWxwaGEifX0seyJpbnB1dCI6eyJieXRlcyI6dHJ1ZSwicGF0aHMiOlsiYWxwaGEiLCJhbHBoYSJdfSwi
-  bmFtZSI6InByaW50cyBhIHRvdGFsIGZvciByZXBlYXRlZCBwYXRocyIsInRvb2wiOiJ3YyIsImV4cGVjdCI6eyJzdGRvdXRDb250
-  YWlucyI6InRvdGFsIn19LHsiaW5wdXQiOnsiY2hhcnMiOnRydWV9LCJuYW1lIjoiY291bnRzIGNoYXJhY3RlcnMgZnJvbSBzdGRp
-  biIsInRvb2wiOiJ3YyIsImV4cGVjdCI6eyJzdGRpbiI6ImFiYyIsInN0ZG91dFRyaW1FcXVhbHMiOiIzIn19XV0sWyJ0ZWUgcmVh
-  ZHMgc3RkaW4sIGFwcGVuZHMgYW5kIHJlamVjdHMgZW1wdHkgaW5wdXQiLHsiJHNldHVwIjoxfSxbeyJpbnB1dCI6eyJwYXRocyI6
-  WyJhbHBoYSJdfSwibmFtZSI6InJlYWRzIHN0ZGluIGFuZCB3cml0ZXMgdGhlIGZpbGUiLCJ0b29sIjoidGVlIiwiZXhwZWN0Ijp7
-  ImZpbGUiOnsiY29udGVudCI6InN0ZGluIiwicGF0aCI6ImFscGhhIn0sInN0ZGluIjoic3RkaW4iLCJzdGRvdXRFcXVhbHMiOiJz
-  dGRpbiJ9fSx7ImlucHV0Ijp7ImFwcGVuZCI6dHJ1ZSwiY29udGVudCI6IiEiLCJwYXRocyI6WyJhbHBoYSJdfSwibmFtZSI6ImFw
-  cGVuZHMgY29udGVudCIsInRvb2wiOiJ0ZWUiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjB9LCJmaWxlIjp7ImNvbnRl
-  bnQiOiJzdGRpbiEiLCJwYXRoIjoiYWxwaGEifX19XV0sWyJzb3J0IGNvdmVycyBibGFua3MsIGZpZWxkcywgbnVtZXJpYyBmYWxs
-  YmFjayBhbmQgbWlzc2luZyBzdGRpbiIseyIkc2V0dXAiOjJ9LFt7ImlucHV0Ijp7Imlnbm9yZUxlYWRpbmdCbGFua3MiOnRydWV9
-  LCJuYW1lIjoiaWdub3JlcyBsZWFkaW5nIGJsYW5rcyIsInRvb2wiOiJzb3J0IiwiZXhwZWN0Ijp7InN0ZGluIjoiIGJcbiBhXG4i
-  LCJzdGRvdXRFcXVhbHMiOiIgYVxuIGJcbiJ9fSx7ImlucHV0Ijp7ImZpZWxkIjp7IiR2YWx1ZSI6MH0sInNlcGFyYXRvciI6Ijoi
-  fSwibmFtZSI6InNvcnRzIGJ5IGEgY3VzdG9tIHNlcGFyYXRvciIsInRvb2wiOiJzb3J0IiwiZXhwZWN0Ijp7InN0ZGluIjoieDoy
-  XG55OjFcbiIsInN0ZG91dEVxdWFscyI6Ink6MVxueDoyXG4ifX0seyJpbnB1dCI6eyJmaWVsZCI6eyIkdmFsdWUiOjB9fSwibmFt
-  ZSI6InNvcnRzIGJ5IGEgc3BhY2Utc2VwYXJhdGVkIGZpZWxkIiwidG9vbCI6InNvcnQiLCJleHBlY3QiOnsic3RkaW4iOiJ4IDJc
-  bnkgMVxuIiwic3Rkb3V0RXF1YWxzIjoieSAxXG54IDJcbiJ9fSx7ImlucHV0Ijp7Im51bWVyaWMiOnRydWV9LCJuYW1lIjoiZmFs
-  bHMgYmFjayB0byBudW1lcmljIG9yZGVyIiwidG9vbCI6InNvcnQiLCJleHBlY3QiOnsic3RkaW4iOiJhXG4xXG4iLCJzdGRvdXRD
-  b250YWlucyI6IjEifX0seyJpbnB1dCI6e30sIm5hbWUiOiJyZWplY3RzIGEgcmVxdWVzdCB3aXRob3V0IGlucHV0IiwidG9vbCI6
-  InNvcnQiLCJleHBlY3QiOiJpbnZhbGlkIn1dXSxbInVuaXEgY292ZXJzIHNraXAgb3B0aW9ucyBhbmQgcmVwZWF0ZWQvdW5pcXVl
-  IGZpbHRlcnMiLHsiJHNldHVwIjozfSxbeyJpbnB1dCI6eyJza2lwRmllbGRzIjp7IiR2YWx1ZSI6MX19LCJuYW1lIjoic2tpcHMg
-  bGVhZGluZyBmaWVsZHMiLCJ0b29sIjoidW5pcSIsImV4cGVjdCI6eyJzdGRpbiI6InggYVxueSBhXG56IGJcbiIsInN0ZG91dEVx
-  dWFscyI6InggYVxueiBiXG4ifX0seyJpbnB1dCI6eyJza2lwQ2hhcnMiOnsiJHZhbHVlIjowfX0sIm5hbWUiOiJza2lwcyBsZWFk
-  aW5nIGNoYXJhY3RlcnMiLCJ0b29sIjoidW5pcSIsImV4cGVjdCI6eyJzdGRpbiI6InggYVxueSBhXG4iLCJzdGRvdXRFcXVhbHMi
-  OiJ4IGFcbiJ9fSx7ImlucHV0Ijp7InJlcGVhdGVkIjp0cnVlfSwibmFtZSI6InByaW50cyBvbmx5IHJlcGVhdGVkIGxpbmVzIiwi
-  dG9vbCI6InVuaXEiLCJleHBlY3QiOnsic3RkaW4iOiJhXG5hXG5iXG4iLCJzdGRvdXRFcXVhbHMiOiJhXG4ifX1dXV0=
+[["wc covers every flag and multiple totals",{"$setup":0},[{"input":{"bytes":true,"chars":true,\
+"lines":true,"maxLineLength":true,"paths":["alpha"],"words":true},"name":"counts every requested metric",\
+"tool":"wc","expect":{"stdoutContains":"alpha"}},{"input":{"bytes":true,"paths":["alpha","alpha"]},\
+"name":"prints a total for repeated paths","tool":"wc","expect":{"stdoutContains":"total"}},\
+{"input":{"chars":true},"name":"counts characters from stdin","tool":"wc","expect":{"stdin":"abc",\
+"stdoutTrimEquals":"3"}}]],["tee reads stdin, appends and rejects empty input",{"$setup":1},\
+[{"input":{"paths":["alpha"]},"name":"reads stdin and writes the file","tool":"tee",\
+"expect":{"file":{"content":"stdin","path":"alpha"},"stdin":"stdin","stdoutEquals":"stdin"}},\
+{"input":{"append":true,"content":"!","paths":["alpha"]},"name":"appends content","tool":"tee",\
+"expect":{"before":{"$before":0},"file":{"content":"stdin!","path":"alpha"}}}]],["sort covers blanks, \
+fields, numeric fallback and missing stdin",{"$setup":2},[{"input":{"ignoreLeadingBlanks":true},\
+"name":"ignores leading blanks","tool":"sort","expect":{"stdin":" b\\n a\\n","stdoutEquals":" a\\n \
+b\\n"}},{"input":{"field":{"$value":0},"separator":":"},"name":"sorts by a custom separator",\
+"tool":"sort","expect":{"stdin":"x:2\\ny:1\\n","stdoutEquals":"y:1\\nx:2\\n"}},\
+{"input":{"field":{"$value":0}},"name":"sorts by a space-separated field","tool":"sort",\
+"expect":{"stdin":"x 2\\ny 1\\n","stdoutEquals":"y 1\\nx 2\\n"}},{"input":{"numeric":true},"name":"falls \
+back to numeric order","tool":"sort","expect":{"stdin":"a\\n1\\n","stdoutContains":"1"}},{"input":{},\
+"name":"rejects a request without input","tool":"sort","expect":"invalid"}]],["uniq covers skip options \
+and repeated/unique filters",{"$setup":3},[{"input":{"skipFields":{"$value":1}},"name":"skips leading \
+fields","tool":"uniq","expect":{"stdin":"x a\\ny a\\nz b\\n","stdoutEquals":"x a\\nz b\\n"}},\
+{"input":{"skipChars":{"$value":0}},"name":"skips leading characters","tool":"uniq","expect":{"stdin":"x \
+a\\ny a\\n","stdoutEquals":"x a\\n"}},{"input":{"repeated":true},"name":"prints only repeated lines",\
+"tool":"uniq","expect":{"stdin":"a\\na\\nb\\n","stdoutEquals":"a\\n"}}]]]
 `;
 
-const HOOKS: string = String.raw `
-{
-  "before": [
-    {
-      "entries": {
-        "alpha": "stdin"
-      }
-    }
-  ],
-  "setup": [
-    {
-      "entries": {
-        "alpha": "one two\nthree\n"
-      }
-    },
-    {},
-    {},
-    {}
-  ],
-  "values": [
-    2,
-    1
-  ]
-}
+const HOOKS: string = `
+{"before":[{"entries":{"alpha":"stdin"}}],"setup":[{"entries":{"alpha":"one two\\nthree\\n"}},{},{},{}],\
+"values":[2,1]}
 `;
 
 registerOptionTables(Q1, HOOKS);

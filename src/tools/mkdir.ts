@@ -26,21 +26,18 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7Im1vZGUiOnsiZGVzY3Jp
-  cHRpb24iOiJQZXJtaXNzaW9uIG1vZGUsIGxpa2UgYDc1NWAgb3IgYHU9cnd4LGdvPXJ4YC4iLCJ0eXBlIjoic3RyaW5nIn0sInBh
-  cmVudHMiOnsiZGVzY3JpcHRpb24iOiJDcmVhdGUgbWlzc2luZyBwYXJlbnRzIGxpa2UgYG1rZGlyIC1wYC4gRGVmYXVsdDogZmFs
-  c2UuIiwidHlwZSI6ImJvb2xlYW4ifSwicGF0aCI6eyJkZXNjcmlwdGlvbiI6IkRpcmVjdG9yeSBwYXRoLCByZWxhdGl2ZSB0byB0
-  aGUgcHJvamVjdCBvciBhYnNvbHV0ZS4iLCJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifSwicGF0aHMiOnsibWluSXRlbXMi
-  OjEsImRlc2NyaXB0aW9uIjoiQWxpYXMgZm9yIG9uZSBvciBtb3JlIGBwYXRoYCB2YWx1ZXM7IGRvIG5vdCBjb21iaW5lIHdpdGgg
-  YHBhdGhgLiIsInR5cGUiOiJhcnJheSIsIml0ZW1zIjp7Im1pbkxlbmd0aCI6MSwidHlwZSI6InN0cmluZyJ9fSwidmVyYm9zZSI6
-  eyJkZXNjcmlwdGlvbiI6IlJlcG9ydCB0aGUgY3JlYXRlZCBkaXJlY3RvcnkgbGlrZSBgbWtkaXIgLXZgLiIsInR5cGUiOiJib29s
-  ZWFuIn19fQ==
+{"additionalProperties":false,"type":"object","properties":{"mode":{"description":"Permission mode, like \
+\`755\` or \`u=rwx,go=rx\`.","type":"string"},"parents":{"description":"Create missing parents like \
+\`mkdir -p\`. Default: false.","type":"boolean"},"path":{"description":"Directory path, relative to the \
+project or absolute.","minLength":1,"type":"string"},"paths":{"minItems":1,"description":"Alias for one \
+or more \`path\` values; do not combine with \`path\`.","type":"array","items":{"minLength":1,\
+"type":"string"}},"verbose":{"description":"Report the created directory like \`mkdir -v\`.",\
+"type":"boolean"}}}
 `);
 const MKDIR_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSBhIGRpcmVjdG9yeSB3aXRoIExpbnV4IGBta2RpcmAgc2VtYW50aWNzIChgLXBgLCBgLW1g
-  LCBgLXZgKS4gVGFyZ2V0cyBvdXRzaWRlIHRoZSBwcm9qZWN0LCBpbmNsdWRpbmcgdGhyb3VnaCBzeW1saW5rcywgcmVxdWlyZSBl
-  eHRlcm5hbF9kaXJlY3RvcnkgYXBwcm92YWwuIiwibXV0YXRlcyI6dHJ1ZSwibmFtZSI6Im1rZGlyIiwicGlwZWFibGUiOmZhbHNl
-  fQ==
+{"description":"Create a directory with Linux \`mkdir\` semantics (\`-p\`, \`-m\`, \`-v\`). Targets \
+outside the project, including through symlinks, require external_directory approval.","mutates":true,\
+"name":"mkdir","pipeable":false}
 `;
 export const mkdirTool: ToolSpec<Input> = toolSpec<Input>(MKDIR_META, [
   inputSchema,

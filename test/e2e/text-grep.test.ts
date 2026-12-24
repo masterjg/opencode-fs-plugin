@@ -1,51 +1,32 @@
 import { defineDecodedSuite } from './misc-options.js';
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImdyZXBzIGZpbGVzIGFuZCBzdGRpbiB3aXRoIGNvbW1vbiBmbGFncyIsImNhc2VzIjpbeyJpbnB1dCI6eyJwYXRo
-  cyI6WyJtYWluIl0sInBhdHRlcm4iOiJFcnJvciJ9LCJuYW1lIjoiZmluZHMgYSBsaXRlcmFsIG1hdGNoIiwidG9vbCI6ImdyZXAi
-  LCJleHBlY3QiOnsic3Rkb3V0Q29udGFpbnMiOiJFcnJvciB0d28ifX0seyJpbnB1dCI6eyJpZ25vcmVDYXNlIjp0cnVlLCJsaW5l
-  TnVtYmVycyI6dHJ1ZSwicGF0aHMiOlsibWFpbiIsInNlY29uZCJdLCJwYXR0ZXJuIjoiZXJyb3IifSwibmFtZSI6Imlnbm9yZXMg
-  Y2FzZSB3aXRoIGxpbmUgbnVtYmVycyIsInRvb2wiOiJncmVwIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoibWFpbjoyIn19
-  LHsiaW5wdXQiOnsiaW52ZXJ0Ijp0cnVlLCJwYXRocyI6WyJtYWluIl0sInBhdHRlcm4iOiJFcnJvciJ9LCJuYW1lIjoiaW52ZXJ0
-  cyB0aGUgbWF0Y2giLCJ0b29sIjoiZ3JlcCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6Im9uZSJ9fSx7ImlucHV0Ijp7ImNv
-  dW50Ijp0cnVlLCJpZ25vcmVDYXNlIjp0cnVlLCJwYXRocyI6WyJtYWluIl0sInBhdHRlcm4iOiJlIn0sIm5hbWUiOiJjb3VudHMg
-  bWF0Y2hlcyIsInRvb2wiOiJncmVwIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoiMyJ9fSx7ImlucHV0Ijp7ImZpbGVzV2l0
-  aE1hdGNoZXMiOnRydWUsImlnbm9yZUNhc2UiOnRydWUsInBhdGhzIjpbIm1haW4iLCJzZWNvbmQiXSwicGF0dGVybiI6ImVycm9y
-  In0sIm5hbWUiOiJsaXN0cyBmaWxlcyB3aXRoIG1hdGNoZXMiLCJ0b29sIjoiZ3JlcCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlu
-  cyI6InNlY29uZCJ9fSx7ImlucHV0Ijp7ImZpbGVzV2l0aG91dE1hdGNoIjp0cnVlLCJwYXRocyI6WyJtYWluIiwic2Vjb25kIl0s
-  InBhdHRlcm4iOiJ6enoifSwibmFtZSI6Imxpc3RzIGZpbGVzIHdpdGhvdXQgbWF0Y2hlcyIsInRvb2wiOiJncmVwIiwiZXhwZWN0
-  Ijp7InN0ZG91dENvbnRhaW5zIjoibWFpbiJ9fSx7ImlucHV0Ijp7Im9ubHlNYXRjaGluZyI6dHJ1ZSwicGF0aHMiOlsibWFpbiJd
-  LCJwYXR0ZXJuIjoiRXJyb3IifSwibmFtZSI6InByaW50cyBvbmx5IHRoZSBtYXRjaCIsInRvb2wiOiJncmVwIiwiZXhwZWN0Ijp7
-  InN0ZG91dENvbnRhaW5zIjoiRXJyb3IifX0seyJpbnB1dCI6eyJwYXRocyI6WyJtYWluIl0sInBhdHRlcm4iOiJvbmUiLCJ3b3Jk
-  Ijp0cnVlfSwibmFtZSI6Im1hdGNoZXMgd2hvbGUgd29yZHMiLCJ0b29sIjoiZ3JlcCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlu
-  cyI6Im9uZSJ9fSx7ImlucHV0Ijp7ImxpbmUiOnRydWUsInBhdGhzIjpbIm1haW4iXSwicGF0dGVybiI6Im9uZSJ9LCJuYW1lIjoi
-  bWF0Y2hlcyB3aG9sZSBsaW5lcyIsInRvb2wiOiJncmVwIiwiZXhwZWN0Ijp7InN0ZG91dENvbnRhaW5zIjoib25lIn19LHsiaW5w
-  dXQiOnsiZml4ZWQiOnRydWUsInBhdGhzIjpbIm1haW4iXSwicGF0dGVybiI6IkVycm9yIHQifSwibmFtZSI6Im1hdGNoZXMgYSBm
-  aXhlZCBzdHJpbmciLCJ0b29sIjoiZ3JlcCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6IkVycm9yIHR3byJ9fSx7ImlucHV0
-  Ijp7ImNvbnRleHQiOnsiJHZhbHVlIjowfSwicGF0aHMiOlsibWFpbiJdLCJwYXR0ZXJuIjoiRXJyb3IifSwibmFtZSI6ImluY2x1
-  ZGVzIGNvbnRleHQgbGluZXMiLCJ0b29sIjoiZ3JlcCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6Im9uZSJ9fSx7ImlucHV0
-  Ijp7Imlnbm9yZUNhc2UiOnRydWUsInBhdGhzIjpbIi4iXSwicGF0dGVybiI6ImVycm9yIiwicmVjdXJzaXZlIjp0cnVlfSwibmFt
-  ZSI6InJlY3Vyc2VzIHRocm91Z2ggZGlyZWN0b3JpZXMiLCJ0b29sIjoiZ3JlcCIsImV4cGVjdCI6eyJzdGRvdXRDb250YWlucyI6
-  InNlY29uZCJ9fSx7ImlucHV0Ijp7InBhdHRlcm4iOiJ4In0sIm5hbWUiOiJncmVwcyBzdGRpbiIsInRvb2wiOiJncmVwIiwiZXhw
-  ZWN0Ijp7InN0ZGluIjoieFxueVxuIiwic3Rkb3V0RXF1YWxzIjoieFxuIn19LHsiaW5wdXQiOnsicGF0aHMiOlsibWFpbiJdLCJw
-  YXR0ZXJuIjoiWyJ9LCJuYW1lIjoicmVqZWN0cyBhbiBpbnZhbGlkIHBhdHRlcm4iLCJ0b29sIjoiZ3JlcCIsImV4cGVjdCI6Imlu
-  dmFsaWQifV19
+{"title":"greps files and stdin with common flags","cases":[{"input":{"paths":["main"],"pattern":"Error"},\
+"name":"finds a literal match","tool":"grep","expect":{"stdoutContains":"Error two"}},\
+{"input":{"ignoreCase":true,"lineNumbers":true,"paths":["main","second"],"pattern":"error"},\
+"name":"ignores case with line numbers","tool":"grep","expect":{"stdoutContains":"main:2"}},\
+{"input":{"invert":true,"paths":["main"],"pattern":"Error"},"name":"inverts the match","tool":"grep",\
+"expect":{"stdoutContains":"one"}},{"input":{"count":true,"ignoreCase":true,"paths":["main"],\
+"pattern":"e"},"name":"counts matches","tool":"grep","expect":{"stdoutContains":"3"}},\
+{"input":{"filesWithMatches":true,"ignoreCase":true,"paths":["main","second"],"pattern":"error"},\
+"name":"lists files with matches","tool":"grep","expect":{"stdoutContains":"second"}},\
+{"input":{"filesWithoutMatch":true,"paths":["main","second"],"pattern":"zzz"},"name":"lists files without \
+matches","tool":"grep","expect":{"stdoutContains":"main"}},{"input":{"onlyMatching":true,"paths":["main"],\
+"pattern":"Error"},"name":"prints only the match","tool":"grep","expect":{"stdoutContains":"Error"}},\
+{"input":{"paths":["main"],"pattern":"one","word":true},"name":"matches whole words","tool":"grep",\
+"expect":{"stdoutContains":"one"}},{"input":{"line":true,"paths":["main"],"pattern":"one"},\
+"name":"matches whole lines","tool":"grep","expect":{"stdoutContains":"one"}},{"input":{"fixed":true,\
+"paths":["main"],"pattern":"Error t"},"name":"matches a fixed string","tool":"grep",\
+"expect":{"stdoutContains":"Error two"}},{"input":{"context":{"$value":0},"paths":["main"],\
+"pattern":"Error"},"name":"includes context lines","tool":"grep","expect":{"stdoutContains":"one"}},\
+{"input":{"ignoreCase":true,"paths":["."],"pattern":"error","recursive":true},"name":"recurses through \
+directories","tool":"grep","expect":{"stdoutContains":"second"}},{"input":{"pattern":"x"},"name":"greps \
+stdin","tool":"grep","expect":{"stdin":"x\\ny\\n","stdoutEquals":"x\\n"}},{"input":{"paths":["main"],\
+"pattern":"["},"name":"rejects an invalid pattern","tool":"grep","expect":"invalid"}]}
 `;
 
-const HOOKS: string = String.raw `
-{
-  "setup": [
-    {
-      "entries": {
-        "main": "one\nError two\nthree\n",
-        "second": "error\n"
-      }
-    }
-  ],
-  "values": [
-    1
-  ]
-}
+const HOOKS: string = `
+{"setup":[{"entries":{"main":"one\\nError two\\nthree\\n","second":"error\\n"}}],"values":[1]}
 `;
 
 defineDecodedSuite(Q1, HOOKS);

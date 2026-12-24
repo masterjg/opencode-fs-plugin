@@ -37,17 +37,15 @@ timestamp:s?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJwYXRocyJdLCJwcm9wZXJ0
-  aWVzIjp7ImFjY2Vzc09ubHkiOnsiZGVzY3JpcHRpb24iOiJDaGFuZ2Ugb25seSBhY2Nlc3MgdGltZSAoYC1hYCkuIiwidHlwZSI6
-  ImJvb2xlYW4ifSwiZGF0ZSI6eyJkZXNjcmlwdGlvbiI6IkRhdGUgc3RyaW5nIGFjY2VwdGVkIGJ5IERhdGUucGFyc2UsIG9yIEBl
-  cG9jaCAoYC1kYCkuIiwidHlwZSI6InN0cmluZyJ9LCJtb2RpZnlPbmx5Ijp7ImRlc2NyaXB0aW9uIjoiQ2hhbmdlIG9ubHkgbW9k
-  aWZpY2F0aW9uIHRpbWUgKGAtbWApLiIsInR5cGUiOiJib29sZWFuIn0sIm5vQ3JlYXRlIjp7ImRlc2NyaXB0aW9uIjoiRG8gbm90
-  IGNyZWF0ZSBtaXNzaW5nIGZpbGVzIChgLWNgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJub0RlcmVmZXJlbmNlIjp7ImRlc2NyaXB0
-  aW9uIjoiQWZmZWN0IGEgc3ltbGluayBpdHNlbGYgKGAtaGApLiIsInR5cGUiOiJib29sZWFuIn0sInBhdGhzIjp7Im1pbkl0ZW1z
-  IjoxLCJ0eXBlIjoiYXJyYXkiLCJpdGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sInJlZmVyZW5jZSI6eyJk
-  ZXNjcmlwdGlvbiI6IlVzZSBhbm90aGVyIGZpbGUncyB0aW1lcyAoYC1yYCkuIiwidHlwZSI6InN0cmluZyJ9LCJ0aW1lc3RhbXAi
-  OnsiZGVzY3JpcHRpb24iOiJHTlUgLXQgdGltZXN0YW1wIFtbQ0NdWVldTU1ERGhobW1bLnNzXS4iLCJ0eXBlIjoic3RyaW5nIn19
-  fQ==
+{"additionalProperties":false,"type":"object","required":["paths"],\
+"properties":{"accessOnly":{"description":"Change only access time (\`-a\`).","type":"boolean"},\
+"date":{"description":"Date string accepted by Date.parse, or @epoch (\`-d\`).","type":"string"},\
+"modifyOnly":{"description":"Change only modification time (\`-m\`).","type":"boolean"},\
+"noCreate":{"description":"Do not create missing files (\`-c\`).","type":"boolean"},\
+"noDereference":{"description":"Affect a symlink itself (\`-h\`).","type":"boolean"},\
+"paths":{"minItems":1,"type":"array","items":{"minLength":1,"type":"string"}},\
+"reference":{"description":"Use another file's times (\`-r\`).","type":"string"},\
+"timestamp":{"description":"GNU -t timestamp [[CC]YY]MMDDhhmm[.ss].","type":"string"}}}
 `);
 interface Times {
   atime: Date;
@@ -149,9 +147,8 @@ const resolveTimes = async function resolveTimes(ctx: Ctx, input: Ro<Input>): Pr
   return { atime: now, mtime: now };
 };
 const TOUCH_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNyZWF0ZSBlbXB0eSBmaWxlcyBvciB1cGRhdGUgYWNjZXNzL21vZGlmaWNhdGlvbiB0aW1lcyB3aXRo
-  IExpbnV4IGB0b3VjaGAgc2VtYW50aWNzIChgLWFgLCBgLW1gLCBgLWNgLCBgLWRgLCBgLXRgLCBgLXJgLCBgLWhgKS4iLCJtdXRh
-  dGVzIjp0cnVlLCJuYW1lIjoidG91Y2giLCJwaXBlYWJsZSI6ZmFsc2V9
+{"description":"Create empty files or update access/modification times with Linux \`touch\` semantics \
+(\`-a\`, \`-m\`, \`-c\`, \`-d\`, \`-t\`, \`-r\`, \`-h\`).","mutates":true,"name":"touch","pipeable":false}
 `;
 export const touchTool: ToolSpec<Input> = toolSpec<Input>(TOUCH_META, [
   mk(inputSchema, /mov/u),

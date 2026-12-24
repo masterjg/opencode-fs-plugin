@@ -12,11 +12,10 @@ import {
 } from '../named-keys.js';
 
 const Q1: string = `
-  W1siY29tbWFuZCBlbnZpcm9ubWVudCIsInBhc3NlcyBjb25maWd1cmVkIGVudHJpZXMgdG8gdGhlIGNoaWxkIGFuZCBhY2NlcHRz
-  IGFuIGVtcHR5IHZhbHVlIix7IiRob29rIjowfV0sWyJjb21tYW5kIGVudmlyb25tZW50IiwiZG9lcyBub3QgYXV0b21hdGljYWxs
-  eSBhZGQgY29uZmlndXJlZCB2YWx1ZXMgdG8gcmVzdWx0IG1ldGFkYXRhIix7IiRob29rIjoxfV0sWyJjb21tYW5kIGVudmlyb25t
-  ZW50Iiwib3ZlcmxheXMgcGVyLWNhbGwgZW50cmllcyBvbiBjb25maWd1cmVkIHZhbHVlcyBhbmQga2VlcHMgdW5yZWxhdGVkIG9u
-  ZXMiLHsiJGhvb2siOjJ9XV0=
+[["command environment","passes configured entries to the child and accepts an empty value",{"$hook":0}],\
+["command environment","does not automatically add configured values to result metadata",{"$hook":1}],\
+["command environment","overlays per-call entries on configured values and keeps unrelated ones",\
+{"$hook":2}]]
 `;
 
 const MARKED_SCRIPT = [

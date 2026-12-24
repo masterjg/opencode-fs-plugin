@@ -3,7 +3,7 @@ import {
   decodeArray,
   hasFieldsOfType,
   optionalType,
-  parseBase64Json,
+  parseJsonData,
   requireAt,
 } from './fs-mutation-support-json.js';
 import {
@@ -121,7 +121,7 @@ const resolveRow = (raw: RawReject, hooks: RejectHooks): RejectRow => {
 };
 
 const parseRejectTable = (text: string): RejectTable => {
-  const parsed: Readonly<Record<string, unknown>> = asRecord(parseBase64Json(text), 'reject table');
+  const parsed: Readonly<Record<string, unknown>> = asRecord(parseJsonData(text), 'reject table');
   if (typeof parsed.title !== 'string') {
     throw new TypeError('invalid reject table');
   }

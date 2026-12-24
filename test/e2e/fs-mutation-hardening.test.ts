@@ -27,31 +27,25 @@ const isCpRequest = (request: RequestShape, target: string): boolean => request.
   && request.resources.includes(target);
 
 const Q1: string = `
-  eyJ0aXRsZSI6ImNwIGRlc3RpbmF0aW9uIGhhcmRlbmluZyIsImNhc2VzIjpbeyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6Imxpbmsi
-  LCJzb3VyY2VzIjpbInNyYyJdfSwibmFtZSI6ImZvbGxvd3MgYW4gaW50ZXJuYWwgZGVzdGluYXRpb24gc3ltbGluayB3aXRob3V0
-  IHJlcGxhY2luZyB0aGUgbGluayIsInRvb2wiOiJjcCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJlZm9yZSI6MH0sImNoZWNrIjp7
-  IiRjaGVjayI6MH0sImZpbGUiOnsiY29udGVudCI6Im5ldyIsInBhdGgiOiJ0YXJnZXQifX19LHsiaW5wdXQiOnsiYXJjaGl2ZSI6
-  dHJ1ZSwiZGVzdGluYXRpb24iOiJleGlzdGluZyIsIm5vQ2xvYmJlciI6dHJ1ZSwic291cmNlcyI6WyJsaW5rIl19LCJuYW1lIjoi
-  c2tpcHMgYW4gZXhpc3RpbmcgZGVzdGluYXRpb24gd2l0aCBhcmNoaXZlIG5vQ2xvYmJlciIsInRvb2wiOiJjcCIsImV4cGVjdCI6
-  eyJiZWZvcmUiOnsiJGJlZm9yZSI6MX0sImNoZWNrIjp7IiRjaGVjayI6MX0sImZpbGUiOnsiY29udGVudCI6ImtlZXAiLCJwYXRo
-  IjoiZXhpc3RpbmcifSwibWV0YWRhdGEiOnsiY29waWVkIjp7IiR2YWx1ZSI6MH19fX0seyJpbnB1dCI6eyJhcmNoaXZlIjp0cnVl
-  LCJkZXN0aW5hdGlvbiI6ImxpbmsyIiwic291cmNlcyI6WyJsaW5rIl19LCJuYW1lIjoicmVwbGFjZXMgYW4gaW50ZXJuYWwgZGVz
-  dGluYXRpb24gc3ltbGluayB3aXRob3V0IHRvdWNoaW5nIGl0cyBvdXRzaWRlIHJlZmVyZW50IiwidG9vbCI6ImNwIiwiZXhwZWN0
-  Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjoyfSwiY2hlY2siOnsiJGNoZWNrIjoyfSwiZmlsZSI6eyJjb250ZW50IjoidGFyZ2V0Iiwi
-  cGF0aCI6InRhcmdldCJ9LCJzeW1saW5rIjp7InBhdGgiOiJsaW5rMiIsInRhcmdldCI6InRhcmdldCJ9fX0seyJpbnB1dCI6eyJk
-  ZXN0aW5hdGlvbiI6Im5ldyIsIm5vQ2xvYmJlciI6dHJ1ZSwic291cmNlcyI6WyJzcmMiXX0sIm5hbWUiOiJzdGlsbCBjcmVhdGVz
-  IGEgbWlzc2luZyBkZXN0aW5hdGlvbiB1bmRlciBub0Nsb2JiZXIiLCJ0b29sIjoiY3AiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRi
-  ZWZvcmUiOjN9LCJmaWxlIjp7ImNvbnRlbnQiOiJzcmMiLCJwYXRoIjoibmV3In19fSx7ImlucHV0Ijp7ImFyY2hpdmUiOnRydWUs
-  ImRlc3RpbmF0aW9uIjoiY29weSIsInNvdXJjZXMiOlsiZGFuZ2xpbmciXX0sIm5hbWUiOiJjb3BpZXMgYSBkYW5nbGluZyBhcmNo
-  aXZlZCBzeW1saW5rIHdpdGhvdXQgYSByZWZlcmVudCBjaGVjayIsInRvb2wiOiJjcCIsImV4cGVjdCI6eyJiZWZvcmUiOnsiJGJl
-  Zm9yZSI6NH0sImNoZWNrIjp7IiRjaGVjayI6M30sInN5bWxpbmsiOnsicGF0aCI6ImNvcHkiLCJ0YXJnZXQiOiJtaXNzaW5nLXRh
-  cmdldCJ9fX0seyJpbnB1dCI6eyJkZXN0aW5hdGlvbiI6ImRhbmdsaW5nIiwibm9DbG9iYmVyIjp0cnVlLCJzb3VyY2VzIjpbInNy
-  YyJdfSwibmFtZSI6ImRvZXMgbm90IGNyZWF0ZSBhIG5vQ2xvYmJlciBkZXN0aW5hdGlvbidzIGRhbmdsaW5nIHN5bWxpbmsgcmVm
-  ZXJlbnQiLCJ0b29sIjoiY3AiLCJleHBlY3QiOnsiYmVmb3JlIjp7IiRiZWZvcmUiOjV9LCJjaGVjayI6eyIkY2hlY2siOjR9LCJt
-  ZXRhZGF0YSI6eyJjb3BpZWQiOnsiJHZhbHVlIjowfX19fSx7ImlucHV0Ijp7ImRlc3RpbmF0aW9uIjoiZGFuZ2xpbmciLCJzb3Vy
-  Y2VzIjpbInNyYyJdfSwibmFtZSI6ImdhdGVzIGFuZCB3cml0ZXMgYSBkYW5nbGluZyBkZXN0aW5hdGlvbiBzeW1saW5rIHRhcmdl
-  dCBvdXRzaWRlIiwidG9vbCI6ImNwIiwiZXhwZWN0Ijp7ImJlZm9yZSI6eyIkYmVmb3JlIjo2fSwiY2hlY2siOnsiJGNoZWNrIjo1
-  fX19XX0=
+{"title":"cp destination hardening","cases":[{"input":{"destination":"link","sources":["src"]},\
+"name":"follows an internal destination symlink without replacing the link","tool":"cp",\
+"expect":{"before":{"$before":0},"check":{"$check":0},"file":{"content":"new","path":"target"}}},\
+{"input":{"archive":true,"destination":"existing","noClobber":true,"sources":["link"]},"name":"skips an \
+existing destination with archive noClobber","tool":"cp","expect":{"before":{"$before":1},\
+"check":{"$check":1},"file":{"content":"keep","path":"existing"},"metadata":{"copied":{"$value":0}}}},\
+{"input":{"archive":true,"destination":"link2","sources":["link"]},"name":"replaces an internal \
+destination symlink without touching its outside referent","tool":"cp","expect":{"before":{"$before":2},\
+"check":{"$check":2},"file":{"content":"target","path":"target"},"symlink":{"path":"link2",\
+"target":"target"}}},{"input":{"destination":"new","noClobber":true,"sources":["src"]},"name":"still \
+creates a missing destination under noClobber","tool":"cp","expect":{"before":{"$before":3},\
+"file":{"content":"src","path":"new"}}},{"input":{"archive":true,"destination":"copy",\
+"sources":["dangling"]},"name":"copies a dangling archived symlink without a referent check","tool":"cp",\
+"expect":{"before":{"$before":4},"check":{"$check":3},"symlink":{"path":"copy",\
+"target":"missing-target"}}},{"input":{"destination":"dangling","noClobber":true,"sources":["src"]},\
+"name":"does not create a noClobber destination's dangling symlink referent","tool":"cp",\
+"expect":{"before":{"$before":5},"check":{"$check":4},"metadata":{"copied":{"$value":0}}}},\
+{"input":{"destination":"dangling","sources":["src"]},"name":"gates and writes a dangling destination \
+symlink target outside","tool":"cp","expect":{"before":{"$before":6},"check":{"$check":5}}}]}
 `;
 
 const beforeHooks: readonly BeforeHook[] = [

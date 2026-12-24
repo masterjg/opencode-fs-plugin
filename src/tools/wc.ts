@@ -41,13 +41,12 @@ words:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJwcm9wZXJ0aWVzIjp7ImJ5dGVzIjp7ImRlc2Ny
-  aXB0aW9uIjoiQ291bnQgYnl0ZXMgKGAtY2ApLiIsInR5cGUiOiJib29sZWFuIn0sImNoYXJzIjp7ImRlc2NyaXB0aW9uIjoiQ291
-  bnQgY2hhcmFjdGVycyAoYC1tYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibGluZXMiOnsiZGVzY3JpcHRpb24iOiJDb3VudCBsaW5l
-  cyAoYC1sYCkuIiwidHlwZSI6ImJvb2xlYW4ifSwibWF4TGluZUxlbmd0aCI6eyJkZXNjcmlwdGlvbiI6IlByaW50IHRoZSBsb25n
-  ZXN0IGxpbmUgbGVuZ3RoIChgLUxgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6IkZpbGVzIHRv
-  IGNvdW50LiBPbWl0IHRvIHJlYWQgc3RkaW4uIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoi
-  c3RyaW5nIn19LCJ3b3JkcyI6eyJkZXNjcmlwdGlvbiI6IkNvdW50IHdvcmRzIChgLXdgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","properties":{"bytes":{"description":"Count bytes \
+(\`-c\`).","type":"boolean"},"chars":{"description":"Count characters (\`-m\`).","type":"boolean"},\
+"lines":{"description":"Count lines (\`-l\`).","type":"boolean"},"maxLineLength":{"description":"Print \
+the longest line length (\`-L\`).","type":"boolean"},"paths":{"description":"Files to count. Omit to read \
+stdin.","type":"array","items":{"minLength":1,"type":"string"}},"words":{"description":"Count words \
+(\`-w\`).","type":"boolean"}}}
 `);
 type Counts = { bytes: number; chars: number }
   & { lines: number; maxLine: number }
@@ -130,9 +129,8 @@ const format = function format(
   return `${joined}${name === '' ? '' : ` ${name}`}`;
 };
 const WC_META: string = `
-  eyJkZXNjcmlwdGlvbiI6IkNvdW50IGxpbmVzLCB3b3JkcywgYnl0ZXMsIGNoYXJhY3RlcnMgb3IgbWF4aW11bSBsaW5lIGxlbmd0
-  aCB3aXRoIExpbnV4IGB3Y2Agc2VtYW50aWNzIChgLWxgLCBgLXdgLCBgLWNgLCBgLW1gLCBgLUxgKS4iLCJtdXRhdGVzIjpmYWxz
-  ZSwibmFtZSI6IndjIiwicGlwZWFibGUiOiJzaW5rIn0=
+{"description":"Count lines, words, bytes, characters or maximum line length with Linux \`wc\` semantics \
+(\`-l\`, \`-w\`, \`-c\`, \`-m\`, \`-L\`).","mutates":false,"name":"wc","pipeable":"sink"}
 `;
 export const wcTool: ToolSpec<InputSchemaInput> = toolSpec<InputSchemaInput>(WC_META, [
   inputSchema,

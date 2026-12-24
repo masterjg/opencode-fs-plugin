@@ -2,24 +2,20 @@ import { decodeViolationScenarios } from './command-relay-support-violation-tabl
 import type { ViolationScenario } from './command-relay-support-violation-model.js';
 
 const T1: string = `
-W1sicmVwb3J0cyBhIHBhdGgtbGlrZSBwcm94eSB0YXJnZXQgd2l0aG91dCBncmFudGluZyBpdCBhcyBhIHBhdGgiLHsiY2FsbHMi
-OjEsImV4dGVybmFsIjoibm9uZSIsInJlcXVlc3QiOnsiZ3JhbnRlZCI6ZmFsc2UsIm5lZWRsZSI6InByaXZhdGUifSwic2FuZGJv
-eEJsb2NrZWQiOnRydWUsInZpb2xhdGlvbiI6eyJvcGVyYXRpb24iOiJuZXR3b3JrLW91dGJvdW5kIiwidGFyZ2V0IjoiL2hvbWUv
-bWFyaXVzL3ByaXZhdGUuZXhhbXBsZSJ9fSx7ImtpbmQiOiJwcml2YXRlIn0sInByb3h5Il0sWyJhdXRvLWFwcHJvdmVzIGEgc3Ry
-dWN0dXJlZCBmaWxlc3lzdGVtIHZpb2xhdGlvbiIseyJjYWxscyI6MiwiZXh0ZXJuYWwiOiJkaXJlY3RvcnkiLCJyZXF1ZXN0Ijp7
-ImV4YWN0Ijp0cnVlLCJncmFudGVkIjp0cnVlLCJuZWVkbGUiOiJkaXJTdGFyIn19LHsia2luZCI6ImdyYW50ZWQifSwiZmlsZXN5
-c3RlbSJdLFsiZGVkdXBsaWNhdGVzIGFwcHJvdmFscyBmb3IgdHdvIHZpb2xhdGlvbnMgaW4gb25lIGRpcmVjdG9yeSIseyJjYWxs
-cyI6MiwiZXh0ZXJuYWwiOiJkaXJlY3RvcnkiLCJyZXF1ZXN0Ijp7ImV4YWN0Ijp0cnVlLCJncmFudGVkIjp0cnVlLCJuZWVkbGUi
-OiJkaXJTdGFyIn0sInZpb2xhdGlvbkNvdW50IjoyfSx7ImtpbmQiOiJ0d28ifSwidHdvIl0sWyJhdXRvLWFwcHJvdmVzIHRoZSBu
-ZWFyZXN0IGV4aXN0aW5nIGFuY2VzdG9yIG9mIGEgc3RydWN0dXJlZCBtaXNzaW5nIHBhdGgiLHsiY2FsbHMiOjIsImV4dGVybmFs
-IjoiZGlyZWN0b3J5In0seyJraW5kIjoibWlzc2luZyJ9LCJmaWxlc3lzdGVtIl0sWyJza2lwcyBhIHN0cnVjdHVyZWQgdGFyZ2V0
-IHdob3NlIHN0YXQgZmFpbHMiLHsiY2FsbHMiOjEsImV4dGVybmFsIjoibm9uZSIsInJlcXVlc3QiOnsiZ3JhbnRlZCI6ZmFsc2Us
-Im5lZWRsZSI6ImRpciJ9fSx7ImtpbmQiOiJkYW5nbGluZyJ9LCJmaWxlc3lzdGVtIl0sWyJpZ25vcmVzIGEgc3RydWN0dXJlZCB0
-YXJnZXQgd2hvc2Ugb25seSBhbmNlc3RvciBpcyB0aGUgZmlsZXN5c3RlbSByb290Iix7ImNhbGxzIjoxLCJleHRlcm5hbCI6Im5v
-bmUiLCJyZXF1ZXN0Ijp7ImdyYW50ZWQiOmZhbHNlLCJuZWVkbGUiOiJtaXNzaW5nIn19LHsia2luZCI6InJvb3QifSwiZmlsZXN5
-c3RlbSJdLFsiZG9lcyBub3QgZ3JhbnQgd3JpdGUgYWNjZXNzIGZvciByZWFkIG9yIGV4ZWMgcGF0aCB2aW9sYXRpb25zIix7ImNh
-bGxzIjoxLCJleHRlcm5hbCI6Im5vbmUiLCJyZXF1ZXN0Ijp7ImdyYW50ZWQiOmZhbHNlLCJuZWVkbGUiOiJkaXIifSwidmlvbGF0
-aW9uQ291bnQiOjR9LHsia2luZCI6InNlY3JldCJ9LCJmb3VyIl1d
+[["reports a path-like proxy target without granting it as a path",{"calls":1,"external":"none",\
+"request":{"granted":false,"needle":"private"},"sandboxBlocked":true,\
+"violation":{"operation":"network-outbound","target":"/home/marius/private.example"}},{"kind":"private"},\
+"proxy"],["auto-approves a structured filesystem violation",{"calls":2,"external":"directory",\
+"request":{"exact":true,"granted":true,"needle":"dirStar"}},{"kind":"granted"},"filesystem"],\
+["deduplicates approvals for two violations in one directory",{"calls":2,"external":"directory",\
+"request":{"exact":true,"granted":true,"needle":"dirStar"},"violationCount":2},{"kind":"two"},"two"],\
+["auto-approves the nearest existing ancestor of a structured missing path",{"calls":2,\
+"external":"directory"},{"kind":"missing"},"filesystem"],["skips a structured target whose stat fails",\
+{"calls":1,"external":"none","request":{"granted":false,"needle":"dir"}},{"kind":"dangling"},\
+"filesystem"],["ignores a structured target whose only ancestor is the filesystem root",{"calls":1,\
+"external":"none","request":{"granted":false,"needle":"missing"}},{"kind":"root"},"filesystem"],["does \
+not grant write access for read or exec path violations",{"calls":1,"external":"none",\
+"request":{"granted":false,"needle":"dir"},"violationCount":4},{"kind":"secret"},"four"]]
 `;
 
 /** Violation discovery table rows. */

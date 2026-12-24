@@ -35,21 +35,19 @@ verbose:b?
 `;
 type InputSchemaInput = SchemaInput<InputSchemaSpec>;
 export const inputSchema: TSchema = decodeSchema(`
-  eyJhZGRpdGlvbmFsUHJvcGVydGllcyI6ZmFsc2UsInR5cGUiOiJvYmplY3QiLCJyZXF1aXJlZCI6WyJhcmNoaXZlIiwibW9kZSJd
-  LCJwcm9wZXJ0aWVzIjp7ImFyY2hpdmUiOnsiZGVzY3JpcHRpb24iOiJBcmNoaXZlIHBhdGggKGAtZmApLiIsIm1pbkxlbmd0aCI6
-  MSwidHlwZSI6InN0cmluZyJ9LCJkaXJlY3RvcnkiOnsiZGVzY3JpcHRpb24iOiJXb3JraW5nIGRpcmVjdG9yeSAoYC1DYCkuIiwi
-  dHlwZSI6InN0cmluZyJ9LCJleGNsdWRlIjp7ImRlc2NyaXB0aW9uIjoiRXhjbHVkZSBnbG9icy4iLCJ0eXBlIjoiYXJyYXkiLCJp
-  dGVtcyI6eyJtaW5MZW5ndGgiOjEsInR5cGUiOiJzdHJpbmcifX0sImd6aXAiOnsiZGVzY3JpcHRpb24iOiJVc2UgZ3ppcCBjb21w
-  cmVzc2lvbiAoYC16YCkuIEluZmVycmVkIGZyb20gLmd6Ly50Z3ouIiwidHlwZSI6ImJvb2xlYW4ifSwiaW5wdXQiOnsiZGVzY3Jp
-  cHRpb24iOiJUZXh0IGRhdGEgdG8gYXJjaGl2ZSB3aGVuIHBhdGhzIGFyZSBvbWl0dGVkLiIsInR5cGUiOiJzdHJpbmcifSwibWVt
-  YmVyIjp7ImRlc2NyaXB0aW9uIjoiQXJjaGl2ZSBtZW1iZXIgbmFtZSBmb3Igc3RyZWFtIGlucHV0LiIsInR5cGUiOiJzdHJpbmci
-  fSwibW9kZSI6eyJkZXNjcmlwdGlvbiI6IlRhciBvcGVyYXRpb24gKGAtY2AsIGAteGAsIGAtdGApLiIsImFueU9mIjpbeyJjb25z
-  dCI6ImNyZWF0ZSIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoibGlzdCIsInR5cGUiOiJzdHJpbmcifSx7ImNvbnN0IjoiZXh0
-  cmFjdCIsInR5cGUiOiJzdHJpbmcifV19LCJwYXRocyI6eyJkZXNjcmlwdGlvbiI6Ik1lbWJlcnMgdG8gY3JlYXRlLCBvciBwYXRo
-  cyB0byBsaXN0L2V4dHJhY3QuIiwidHlwZSI6ImFycmF5IiwiaXRlbXMiOnsibWluTGVuZ3RoIjoxLCJ0eXBlIjoic3RyaW5nIn19
-  LCJzdHJpcENvbXBvbmVudHMiOnsiZGVzY3JpcHRpb24iOiJTdHJpcCBsZWFkaW5nIHBhdGggY29tcG9uZW50cyAoYC0tc3RyaXAt
-  Y29tcG9uZW50c2ApLiIsIm1pbmltdW0iOjAsInR5cGUiOiJpbnRlZ2VyIn0sInZlcmJvc2UiOnsiZGVzY3JpcHRpb24iOiJMaXN0
-  IHByb2Nlc3NlZCBtZW1iZXJzIChgLXZgKS4iLCJ0eXBlIjoiYm9vbGVhbiJ9fX0=
+{"additionalProperties":false,"type":"object","required":["archive","mode"],\
+"properties":{"archive":{"description":"Archive path (\`-f\`).","minLength":1,"type":"string"},\
+"directory":{"description":"Working directory (\`-C\`).","type":"string"},\
+"exclude":{"description":"Exclude globs.","type":"array","items":{"minLength":1,"type":"string"}},\
+"gzip":{"description":"Use gzip compression (\`-z\`). Inferred from .gz/.tgz.","type":"boolean"},\
+"input":{"description":"Text data to archive when paths are omitted.","type":"string"},\
+"member":{"description":"Archive member name for stream input.","type":"string"},\
+"mode":{"description":"Tar operation (\`-c\`, \`-x\`, \`-t\`).","anyOf":[{"const":"create",\
+"type":"string"},{"const":"list","type":"string"},{"const":"extract","type":"string"}]},\
+"paths":{"description":"Members to create, or paths to list/extract.","type":"array",\
+"items":{"minLength":1,"type":"string"}},"stripComponents":{"description":"Strip leading path components \
+(\`--strip-components\`).","minimum":0,"type":"integer"},"verbose":{"description":"List processed members \
+(\`-v\`).","type":"boolean"}}}
 `);
 export type Member = SourceMember;
 export type Input = InputSchemaInput;

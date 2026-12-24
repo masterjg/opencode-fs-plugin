@@ -2,86 +2,71 @@ import { decodeRuleList } from './rule-data.js';
 
 /** TypeScript ESLint rule entries. */
 export const TYPESCRIPT_RULES = decodeRuleList(`
-  W1siQHR5cGVzY3JpcHQtZXNsaW50L2FkamFjZW50LW92ZXJsb2FkLXNpZ25hdHVyZXMiLFsiZXJyb3IiLHsiaWdub3JlQWNjZXNz
-  b3JzIjp0cnVlfV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L2Jhbi10cy1jb21tZW50IixbImVycm9yIix7InRzLWNoZWNrIjp0cnVl
-  LCJ0cy1leHBlY3QtZXJyb3IiOnRydWV9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvY2xhc3MtbGl0ZXJhbC1wcm9wZXJ0eS1zdHls
-  ZSIsWyJlcnJvciIsImdldHRlcnMiXV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvY29uc2lzdGVudC1nZW5lcmljLWNvbnN0cnVjdG9y
-  cyIsWyJlcnJvciIsInR5cGUtYW5ub3RhdGlvbiJdXSxbIkB0eXBlc2NyaXB0LWVzbGludC9jb25zaXN0ZW50LXR5cGUtYXNzZXJ0
-  aW9ucyIsWyJlcnJvciIseyJhcnJheUxpdGVyYWxUeXBlQXNzZXJ0aW9ucyI6Im5ldmVyIiwiYXNzZXJ0aW9uU3R5bGUiOiJhbmds
-  ZS1icmFja2V0Iiwib2JqZWN0TGl0ZXJhbFR5cGVBc3NlcnRpb25zIjoibmV2ZXIifV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L2Nv
-  bnNpc3RlbnQtdHlwZS1leHBvcnRzIixbImVycm9yIix7ImZpeE1peGVkRXhwb3J0c1dpdGhJbmxpbmVUeXBlU3BlY2lmaWVyIjp0
-  cnVlfV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L2NvbnNpc3RlbnQtdHlwZS1pbXBvcnRzIixbImVycm9yIix7ImZpeFN0eWxlIjoi
-  aW5saW5lLXR5cGUtaW1wb3J0cyJ9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvZXhwbGljaXQtZnVuY3Rpb24tcmV0dXJuLXR5cGUi
-  LFsiZXJyb3IiLHsiYWxsb3dIaWdoZXJPcmRlckZ1bmN0aW9ucyI6ZmFsc2V9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvZXhwbGlj
-  aXQtbW9kdWxlLWJvdW5kYXJ5LXR5cGVzIixbImVycm9yIix7ImFsbG93SGlnaGVyT3JkZXJGdW5jdGlvbnMiOmZhbHNlfV1dLFsi
-  QHR5cGVzY3JpcHQtZXNsaW50L21heC1wYXJhbXMiLFsiZXJyb3IiLHsiY291bnRWb2lkVGhpcyI6dHJ1ZSwibWF4Ijo1fV1dLFsi
-  QHR5cGVzY3JpcHQtZXNsaW50L21lbWJlci1vcmRlcmluZyIsWyJlcnJvciIseyJkZWZhdWx0Ijp7Im1lbWJlclR5cGVzIjpbInNp
-  Z25hdHVyZSIsImNhbGwtc2lnbmF0dXJlIiwicHVibGljLXN0YXRpYy1maWVsZCIsInByb3RlY3RlZC1zdGF0aWMtZmllbGQiLCJw
-  cml2YXRlLXN0YXRpYy1maWVsZCIsIiNwcml2YXRlLXN0YXRpYy1maWVsZCIsInB1YmxpYy1kZWNvcmF0ZWQtZmllbGQiLCJwcm90
-  ZWN0ZWQtZGVjb3JhdGVkLWZpZWxkIiwicHJpdmF0ZS1kZWNvcmF0ZWQtZmllbGQiLCJwdWJsaWMtaW5zdGFuY2UtZmllbGQiLCJw
-  cm90ZWN0ZWQtaW5zdGFuY2UtZmllbGQiLCJwcml2YXRlLWluc3RhbmNlLWZpZWxkIiwiI3ByaXZhdGUtaW5zdGFuY2UtZmllbGQi
-  LCJwdWJsaWMtYWJzdHJhY3QtZmllbGQiLCJwcm90ZWN0ZWQtYWJzdHJhY3QtZmllbGQiLCJwdWJsaWMtZmllbGQiLCJwcm90ZWN0
-  ZWQtZmllbGQiLCJwcml2YXRlLWZpZWxkIiwiI3ByaXZhdGUtZmllbGQiLCJzdGF0aWMtZmllbGQiLCJpbnN0YW5jZS1maWVsZCIs
-  ImFic3RyYWN0LWZpZWxkIiwiZGVjb3JhdGVkLWZpZWxkIiwiZmllbGQiLCJzdGF0aWMtaW5pdGlhbGl6YXRpb24iLCJwdWJsaWMt
-  Y29uc3RydWN0b3IiLCJwcm90ZWN0ZWQtY29uc3RydWN0b3IiLCJwcml2YXRlLWNvbnN0cnVjdG9yIiwiY29uc3RydWN0b3IiLCJw
-  dWJsaWMtc3RhdGljLWFjY2Vzc29yIiwicHJvdGVjdGVkLXN0YXRpYy1hY2Nlc3NvciIsInByaXZhdGUtc3RhdGljLWFjY2Vzc29y
-  IiwiI3ByaXZhdGUtc3RhdGljLWFjY2Vzc29yIiwicHVibGljLWRlY29yYXRlZC1hY2Nlc3NvciIsInByb3RlY3RlZC1kZWNvcmF0
-  ZWQtYWNjZXNzb3IiLCJwcml2YXRlLWRlY29yYXRlZC1hY2Nlc3NvciIsInB1YmxpYy1pbnN0YW5jZS1hY2Nlc3NvciIsInByb3Rl
-  Y3RlZC1pbnN0YW5jZS1hY2Nlc3NvciIsInByaXZhdGUtaW5zdGFuY2UtYWNjZXNzb3IiLCIjcHJpdmF0ZS1pbnN0YW5jZS1hY2Nl
-  c3NvciIsInB1YmxpYy1hYnN0cmFjdC1hY2Nlc3NvciIsInByb3RlY3RlZC1hYnN0cmFjdC1hY2Nlc3NvciIsInB1YmxpYy1hY2Nl
-  c3NvciIsInByb3RlY3RlZC1hY2Nlc3NvciIsInByaXZhdGUtYWNjZXNzb3IiLCIjcHJpdmF0ZS1hY2Nlc3NvciIsInN0YXRpYy1h
-  Y2Nlc3NvciIsImluc3RhbmNlLWFjY2Vzc29yIiwiYWJzdHJhY3QtYWNjZXNzb3IiLCJkZWNvcmF0ZWQtYWNjZXNzb3IiLCJhY2Nl
-  c3NvciIsWyJwdWJsaWMtc3RhdGljLWdldCIsInB1YmxpYy1zdGF0aWMtc2V0Il0sWyJwcm90ZWN0ZWQtc3RhdGljLWdldCIsInBy
-  b3RlY3RlZC1zdGF0aWMtc2V0Il0sWyJwcml2YXRlLXN0YXRpYy1nZXQiLCJwcml2YXRlLXN0YXRpYy1zZXQiXSxbIiNwcml2YXRl
-  LXN0YXRpYy1nZXQiLCIjcHJpdmF0ZS1zdGF0aWMtc2V0Il0sWyJwdWJsaWMtZGVjb3JhdGVkLWdldCIsInB1YmxpYy1kZWNvcmF0
-  ZWQtc2V0Il0sWyJwcm90ZWN0ZWQtZGVjb3JhdGVkLWdldCIsInByb3RlY3RlZC1kZWNvcmF0ZWQtc2V0Il0sWyJwcml2YXRlLWRl
-  Y29yYXRlZC1nZXQiLCJwcml2YXRlLWRlY29yYXRlZC1zZXQiXSxbInB1YmxpYy1pbnN0YW5jZS1nZXQiLCJwdWJsaWMtaW5zdGFu
-  Y2Utc2V0Il0sWyJwcm90ZWN0ZWQtaW5zdGFuY2UtZ2V0IiwicHJvdGVjdGVkLWluc3RhbmNlLXNldCJdLFsicHJpdmF0ZS1pbnN0
-  YW5jZS1nZXQiLCJwcml2YXRlLWluc3RhbmNlLXNldCJdLFsiI3ByaXZhdGUtaW5zdGFuY2UtZ2V0IiwiI3ByaXZhdGUtaW5zdGFu
-  Y2Utc2V0Il0sWyJwdWJsaWMtYWJzdHJhY3QtZ2V0IiwicHVibGljLWFic3RyYWN0LXNldCJdLFsicHJvdGVjdGVkLWFic3RyYWN0
-  LWdldCIsInByb3RlY3RlZC1hYnN0cmFjdC1zZXQiXSxbInB1YmxpYy1nZXQiLCJwdWJsaWMtc2V0Il0sWyJwcm90ZWN0ZWQtZ2V0
-  IiwicHJvdGVjdGVkLXNldCJdLFsicHJpdmF0ZS1nZXQiLCJwcml2YXRlLXNldCJdLFsiI3ByaXZhdGUtZ2V0IiwiI3ByaXZhdGUt
-  c2V0Il0sWyJzdGF0aWMtZ2V0Iiwic3RhdGljLXNldCJdLFsiaW5zdGFuY2UtZ2V0IiwiaW5zdGFuY2Utc2V0Il0sWyJhYnN0cmFj
-  dC1nZXQiLCJhYnN0cmFjdC1zZXQiXSxbImRlY29yYXRlZC1nZXQiLCJkZWNvcmF0ZWQtc2V0Il0sWyJnZXQiLCJzZXQiXSwicHVi
-  bGljLXN0YXRpYy1tZXRob2QiLCJwcm90ZWN0ZWQtc3RhdGljLW1ldGhvZCIsInByaXZhdGUtc3RhdGljLW1ldGhvZCIsIiNwcml2
-  YXRlLXN0YXRpYy1tZXRob2QiLCJwdWJsaWMtZGVjb3JhdGVkLW1ldGhvZCIsInByb3RlY3RlZC1kZWNvcmF0ZWQtbWV0aG9kIiwi
-  cHJpdmF0ZS1kZWNvcmF0ZWQtbWV0aG9kIiwicHVibGljLWluc3RhbmNlLW1ldGhvZCIsInByb3RlY3RlZC1pbnN0YW5jZS1tZXRo
-  b2QiLCJwcml2YXRlLWluc3RhbmNlLW1ldGhvZCIsIiNwcml2YXRlLWluc3RhbmNlLW1ldGhvZCIsInB1YmxpYy1hYnN0cmFjdC1t
-  ZXRob2QiLCJwcm90ZWN0ZWQtYWJzdHJhY3QtbWV0aG9kIiwicHVibGljLW1ldGhvZCIsInByb3RlY3RlZC1tZXRob2QiLCJwcml2
-  YXRlLW1ldGhvZCIsIiNwcml2YXRlLW1ldGhvZCIsInN0YXRpYy1tZXRob2QiLCJpbnN0YW5jZS1tZXRob2QiLCJhYnN0cmFjdC1t
-  ZXRob2QiLCJkZWNvcmF0ZWQtbWV0aG9kIiwibWV0aG9kIl0sIm9yZGVyIjoibmF0dXJhbC1jYXNlLWluc2Vuc2l0aXZlIn19XV0s
-  WyJAdHlwZXNjcmlwdC1lc2xpbnQvbm8tYmFzZS10by1zdHJpbmciLFsiZXJyb3IiLHsiY2hlY2tVbmtub3duIjp0cnVlfV1dLFsi
-  QHR5cGVzY3JpcHQtZXNsaW50L25vLWNvbmZ1c2luZy12b2lkLWV4cHJlc3Npb24iLFsiZXJyb3IiLHsiaWdub3JlQXJyb3dTaG9y
-  dGhhbmQiOnRydWV9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvbm8tZHVwZS1jbGFzcy1tZW1iZXJzIiwib2ZmIl0sWyJAdHlwZXNj
-  cmlwdC1lc2xpbnQvbm8tZW1wdHktZnVuY3Rpb24iLFsiZXJyb3IiLHsiYWxsb3ciOlsiZGVjb3JhdGVkRnVuY3Rpb25zIiwib3Zl
-  cnJpZGVNZXRob2RzIiwicHJpdmF0ZS1jb25zdHJ1Y3RvcnMiLCJwcm90ZWN0ZWQtY29uc3RydWN0b3JzIl19XV0sWyJAdHlwZXNj
-  cmlwdC1lc2xpbnQvbm8tZmxvYXRpbmctcHJvbWlzZXMiLFsiZXJyb3IiLHsiY2hlY2tUaGVuYWJsZXMiOnRydWUsImlnbm9yZVZv
-  aWQiOmZhbHNlfV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L25vLWluZmVycmFibGUtdHlwZXMiLCJvZmYiXSxbIkB0eXBlc2NyaXB0
-  LWVzbGludC9uby1pbnZhbGlkLXRoaXMiLCJvZmYiXSxbIkB0eXBlc2NyaXB0LWVzbGludC9uby1tYWdpYy1udW1iZXJzIixbImVy
-  cm9yIix7ImRldGVjdE9iamVjdHMiOnRydWUsImlnbm9yZUVudW1zIjp0cnVlLCJpZ25vcmVOdW1lcmljTGl0ZXJhbFR5cGVzIjp0
-  cnVlLCJpZ25vcmVSZWFkb25seUNsYXNzUHJvcGVydGllcyI6dHJ1ZX1dXSxbIkB0eXBlc2NyaXB0LWVzbGludC9uby1tZWFuaW5n
-  bGVzcy12b2lkLW9wZXJhdG9yIixbImVycm9yIix7ImNoZWNrTmV2ZXIiOnRydWV9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvbm8t
-  cmVkZWNsYXJlIiwib2ZmIl0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvbm8tc2hhZG93IixbImVycm9yIix7ImJ1aWx0aW5HbG9iYWxz
-  Ijp0cnVlLCJob2lzdCI6ImFsbCIsImlnbm9yZUZ1bmN0aW9uVHlwZVBhcmFtZXRlck5hbWVWYWx1ZVNoYWRvdyI6ZmFsc2UsImln
-  bm9yZVR5cGVWYWx1ZVNoYWRvdyI6ZmFsc2V9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvbm8tdGhpcy1hbGlhcyIsWyJlcnJvciIs
-  eyJhbGxvd0Rlc3RydWN0dXJpbmciOmZhbHNlfV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L25vLXVubmVjZXNzYXJ5LWJvb2xlYW4t
-  bGl0ZXJhbC1jb21wYXJlIixbImVycm9yIix7ImFsbG93Q29tcGFyaW5nTnVsbGFibGVCb29sZWFuc1RvRmFsc2UiOmZhbHNlLCJh
-  bGxvd0NvbXBhcmluZ051bGxhYmxlQm9vbGVhbnNUb1RydWUiOmZhbHNlfV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L25vLXVubmVj
-  ZXNzYXJ5LWNvbmRpdGlvbiIsWyJlcnJvciIseyJhbGxvd0NvbnN0YW50TG9vcENvbmRpdGlvbnMiOiJvbmx5LWFsbG93ZWQtbGl0
-  ZXJhbHMiLCJjaGVja1R5cGVQcmVkaWNhdGVzIjp0cnVlfV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L3ByZWZlci1udWxsaXNoLWNv
-  YWxlc2NpbmciLFsiZXJyb3IiLHsiaWdub3JlQ29uZGl0aW9uYWxUZXN0cyI6ZmFsc2V9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQv
-  cHJlZmVyLW9wdGlvbmFsLWNoYWluIixbImVycm9yIix7InJlcXVpcmVOdWxsaXNoIjp0cnVlfV1dLFsiQHR5cGVzY3JpcHQtZXNs
-  aW50L3ByZWZlci1yZWdleHAtZXhlYyIsIm9mZiJdLFsiQHR5cGVzY3JpcHQtZXNsaW50L3Jlc3RyaWN0LXBsdXMtb3BlcmFuZHMi
-  LFsiZXJyb3IiLHsiYWxsb3dBbnkiOmZhbHNlLCJhbGxvd0Jvb2xlYW4iOmZhbHNlLCJhbGxvd051bGxpc2giOmZhbHNlLCJhbGxv
-  d051bWJlckFuZFN0cmluZyI6ZmFsc2UsImFsbG93UmVnRXhwIjpmYWxzZX1dXSxbIkB0eXBlc2NyaXB0LWVzbGludC9yZXN0cmlj
-  dC10ZW1wbGF0ZS1leHByZXNzaW9ucyIsWyJlcnJvciIseyJhbGxvdyI6W10sImFsbG93QW55IjpmYWxzZSwiYWxsb3dCb29sZWFu
-  IjpmYWxzZSwiYWxsb3dOdWxsaXNoIjpmYWxzZSwiYWxsb3dSZWdFeHAiOmZhbHNlfV1dLFsiQHR5cGVzY3JpcHQtZXNsaW50L3Jl
-  dHVybi1hd2FpdCIsWyJlcnJvciIsImFsd2F5cyJdXSxbIkB0eXBlc2NyaXB0LWVzbGludC9zdHJpY3QtYm9vbGVhbi1leHByZXNz
-  aW9ucyIsWyJlcnJvciIseyJhbGxvd051bGxhYmxlT2JqZWN0IjpmYWxzZSwiYWxsb3dOdW1iZXIiOmZhbHNlLCJhbGxvd1N0cmlu
-  ZyI6ZmFsc2V9XV0sWyJAdHlwZXNjcmlwdC1lc2xpbnQvc3dpdGNoLWV4aGF1c3RpdmVuZXNzLWNoZWNrIixbImVycm9yIix7ImFs
-  bG93RGVmYXVsdENhc2VGb3JFeGhhdXN0aXZlU3dpdGNoIjpmYWxzZSwiY29uc2lkZXJEZWZhdWx0RXhoYXVzdGl2ZUZvclVuaW9u
-  cyI6dHJ1ZSwicmVxdWlyZURlZmF1bHRGb3JOb25VbmlvbiI6dHJ1ZX1dXSxbIkB0eXBlc2NyaXB0LWVzbGludC90cmlwbGUtc2xh
-  c2gtcmVmZXJlbmNlIixbImVycm9yIix7ImxpYiI6Im5ldmVyIiwidHlwZXMiOiJuZXZlciJ9XV0sWyJAdHlwZXNjcmlwdC1lc2xp
-  bnQvdW5pZmllZC1zaWduYXR1cmVzIixbImVycm9yIix7Imlnbm9yZURpZmZlcmVudGx5TmFtZWRQYXJhbWV0ZXJzIjp0cnVlLCJp
-  Z25vcmVPdmVybG9hZHNXaXRoRGlmZmVyZW50SlNEb2MiOnRydWV9XV1d
+[["@typescript-eslint/adjacent-overload-signatures",["error",{"ignoreAccessors":true}]],\
+["@typescript-eslint/ban-ts-comment",["error",{"ts-check":true,"ts-expect-error":true}]],\
+["@typescript-eslint/class-literal-property-style",["error","getters"]],\
+["@typescript-eslint/consistent-generic-constructors",["error","type-annotation"]],\
+["@typescript-eslint/consistent-type-assertions",["error",{"arrayLiteralTypeAssertions":"never",\
+"assertionStyle":"angle-bracket","objectLiteralTypeAssertions":"never"}]],\
+["@typescript-eslint/consistent-type-exports",["error",{"fixMixedExportsWithInlineTypeSpecifier":true}]],\
+["@typescript-eslint/consistent-type-imports",["error",{"fixStyle":"inline-type-imports"}]],\
+["@typescript-eslint/explicit-function-return-type",["error",{"allowHigherOrderFunctions":false}]],\
+["@typescript-eslint/explicit-module-boundary-types",["error",{"allowHigherOrderFunctions":false}]],\
+["@typescript-eslint/max-params",["error",{"countVoidThis":true,"max":5}]],\
+["@typescript-eslint/member-ordering",["error",{"default":{"memberTypes":["signature","call-signature",\
+"public-static-field","protected-static-field","private-static-field","#private-static-field",\
+"public-decorated-field","protected-decorated-field","private-decorated-field","public-instance-field",\
+"protected-instance-field","private-instance-field","#private-instance-field","public-abstract-field",\
+"protected-abstract-field","public-field","protected-field","private-field","#private-field",\
+"static-field","instance-field","abstract-field","decorated-field","field","static-initialization",\
+"public-constructor","protected-constructor","private-constructor","constructor","public-static-accessor",\
+"protected-static-accessor","private-static-accessor","#private-static-accessor",\
+"public-decorated-accessor","protected-decorated-accessor","private-decorated-accessor",\
+"public-instance-accessor","protected-instance-accessor","private-instance-accessor",\
+"#private-instance-accessor","public-abstract-accessor","protected-abstract-accessor","public-accessor",\
+"protected-accessor","private-accessor","#private-accessor","static-accessor","instance-accessor",\
+"abstract-accessor","decorated-accessor","accessor",["public-static-get","public-static-set"],\
+["protected-static-get","protected-static-set"],["private-static-get","private-static-set"],\
+["#private-static-get","#private-static-set"],["public-decorated-get","public-decorated-set"],\
+["protected-decorated-get","protected-decorated-set"],["private-decorated-get","private-decorated-set"],\
+["public-instance-get","public-instance-set"],["protected-instance-get","protected-instance-set"],\
+["private-instance-get","private-instance-set"],["#private-instance-get","#private-instance-set"],\
+["public-abstract-get","public-abstract-set"],["protected-abstract-get","protected-abstract-set"],\
+["public-get","public-set"],["protected-get","protected-set"],["private-get","private-set"],\
+["#private-get","#private-set"],["static-get","static-set"],["instance-get","instance-set"],\
+["abstract-get","abstract-set"],["decorated-get","decorated-set"],["get","set"],"public-static-method",\
+"protected-static-method","private-static-method","#private-static-method","public-decorated-method",\
+"protected-decorated-method","private-decorated-method","public-instance-method",\
+"protected-instance-method","private-instance-method","#private-instance-method","public-abstract-method",\
+"protected-abstract-method","public-method","protected-method","private-method","#private-method",\
+"static-method","instance-method","abstract-method","decorated-method","method"],\
+"order":"natural-case-insensitive"}}]],["@typescript-eslint/no-base-to-string",["error",\
+{"checkUnknown":true}]],["@typescript-eslint/no-confusing-void-expression",["error",\
+{"ignoreArrowShorthand":true}]],["@typescript-eslint/no-dupe-class-members","off"],\
+["@typescript-eslint/no-empty-function",["error",{"allow":["decoratedFunctions","overrideMethods",\
+"private-constructors","protected-constructors"]}]],["@typescript-eslint/no-floating-promises",["error",\
+{"checkThenables":true,"ignoreVoid":false}]],["@typescript-eslint/no-inferrable-types","off"],\
+["@typescript-eslint/no-invalid-this","off"],["@typescript-eslint/no-magic-numbers",["error",\
+{"detectObjects":true,"ignoreEnums":true,"ignoreNumericLiteralTypes":true,\
+"ignoreReadonlyClassProperties":true}]],["@typescript-eslint/no-meaningless-void-operator",["error",\
+{"checkNever":true}]],["@typescript-eslint/no-redeclare","off"],["@typescript-eslint/no-shadow",["error",\
+{"builtinGlobals":true,"hoist":"all","ignoreFunctionTypeParameterNameValueShadow":false,\
+"ignoreTypeValueShadow":false}]],["@typescript-eslint/no-this-alias",["error",\
+{"allowDestructuring":false}]],["@typescript-eslint/no-unnecessary-boolean-literal-compare",["error",\
+{"allowComparingNullableBooleansToFalse":false,"allowComparingNullableBooleansToTrue":false}]],\
+["@typescript-eslint/no-unnecessary-condition",["error",\
+{"allowConstantLoopConditions":"only-allowed-literals","checkTypePredicates":true}]],\
+["@typescript-eslint/prefer-nullish-coalescing",["error",{"ignoreConditionalTests":false}]],\
+["@typescript-eslint/prefer-optional-chain",["error",{"requireNullish":true}]],\
+["@typescript-eslint/prefer-regexp-exec","off"],["@typescript-eslint/restrict-plus-operands",["error",\
+{"allowAny":false,"allowBoolean":false,"allowNullish":false,"allowNumberAndString":false,\
+"allowRegExp":false}]],["@typescript-eslint/restrict-template-expressions",["error",{"allow":[],\
+"allowAny":false,"allowBoolean":false,"allowNullish":false,"allowRegExp":false}]],\
+["@typescript-eslint/return-await",["error","always"]],["@typescript-eslint/strict-boolean-expressions",\
+["error",{"allowNullableObject":false,"allowNumber":false,"allowString":false}]],\
+["@typescript-eslint/switch-exhaustiveness-check",["error",{"allowDefaultCaseForExhaustiveSwitch":false,\
+"considerDefaultExhaustiveForUnions":true,"requireDefaultForNonUnion":true}]],\
+["@typescript-eslint/triple-slash-reference",["error",{"lib":"never","types":"never"}]],\
+["@typescript-eslint/unified-signatures",["error",{"ignoreDifferentlyNamedParameters":true,\
+"ignoreOverloadsWithDifferentJSDoc":true}]]]
 `);
