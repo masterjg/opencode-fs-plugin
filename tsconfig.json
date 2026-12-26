@@ -15,7 +15,6 @@
     "noUnusedParameters": true,
     "allowUnreachableCode": false,
     "forceConsistentCasingInFileNames": true,
-    "esModuleInterop": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true,
     "skipLibCheck": true,
