@@ -1,0 +1,37 @@
+import * as os from 'node:os';
+import type { ConcurrencyResolver } from './concurrency-resolver.js';
+import { FsError } from '../../support/errors/fs-error.js';
+import { ONE } from '../../support/numbers/one.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import type { Runtime } from '../runtime.js';
+import { ZERO } from '../../support/numbers/zero.js';
+
+/** Resolves concurrency from the runtime environment or available CPU parallelism. */
+export class EnvironmentConcurrencyResolver implements ConcurrencyResolver {
+  private readonly runtime: Runtime;
+
+  public constructor(runtime: Ro<Runtime>) {
+    this.runtime = runtime;
+  }
+
+  public auto(): number {
+    const raw: string | undefined = this.runtime.env.OPENCODE_FS_CONCURRENCY;
+    if (typeof raw !== 'undefined') {
+      const parsed: number = Number(raw);
+      if (Number.isInteger(parsed) && parsed > ZERO) {
+        return parsed;
+      }
+    }
+    return Math.max(ONE, os.availableParallelism());
+  }
+
+  public resolve(value: unknown): number {
+    if (typeof value === 'undefined') {
+      return this.auto();
+    }
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < ONE) {
+      throw new FsError('concurrency must be a positive integer.', 'invalid');
+    }
+    return value;
+  }
+}

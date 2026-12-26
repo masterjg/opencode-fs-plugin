@@ -1,5 +1,5 @@
 import type { Limiter } from './limiter.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { ParallelMapRequest } from './parallel-map-request.js';
 
 /** Bounded parallel and sequential task execution for one configured concurrency limit. */
 export interface ConcurrencyController {
@@ -9,9 +9,5 @@ export interface ConcurrencyController {
     visitor: (item: T, index: number) => Promise<void>,
   ) => Promise<void>;
   readonly limit: number;
-  readonly map: <T, R>(
-    items: readonly T[],
-    mapper: (item: T, index: number) => Promise<R>,
-    signal?: Ro<AbortSignal>,
-  ) => Promise<R[]>;
+  readonly map: <T, R>(request: ParallelMapRequest<T, R>) => Promise<R[]>;
 }

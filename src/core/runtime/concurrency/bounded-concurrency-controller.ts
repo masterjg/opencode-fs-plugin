@@ -1,0 +1,88 @@
+import { BoundedLimiter } from './bounded-limiter.js';
+import type { ConcurrencyController } from './concurrency-controller.js';
+import { FsError } from '../../support/errors/fs-error.js';
+import type { Limiter } from './limiter.js';
+import { ONE } from '../../support/numbers/one.js';
+import type { ParallelMapRequest } from './parallel-map-request.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import { ZERO } from '../../support/numbers/zero.js';
+
+/** Default bounded controller for parallel maps, limiters, and sequential iteration. */
+export class BoundedConcurrencyController implements ConcurrencyController {
+  public readonly limit: number;
+
+  public constructor(limit: number) {
+    BoundedLimiter.assertLimit(limit);
+    this.limit = limit;
+  }
+
+  private static isDone(result: {
+    readonly done?: boolean;
+    readonly value: unknown;
+  }): result is { readonly done: true; readonly value: unknown } {
+    return result.done ?? false;
+  }
+
+  public createLimiter(): Limiter {
+    return new BoundedLimiter(this.limit);
+  }
+
+  public async eachSequential<T>(
+    items: readonly T[],
+    visitor: (item: T, index: number) => Promise<void>,
+  ): Promise<void> {
+    await this.sequentialStep(
+      items[Symbol.iterator](),
+      visitor,
+      ZERO,
+    );
+  }
+
+  public async map<T, R>(request: ParallelMapRequest<T, R>): Promise<R[]> {
+    const {
+      items,
+      mapper,
+      signal,
+    } = request;
+    const iterator: Iterator<T> = items[Symbol.iterator]();
+    const results: R[] = new Array<R>(items.length);
+    let nextIndex: number = ZERO;
+    const worker = async (): Promise<void> => {
+      if (signal?.aborted ?? false) {
+        throw new FsError('Operation interrupted.', 'interrupted');
+      }
+      const next: IteratorResult<T> = iterator.next();
+      if (BoundedConcurrencyController.isDone(next)) {
+        return;
+      }
+      const index: number = nextIndex;
+      nextIndex += ONE;
+      results[index] = await mapper(next.value, index);
+      await worker();
+    };
+    const count: number = Math.min(this.limit, items.length);
+    const workers: Promise<void>[] = [];
+    for (let index: number = ZERO; index < count; index += ONE) {
+      workers.push(worker());
+    }
+    await Promise.all(workers);
+    return results;
+  }
+
+  private async sequentialStep<T>(
+    iterator: Ro<Iterator<T>>,
+    visitor: (item: T, index: number) => Promise<void>,
+    position: number,
+  ): Promise<void> {
+    const next: IteratorResult<T> = iterator.next();
+    if (BoundedConcurrencyController.isDone(next)) {
+      return;
+    }
+    await visitor(next.value, position);
+    await this.sequentialStep(
+      iterator,
+      visitor,
+      position + ONE,
+    );
+  }
+}
