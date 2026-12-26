@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { groupText } from '@/core/support/regex/group-text.js';
-import { matchGroups } from '@/core/support/regex/match-groups.js';
+import { DefaultRegexGroups } from '@/core/support/regex/default-regex-groups.js';
+
+const regexGroups = new DefaultRegexGroups();
 
 it('reads named and unnamed regular expression groups', (): void => {
   const named: RegExpExecArray | null = (/(?<left>a)(?<right>b)/u).exec('ab');
@@ -8,15 +9,20 @@ it('reads named and unnamed regular expression groups', (): void => {
   if (named === null || unnamed === null) {
     throw new Error('regex fixture did not match');
   }
-  expect(matchGroups(named)).toEqual({ left: 'a', right: 'b' });
-  expect(matchGroups(unnamed)).toEqual({});
-  expect(groupText(
-    matchGroups(named),
+  expect(regexGroups.match(named)).toEqual({ left: 'a', right: 'b' });
+  expect(regexGroups.match(unnamed)).toEqual({});
+  expect(regexGroups.text(
+    regexGroups.match(named),
     'left',
     'missing',
   )).toBe('a');
-  expect(groupText(
-    matchGroups(unnamed),
+  expect(regexGroups.text(
+    regexGroups.match(named),
+    'absent',
+    'fallback',
+  )).toBe('fallback');
+  expect(regexGroups.text(
+    regexGroups.match(unnamed),
     'absent',
     'fallback',
   )).toBe('fallback');

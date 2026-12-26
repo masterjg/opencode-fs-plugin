@@ -1,17 +1,19 @@
 import { expect, it } from 'vitest';
-import { isTruthy } from '@/core/support/truthy/is-truthy.js';
+import { DefaultTruthChecker } from '@/core/support/truthy/default-truth-checker.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
+const truthy = new DefaultTruthChecker();
+
 it('evaluates truthiness for primitives', (): void => {
   expect([
-    isTruthy(NO_VALUE),
-    isTruthy(null),
-    isTruthy(true),
-    isTruthy(false),
-    isTruthy(''),
-    isTruthy('x'),
+    truthy.check(NO_VALUE),
+    truthy.check(null),
+    truthy.check(true),
+    truthy.check(false),
+    truthy.check(''),
+    truthy.check('x'),
   ]).toEqual([
     false,
     false,
@@ -24,12 +26,12 @@ it('evaluates truthiness for primitives', (): void => {
 
 it('evaluates truthiness for numbers, bigints, and objects', (): void => {
   expect([
-    isTruthy(ZERO),
-    isTruthy(ONE),
-    isTruthy(Number.NaN),
-    isTruthy({}),
-    isTruthy(BigInt(ZERO)),
-    isTruthy(BigInt(ONE)),
+    truthy.check(ZERO),
+    truthy.check(ONE),
+    truthy.check(Number.NaN),
+    truthy.check({}),
+    truthy.check(BigInt(ZERO)),
+    truthy.check(BigInt(ONE)),
   ]).toEqual([
     false,
     true,

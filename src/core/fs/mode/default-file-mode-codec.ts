@@ -1,14 +1,17 @@
-import { bitwiseAnd } from '../../support/bitwise/bitwise-and.js';
-import { bitwiseComplement } from '../../support/bitwise/bitwise-complement.js';
-import { bitwiseOr } from '../../support/bitwise/bitwise-or.js';
+import type { BitwiseOperations } from '../../support/bitwise/bitwise-operations.js';
+import { DefaultBitwiseOperations } from '../../support/bitwise/default-bitwise-operations.js';
+import { DefaultModeClauseApplier } from './default-mode-clause-applier.js';
+import { DefaultModeParser } from './default-mode-parser.js';
+import { DefaultPermissionBitsResolver } from './default-permission-bits-resolver.js';
+import { DefaultRegexGroups } from '../../support/regex/default-regex-groups.js';
+import { DefaultWhoMaskResolver } from './default-who-mask-resolver.js';
 import { EIGHT } from '../../support/numbers/eight.js';
 import type { FileModeCodec } from './file-mode-codec.js';
 import { FOUR } from '../../support/numbers/four.js';
+import type { ModeParser } from './mode-parser.js';
 import { OCTAL_022 } from '../../support/numbers/octal-022.js';
-import { parseMode } from './parse-mode.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
-import { shiftRight } from '../../support/bitwise/shift-right.js';
 import { SIX } from '../../support/numbers/six.js';
 import { THREE } from '../../support/numbers/three.js';
 import { ZERO } from '../../support/numbers/zero.js';
@@ -39,36 +42,15 @@ const TYPE_CHARS: ReadonlyMap<number, string> = new Map<number, string>([
   [OCTAL_140000, 's'],
 ]);
 
-const triplet = function triplet(
-  mode: number,
-  shift: number,
-  special: number,
-  specialChar: string,
-): string {
-  const bits: number = bitwiseAnd(shiftRight(mode, shift), OCTAL_7);
-  const execute: boolean = bitwiseAnd(bits, OCTAL_1) !== ZERO;
-  const specialSet: boolean = bitwiseAnd(mode, special) !== ZERO;
-  let executeChar: string = '-';
-  if (specialSet) {
-    executeChar = execute ? specialChar : specialChar.toUpperCase();
-  } else if (execute) {
-    executeChar = 'x';
-  }
-  const readChar: string = bitwiseAnd(bits, OCTAL_4) === ZERO ? '-' : 'r';
-  const writeChar: string = bitwiseAnd(bits, OCTAL_2) === ZERO ? '-' : 'w';
-  return `${readChar}${writeChar}${executeChar}`;
-};
-
-const maskPermissions = function maskPermissions(mode: number, umask: number): number {
-  const filtered: number = bitwiseAnd(mode, OCTAL_777);
-  return bitwiseAnd(filtered, bitwiseComplement(umask, OCTAL_777));
-};
-
 /** Default POSIX mode formatter, parser, and umask-safe mode transformer. */
 export class DefaultFileModeCodec implements FileModeCodec {
+  private readonly bitwise: Ro<BitwiseOperations>;
+
   private readonly defaultUmask: number = OCTAL_022;
 
   private readonly modeMask: number = OCTAL_7777;
+
+  private readonly parser: ModeParser;
 
   private readonly radix: number = EIGHT;
 
@@ -78,23 +60,35 @@ export class DefaultFileModeCodec implements FileModeCodec {
 
   public constructor(runtime: Ro<Runtime>) {
     this.runtime = runtime;
+    const bitwise = new DefaultBitwiseOperations();
+    this.bitwise = bitwise;
+    const regexGroups = new DefaultRegexGroups();
+    const whoMasks = new DefaultWhoMaskResolver(bitwise);
+    const permissionBits = new DefaultPermissionBitsResolver(bitwise);
+    const clauses = new DefaultModeClauseApplier(
+      bitwise,
+      regexGroups,
+      whoMasks,
+      permissionBits,
+    );
+    this.parser = new DefaultModeParser(bitwise, clauses);
   }
 
   public format(mode: number): string {
-    const type: string = this.typeChars.get(bitwiseAnd(mode, OCTAL_170000)) ?? '-';
-    const user: string = triplet(
+    const type: string = this.typeChars.get(this.bitwise.and(mode, OCTAL_170000)) ?? '-';
+    const user: string = this.triplet(
       mode,
       SIX,
       OCTAL_4000,
       's',
     );
-    const group: string = triplet(
+    const group: string = this.triplet(
       mode,
       THREE,
       OCTAL_2000,
       's',
     );
-    const other: string = triplet(
+    const other: string = this.triplet(
       mode,
       ZERO,
       OCTAL_1000,
@@ -104,13 +98,13 @@ export class DefaultFileModeCodec implements FileModeCodec {
   }
 
   public formatOctal(mode: number): string {
-    const digits: string = bitwiseAnd(mode, this.modeMask).toString(this.radix);
+    const digits: string = this.bitwise.and(mode, this.modeMask).toString(this.radix);
     return digits.padStart(FOUR, '0');
   }
 
   public parse(mode: string, base: number, isDirectory: boolean, umask?: number): number {
     const effectiveUmask: number = typeof umask === 'undefined' ? this.defaultUmask : umask;
-    return parseMode(
+    return this.parser.parse(
       mode,
       base,
       isDirectory,
@@ -120,12 +114,37 @@ export class DefaultFileModeCodec implements FileModeCodec {
 
   public safeDirectoryMode(mode: number, umask?: number): number {
     const effectiveUmask: number = typeof umask === 'undefined' ? this.runtime.umask() : umask;
-    const sticky: number = bitwiseAnd(mode, OCTAL_1000);
-    return bitwiseOr(sticky, maskPermissions(mode, effectiveUmask));
+    const sticky: number = this.bitwise.and(mode, OCTAL_1000);
+    return this.bitwise.or(sticky, this.maskPermissions(mode, effectiveUmask));
   }
 
   public safeMode(mode: number, umask?: number): number {
     const effectiveUmask: number = typeof umask === 'undefined' ? this.runtime.umask() : umask;
-    return maskPermissions(mode, effectiveUmask);
+    return this.maskPermissions(mode, effectiveUmask);
+  }
+
+  private maskPermissions(mode: number, umask: number): number {
+    const filtered: number = this.bitwise.and(mode, OCTAL_777);
+    return this.bitwise.and(filtered, this.bitwise.complement(umask, OCTAL_777));
+  }
+
+  private triplet(
+    mode: number,
+    shift: number,
+    special: number,
+    specialChar: string,
+  ): string {
+    const bits: number = this.bitwise.and(this.bitwise.shiftRight(mode, shift), OCTAL_7);
+    const execute: boolean = this.bitwise.and(bits, OCTAL_1) !== ZERO;
+    const specialSet: boolean = this.bitwise.and(mode, special) !== ZERO;
+    let executeChar: string = '-';
+    if (specialSet) {
+      executeChar = execute ? specialChar : specialChar.toUpperCase();
+    } else if (execute) {
+      executeChar = 'x';
+    }
+    const readChar: string = this.bitwise.and(bits, OCTAL_4) === ZERO ? '-' : 'r';
+    const writeChar: string = this.bitwise.and(bits, OCTAL_2) === ZERO ? '-' : 'w';
+    return `${readChar}${writeChar}${executeChar}`;
   }
 }
