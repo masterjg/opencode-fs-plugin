@@ -366,7 +366,7 @@ but the executable and its descendants can read them and may print or write
 them; stdout and stderr are returned normally. Treat them as visible to that
 executable and its descendants.
 
-The project is read/write/exec. Network egress uses procage 0.13's per-run
+The project is read/write/exec. Network egress uses procage 0.15's per-run
 HTTP/SOCKS proxy through `Policy.withProxy([])` and a plugin decider; there is
 no direct route and no static procage host allowlist. Procage offers each flow
 once per host, port, and run as `{ host, port, protocol, run }` and the plugin
@@ -428,7 +428,7 @@ await tools.fs.pipe({
 
 A non-zero exit is a normal result; permission denial, timeout, and abort are
 handled explicitly. Procage kills every process the run started, including
-detached descendants, and returns captured stdout/stderr in full. Procage 0.13
+detached descendants, and returns captured stdout/stderr in full. Procage 0.15
 requires Linux x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires
 Node 22.22.2+); on Linux T2 the proxy needs `pidfd_getfd`, else networking falls
 back off.
@@ -695,7 +695,7 @@ await tools.fs.curl({
 - Linux only (`os: ["linux"]`); there is no Windows or macOS branch.
 - `fs.sed` supports `s<delim>pattern<delim>replacement<delim>flags` with `g`,
   `i` and `p`. It is not a full sed interpreter.
-- `fs.command` requires procage 0.13: Linux x64/arm64, glibc 2.28+, Node
+- `fs.command` requires procage 0.15: Linux x64/arm64, glibc 2.28+, Node
   22.22.2+. On Linux T2 the proxy needs `pidfd_getfd`; otherwise networking is
   disabled. IPv4 TCP is covered; non-DNS UDP/QUIC, transparent T1 IPv6 `AAAA`,
   and SNI/ECH inspection are not. External paths are denied until approved.

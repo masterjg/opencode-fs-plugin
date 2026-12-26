@@ -264,7 +264,7 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   them; stdout and stderr are returned normally. Treat every configured,
   file-derived, or per-call value as visible to that executable and its
   descendants.
-- The policy is procage 0.13's `agent_workspace` preset (policy format version
+- The policy is procage 0.15's `agent_workspace` preset (policy format version
   2): the project is read/write/exec. External paths are denied by default and
   there are no per-call grants.
 - Network egress uses procage's per-run HTTP/SOCKS proxy via
@@ -296,7 +296,7 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   and overwrites caller values; the plugin does not forward external proxy
   variables.
 - Egress supports IPv4 TCP (public and permitted local literals) and IPv6 TCP
-  through the proxy. Procage 0.13 does not support arbitrary non-DNS UDP/QUIC
+  through the proxy. Procage 0.15 does not support arbitrary non-DNS UDP/QUIC
   transparent egress on T1 (UDP fails at once so HTTP/3 falls back to TCP),
   IPv6 `AAAA` answers for transparent T1 egress, or TLS/QUIC SNI or ECH
   inspection. DNS over TCP or DoH to a resolver is an ordinary connection
@@ -333,7 +333,7 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   the sandbox decision. In `fs.pipe`, the stage returns raw stdout and composes as
   a source or filter.
 - A non-zero exit is a normal result, not a tool error.
-- `procage` 0.13 is lazy-loaded; if the host cannot load it, `fs.command` fails
+- `procage` 0.15 is lazy-loaded; if the host cannot load it, `fs.command` fails
   with `unsupported` while the other fs tools continue to work. Requires Linux
   x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires Node 22.22.2+).
   On Linux T2 the proxy requires `pidfd_getfd`; without it networking falls back

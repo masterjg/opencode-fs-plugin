@@ -377,7 +377,7 @@ stdout and stderr are returned normally. Treat every configured, file-derived,
 or per-call value
 as visible to that executable and its descendants.
 
-The workspace (project) is read/write/exec. Network egress uses procage 0.13's
+The workspace (project) is read/write/exec. Network egress uses procage 0.15's
 per-run HTTP/SOCKS proxy through `Policy.withProxy([])` and a plugin `decide`
 callback. There is no direct route, and no static procage host allowlist: every
 flow is offered to the callback as `{ host, port, protocol, run }`. Procage
@@ -421,7 +421,7 @@ proxy variables procage sets: `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, and thei
 lowercase forms. Procage owns those variables and overwrites any caller
 configuration; the plugin does not forward external proxy variables. Supported
 egress is IPv4 TCP (public and permitted local literals) and IPv6 TCP through
-the proxy. Procage 0.13 does not support arbitrary non-DNS UDP/QUIC transparent
+the proxy. Procage 0.15 does not support arbitrary non-DNS UDP/QUIC transparent
 egress on T1 (UDP fails immediately so HTTP/3 falls back to TCP), IPv6 `AAAA`
 answers for transparent T1 egress, or TLS/QUIC SNI or ECH inspection. DNS over
 TCP or DoH to a resolver is an ordinary connection decided by the resolver host
@@ -488,7 +488,7 @@ await tools.fs.pipe({
 ```
 
 The command asserts `fs_command`, returns stdout/stderr in full, and treats a non-zero exit as
-a normal result. Procage 0.13 requires Linux x64/arm64, glibc 2.28+, and Node
+a normal result. Procage 0.15 requires Linux x64/arm64, glibc 2.28+, and Node
 22.12+ (this package requires Node 22.22.2+). On Linux T2 the proxy requires
 `pidfd_getfd` (for example Docker needs `CAP_SYS_PTRACE`); without it networking
 falls back off. On kernels before Landlock ABI 6, signal isolation relaxes to
