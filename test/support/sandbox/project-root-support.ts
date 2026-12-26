@@ -1,11 +1,11 @@
 import * as path from 'node:path';
-import { DefaultProjectRootLocator } from '@/core/sandbox/default-project-root-locator.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { sandboxSupport } from './sandbox-support.js';
 import type { TestRuntime } from '@support/test-runtime.js';
+import { VcsMarkerProjectRootLocator } from '@/core/sandbox/vcs-marker-project-root-locator.js';
 
 interface ProjectRootFixture {
-  readonly locator: DefaultProjectRootLocator;
+  readonly locator: VcsMarkerProjectRootLocator;
   readonly root: string;
   readonly runtime: Ro<TestRuntime>;
   readonly write: (relative: string, content?: string) => Promise<string>;
@@ -25,7 +25,7 @@ const withProjectRootLocator = async function withProjectRootLocator(
   run: (fixture: Ro<ProjectRootFixture>) => void | Promise<void>,
 ): Promise<void> {
   await sandboxSupport.withRootRuntime('fs-project-root-', async (runtime, root): Promise<void> => {
-    const locator = new DefaultProjectRootLocator(runtime);
+    const locator = new VcsMarkerProjectRootLocator(runtime);
     await run({
       locator,
       root,

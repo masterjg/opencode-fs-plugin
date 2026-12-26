@@ -1,7 +1,7 @@
 import * as path from 'node:path';
-import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
-import { DefaultSandboxFactory } from '@/core/sandbox/default-sandbox-factory.js';
+import { CanonicalSandboxFactory } from '@/core/sandbox/canonical-sandbox-factory.js';
 import type { Dirent } from 'node:fs';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import type { TestRuntime } from '@support/test-runtime.js';
@@ -21,7 +21,7 @@ interface OutsideSandboxFixture extends SandboxFixture {
 }
 
 interface SandboxFactoryFixture {
-  readonly factory: DefaultSandboxFactory;
+  readonly factory: CanonicalSandboxFactory;
   readonly root: string;
   readonly runtime: Ro<TestRuntime>;
 }
@@ -30,7 +30,7 @@ const makeSandbox = async function makeSandbox(
   runtime: Ro<TestRuntime>,
   root: string,
 ): Promise<Sandbox> {
-  const factory = new DefaultSandboxFactory(runtime, new DefaultErrorNormalizer());
+  const factory = new CanonicalSandboxFactory(runtime, new ErrnoErrorNormalizer());
   return await factory.create(root);
 };
 
@@ -142,7 +142,7 @@ const withSandboxFactory = async function withSandboxFactory(
   run: (fixture: Ro<SandboxFactoryFixture>) => void | Promise<void>,
 ): Promise<void> {
   await withRootRuntime('fs-sandbox-factory-', async (runtime, root): Promise<void> => {
-    const factory = new DefaultSandboxFactory(runtime, new DefaultErrorNormalizer());
+    const factory = new CanonicalSandboxFactory(runtime, new ErrnoErrorNormalizer());
     await run({
       factory,
       root,

@@ -7,7 +7,7 @@ import type { ParallelMapRequest } from './parallel-map-request.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
-/** Default bounded controller for parallel maps, limiters, and sequential iteration. */
+/** Bounded controller for parallel maps, limiters, and sequential iteration. */
 export class BoundedConcurrencyController implements ConcurrencyController {
   public readonly limit: number;
 

@@ -1,6 +1,6 @@
-import { DefaultFileTypeDetector } from '@/core/fs/default-file-type-detector.js';
+import { MagicFileTypeDetector } from '@/core/fs/magic-file-type-detector.js';
 
-const detector = new DefaultFileTypeDetector();
+const detector = new MagicFileTypeDetector();
 const DATA_TYPE = { description: 'data', mime: 'application/octet-stream' };
 const ASCII_TYPE = { description: 'ASCII text', mime: 'text/plain' };
 

@@ -1,5 +1,5 @@
-import { DefaultFileModeCodec } from '@/core/fs/mode/default-file-mode-codec.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
+import { PosixFileModeCodec } from '@/core/fs/mode/posix-file-mode-codec.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
@@ -32,10 +32,10 @@ const MODE_1777 = parseOctal('1777');
 const MODE_2755 = parseOctal('2755');
 
 const withModeCodec = async function withModeCodec(
-  run: (codec: Ro<DefaultFileModeCodec>, runtime: Ro<TestRuntime>) => void,
+  run: (codec: Ro<PosixFileModeCodec>, runtime: Ro<TestRuntime>) => void,
 ): Promise<void> {
   await withTestRuntime((runtime): void => {
-    run(new DefaultFileModeCodec(runtime), runtime);
+    run(new PosixFileModeCodec(runtime), runtime);
   });
 };
 

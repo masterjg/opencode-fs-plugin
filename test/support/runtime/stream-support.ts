@@ -1,15 +1,15 @@
 import * as path from 'node:path';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '../test-runtime.js';
 
-const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new DefaultErrorNormalizer());
+const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new ErrnoErrorNormalizer());
 
 const makeWriter = (runtime: Ro<TestRuntime>): FileStreamWriter => new FileStreamWriter(
   runtime,
-  new DefaultErrorNormalizer(),
+  new ErrnoErrorNormalizer(),
 );
 
 const seedReaderFiles = async function seedReaderFiles(

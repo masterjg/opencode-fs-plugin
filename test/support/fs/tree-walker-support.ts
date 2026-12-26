@@ -1,7 +1,7 @@
 import * as path from 'node:path';
-import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
-import { DefaultTreeWalker } from '@/core/fs/traversal/default-tree-walker.js';
+import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '../test-runtime.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
@@ -16,9 +16,9 @@ interface WalkErrors {
   readonly root: string;
 }
 
-const makeWalker = (runtime: Ro<TestRuntime>): DefaultTreeWalker => new DefaultTreeWalker(
+const makeWalker = (runtime: Ro<TestRuntime>): ConcurrentTreeWalker => new ConcurrentTreeWalker(
   runtime,
-  new DefaultErrorNormalizer(),
+  new ErrnoErrorNormalizer(),
   new EnvironmentConcurrencyResolver(runtime),
 );
 
@@ -54,7 +54,7 @@ const seedLinks = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
 
 const withWalk = async function withWalk(
   seed: (runtime: Ro<TestRuntime>) => Promise<SeededWalk>,
-  run: (walker: Ro<DefaultTreeWalker>, dir: string) => Promise<void>,
+  run: (walker: Ro<ConcurrentTreeWalker>, dir: string) => Promise<void>,
 ): Promise<void> {
   await withTestRuntime(async (runtime: Ro<TestRuntime>): Promise<void> => {
     const { dir } = await seed(runtime);
@@ -63,7 +63,7 @@ const withWalk = async function withWalk(
 };
 
 const withWalkErrors = async function withWalkErrors(
-  run: (walker: Ro<DefaultTreeWalker>, fixture: Ro<WalkErrors>) => Promise<void>,
+  run: (walker: Ro<ConcurrentTreeWalker>, fixture: Ro<WalkErrors>) => Promise<void>,
 ): Promise<void> {
   await withTestRuntime(async (runtime: Ro<TestRuntime>): Promise<void> => {
     const root: string = await runtime.createTempRoot('fs-walk-errors-');

@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import { DefaultResultFactory } from '@/core/execution/default-result-factory.js';
+import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('builds text, json, and binary results with optional metadata and exit codes', (): void => {
-  const factory = new DefaultResultFactory();
+  const factory = new BufferResultFactory();
   const text: ToolResult = factory.text('hello');
   expect(text.stdout.toString('utf8')).toBe('hello');
   expect(text.metadata).toEqual({});

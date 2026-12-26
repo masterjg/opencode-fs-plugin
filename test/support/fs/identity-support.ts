@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { DefaultFileIdentityResolver } from '@/core/fs/ids/default-file-identity-resolver.js';
+import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '../test-runtime.js';
 import { withTestRuntime } from '../with-test-runtime.js';
@@ -26,22 +26,22 @@ const seedMissingFiles = async function seedMissingFiles(runtime: Ro<TestRuntime
 
 const withResolver = async function withResolver(
   createFiles: (runtime: Ro<TestRuntime>) => Promise<IdFiles>,
-  run: (resolver: Ro<DefaultFileIdentityResolver>) => Promise<void>,
+  run: (resolver: Ro<PasswdGroupIdentityResolver>) => Promise<void>,
 ): Promise<void> {
   await withTestRuntime(async (runtime: Ro<TestRuntime>): Promise<void> => {
     const files: IdFiles = await createFiles(runtime);
-    await run(new DefaultFileIdentityResolver(runtime, files));
+    await run(new PasswdGroupIdentityResolver(runtime, files));
   });
 };
 
 const withIdentityResolver = async function withIdentityResolver(
-  run: (resolver: Ro<DefaultFileIdentityResolver>) => Promise<void>,
+  run: (resolver: Ro<PasswdGroupIdentityResolver>) => Promise<void>,
 ): Promise<void> {
   await withResolver(seedIdFiles, run);
 };
 
 const withMissingIdentityResolver = async function withMissingIdentityResolver(
-  run: (resolver: Ro<DefaultFileIdentityResolver>) => Promise<void>,
+  run: (resolver: Ro<PasswdGroupIdentityResolver>) => Promise<void>,
 ): Promise<void> {
   await withResolver(seedMissingFiles, run);
 };

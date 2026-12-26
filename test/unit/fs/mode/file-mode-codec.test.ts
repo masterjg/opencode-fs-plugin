@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { DefaultBitwiseOperations } from '@/core/support/bitwise/default-bitwise-operations.js';
-import { DefaultWhoMaskResolver } from '@/core/fs/mode/default-who-mask-resolver.js';
+import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { modeSupport } from '@support/fs/mode-support.js';
 import { OCTAL_022 } from '@/core/support/numbers/octal-022.js';
+import { PosixWhoMaskResolver } from '@/core/fs/mode/posix-who-mask-resolver.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('parses octal and symbolic modes', async (): Promise<void> => {
@@ -93,7 +93,7 @@ it('masks safe file and directory modes with explicit and runtime umasks', async
 });
 
 it('resolves who masks including unknown selectors', (): void => {
-  const resolver = new DefaultWhoMaskResolver(new DefaultBitwiseOperations());
+  const resolver = new PosixWhoMaskResolver(new IntegerBitwiseOperations());
   expect(resolver.mask('', OCTAL_022)).toBe(modeSupport.mode755);
   expect(resolver.mask('ugo', OCTAL_022)).toBe(modeSupport.mode777);
   expect(resolver.mask('z', OCTAL_022)).toBe(ZERO);
