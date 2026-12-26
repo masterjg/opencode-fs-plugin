@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { chunkStream } from '../../../support/chunk-stream.js';
+import { chunkStream } from '@support/chunk-stream.js';
 import { isBufferValue } from '@/core/support/readonly/is-buffer-value.js';
 
 it('detects Buffer values and rejects async iterables', (): void => {

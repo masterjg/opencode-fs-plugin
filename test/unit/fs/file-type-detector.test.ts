@@ -2,7 +2,7 @@ import {
   ASCII_TYPE,
   DATA_TYPE,
   detector,
-} from '../../support/fs/file-type-detector-fixtures.js';
+} from '@support/fs/file-type-detector-fixtures.js';
 import { expect, it } from 'vitest';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';

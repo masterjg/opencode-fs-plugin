@@ -1,4 +1,4 @@
-import { BINARY, renderer } from '../../../support/execution/result-renderer-fixtures.js';
+import { BINARY, renderer } from '@support/execution/result-renderer-fixtures.js';
 import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';

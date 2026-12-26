@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import {
   withIdentityResolver,
   withMissingIdentityResolver,
-} from '../../../support/fs/identity-support.js';
+} from '@support/fs/identity-support.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { TEN } from '@/core/support/numbers/ten.js';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';

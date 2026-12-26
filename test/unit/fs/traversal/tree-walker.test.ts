@@ -5,7 +5,7 @@ import {
   seedWalk,
   withWalk,
   withWalkErrors,
-} from '../../../support/fs/tree-walker-support.js';
+} from '@support/fs/tree-walker-support.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { makeReader, seedReaderFiles } from '../../../support/runtime/stream-support.js';
-import { chunkStream } from '../../../support/chunk-stream.js';
-import { collectAsync } from '../../../support/collect-async.js';
+import { makeReader, seedReaderFiles } from '@support/runtime/stream-support.js';
+import { chunkStream } from '@support/chunk-stream.js';
+import { collectAsync } from '@support/collect-async.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { TextLineChunk } from '@/core/runtime/stream/text-line-chunk.js';
-import { withTestRuntime } from '../../../support/with-test-runtime.js';
+import { withTestRuntime } from '@support/with-test-runtime.js';
 
 it('collects buffer and string chunks with limits', async (): Promise<void> => {
   const reader = makeReader();

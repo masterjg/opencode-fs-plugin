@@ -3,7 +3,7 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TestRuntime } from '../test-runtime.js';
+import type { TestRuntime } from '@support/test-runtime.js';
 
 /** Builds a buffered stream reader with the default error normalizer. */
 export const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new DefaultErrorNormalizer());

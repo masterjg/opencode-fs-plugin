@@ -3,9 +3,9 @@ import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-norm
 import { DefaultTreeWalker } from '@/core/fs/traversal/default-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TestRuntime } from '../test-runtime.js';
+import type { TestRuntime } from '@support/test-runtime.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
-import { withTestRuntime } from '../with-test-runtime.js';
+import { withTestRuntime } from '@support/with-test-runtime.js';
 
 /** Fixture containing the directory to walk. */
 export interface SeededWalk {

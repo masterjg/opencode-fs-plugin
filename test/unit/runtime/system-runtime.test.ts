@@ -1,6 +1,6 @@
 import * as os from 'node:os';
 import { expect, it } from 'vitest';
-import { measureTimeout, withSystemRuntimeFile } from '../../support/runtime/system-runtime-support.js';
+import { measureTimeout, withSystemRuntimeFile } from '@support/runtime/system-runtime-support.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { TEN } from '@/core/support/numbers/ten.js';

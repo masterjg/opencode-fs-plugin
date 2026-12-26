@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { withRuntimeScopes } from '../../support/runtime/async-runtime-scope-support.js';
+import { withRuntimeScopes } from '@support/runtime/async-runtime-scope-support.js';
 
 it('uses the fallback outside a scope and the override inside', async (): Promise<void> => {
   await withRuntimeScopes(async (fixture): Promise<void> => {

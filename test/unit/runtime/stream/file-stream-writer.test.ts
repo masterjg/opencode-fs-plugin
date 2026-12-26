@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { makeWriter, seedWriterFile } from '../../../support/runtime/stream-support.js';
-import { chunkStream } from '../../../support/chunk-stream.js';
-import { withTestRuntime } from '../../../support/with-test-runtime.js';
+import { makeWriter, seedWriterFile } from '@support/runtime/stream-support.js';
+import { chunkStream } from '@support/chunk-stream.js';
+import { withTestRuntime } from '@support/with-test-runtime.js';
 
 it('writes buffers and async streams with overwrite and append modes', async (): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
