@@ -338,9 +338,13 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires Node 22.22.2+).
   On Linux T2 the proxy requires `pidfd_getfd`; without it networking falls back
   off. On kernels before Landlock ABI 6, signals are relaxed from
-  self-and-children to same-user, as procage requires. The trust-handoff class
-  is waived so package tools can update workspace files such as `.git/hooks`;
-  the `fs_command` permission remains the trust boundary.
+  self-and-children to same-user, as procage requires. The trust-handoff
+  hard-deny class is waived in the policy document itself so package tools can
+  update workspace files such as `.git/hooks`; the `fs_command` permission
+  remains the trust boundary. With that class waived, procage does not walk the
+  writable workspace for trust-handoff names, so large workspaces such as a
+  session rooted at `$HOME` do not hit procage's 200,000-entry hard-deny walk
+  limit.
 
 ## Deliberate gaps
 

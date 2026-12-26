@@ -431,7 +431,9 @@ handled explicitly. Procage kills every process the run started, including
 detached descendants, and returns captured stdout/stderr in full. Procage 0.15
 requires Linux x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires
 Node 22.22.2+); on Linux T2 the proxy needs `pidfd_getfd`, else networking falls
-back off.
+back off. The trust-handoff hard-deny class is waived in the policy document so
+package tools can update workspace files such as `.git/hooks`; large workspaces
+are not walked for trust-handoff names.
 
 ## Batch independent calls
 

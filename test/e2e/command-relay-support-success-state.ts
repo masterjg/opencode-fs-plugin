@@ -13,6 +13,7 @@ export interface MockPolicy {
   readonly fs: readonly PolicyRule[];
   readonly ipc: Readonly<Record<string, readonly unknown[]>>;
   readonly net: string;
+  readonly waive?: readonly string[];
 }
 
 /** Proxy state the procage mock records for the running case. */

@@ -51,11 +51,18 @@ export const buildChildEnv = ({ ctx, input }: Ro<CagedPlan>): Record<string, str
   }
   return Object.fromEntries(envEntries);
 };
-const buildPolicy = function buildPolicy(input: Ro<CagedInput>, presetJson: unknown): PolicyDocument {
+const policyDocument = function policyDocument(presetJson: unknown): PolicyDocument {
   if (!isPolicyDocument(presetJson)) {
     throw new FsError('Invalid procage policy document.', 'unsupported');
   }
-  const doc: PolicyDocument = { ...presetJson, net: 'none' };
+  return {
+    ...presetJson,
+    net: 'none',
+    waive: ['trust-handoff'],
+  };
+};
+const buildPolicy = function buildPolicy(input: Ro<CagedInput>, presetJson: unknown): PolicyDocument {
+  const doc: PolicyDocument = policyDocument(presetJson);
   const execRoots: string[] = [
     path.dirname(input.executable.path),
     path.dirname(input.executable.real),
@@ -83,7 +90,6 @@ const buildPolicy = function buildPolicy(input: Ro<CagedInput>, presetJson: unkn
 };
 const cageOptionsFor = (input: Ro<CagedInput>): CageOptions => {
   const relax: Relaxation[] = [
-    'waive:trust-handoff',
     'signals-same-user',
     'no-unix-sockets',
   ];

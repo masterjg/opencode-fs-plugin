@@ -137,4 +137,12 @@ export const CASES: readonly RelayCase[] = [
       expect(grantsByAction(outcome.result).get('fs_command_network') ?? []).toContain('registry.npmjs.org');
     },
   ),
+  relayCaseOf('waives trust-handoff in the policy document', {
+    verify: async (outcome: DeepReadonly<Outcome>): Promise<void> => {
+      await Promise.resolve();
+      expect(relayState().policy?.waive).toEqual(['trust-handoff']);
+      expect(relayState().options?.relax).toEqual(['signals-same-user', 'no-unix-sockets']);
+      expect(outcome.body).toMatchObject({ exitCode: ZERO });
+    },
+  }),
 ];
