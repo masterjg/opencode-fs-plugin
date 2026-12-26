@@ -1,10 +1,10 @@
 import * as path from 'node:path';
-import { entryNames, withSandbox } from '@support/sandbox/sandbox-support.js';
 import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
 
 it('rejects root and invalid target paths', async (): Promise<void> => {
-  await withSandbox(async ({ root, sandbox }): Promise<void> => {
+  await sandboxSupport.withSandbox(async ({ root, sandbox }): Promise<void> => {
     await expect(sandbox.resolveExisting('.')).rejects.toMatchObject({ code: 'outside' });
     const allowed = await sandbox.resolveExisting('.', { allowRoot: true });
     expect(allowed).toMatchObject({ full: root, outside: true });
@@ -15,7 +15,7 @@ it('rejects root and invalid target paths', async (): Promise<void> => {
 });
 
 it('maps missing, loop, and parent failures to stable error codes', async (): Promise<void> => {
-  await withSandbox(async ({
+  await sandboxSupport.withSandbox(async ({
     link,
     root,
     sandbox,
@@ -35,7 +35,7 @@ it('maps missing, loop, and parent failures to stable error codes', async (): Pr
 });
 
 it('reads metadata and lists directory entries with labels', async (): Promise<void> => {
-  await withSandbox(async ({
+  await sandboxSupport.withSandbox(async ({
     link,
     root,
     sandbox,
@@ -44,7 +44,7 @@ it('reads metadata and lists directory entries with labels', async (): Promise<v
     const file: string = await write('a.txt', 'hello');
     expect((await sandbox.lstat(file)).isFile()).toBe(true);
     expect((await sandbox.stat(file)).size).toBe('hello'.length);
-    expect(entryNames(await sandbox.readdir(root))).toContain('a.txt');
+    expect(sandboxSupport.entryNames(await sandbox.readdir(root))).toContain('a.txt');
     expect(await sandbox.exists(file)).toBe(true);
     expect(await sandbox.exists(`${root}/missing`)).toBe(false);
     await expect(sandbox.lstat(`${root}/missing`, 'custom')).rejects.toMatchObject({
@@ -59,7 +59,7 @@ it('reads metadata and lists directory entries with labels', async (): Promise<v
 });
 
 it('blocks unsafe delete targets', async (): Promise<void> => {
-  await withSandbox(({ root, sandbox }): void => {
+  await sandboxSupport.withSandbox(({ root, sandbox }): void => {
     expect((): void => sandbox.assertSafeToDelete(root)).toThrow(FsError);
     expect((): void => sandbox.assertSafeToDelete(path.dirname(root))).toThrow();
     expect((): void => sandbox.assertSafeToDelete('/')).toThrow(/ancestor/u);

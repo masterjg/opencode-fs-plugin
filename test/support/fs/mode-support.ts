@@ -8,35 +8,30 @@ const parseOctal = function parseOctal(text: string): number {
   return Number.parseInt(text, EIGHT);
 };
 
-export type ParseCase = readonly [
-  mode: string,
-  base: number,
-  isDirectory: boolean,
-  expected: number,
+type ParseCase = readonly [
+mode: string,
+base: number,
+isDirectory: boolean,
+expected: number,
 ];
-
-export type UmaskParseCase = readonly [
-  mode: string,
-  base: number,
-  isDirectory: boolean,
-  umask: number,
-  expected: number,
+type UmaskParseCase = readonly [
+mode: string,
+base: number,
+isDirectory: boolean,
+umask: number,
+expected: number,
 ];
+type FormatCase = readonly [mode: number, expected: string];
+type InvalidCase = readonly [mode: string, throws: boolean];
 
-export type FormatCase = readonly [mode: number, expected: string];
+const MODE_644 = parseOctal('644');
+const MODE_666 = parseOctal('666');
+const MODE_755 = parseOctal('755');
+const MODE_777 = parseOctal('777');
+const MODE_1777 = parseOctal('1777');
+const MODE_2755 = parseOctal('2755');
 
-export type InvalidCase = readonly [mode: string, throws: boolean];
-
-/** Parsed octal mode constants shared by tests. */
-export const MODE_644 = parseOctal('644');
-export const MODE_666 = parseOctal('666');
-export const MODE_755 = parseOctal('755');
-export const MODE_777 = parseOctal('777');
-export const MODE_1777 = parseOctal('1777');
-export const MODE_2755 = parseOctal('2755');
-
-/** Runs a mode codec test with a fresh runtime. */
-export const withModeCodec = async function withModeCodec(
+const withModeCodec = async function withModeCodec(
   run: (codec: Ro<DefaultFileModeCodec>, runtime: Ro<TestRuntime>) => void,
 ): Promise<void> {
   await withTestRuntime((runtime): void => {
@@ -44,7 +39,6 @@ export const withModeCodec = async function withModeCodec(
   });
 };
 
-/** Parses one colon-delimited symbolic mode fixture row. */
 const parseRow = function parseRow(row: string): ParseCase {
   const [
     mode = '',
@@ -78,28 +72,25 @@ const PARSE_TABLE = [
   'u=:777:0:077',
 ];
 
-/** Symbolic and octal parse cases with the default umask. */
-export const PARSE_CASES: readonly ParseCase[] = PARSE_TABLE.map(parseRow);
-
-/** Parse cases that explicitly set a umask. */
-export const UMASK_PARSE_CASES: readonly UmaskParseCase[] = [
+const PARSE_CASES: readonly ParseCase[] = PARSE_TABLE.map(parseRow);
+const UMASK_PARSE_CASES: readonly UmaskParseCase[] = [
   [
     '+x',
-    parseOctal('644'),
+    MODE_644,
     false,
     parseOctal('022'),
-    parseOctal('755'),
+    MODE_755,
   ],
   [
     '+x',
-    parseOctal('644'),
+    MODE_644,
     false,
     parseOctal('077'),
     parseOctal('744'),
   ],
   [
     'a-w',
-    parseOctal('666'),
+    MODE_666,
     false,
     parseOctal('022'),
     parseOctal('444'),
@@ -121,13 +112,11 @@ const FORMAT_TABLE: readonly (readonly [string, string])[] = [
   ['100222', '--w--w--w-'],
 ];
 
-/** Formatting cases for all common mode type and special bits. */
-export const FORMAT_CASES: readonly FormatCase[] = FORMAT_TABLE.map(
+const FORMAT_CASES: readonly FormatCase[] = FORMAT_TABLE.map(
   ([mode, expected]: readonly [string, string]): FormatCase => [parseOctal(mode), expected],
 );
 
-/** Invalid mode strings and whether parsing must throw. */
-export const INVALID_CASES: readonly InvalidCase[] = [
+const INVALID_CASES: readonly InvalidCase[] = [
   ['', true],
   ['u+q', true],
   ['u', true],
@@ -136,48 +125,63 @@ export const INVALID_CASES: readonly InvalidCase[] = [
   ['9999', true],
 ];
 
-/** Safe-mode masking cases. */
-export const SAFE_MODE_CASES: readonly (readonly [
+const SAFE_MODE_CASES: readonly (readonly [
 mode: number,
 umask: number,
 expected: number,
 ])[] = [
   [
-    parseOctal('666'),
+    MODE_666,
     parseOctal('022'),
-    parseOctal('644'),
+    MODE_644,
   ],
   [
-    parseOctal('777'),
+    MODE_777,
     parseOctal('077'),
     parseOctal('700'),
   ],
   [
     parseOctal('4755'),
     parseOctal('022'),
-    parseOctal('755'),
+    MODE_755,
   ],
 ];
 
-/** Safe-directory-mode masking cases preserving sticky bits. */
-export const SAFE_DIRECTORY_CASES: readonly (readonly [
+const SAFE_DIRECTORY_CASES: readonly (readonly [
 mode: number,
 umask: number,
 expected: number,
 ])[] = [
   [
-    parseOctal('1777'),
+    MODE_1777,
     parseOctal('022'),
     parseOctal('1755'),
   ],
   [
-    parseOctal('755'),
+    MODE_755,
     parseOctal('022'),
-    parseOctal('755'),
+    MODE_755,
   ],
   [
-    parseOctal('2755'),
+    MODE_2755,
     parseOctal('027'),
     parseOctal('750'),
   ],
 ];
+
+/** Shared file mode parser, formatter, and codec fixtures. */
+export const modeSupport = {
+  formatCases: FORMAT_CASES,
+  invalidCases: INVALID_CASES,
+  mode644: MODE_644,
+  mode666: MODE_666,
+  mode755: MODE_755,
+  mode777: MODE_777,
+  mode1777: MODE_1777,
+  mode2755: MODE_2755,
+  parseCases: PARSE_CASES,
+  safeDirectoryCases: SAFE_DIRECTORY_CASES,
+  safeModeCases: SAFE_MODE_CASES,
+  umaskParseCases: UMASK_PARSE_CASES,
+  withModeCodec,
+};

@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { withSandbox, withSandboxOutside } from '@support/sandbox/sandbox-support.js';
+import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
 
 it('resolves create and parent targets inside the sandbox', async (): Promise<void> => {
-  await withSandbox(async ({ root, sandbox }): Promise<void> => {
+  await sandboxSupport.withSandbox(async ({ root, sandbox }): Promise<void> => {
     const nested = await sandbox.resolveForCreate('a/b/c/d');
     expect(nested.full).toBe(`${root}/a/b/c/d`);
     expect(nested.outside).toBe(false);
@@ -19,7 +19,7 @@ it('resolves create and parent targets inside the sandbox', async (): Promise<vo
 });
 
 it('checks containment, boundaries, and resources', async (): Promise<void> => {
-  await withSandboxOutside(({
+  await sandboxSupport.withSandboxOutside(({
     outsideDir,
     root,
     sandbox,
@@ -35,7 +35,7 @@ it('checks containment, boundaries, and resources', async (): Promise<void> => {
 });
 
 it('resolves lexical and symlink escapes as outside targets', async (): Promise<void> => {
-  await withSandboxOutside(async ({
+  await sandboxSupport.withSandboxOutside(async ({
     link,
     outsideDir,
     sandbox,
@@ -53,7 +53,7 @@ it('resolves lexical and symlink escapes as outside targets', async (): Promise<
 });
 
 it('does not follow final links for existing targets but follows for follow targets', async (): Promise<void> => {
-  await withSandboxOutside(async ({
+  await sandboxSupport.withSandboxOutside(async ({
     link,
     outsideFile,
     sandbox,
@@ -69,7 +69,7 @@ it('does not follow final links for existing targets but follows for follow targ
 });
 
 it('rejects broken links on follow while reporting dangling links as existing', async (): Promise<void> => {
-  await withSandbox(async (fixture): Promise<void> => {
+  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     const linkPath: string = await fixture.link('broken', `${fixture.root}/missing`);
     expect(await fixture.sandbox.exists(linkPath)).toBe(true);
     await expect(fixture.sandbox.resolveFollow('broken')).rejects.toMatchObject({ code: 'not-found' });
@@ -77,7 +77,7 @@ it('rejects broken links on follow while reporting dangling links as existing', 
 });
 
 it('resolves write targets through symlinks and missing ancestors', async (): Promise<void> => {
-  await withSandboxOutside(async ({
+  await sandboxSupport.withSandboxOutside(async ({
     link,
     root,
     sandbox,
@@ -94,7 +94,7 @@ it('resolves write targets through symlinks and missing ancestors', async (): Pr
 });
 
 it('follows write symlinks to outside files and missing referents', async (): Promise<void> => {
-  await withSandboxOutside(async ({
+  await sandboxSupport.withSandboxOutside(async ({
     link,
     outsideFile,
     root,
@@ -112,7 +112,7 @@ it('follows write symlinks to outside files and missing referents', async (): Pr
 });
 
 it('rejects symlink cycles during write resolution', async (): Promise<void> => {
-  await withSandbox(async ({ link, sandbox }): Promise<void> => {
+  await sandboxSupport.withSandbox(async ({ link, sandbox }): Promise<void> => {
     await link('a', 'b');
     await link('b', 'a');
     await link('loop', 'loop');

@@ -3,35 +3,30 @@ import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-norm
 import { DefaultTreeWalker } from '@/core/fs/traversal/default-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TestRuntime } from '@support/test-runtime.js';
+import type { TestRuntime } from '../test-runtime.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
-import { withTestRuntime } from '@support/with-test-runtime.js';
+import { withTestRuntime } from '../with-test-runtime.js';
 
-/** Fixture containing the directory to walk. */
-export interface SeededWalk {
+interface SeededWalk {
   readonly dir: string;
 }
 
-/** Fixture for tree walker error cases. */
-export interface WalkErrors {
+interface WalkErrors {
   readonly missing: string;
   readonly root: string;
 }
 
-/** Builds a walker backed by a test runtime. */
-export const makeWalker = (runtime: Ro<TestRuntime>): DefaultTreeWalker => new DefaultTreeWalker(
+const makeWalker = (runtime: Ro<TestRuntime>): DefaultTreeWalker => new DefaultTreeWalker(
   runtime,
   new DefaultErrorNormalizer(),
   new EnvironmentConcurrencyResolver(runtime),
 );
 
-/** Extracts entry names from walk results in order. */
-export const namesOf = (entries: Ro<readonly WalkEntry[]>): string[] => entries.map(
+const namesOf = (entries: Ro<readonly WalkEntry[]>): string[] => entries.map(
   (entry: Ro<WalkEntry>): string => entry.name,
 );
 
-/** Seeds a small nested tree with hidden and deep entries. */
-export const seedWalk = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
+const seedWalk = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   const root: string = await runtime.createTempRoot('fs-walk-');
   const dir: string = path.join(root, 'dir');
   await runtime.fs.mkdir(path.join(dir, 'sub'), { recursive: true });
@@ -45,8 +40,7 @@ export const seedWalk = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> =>
   return { dir };
 };
 
-/** Seeds a tree with a directory symlink and a dangling symlink. */
-export const seedLinks = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
+const seedLinks = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   const root: string = await runtime.createTempRoot('fs-walk-links-');
   const dir: string = path.join(root, 'dir');
   const target: string = path.join(root, 'target');
@@ -58,8 +52,7 @@ export const seedLinks = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> =
   return { dir };
 };
 
-/** Runs a tree walker test with a seeded fixture and isolated runtime. */
-export const withWalk = async function withWalk(
+const withWalk = async function withWalk(
   seed: (runtime: Ro<TestRuntime>) => Promise<SeededWalk>,
   run: (walker: Ro<DefaultTreeWalker>, dir: string) => Promise<void>,
 ): Promise<void> {
@@ -69,8 +62,7 @@ export const withWalk = async function withWalk(
   });
 };
 
-/** Runs a tree walker test against a loop symlink and missing target path. */
-export const withWalkErrors = async function withWalkErrors(
+const withWalkErrors = async function withWalkErrors(
   run: (walker: Ro<DefaultTreeWalker>, fixture: Ro<WalkErrors>) => Promise<void>,
 ): Promise<void> {
   await withTestRuntime(async (runtime: Ro<TestRuntime>): Promise<void> => {
@@ -82,4 +74,13 @@ export const withWalkErrors = async function withWalkErrors(
       root,
     });
   });
+};
+
+/** Shared tree walker test fixtures. */
+export const treeWalkerSupport = {
+  namesOf,
+  seedLinks,
+  seedWalk,
+  withWalk,
+  withWalkErrors,
 };

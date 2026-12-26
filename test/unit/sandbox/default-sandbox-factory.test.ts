@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { withSandboxFactory } from '@support/sandbox/sandbox-support.js';
+import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
 
 it('creates a canonical sandbox for an existing root', async (): Promise<void> => {
-  await withSandboxFactory(async ({ factory, root }): Promise<void> => {
+  await sandboxSupport.withSandboxFactory(async ({ factory, root }): Promise<void> => {
     const sandbox = await factory.create(root);
     expect(sandbox.lexicalRoot).toBe(root);
     expect(sandbox.root).toBe(root);
@@ -12,7 +12,7 @@ it('creates a canonical sandbox for an existing root', async (): Promise<void> =
 });
 
 it('falls back to the lexical root when the path does not exist', async (): Promise<void> => {
-  await withSandboxFactory(async ({ factory, root }): Promise<void> => {
+  await sandboxSupport.withSandboxFactory(async ({ factory, root }): Promise<void> => {
     const missing = `${root}/missing`;
     const sandbox = await factory.create(missing);
     expect(sandbox.root).toBe(missing);
@@ -21,7 +21,7 @@ it('falls back to the lexical root when the path does not exist', async (): Prom
 });
 
 it('handles root slash and rejects empty roots', async (): Promise<void> => {
-  await withSandboxFactory(async ({ factory }): Promise<void> => {
+  await sandboxSupport.withSandboxFactory(async ({ factory }): Promise<void> => {
     const root = await factory.create('/');
     expect(root.root).toBe('/');
     expect(root.rootSep).toBe('/');

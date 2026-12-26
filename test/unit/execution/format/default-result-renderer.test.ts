@@ -1,21 +1,21 @@
-import { BINARY, renderer } from '@support/execution/result-renderer-fixtures.js';
 import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
+import { resultRendererFixtures } from '@support/execution/result-renderer-fixtures.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
-it('renders empty, text, and binary results with metadata', (): void => {
-  const empty: RenderedResult = renderer.render({ metadata: {}, stdout: Buffer.alloc(ZERO) });
+it('renders empty, text, and failed results with metadata', (): void => {
+  const empty: RenderedResult = resultRendererFixtures.renderer.render({ metadata: {}, stdout: Buffer.alloc(ZERO) });
   expect(empty).toEqual({ content: '', metadata: { exitCode: ZERO, ok: true } });
-  const plain: RenderedResult = renderer.render({ metadata: {}, stdout: Buffer.from('hello') });
+  const plain: RenderedResult = resultRendererFixtures.renderer.render({ metadata: {}, stdout: Buffer.from('hello') });
   expect(plain.content).toBe('hello');
   expect(plain.metadata).toEqual({
     bytes: 'hello'.length,
     exitCode: ZERO,
     ok: true,
   });
-  const failed: RenderedResult = renderer.render({
+  const failed: RenderedResult = resultRendererFixtures.renderer.render({
     exitCode: ONE,
     metadata: {},
     stderr: '',
@@ -26,10 +26,16 @@ it('renders empty, text, and binary results with metadata', (): void => {
     exitCode: ONE,
     ok: false,
   });
-  const binary: RenderedResult = renderer.render({ metadata: {}, stdout: BINARY });
-  expect(binary.content).toBe(BINARY.toString('base64'));
+});
+
+it('renders binary results as base64 metadata', (): void => {
+  const binary: RenderedResult = resultRendererFixtures.renderer.render({
+    metadata: {},
+    stdout: resultRendererFixtures.binary,
+  });
+  expect(binary.content).toBe(resultRendererFixtures.binary.toString('base64'));
   expect(binary.metadata).toEqual({
-    bytes: BINARY.length,
+    bytes: resultRendererFixtures.binary.length,
     encoding: 'base64',
     exitCode: ZERO,
     ok: true,
@@ -37,20 +43,20 @@ it('renders empty, text, and binary results with metadata', (): void => {
 });
 
 it('renders stderr with and without a separating newline', (): void => {
-  const joined: RenderedResult = renderer.render({
+  const joined: RenderedResult = resultRendererFixtures.renderer.render({
     metadata: {},
     stderr: 'warn',
     stdout: Buffer.from('hello'),
   });
   expect(joined.content).toBe('hello\n[stderr]\nwarn');
   expect(joined.metadata.stderr).toBe('warn');
-  const trailing: RenderedResult = renderer.render({
+  const trailing: RenderedResult = resultRendererFixtures.renderer.render({
     metadata: {},
     stderr: 'warn',
     stdout: Buffer.from('hello\n'),
   });
   expect(trailing.content).toBe('hello\n[stderr]\nwarn');
-  const emptyStderr: RenderedResult = renderer.render({
+  const emptyStderr: RenderedResult = resultRendererFixtures.renderer.render({
     metadata: {},
     stderr: '',
     stdout: Buffer.from('hello'),
@@ -61,7 +67,7 @@ it('renders stderr with and without a separating newline', (): void => {
 
 it('renders coded failures as error or blocked responses', (): void => {
   const error = new FsError('bad', 'io');
-  const failed: RenderedResult = renderer.renderError(error);
+  const failed: RenderedResult = resultRendererFixtures.renderer.renderError(error);
   expect(failed).toEqual({
     content: 'ERROR: bad',
     metadata: {
@@ -71,9 +77,9 @@ it('renders coded failures as error or blocked responses', (): void => {
       ok: false,
     },
   });
-  const explicit: RenderedResult = renderer.renderError(error, false);
+  const explicit: RenderedResult = resultRendererFixtures.renderer.renderError(error, false);
   expect(explicit.metadata.blocked).toBe(false);
-  const blocked: RenderedResult = renderer.renderError(new FsError('no', 'outside'), true);
+  const blocked: RenderedResult = resultRendererFixtures.renderer.renderError(new FsError('no', 'outside'), true);
   expect(blocked).toEqual({
     content: 'BLOCKED: no',
     metadata: {

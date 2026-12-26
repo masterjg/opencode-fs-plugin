@@ -1,7 +1,10 @@
 import { DefaultResultRenderer } from '@/core/execution/format/default-result-renderer.js';
 
-/** Shared result renderer instance for tests. */
-export const renderer = new DefaultResultRenderer();
+const renderer = new DefaultResultRenderer();
+const BINARY: Buffer = Buffer.from('010002', 'hex');
 
-/** Binary content containing NUL bytes for detection tests. */
-export const BINARY: Buffer = Buffer.from('010002', 'hex');
+/** Shared result renderer fixtures. */
+export const resultRendererFixtures = {
+  binary: BINARY,
+  renderer,
+};

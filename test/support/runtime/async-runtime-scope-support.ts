@@ -1,9 +1,8 @@
 import { AsyncRuntimeScope } from '@/core/runtime/async-runtime-scope.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { TestRuntime } from '@support/test-runtime.js';
+import { TestRuntime } from '../test-runtime.js';
 
-/** Fixture containing two scoped runtimes and the scope under test. */
-export interface RuntimeScopeFixture {
+interface RuntimeScopeFixture {
   readonly alternate: TestRuntime;
   readonly fallback: TestRuntime;
   readonly scope: AsyncRuntimeScope;

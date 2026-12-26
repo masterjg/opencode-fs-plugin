@@ -1,40 +1,36 @@
 import * as path from 'node:path';
-import { makeWriter, withRootRuntime } from './sandbox-support.js';
 import { DefaultProjectRootLocator } from '@/core/sandbox/default-project-root-locator.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { sandboxSupport } from './sandbox-support.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 
-/** Project root locator fixture. */
-export interface ProjectRootFixture {
+interface ProjectRootFixture {
   readonly locator: DefaultProjectRootLocator;
   readonly root: string;
   readonly runtime: Ro<TestRuntime>;
   readonly write: (relative: string, content?: string) => Promise<string>;
 }
 
-/** Project-root marker scenario used by locator tests. */
-export interface ProjectRootScenario {
+interface ProjectRootScenario {
   readonly marker: string;
   readonly nested: string;
 }
 
-/** Project marker scenarios for locating enclosing repositories. */
-export const PROJECT_ROOT_SCENARIOS: readonly ProjectRootScenario[] = [
+const PROJECT_ROOT_SCENARIOS: readonly ProjectRootScenario[] = [
   { marker: '.git/HEAD', nested: 'a/b' },
   { marker: '.hg/store', nested: '' },
 ];
 
-/** Runs a test with a project root locator and temporary root. */
-export const withProjectRootLocator = async function withProjectRootLocator(
+const withProjectRootLocator = async function withProjectRootLocator(
   run: (fixture: Ro<ProjectRootFixture>) => void | Promise<void>,
 ): Promise<void> {
-  await withRootRuntime('fs-project-root-', async (runtime, root): Promise<void> => {
+  await sandboxSupport.withRootRuntime('fs-project-root-', async (runtime, root): Promise<void> => {
     const locator = new DefaultProjectRootLocator(runtime);
     await run({
       locator,
       root,
       runtime,
-      write: makeWriter(runtime, root),
+      write: sandboxSupport.makeWriter(runtime, root),
     });
   });
 };
@@ -61,9 +57,14 @@ const findProjectRootForScenario = async function findProjectRootForScenario(
   return { found, root: rootPath };
 };
 
-/** Resolves all project-root scenarios and returns found/root pairs. */
-export const projectRootFindings = async function projectRootFindings(): Promise<
+const projectRootFindings = async function projectRootFindings(): Promise<
   readonly { readonly found: string; readonly root: string }[]
 > {
   return await Promise.all(PROJECT_ROOT_SCENARIOS.map(findProjectRootForScenario));
+};
+
+/** Shared project-root locator test fixtures. */
+export const projectRootSupport = {
+  projectRootFindings,
+  withProjectRootLocator,
 };

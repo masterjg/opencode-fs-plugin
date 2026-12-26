@@ -6,15 +6,13 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import { SystemRuntime } from '@/core/runtime/system-runtime.js';
 import { TEN } from '@/core/support/numbers/ten.js';
 
-/** Measures one SystemRuntime timeout firing. */
-export const measureTimeout = async function measureTimeout(runtime: Ro<SystemRuntime>): Promise<number> {
+const measureTimeout = async function measureTimeout(runtime: Ro<SystemRuntime>): Promise<number> {
   return await new Promise<number>((resolve: (value: number) => void): void => {
     runtime.setTimeout((): void => resolve(ONE), TEN);
   });
 };
 
-/** Runs a SystemRuntime test with a seeded temporary file and cleanup. */
-export const withSystemRuntimeFile = async function withSystemRuntimeFile(
+const withSystemRuntimeFile = async function withSystemRuntimeFile(
   run: (systemRuntime: Ro<SystemRuntime>, file: string) => Promise<void>,
 ): Promise<void> {
   const runtime = new SystemRuntime();
@@ -26,4 +24,10 @@ export const withSystemRuntimeFile = async function withSystemRuntimeFile(
   } finally {
     await fs.rm(root, { force: true, recursive: true });
   }
+};
+
+/** Shared SystemRuntime test fixtures. */
+export const systemRuntimeSupport = {
+  measureTimeout,
+  withSystemRuntimeFile,
 };

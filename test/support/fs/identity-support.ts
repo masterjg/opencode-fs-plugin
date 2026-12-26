@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { DefaultFileIdentityResolver } from '@/core/fs/ids/default-file-identity-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TestRuntime } from '@support/test-runtime.js';
-import { withTestRuntime } from '@support/with-test-runtime.js';
+import type { TestRuntime } from '../test-runtime.js';
+import { withTestRuntime } from '../with-test-runtime.js';
 
 interface IdFiles {
   readonly group: string;
@@ -34,16 +34,20 @@ const withResolver = async function withResolver(
   });
 };
 
-/** Runs an identity resolver test with seeded passwd and group files. */
-export const withIdentityResolver = async function withIdentityResolver(
+const withIdentityResolver = async function withIdentityResolver(
   run: (resolver: Ro<DefaultFileIdentityResolver>) => Promise<void>,
 ): Promise<void> {
   await withResolver(seedIdFiles, run);
 };
 
-/** Runs an identity resolver test with missing passwd and group files. */
-export const withMissingIdentityResolver = async function withMissingIdentityResolver(
+const withMissingIdentityResolver = async function withMissingIdentityResolver(
   run: (resolver: Ro<DefaultFileIdentityResolver>) => Promise<void>,
 ): Promise<void> {
   await withResolver(seedMissingFiles, run);
+};
+
+/** Shared identity resolver test fixtures. */
+export const identitySupport = {
+  withIdentityResolver,
+  withMissingIdentityResolver,
 };

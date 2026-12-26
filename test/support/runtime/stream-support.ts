@@ -3,19 +3,16 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TestRuntime } from '@support/test-runtime.js';
+import type { TestRuntime } from '../test-runtime.js';
 
-/** Builds a buffered stream reader with the default error normalizer. */
-export const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new DefaultErrorNormalizer());
+const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new DefaultErrorNormalizer());
 
-/** Builds a file stream writer backed by the supplied test runtime. */
-export const makeWriter = (runtime: Ro<TestRuntime>): FileStreamWriter => new FileStreamWriter(
+const makeWriter = (runtime: Ro<TestRuntime>): FileStreamWriter => new FileStreamWriter(
   runtime,
   new DefaultErrorNormalizer(),
 );
 
-/** Seeds input files and returns their paths plus a missing path. */
-export const seedReaderFiles = async function seedReaderFiles(
+const seedReaderFiles = async function seedReaderFiles(
   runtime: Ro<TestRuntime>,
 ): Promise<{
   readonly first: string;
@@ -34,8 +31,7 @@ export const seedReaderFiles = async function seedReaderFiles(
   };
 };
 
-/** Seeds a temporary directory and returns valid and missing output paths. */
-export const seedWriterFile = async function seedWriterFile(
+const seedWriterFile = async function seedWriterFile(
   runtime: Ro<TestRuntime>,
 ): Promise<{ readonly file: string; readonly missing: string }> {
   const root: string = await runtime.createTempRoot('fs-writer-');
@@ -47,4 +43,12 @@ export const seedWriterFile = async function seedWriterFile(
       'out.txt',
     ),
   };
+};
+
+/** Shared stream reader and writer test fixtures. */
+export const streamSupport = {
+  makeReader,
+  makeWriter,
+  seedReaderFiles,
+  seedWriterFile,
 };
