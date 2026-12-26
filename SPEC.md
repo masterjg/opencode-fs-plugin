@@ -320,7 +320,9 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   `ask` rules are not pre-granted; glob targets and a file-access decision
   callback are tracked upstream in
   [procage #4](https://github.com/hupe1980/procage/issues/4) and
-  [procage #5](https://github.com/hupe1980/procage/issues/5).
+  [procage #5](https://github.com/hupe1980/procage/issues/5). An allow-all `*`
+  root adds `/` and accepts procage's `proc-other-processes` approximation on
+  Linux T1 so the broad permission does not fail spawn.
 - Denied paths ask `external_directory` on their containing directory (or the
   nearest existing ancestor for a missing or redacted path) only when procage
   reports a structured **write** violation (`file-write-*`). Read, exec,

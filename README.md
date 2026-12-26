@@ -441,7 +441,9 @@ symlinked roots, and `ask` rules are not pre-granted; a later deny or ask rule
 overlapping an allow root invalidates that root. Mid-path globs and a
 file-access decision callback are tracked upstream in
 [procage #4](https://github.com/hupe1980/procage/issues/4) and
-[procage #5](https://github.com/hupe1980/procage/issues/5). A blocked path still
+[procage #5](https://github.com/hupe1980/procage/issues/5). An allow-all `*`
+root adds `/` and accepts procage's `proc-other-processes` approximation on
+Linux T1 so the broad permission does not fail spawn. A blocked path still
 asks `external_directory` for its containing directory (or the nearest existing
 ancestor), and the sandbox grants read/write there. Only procage's structured
 **write** violations (`file-write-*`) can trigger that auto-approval; read,

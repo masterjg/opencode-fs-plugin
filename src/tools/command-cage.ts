@@ -122,7 +122,11 @@ const cageOptionsFor = (input: Ro<CagedInput>): CageOptions => {
     'signals-same-user',
     'no-unix-sockets',
   ];
-  const options: CageOptions = { ...{ acceptSpawnSnapshot: true, relax }, ...{ violations: true } };
+  const options: CageOptions = {
+    ...{ acceptSpawnSnapshot: true, relax },
+    ...{ violations: true },
+    ...input.externalRoots.includes('/') ? { allow: ['proc-other-processes'] } : {},
+  };
   if (typeof input.network === 'undefined') {
     return options;
   }

@@ -403,7 +403,8 @@ entries do not pass.
 
 Allowed `external_directory` rules from the effective agent and session
 permissions pre-grant the child sandbox `read`, `write`, and `exec` on existing
-canonical directory roots (`/path/*`, `/path/**`, `*`). Mid-path globs,
+canonical directory roots (`/path/*`, `/path/**`, `*`); an allow-all `*` accepts
+procage's Linux T1 `proc-other-processes` approximation. Mid-path globs,
 symlinked roots, and `ask` rules are not pre-granted; a later overlapping deny
 or ask invalidates an allow root.
 
