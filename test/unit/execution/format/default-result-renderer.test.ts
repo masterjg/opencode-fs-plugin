@@ -1,12 +1,9 @@
+import { BINARY, renderer } from '../../../support/execution/result-renderer-fixtures.js';
 import { expect, it } from 'vitest';
-import { DefaultResultRenderer } from '@/core/execution/format/default-result-renderer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
-
-const renderer = new DefaultResultRenderer();
-const BINARY: Buffer = Buffer.from('010002', 'hex');
 
 it('renders empty, text, and binary results with metadata', (): void => {
   const empty: RenderedResult = renderer.render({ metadata: {}, stdout: Buffer.alloc(ZERO) });

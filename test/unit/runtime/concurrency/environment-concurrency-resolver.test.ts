@@ -1,72 +1,45 @@
-import * as os from 'node:os';
-import { expect, it } from 'vitest';
 import {
-  EnvironmentConcurrencyResolver,
-} from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
+  CONCURRENCY_ENV,
+  defaultConcurrencyLimit,
+  INVALID_ENV_VALUES,
+  INVALID_EXPLICIT_VALUES,
+} from '../../../support/runtime/concurrency-support.js';
+import { expect, it } from 'vitest';
+import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { ONE } from '@/core/support/numbers/one.js';
 import { TEN } from '@/core/support/numbers/ten.js';
-import { TestRuntime } from '../../../support/test-runtime.js';
+import { withTestRuntime } from '../../../support/with-test-runtime.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
-const CONCURRENCY_ENV = 'OPENCODE_FS_CONCURRENCY';
-const fallbackLimit = function fallbackLimit(): number {
-  return Math.max(ONE, os.availableParallelism());
-};
-
 it('resolves automatic and explicit concurrency limits', async (): Promise<void> => {
-  const fallback = new TestRuntime();
-  const configured = new TestRuntime({ [CONCURRENCY_ENV]: String(TEN) });
-  const resolver = new EnvironmentConcurrencyResolver(fallback);
-  const explicit = new EnvironmentConcurrencyResolver(configured);
-  try {
-    expect(resolver.auto()).toBe(fallbackLimit());
-    expect(explicit.auto()).toBe(TEN);
-    expect(resolver.resolve(NO_VALUE)).toBe(resolver.auto());
-    expect(resolver.resolve(TEN)).toBe(TEN);
-  } finally {
-    await fallback.dispose();
-    await configured.dispose();
-  }
+  await withTestRuntime(async (fallback): Promise<void> => {
+    await withTestRuntime((configured): void => {
+      const resolver = new EnvironmentConcurrencyResolver(fallback);
+      const explicit = new EnvironmentConcurrencyResolver(configured);
+      expect(resolver.auto()).toBe(defaultConcurrencyLimit());
+      expect(explicit.auto()).toBe(TEN);
+      expect(resolver.resolve(NO_VALUE)).toBe(resolver.auto());
+      expect(resolver.resolve(TEN)).toBe(TEN);
+    }, { [CONCURRENCY_ENV]: String(TEN) });
+  });
 });
 
 it('falls back when the environment concurrency is invalid', async (): Promise<void> => {
-  const runtime = new TestRuntime();
-  try {
-    const values: readonly string[] = [
-      String(ZERO),
-      String(-ONE),
-      'abc',
-      '1.5',
-    ];
-    for (const value of values) {
-      const resolver = new EnvironmentConcurrencyResolver(
-        new TestRuntime({ [CONCURRENCY_ENV]: value }),
-      );
-      expect(resolver.auto()).toBe(fallbackLimit());
-    }
-  } finally {
-    await runtime.dispose();
-  }
+  await Promise.all(INVALID_ENV_VALUES.map(async (value: string): Promise<void> => {
+    await withTestRuntime((runtime): void => {
+      const resolver = new EnvironmentConcurrencyResolver(runtime);
+      expect(resolver.auto()).toBe(defaultConcurrencyLimit());
+    }, { [CONCURRENCY_ENV]: value });
+  }));
 });
 
 it('rejects invalid explicit concurrency values', async (): Promise<void> => {
-  const runtime = new TestRuntime();
-  const resolver = new EnvironmentConcurrencyResolver(runtime);
-  try {
-    const values: readonly unknown[] = [
-      ZERO,
-      -ONE,
-      TEN / (ONE + ONE + ONE),
-      String(TEN),
-      null,
-    ];
-    for (const value of values) {
+  await withTestRuntime((runtime): void => {
+    const resolver = new EnvironmentConcurrencyResolver(runtime);
+    for (const value of INVALID_EXPLICIT_VALUES) {
       expect((): number => resolver.resolve(value)).toThrow(FsError);
     }
     expect((): number => resolver.resolve(ZERO)).toThrow('concurrency must be a positive integer.');
-  } finally {
-    await runtime.dispose();
-  }
+  });
 });

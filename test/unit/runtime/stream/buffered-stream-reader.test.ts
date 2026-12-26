@@ -1,17 +1,13 @@
-import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
+import { makeReader, seedReaderFiles } from '../../../support/runtime/stream-support.js';
 import { chunkStream } from '../../../support/chunk-stream.js';
 import { collectAsync } from '../../../support/collect-async.js';
-import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import { TestRuntime } from '../../../support/test-runtime.js';
 import type { TextLineChunk } from '@/core/runtime/stream/text-line-chunk.js';
-
-const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new DefaultErrorNormalizer());
+import { withTestRuntime } from '../../../support/with-test-runtime.js';
 
 it('collects buffer and string chunks with limits', async (): Promise<void> => {
-  const reader: BufferedStreamReader = makeReader();
+  const reader = makeReader();
   const combined: Buffer = await reader.collect(chunkStream([Buffer.from('ab'), 'cd']));
   expect(combined.toString('utf8')).toBe('abcd');
   const exact: Buffer = await reader.collect(chunkStream(['ab', 'cd']), ONE + ONE);
@@ -22,29 +18,26 @@ it('collects buffer and string chunks with limits', async (): Promise<void> => {
 });
 
 it('reads configured files, stdin, and reports missing files', async (): Promise<void> => {
-  const runtime = new TestRuntime();
-  const reader: BufferedStreamReader = makeReader();
-  try {
-    const root: string = await runtime.createTempRoot('fs-reader-');
-    const first: string = path.join(root, 'first.txt');
-    const second: string = path.join(root, 'second.txt');
-    await runtime.fs.writeFile(first, 'one');
-    await runtime.fs.writeFile(second, 'two');
+  await withTestRuntime(async (runtime): Promise<void> => {
+    const reader = makeReader();
+    const {
+      first,
+      missing,
+      second,
+    } = await seedReaderFiles(runtime);
     const files: AsyncIterable<Buffer> = reader.inputStream([first, second]);
     expect((await reader.collect(files)).toString('utf8')).toBe('onetwo');
     const stdin = chunkStream([Buffer.from('stdin')]);
     const fromStdin: AsyncIterable<Buffer> = reader.inputStream([], stdin);
     expect((await reader.collect(fromStdin)).toString('utf8')).toBe('stdin');
     await expect(reader.collect(reader.inputStream([]))).rejects.toMatchObject({ code: 'invalid' });
-    const missing: AsyncIterable<Buffer> = reader.inputStream([path.join(root, 'missing.txt')]);
-    await expect(reader.collect(missing)).rejects.toMatchObject({ code: 'not-found' });
-  } finally {
-    await runtime.dispose();
-  }
+    const missingFile: AsyncIterable<Buffer> = reader.inputStream([missing]);
+    await expect(reader.collect(missingFile)).rejects.toMatchObject({ code: 'not-found' });
+  });
 });
 
 it('splits stream chunks into lines including a final unterminated tail', async (): Promise<void> => {
-  const reader: BufferedStreamReader = makeReader();
+  const reader = makeReader();
   const lines: TextLineChunk[] = await collectAsync(reader.lines(chunkStream([
     Buffer.from('ab'),
     Buffer.from('c\nx\ntail'),
@@ -61,7 +54,7 @@ it('splits stream chunks into lines including a final unterminated tail', async 
 });
 
 it('yields a single chunk', async (): Promise<void> => {
-  const reader: BufferedStreamReader = makeReader();
+  const reader = makeReader();
   const single: Buffer = await reader.collect(reader.singleChunk(Buffer.from('one')));
   expect(single.toString('utf8')).toBe('one');
   const invalid: AsyncIterable<Buffer> = reader.singleChunk(ONE);

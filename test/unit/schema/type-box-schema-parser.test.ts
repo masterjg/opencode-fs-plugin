@@ -1,13 +1,9 @@
 import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import { schema } from '../../support/schema/schema-fixtures.js';
 import type { TSchema } from '@sinclair/typebox';
-import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
-
-const schema: TSchema = new TypeBoxSchemaBuilder().object({
-  name: new TypeBoxSchemaBuilder().string(),
-}, { additionalProperties: false });
 
 it('accepts valid input and copies present parameter lists', (): void => {
   const parser = new TypeBoxSchemaParser();

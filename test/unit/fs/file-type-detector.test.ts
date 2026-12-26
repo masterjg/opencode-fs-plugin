@@ -1,13 +1,13 @@
+import {
+  ASCII_TYPE,
+  DATA_TYPE,
+  detector,
+} from '../../support/fs/file-type-detector-fixtures.js';
 import { expect, it } from 'vitest';
-import { DefaultFileTypeDetector } from '@/core/fs/default-file-type-detector.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
-
-const detector = new DefaultFileTypeDetector();
-const DATA_TYPE = { description: 'data', mime: 'application/octet-stream' };
-const ASCII_TYPE = { description: 'ASCII text', mime: 'text/plain' };
 
 it('detects empty, magic, and tar files', (): void => {
   expect(detector.detect(Buffer.alloc(ZERO))).toEqual({ description: 'empty', mime: 'inode/x-empty' });

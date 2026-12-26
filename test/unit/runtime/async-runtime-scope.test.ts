@@ -1,12 +1,13 @@
 import { expect, it } from 'vitest';
-import { AsyncRuntimeScope } from '@/core/runtime/async-runtime-scope.js';
-import { TestRuntime } from '../../support/test-runtime.js';
+import { withRuntimeScopes } from '../../support/runtime/async-runtime-scope-support.js';
 
 it('uses the fallback outside a scope and the override inside', async (): Promise<void> => {
-  const fallback = new TestRuntime({ scope: 'fallback' });
-  const alternate = new TestRuntime({ scope: 'alternate' });
-  const scope = new AsyncRuntimeScope(fallback);
-  try {
+  await withRuntimeScopes(async (fixture): Promise<void> => {
+    const {
+      alternate,
+      fallback,
+      scope,
+    } = fixture;
     expect(scope.current()).toBe(fallback);
     expect(scope.run(alternate, (): unknown => scope.current())).toBe(alternate);
     expect(scope.current()).toBe(fallback);
@@ -15,8 +16,5 @@ it('uses the fallback outside a scope and the override inside', async (): Promis
       expect(scope.current()).toBe(alternate);
     });
     expect(scope.current()).toBe(fallback);
-  } finally {
-    await fallback.dispose();
-    await alternate.dispose();
-  }
+  });
 });
