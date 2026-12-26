@@ -19,6 +19,7 @@ import {
 import { type PolicyRule, relayState } from './command-relay-support-success-state.js';
 import type { DeepReadonly } from '../../src/core/readonly.js';
 import { expect } from 'vitest';
+import { NUMBER_13 } from '../numbers.js';
 import { runtimeEnv } from '../setup-runtime.js';
 import { withProperty } from '../values.js';
 
@@ -137,10 +138,18 @@ export const CASES: readonly RelayCase[] = [
       expect(grantsByAction(outcome.result).get('fs_command_network') ?? []).toContain('registry.npmjs.org');
     },
   ),
-  relayCaseOf('waives trust-handoff in the policy document', {
+  relayCaseOf('waives every procage hard-deny class in the policy document', {
     verify: async (outcome: DeepReadonly<Outcome>): Promise<void> => {
       await Promise.resolve();
-      expect(relayState().policy?.waive).toEqual(['trust-handoff']);
+      const waived: readonly string[] = relayState().policy?.waive ?? [];
+      expect(waived).toHaveLength(NUMBER_13);
+      expect(new Set(waived).size).toBe(NUMBER_13);
+      expect(waived).toEqual(expect.arrayContaining([
+        'secrets',
+        'process-access',
+        'namespaces',
+        'container-engines',
+      ]));
       expect(relayState().options?.relax).toEqual(['signals-same-user', 'no-unix-sockets']);
       expect(outcome.body).toMatchObject({ exitCode: ZERO });
     },

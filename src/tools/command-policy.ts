@@ -14,7 +14,7 @@ export interface PolicyDocument {
   readonly fs: PolicyRuleList;
   readonly ipc: { readonly ['unix_sockets']: string[] };
   readonly net: string;
-  readonly waive?: string[];
+  readonly waive?: readonly string[];
 }
 const isPolicyRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object'
   && value !== null;

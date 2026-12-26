@@ -51,6 +51,21 @@ export const buildChildEnv = ({ ctx, input }: Ro<CagedPlan>): Record<string, str
   }
   return Object.fromEntries(envEntries);
 };
+const HARD_DENY_CLASSES: readonly string[] = [
+  'fcntl-modify',
+  'privilege',
+  'service-handoff',
+  'process-access',
+  'rename-anchors',
+  'terminal-injection',
+  'kernel-surface',
+  'namespaces',
+  'socket-families',
+  'secrets',
+  'trust-handoff',
+  'persistence',
+  'container-engines',
+];
 const policyDocument = function policyDocument(presetJson: unknown): PolicyDocument {
   if (!isPolicyDocument(presetJson)) {
     throw new FsError('Invalid procage policy document.', 'unsupported');
@@ -58,7 +73,7 @@ const policyDocument = function policyDocument(presetJson: unknown): PolicyDocum
   return {
     ...presetJson,
     net: 'none',
-    waive: ['trust-handoff'],
+    waive: HARD_DENY_CLASSES,
   };
 };
 const buildPolicy = function buildPolicy(input: Ro<CagedInput>, presetJson: unknown): PolicyDocument {
