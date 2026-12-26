@@ -1,18 +1,20 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
-import { assertNotAborted } from './assert-not-aborted.js';
+import type { AbortSignalChecker } from './abort-signal-checker.js';
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
 import type { ConcurrencyController } from '../../runtime/concurrency/concurrency-controller.js';
 import type { ConcurrencyResolver } from '../../runtime/concurrency/concurrency-resolver.js';
+import { DefaultAbortSignalChecker } from './default-abort-signal-checker.js';
+import { DefaultWalkEntryMerger } from './default-walk-entry-merger.js';
 import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import type { Limiter } from '../../runtime/concurrency/limiter.js';
-import { mergeSubtrees } from './merge-subtrees.js';
 import { NO_VALUE } from '../../support/absent/no-value.js';
 import { ONE } from '../../support/numbers/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import type { TreeWalker } from './tree-walker.js';
 import type { WalkEntry } from './walk-entry.js';
+import type { WalkEntryMerger } from './walk-entry-merger.js';
 import type { WalkOptions } from './walk-options.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
@@ -25,15 +27,21 @@ interface WalkState {
 
 /** Bounded concurrent filesystem tree walker backed by an injected runtime. */
 export class DefaultTreeWalker implements TreeWalker {
+  private readonly abortChecker: AbortSignalChecker;
+
   private readonly concurrency: ConcurrencyResolver;
 
   private readonly errors: ErrorNormalizer;
 
+  private readonly merger: WalkEntryMerger;
+
   private readonly runtime: Ro<Runtime>;
 
   public constructor(runtime: Ro<Runtime>, errors: ErrorNormalizer, concurrency: ConcurrencyResolver) {
+    this.abortChecker = new DefaultAbortSignalChecker();
     this.concurrency = concurrency;
     this.errors = errors;
+    this.merger = new DefaultWalkEntryMerger();
     this.runtime = runtime;
   }
 
@@ -111,7 +119,7 @@ export class DefaultTreeWalker implements TreeWalker {
   }
 
   private async walkDir(current: string, depth: number, state: Ro<WalkState>): Promise<WalkEntry[]> {
-    assertNotAborted(state.options.signal);
+    this.abortChecker.check(state.options.signal);
     const resolved: (WalkEntry | undefined)[] = await this.resolveEntries(current, state);
     const subtrees: readonly (WalkEntry[] | undefined)[] = await state.controller.map({
       ...typeof state.options.signal === 'undefined' ? {} : { signal: state.options.signal },
@@ -127,6 +135,6 @@ export class DefaultTreeWalker implements TreeWalker {
         );
       },
     });
-    return mergeSubtrees(resolved, subtrees);
+    return this.merger.merge(resolved, subtrees);
   }
 }
