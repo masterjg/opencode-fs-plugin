@@ -1,21 +1,20 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
-import { boundaryFor } from './boundary-for.js';
+import { DefaultExistingAncestorResolver } from './default-existing-ancestor-resolver.js';
+import { DefaultSandboxMetadataReader } from './default-sandbox-metadata-reader.js';
+import { DefaultSandboxPathOperations } from './default-sandbox-path-operations.js';
+import { DefaultSandboxTargetResolver } from './default-sandbox-target-resolver.js';
 import type { ErrorNormalizer } from '../support/errors/error-normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
-import { isWithinRoot } from './is-within-root.js';
-import { readStats } from './read-stats.js';
 import type { ResolvedTarget } from './resolved-target.js';
-import { resolveExistingTarget } from './resolve-existing-target.js';
-import { resolveFollowTarget } from './resolve-follow-target.js';
-import { resolveForCreateTarget } from './resolve-for-create-target.js';
-import { resolveForWriteTarget } from './resolve-for-write-target.js';
 import type { ResolveOptions } from './resolve-options.js';
-import { resolveParentTarget } from './resolve-parent-target.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from '../runtime/runtime.js';
 import type { Sandbox } from './sandbox.js';
 import type { SandboxContext } from './sandbox-context.js';
+import type { SandboxMetadataReader } from './sandbox-metadata-reader.js';
+import type { SandboxPathOperations } from './sandbox-path-operations.js';
+import type { SandboxTargetResolver } from './sandbox-target-resolver.js';
 
 const CRITICAL_PATHS: ReadonlySet<string> = new Set(
   '/ /bin /boot /dev /etc /home /lib /lib64 /proc /root /run /sbin /sys /usr /var'.split(' '),
@@ -29,9 +28,13 @@ export class DefaultSandbox implements Sandbox {
 
   public readonly rootSep: string;
 
-  private readonly boundaryResolver = boundaryFor;
-
   private readonly context: Ro<SandboxContext>;
+
+  private readonly metadataReader: SandboxMetadataReader;
+
+  private readonly pathOps: SandboxPathOperations;
+
+  private readonly targetResolver: SandboxTargetResolver;
 
   public constructor(
     runtime: Ro<Runtime>,
@@ -49,6 +52,13 @@ export class DefaultSandbox implements Sandbox {
       rootSep: this.rootSep,
       runtime,
     };
+    this.pathOps = new DefaultSandboxPathOperations();
+    this.metadataReader = new DefaultSandboxMetadataReader(errors);
+    this.targetResolver = new DefaultSandboxTargetResolver(
+      this.pathOps,
+      new DefaultExistingAncestorResolver(),
+      this.metadataReader,
+    );
   }
 
   public assertSafeToDelete(full: string): void {
@@ -65,7 +75,7 @@ export class DefaultSandbox implements Sandbox {
   }
 
   public boundaryFor(full: string, kind: 'file' | 'directory'): string {
-    return this.boundaryResolver(full, kind);
+    return this.pathOps.boundary(full, kind);
   }
 
   public async exists(full: string): Promise<boolean> {
@@ -81,7 +91,7 @@ export class DefaultSandbox implements Sandbox {
   }
 
   public isWithin(candidate: string): boolean {
-    return isWithinRoot(this, candidate);
+    return this.pathOps.contains(this, candidate);
   }
 
   public async lstat(full: string, label?: string): Promise<Stats> {
@@ -100,8 +110,11 @@ export class DefaultSandbox implements Sandbox {
     }
   }
 
-  public async resolveExisting(target: string, options: Ro<ResolveOptions> = {}): Promise<ResolvedTarget> {
-    return await resolveExistingTarget(
+  public async resolveExisting(
+    target: string,
+    options: Ro<ResolveOptions> = {},
+  ): Promise<ResolvedTarget> {
+    return await this.targetResolver.resolveExisting(
       this.context,
       target,
       options,
@@ -109,19 +122,19 @@ export class DefaultSandbox implements Sandbox {
   }
 
   public async resolveFollow(target: string): Promise<ResolvedTarget> {
-    return await resolveFollowTarget(this.context, target);
+    return await this.targetResolver.resolveFollow(this.context, target);
   }
 
   public async resolveForCreate(target: string): Promise<ResolvedTarget> {
-    return await resolveForCreateTarget(this.context, target);
+    return await this.targetResolver.resolveForCreate(this.context, target);
   }
 
   public async resolveForWrite(target: string): Promise<ResolvedTarget> {
-    return await resolveForWriteTarget(this.context, target);
+    return await this.targetResolver.resolveForWrite(this.context, target);
   }
 
   public async resolveParent(target: string): Promise<ResolvedTarget> {
-    return await resolveParentTarget(this.context, target);
+    return await this.targetResolver.resolveParent(this.context, target);
   }
 
   public resource(full: string): string {
@@ -143,8 +156,7 @@ export class DefaultSandbox implements Sandbox {
     label?: string,
   ): Promise<T> {
     const shown: string = typeof label === 'undefined' ? full : label;
-    return await readStats(
-      this.context.errors,
+    return await this.metadataReader.read(
       call,
       full,
       shown,
