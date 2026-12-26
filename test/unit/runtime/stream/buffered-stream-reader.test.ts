@@ -64,4 +64,6 @@ it('yields a single chunk', async (): Promise<void> => {
   const reader: BufferedStreamReader = makeReader();
   const single: Buffer = await reader.collect(reader.singleChunk(Buffer.from('one')));
   expect(single.toString('utf8')).toBe('one');
+  const invalid: AsyncIterable<Buffer> = reader.singleChunk(ONE);
+  await expect(reader.collect(invalid)).rejects.toMatchObject({ code: 'io' });
 });

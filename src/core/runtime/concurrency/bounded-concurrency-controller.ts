@@ -20,7 +20,7 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     readonly done?: boolean;
     readonly value: unknown;
   }): result is { readonly done: true; readonly value: unknown } {
-    return result.done ?? false;
+    return Boolean(result.done);
   }
 
   public createLimiter(): Limiter {

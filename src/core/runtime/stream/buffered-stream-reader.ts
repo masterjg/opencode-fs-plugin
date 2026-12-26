@@ -1,4 +1,3 @@
-import type { Buf } from '../../support/readonly/buf.js';
 import { createReadStream } from 'node:fs';
 import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
@@ -77,7 +76,7 @@ export class BufferedStreamReader implements StreamReader {
     }
   }
 
-  public async *singleChunk(data: Buf): AsyncGenerator<Buffer> {
+  public async *singleChunk(data: unknown): AsyncGenerator<Buffer> {
     yield await Promise.resolve(this.assertBufferValue(data));
   }
 
