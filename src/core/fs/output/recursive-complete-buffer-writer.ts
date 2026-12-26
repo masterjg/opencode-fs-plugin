@@ -1,0 +1,59 @@
+import type { Buf } from '../../support/readonly/buf.js';
+import type { CompleteBufferWriter } from './complete-buffer-writer.js';
+import type { FileHandle } from 'node:fs/promises';
+import type { RecursiveCompleteBufferWriterDependencies } from './recursive-complete-buffer-writer-dependencies.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import { ZERO } from '../../support/numbers/zero.js';
+
+/** Writes buffers completely by looping over partial chunk writes. */
+export class RecursiveCompleteBufferWriter implements CompleteBufferWriter {
+  private readonly dependencies: Ro<RecursiveCompleteBufferWriterDependencies>;
+
+  public constructor(dependencies: Ro<RecursiveCompleteBufferWriterDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public async write(
+    handle: Ro<FileHandle>,
+    data: Buf,
+    position?: number,
+    signal?: Ro<AbortSignal>,
+  ): Promise<void> {
+    await this.writeStep(
+      handle,
+      data,
+      position,
+      signal,
+      ZERO,
+    );
+  }
+
+  private async writeStep(
+    handle: Ro<FileHandle>,
+    data: Buf,
+    position: number | undefined,
+    signal: Ro<AbortSignal> | undefined,
+    offset: number,
+  ): Promise<void> {
+    this.dependencies.signalChecker.check(signal);
+    if (offset >= data.length) {
+      return;
+    }
+    const written: number = await this.dependencies.chunks.write(
+      handle,
+      data,
+      position,
+      offset,
+    );
+    const nextOffset: number = offset + written;
+    if (nextOffset < data.length) {
+      await this.writeStep(
+        handle,
+        data,
+        position,
+        signal,
+        nextOffset,
+      );
+    }
+  }
+}

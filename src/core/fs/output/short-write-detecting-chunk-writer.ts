@@ -1,0 +1,37 @@
+import type { Buf } from '../../support/readonly/buf.js';
+import type { ChunkWriter } from './chunk-writer.js';
+import type { FileHandle } from 'node:fs/promises';
+import { FsError } from '../../support/errors/fs-error.js';
+import { NO_VALUE } from '../../support/absent/no-value.js';
+import { ONE } from '../../support/numbers/one.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import type { ShortWriteDetectingChunkWriterDependencies } from './short-write-detecting-chunk-writer-dependencies.js';
+
+/** Chunk writer that maps errors and rejects zero-byte writes. */
+export class ShortWriteDetectingChunkWriter implements ChunkWriter {
+  private readonly dependencies: Ro<ShortWriteDetectingChunkWriterDependencies>;
+
+  public constructor(dependencies: Ro<ShortWriteDetectingChunkWriterDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public async write(
+    handle: Ro<FileHandle>,
+    data: Buf,
+    position: number | undefined,
+    offset: number,
+  ): Promise<number> {
+    const step: { readonly bytesWritten: number } = await this.dependencies.calls.run(
+      async (): Promise<{ readonly bytesWritten: number }> => await handle.write(
+        data,
+        offset,
+        data.length - offset,
+        typeof position === 'undefined' ? NO_VALUE : position + offset,
+      ),
+    );
+    if (step.bytesWritten < ONE) {
+      throw new FsError('Short write: no bytes written.', 'io');
+    }
+    return step.bytesWritten;
+  }
+}

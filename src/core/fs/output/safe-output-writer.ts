@@ -1,0 +1,80 @@
+import type { FileHandle } from 'node:fs/promises';
+import { FsError } from '../../support/errors/fs-error.js';
+import type { OutputTargetResolver } from './output-target-resolver.js';
+import type { OutputWriteOptions } from './output-write-options.js';
+import type { OutputWriter } from './output-writer.js';
+import type { OutputWriterDependencies } from './output-writer-dependencies.js';
+import type { ResolvedTarget } from '../../sandbox/resolved-target.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import type { Sandbox } from '../../sandbox/sandbox.js';
+import { SandboxOutputTargetResolver } from './sandbox-output-target-resolver.js';
+
+/** Safe output writer composing boundary, target, open, and data services. */
+export class SafeOutputWriter implements OutputWriter {
+  private readonly dependencies: Ro<OutputWriterDependencies>;
+
+  private readonly targetResolvers: WeakMap<Ro<Sandbox>, OutputTargetResolver> = new WeakMap<
+    Ro<Sandbox>,
+    OutputTargetResolver
+  >();
+
+  public constructor(dependencies: Ro<OutputWriterDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public boundary(full: string): string {
+    return this.dependencies.boundaryResolver.resolve(full);
+  }
+
+  public async open(full: string, append?: boolean, mode?: number): Promise<FileHandle> {
+    return await this.dependencies.opener.open(
+      full,
+      append,
+      mode,
+    );
+  }
+
+  public async resolve(sandbox: Ro<Sandbox>, target: string): Promise<ResolvedTarget> {
+    let resolver: OutputTargetResolver | undefined = this.targetResolvers.get(sandbox);
+    if (typeof resolver === 'undefined') {
+      resolver = new SandboxOutputTargetResolver(sandbox);
+      this.targetResolvers.set(sandbox, resolver);
+    }
+    return await resolver.resolve(target);
+  }
+
+  public async write(
+    full: string,
+    data: Ro<AsyncIterable<Buffer> | Buffer>,
+    options: Ro<OutputWriteOptions> = {},
+  ): Promise<void> {
+    this.dependencies.abortChecker.check(options.signal);
+    let handle: FileHandle | undefined;
+    try {
+      handle = await this.dependencies.opener.open(
+        full,
+        options.append,
+        options.mode,
+      );
+      await this.dependencies.dataWriter.write(
+        handle,
+        data,
+        options.signal,
+      );
+      if (typeof options.finalMode !== 'undefined') {
+        await handle.chmod(options.finalMode);
+      }
+    } catch (error: unknown) {
+      this.rethrow(error);
+    } finally {
+      await handle?.close();
+    }
+  }
+
+  private rethrow(error: unknown): never {
+    if (error instanceof FsError) {
+      throw error;
+    }
+    throw this.dependencies.errors.from(error);
+  }
+}
