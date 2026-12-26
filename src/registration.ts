@@ -27,9 +27,11 @@ export interface OptionsContext {
   };
 }
 export interface SetupContext extends RootContext, OptionsContext {
+  readonly agent?: unknown;
   readonly permission: {
     readonly assert: (request: Ro<PermissionAssertInput>) => Promise<void>;
   };
+  readonly session?: unknown;
   readonly tool: {
     readonly transform: (
       callback: (editor: Ro<ToolEditor>) => void,

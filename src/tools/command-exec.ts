@@ -39,7 +39,8 @@ const cagedInput = (
   ...{ allowed: prepared.network.approved, args: [...prepared.args] },
   ...{ command: prepared.command, commandPaths: prepared.commandPaths },
   ...{ cwd: prepared.cwd, envVars: prepared.envVars },
-  ...{ executable: prepared.executable, fileEnvVars: prepared.fileEnvVars },
+  ...{ executable: prepared.executable, externalRoots: prepared.externalRoots },
+  ...{ fileEnvVars: prepared.fileEnvVars },
   ...{ input: inputData, tempDir: prepared.tempDir },
   ...{ timeoutMs: input.timeoutMs ?? NUMBER_120000 },
 });

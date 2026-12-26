@@ -1,6 +1,10 @@
+import type {
+  PermissionAssert,
+  PermissionContext,
+  PermissionRule,
+} from './permissions.js';
 import type { EnvFileSource } from './env-file.js';
 import type { JobManager } from './jobs.js';
-import type { PermissionAssert } from './permissions.js';
 import type { Sandbox } from './sandbox.js';
 
 export interface RegistrationContext {
@@ -10,5 +14,6 @@ export interface RegistrationContext {
   readonly commandPaths: readonly string[];
   readonly concurrency: number;
   readonly jobs: JobManager;
+  readonly permissionRules: (identity: PermissionContext) => Promise<readonly PermissionRule[]>;
   readonly sandbox: Sandbox;
 }

@@ -76,6 +76,19 @@ const policyDocument = function policyDocument(presetJson: unknown): PolicyDocum
     waive: HARD_DENY_CLASSES,
   };
 };
+const addExternalRoots = function addExternalRoots(doc: Ro<PolicyDocument>, roots: readonly string[]): void {
+  for (const access of [
+    'read',
+    'write',
+    'exec',
+  ]) {
+    addRules(
+      doc,
+      access,
+      roots,
+    );
+  }
+};
 const buildPolicy = function buildPolicy(input: Ro<CagedInput>, presetJson: unknown): PolicyDocument {
   const doc: PolicyDocument = policyDocument(presetJson);
   const execRoots: string[] = [
@@ -101,6 +114,7 @@ const buildPolicy = function buildPolicy(input: Ro<CagedInput>, presetJson: unkn
     'write',
     writeRoots,
   );
+  addExternalRoots(doc, input.externalRoots);
   return doc;
 };
 const cageOptionsFor = (input: Ro<CagedInput>): CageOptions => {

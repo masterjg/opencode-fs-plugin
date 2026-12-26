@@ -29,9 +29,11 @@ export interface FakeToolContext {
 }
 
 export interface FakePluginContext {
+  agent?: unknown;
   location: { directory: string; project: { canonical: string } };
   options: Record<string, unknown>;
   permission: { assert: (request: PermissionAssertInput) => Promise<void> };
+  session?: unknown;
   tool: {
     transform: (callback: (editor: DeepReadonly<FakeEditor>) => void) => Promise<{ dispose: () => Promise<void> }>;
   };

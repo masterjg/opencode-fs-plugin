@@ -433,13 +433,22 @@ the validated `commandEnvVars`, entries from the configured `commandEnvFiles`,
 and per-call `envVars`; arbitrary caller `process.env` entries are not. The
 preset's own environment allowlist still applies.
 
-External paths are separate: a blocked path asks `external_directory` for its
-containing directory (or the nearest existing ancestor), and the sandbox grants
-read/write there. Only procage's structured **write** violations (`file-write-*`)
-can trigger that auto-approval; read, exec, network, or unknown path failures
-never do. When procage reports no write violation, no path grant is inferred and
-access remains denied — pre-grant the path with `external_directory` or a rule.
-A path printed by the child on stdout or stderr is reported, never auto-approved.
+External paths are separate. At command start, effective `external_directory`
+allow rules from the agent and session permissions are translated to procage
+`read`, `write`, and `exec` rules for concrete existing directory roots
+(`/path/*`, `/path/**`, or `*`). Mid-path `*`/`?` globs, non-canonical or
+symlinked roots, and `ask` rules are not pre-granted; a later deny or ask rule
+overlapping an allow root invalidates that root. Mid-path globs and a
+file-access decision callback are tracked upstream in
+[procage #4](https://github.com/hupe1980/procage/issues/4) and
+[procage #5](https://github.com/hupe1980/procage/issues/5). A blocked path still
+asks `external_directory` for its containing directory (or the nearest existing
+ancestor), and the sandbox grants read/write there. Only procage's structured
+**write** violations (`file-write-*`) can trigger that auto-approval; read,
+exec, network, or unknown path failures never do. When procage reports no write
+violation, no path grant is inferred and access remains denied — pre-grant the
+path with `external_directory` or a rule. A path printed by the child on stdout
+or stderr is reported, never auto-approved.
 
 The decision comes from your `opencode.jsonc` rules (`ask`, `allow`, `deny`), the
 same as every other tool. If a path stays blocked after approval, the result
@@ -734,11 +743,11 @@ computed from the canonical target rather than the symlink path.
 paths, absolute external boundaries, or network names/addresses. A specific
 resource saves narrowly; an explicitly requested `*` remains `*`.
 
-`fs.command` asserts `fs_command` with the executable name, asks
-`external_directory` for any blocked path, and asks `fs_command_network` for each
-canonical host or IP address procage's per-run proxy offers to the decider.
-There is no `*` fallback and no direct-IP mode; networking that cannot use the
-proxy is disabled:
+`fs.command` asserts `fs_command` with the executable name, translates allowed
+`external_directory` rules into child sandbox roots, asks `external_directory`
+for any blocked write path, and asks `fs_command_network` for each canonical host
+or IP address procage's per-run proxy offers to the decider. There is no `*`
+fallback and no direct-IP mode; networking that cannot use the proxy is disabled:
 
 ```jsonc
 {

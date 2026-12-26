@@ -401,6 +401,12 @@ explicit child entries are the validated `commandEnvVars`, configured
 `commandEnvFiles`, and per-call `envVars`; arbitrary caller `process.env`
 entries do not pass.
 
+Allowed `external_directory` rules from the effective agent and session
+permissions pre-grant the child sandbox `read`, `write`, and `exec` on existing
+canonical directory roots (`/path/*`, `/path/**`, `*`). Mid-path globs,
+symlinked roots, and `ask` rules are not pre-granted; a later overlapping deny
+or ask invalidates an allow root.
+
 Denied paths ask `external_directory` and approval covers the denied path's
 containing directory (or nearest existing ancestor) only when procage reports a
 structured **write** violation (`file-write-*`). Read, exec, network, and

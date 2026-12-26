@@ -14,6 +14,7 @@ import { clampConcurrency } from './core/parallel.js';
 import { ignoreCleanupError } from './core/job-helpers.js';
 import { NO_VALUE } from './core/absent.js';
 import type { PermissionAssertInput } from './core/permissions.js';
+import { permissionRulesReader } from './core/permission-rules.js';
 import { Plugin } from '@opencode/plugin';
 import { registerJobTool } from './job-tool.js';
 import type { Ro } from './core/readonly.js';
@@ -38,6 +39,7 @@ const createRegistrationContext = async (ctx: Ro<SetupContext>, sandbox: Ro<Sand
     ),
     concurrency,
     jobs: jobManager(ctx),
+    permissionRules: permissionRulesReader(ctx),
     sandbox,
   };
 };

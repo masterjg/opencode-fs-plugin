@@ -311,6 +311,16 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   retries once with networking off (`net: "none"`), no proxy or resolver
   sockets, and reports `networkMode: "disabled"` plus `networkReason`. Other
   policy errors still fail as unsupported.
+- Effective agent and session permission rules are read through the plugin host
+  (`agent.get` with the session location and `session.get`). Concrete
+  `external_directory` allow roots from `/path/*`, `/path/**`, or `*` become
+  procage `read`, `write`, and `exec` subpath rules for existing canonical
+  directories; a later overlapping deny or ask rule invalidates an allow root.
+  Mid-path `*`/`?` globs, non-canonical or symlinked roots, non-directories, and
+  `ask` rules are not pre-granted; glob targets and a file-access decision
+  callback are tracked upstream in
+  [procage #4](https://github.com/hupe1980/procage/issues/4) and
+  [procage #5](https://github.com/hupe1980/procage/issues/5).
 - Denied paths ask `external_directory` on their containing directory (or the
   nearest existing ancestor for a missing or redacted path) only when procage
   reports a structured **write** violation (`file-write-*`). Read, exec,
@@ -341,10 +351,10 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   self-and-children to same-user, as procage requires. All procage hard-deny
   classes are waived in the policy document so no hidden deny tier overrides
   authorization from `opencode.jsonc` (`fs_command`, `fs_command_network`,
-  `external_directory`) and the sandbox rules built from it. This lets package
-  tools update workspace files such as `.git/hooks` and avoids procage's
-  200,000-entry hard-deny walk limit on large workspaces such as a session
-  rooted at `$HOME`.
+  `external_directory`) and the sandbox rules built from it (including allowed
+  external directory roots). This lets package tools update workspace files
+  such as `.git/hooks` and avoids procage's 200,000-entry hard-deny walk limit
+  on large workspaces such as a session rooted at `$HOME`.
 
 ## Deliberate gaps
 

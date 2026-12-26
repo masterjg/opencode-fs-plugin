@@ -4,7 +4,12 @@ import {
   ONE,
   ZERO,
 } from '../src/core/numbers.js';
-import { type PermissionAssertInput, PermissionGate } from '../src/core/permissions.js';
+import {
+  type PermissionAssertInput,
+  PermissionGate,
+  type PermissionRule,
+  type PermissionRulesProvider,
+} from '../src/core/permissions.js';
 import type { DeepReadonly } from '../src/core/readonly.js';
 import type { EnvFileSource } from '../src/core/env-file.js';
 import { NO_VALUE } from '../src/core/absent.js';
@@ -36,6 +41,9 @@ export interface RunSpecOptions {
 
   /** Add the running Node install prefix to the trusted command roots. Enabled by default so the same Node the pl... */
   grantNode?: boolean;
+
+  /** Effective permission rules returned by the mocked host. */
+  permissionRules?: readonly PermissionRule[];
 
   /** Runtime override for filesystem, environment, fetch and clock access. */
   runtime?: Runtime;
@@ -73,17 +81,27 @@ export const runDefaults = (options: DeepReadonly<RunSpecOptions>): RunDefaults 
   };
 };
 
+export const permissionRulesReader = function permissionRulesReader(
+  rules: readonly PermissionRule[] | undefined,
+): PermissionRulesProvider | undefined {
+  return typeof rules === 'undefined'
+    ? NO_VALUE
+    : async (): Promise<readonly PermissionRule[]> => await Promise.resolve(rules);
+};
+
 /** Builds a recording permission gate for one sandbox. */
 export const permissionGate = function permissionGate(
   sandbox: DeepReadonly<Sandbox>,
   action: string,
   assertPermission: (request: PermissionAssertInput) => Promise<void>,
+  readRules?: PermissionRulesProvider,
 ): PermissionGate {
   return new PermissionGate(
     { ...{ agent: 'worker', id: 'call_test' }, ...{ messageID: 'msg_test', sessionID: 'ses_test' } },
     action,
     (full: string): string => sandbox.resource(full),
     assertPermission,
+    readRules,
   );
 };
 

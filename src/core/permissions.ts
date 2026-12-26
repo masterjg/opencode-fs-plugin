@@ -25,6 +25,13 @@ export interface PermissionEntry {
   readonly resource?: string;
   readonly target: ResolvedTarget;
 }
+export interface PermissionRule {
+  readonly action: string;
+  readonly effect: 'allow' | 'ask' | 'deny';
+  readonly resource: string;
+}
+export type PermissionRules = readonly PermissionRule[];
+export type PermissionRulesProvider = () => Promise<PermissionRules>;
 const slash = function slash(value: string): string {
   return value.split(path.sep).join('/');
 };
@@ -38,6 +45,8 @@ export class PermissionGate {
 
   private readonly context: PermissionContext;
 
+  private readonly readRules: PermissionRulesProvider | undefined;
+
   private readonly sandboxResource: (full: string) => string;
 
   public constructor(
@@ -45,11 +54,13 @@ export class PermissionGate {
     action: string,
     sandboxResource: (full: string) => string,
     assertPermission: PermissionAssert,
+    readRules?: PermissionRulesProvider,
   ) {
     this.context = context;
     this.action = action;
     this.sandboxResource = sandboxResource;
     this.assertPermission = assertPermission;
+    this.readRules = readRules;
   }
 
   public async assert(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
@@ -93,6 +104,10 @@ export class PermissionGate {
 
   public async assertTrusted(resources: readonly string[]): Promise<void> {
     await this.assertAction(resources.length === ZERO ? ['*'] : [...resources]);
+  }
+
+  public async rules(): Promise<PermissionRules> {
+    return typeof this.readRules === 'undefined' ? [] : await this.readRules();
   }
 
   private async assertAction(resources: Ro<string[]>): Promise<void> {

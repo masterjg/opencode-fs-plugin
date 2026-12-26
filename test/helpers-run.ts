@@ -1,13 +1,18 @@
 import {
   deniedFor,
   permissionGate,
+  permissionRulesReader,
   recorderState,
   runDefaults,
   type RunDefaults,
   type RunSpecOptions,
   type RunSpecResult,
 } from './helpers-run-options.js';
-import type { PermissionAssertInput, PermissionGate } from '../src/core/permissions.js';
+import type {
+  PermissionAssertInput,
+  PermissionGate,
+  PermissionRulesProvider,
+} from '../src/core/permissions.js';
 import type {
   RunContext,
   ToolResult,
@@ -42,6 +47,7 @@ export const prepareRun = <I>(
   raw: unknown,
   sandbox: DeepReadonly<Sandbox>,
   deny?: (request: PermissionAssertInput) => boolean,
+  readRules?: PermissionRulesProvider,
 ): {
   gateFor: (action: string) => PermissionGate;
   input: I;
@@ -58,6 +64,7 @@ export const prepareRun = <I>(
       sandbox,
       action,
       record,
+      readRules,
     ),
     input,
     requests,
@@ -131,11 +138,11 @@ export const runSpec = async <I>(
     rawInput,
     sandbox,
     deniedFor(options),
+    permissionRulesReader(options.permissionRules),
   );
-  const permission: PermissionGate = prepared.gateFor(`fs_${spec.name}`);
   const context: RunContext = runContextOf(
     sandbox,
-    permission,
+    prepared.gateFor(`fs_${spec.name}`),
     prepared.gateFor,
     options,
   );

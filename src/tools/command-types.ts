@@ -68,7 +68,11 @@ export interface NetworkApprovals {
 }
 export type PreparedCommand = { readonly args: string[]; readonly command: string }
   & { readonly commandPaths: readonly string[]; readonly cwd: string }
-  & { readonly envVars: Record<string, string>; readonly executable: Executable }
+  & {
+    readonly envVars: Record<string, string>;
+    readonly executable: Executable;
+    readonly externalRoots: readonly string[];
+  }
   & { readonly fileEnvVars: Record<string, string>; readonly network: NetworkApprovals }
   & { readonly tempDir: string };
 export interface CagedInput {
@@ -79,6 +83,7 @@ export interface CagedInput {
   cwd: string;
   envVars: Readonly<Record<string, string>>;
   executable: Executable;
+  externalRoots: readonly string[];
   fileEnvVars: Readonly<Record<string, string>>;
   input: Buffer | undefined;
   network?: NetworkDecider;

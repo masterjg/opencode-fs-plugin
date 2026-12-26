@@ -1,11 +1,26 @@
-import { getRuntime, withRuntime } from './runtime.js';
-import { isBackgroundRequest, runBackgroundSpec } from './registration-run.js';
-import { type RenderedResult, renderResult } from './format.js';
-import type { ToolPromise, ToolResult } from './types.js';
+import {
+  getRuntime,
+  withRuntime,
+} from './runtime.js';
+import {
+  isBackgroundRequest,
+  runBackgroundSpec,
+} from './registration-run.js';
+import {
+  PermissionGate,
+  type PermissionRule,
+} from './permissions.js';
+import {
+  type RenderedResult,
+  renderResult,
+} from './format.js';
+import type {
+  ToolPromise,
+  ToolResult,
+} from './types.js';
 import type { AnyTool } from '../tool-registry.js';
 import { guarded } from './job-tool-run.js';
 import { parseSchema } from './schema.js';
-import { PermissionGate } from './permissions.js';
 import type { RegistrationContext } from './registration-context.js';
 import type { Ro } from './readonly.js';
 import type { TSchema } from '@sinclair/typebox';
@@ -27,6 +42,7 @@ const permissionGateFor = (
   action,
   (full: string): string => deps.sandbox.resource(full),
   deps.assertPermission,
+  async (): Promise<readonly PermissionRule[]> => await deps.permissionRules(identity),
 );
 interface SpecRunRequest {
   readonly deps: Ro<RegistrationContext>;

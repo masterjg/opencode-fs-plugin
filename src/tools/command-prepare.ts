@@ -27,6 +27,7 @@ import { NO_VALUE } from '../core/absent.js';
 import { resolveCommandEnvVars } from '../core/env.js';
 import type { ResolvedTarget } from '../core/sandbox.js';
 import type { Ro } from '../core/readonly.js';
+import { rootsFromRules } from '../core/permission-rules.js';
 
 const probeExecutable = async function probeExecutable(
   command: string,
@@ -137,12 +138,17 @@ export const prepareCommand = async function prepareCommand({
     ctx.signal,
   );
   const executable: Executable = await resolveExecutable(parts.command, ctx.commandPaths);
+  const externalRoots: readonly string[] = await rootsFromRules(await ctx.permission.rules(), ctx.concurrency);
   const tempDir: string = await fs.mkdtemp(path.join(ctx.tmpdir, 'fs-exec-'));
   const network: NetworkApprovals = createNetworkApprovals(ctx);
   return {
     ...{ args: parts.args, command: parts.command },
     ...{ commandPaths: ctx.commandPaths, cwd: cwdTarget.full },
-    ...{ envVars: parts.envVars, executable },
+    ...{
+      envVars: parts.envVars,
+      executable,
+      externalRoots,
+    },
     ...{ fileEnvVars, network },
     ...{ tempDir },
   };
