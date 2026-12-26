@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { DefaultResultFactory } from '../../../src/core/execution/default-result-factory.js';
-import { NO_VALUE } from '../../../src/core/support/absent/no-value.js';
-import { ONE } from '../../../src/core/support/numbers/one.js';
-import type { ToolResult } from '../../../src/core/contracts/tool-result.js';
-import { ZERO } from '../../../src/core/support/numbers/zero.js';
+import { DefaultResultFactory } from '@/core/execution/default-result-factory.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import type { ToolResult } from '@/core/contracts/tool-result.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('builds text, json, and binary results with optional metadata and exit codes', (): void => {
   const factory = new DefaultResultFactory();

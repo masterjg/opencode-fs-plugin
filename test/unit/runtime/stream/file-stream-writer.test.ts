@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { chunkStream } from '../../../support/chunk-stream.js';
-import { DefaultErrorNormalizer } from '../../../../src/core/support/errors/default-error-normalizer.js';
-import { FileStreamWriter } from '../../../../src/core/runtime/stream/file-stream-writer.js';
+import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
+import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import { TestRuntime } from '../../../support/test-runtime.js';
 
 it('writes buffers and async streams with overwrite and append modes', async (): Promise<void> => {

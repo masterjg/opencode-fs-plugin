@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { ONE } from '../../../src/core/support/numbers/one.js';
-import { TypeBoxSchemaBuilder } from '../../../src/core/schema/type-box-schema-builder.js';
-import { ZERO } from '../../../src/core/support/numbers/zero.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('builds primitive and literal schema nodes with options', (): void => {
   const builder = new TypeBoxSchemaBuilder();

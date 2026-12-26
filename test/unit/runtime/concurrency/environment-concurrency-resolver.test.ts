@@ -2,13 +2,13 @@ import * as os from 'node:os';
 import { expect, it } from 'vitest';
 import {
   EnvironmentConcurrencyResolver,
-} from '../../../../src/core/runtime/concurrency/environment-concurrency-resolver.js';
-import { FsError } from '../../../../src/core/support/errors/fs-error.js';
-import { NO_VALUE } from '../../../../src/core/support/absent/no-value.js';
-import { ONE } from '../../../../src/core/support/numbers/one.js';
-import { TEN } from '../../../../src/core/support/numbers/ten.js';
+} from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { TEN } from '@/core/support/numbers/ten.js';
 import { TestRuntime } from '../../../support/test-runtime.js';
-import { ZERO } from '../../../../src/core/support/numbers/zero.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 const CONCURRENCY_ENV = 'OPENCODE_FS_CONCURRENCY';
 const fallbackLimit = function fallbackLimit(): number {

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { FsError } from '../../../src/core/support/errors/fs-error.js';
-import { ONE } from '../../../src/core/support/numbers/one.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
+import { ONE } from '@/core/support/numbers/one.js';
 import type { TSchema } from '@sinclair/typebox';
-import { TypeBoxSchemaBuilder } from '../../../src/core/schema/type-box-schema-builder.js';
-import { TypeBoxSchemaParser } from '../../../src/core/schema/type-box-schema-parser.js';
+import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
+import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 
 const schema: TSchema = new TypeBoxSchemaBuilder().object({
   name: new TypeBoxSchemaBuilder().string(),

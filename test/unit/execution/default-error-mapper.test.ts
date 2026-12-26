@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { DefaultErrorMapper } from '../../../src/core/execution/default-error-mapper.js';
-import { DefaultErrorNormalizer } from '../../../src/core/support/errors/default-error-normalizer.js';
-import { FsError } from '../../../src/core/support/errors/fs-error.js';
+import { DefaultErrorMapper } from '@/core/execution/default-error-mapper.js';
+import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
 
 it('maps unknown failures through the injected normalizer', (): void => {
   const mapper = new DefaultErrorMapper(new DefaultErrorNormalizer());

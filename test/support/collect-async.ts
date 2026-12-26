@@ -1,4 +1,4 @@
-import type { Ro } from '../../src/core/support/readonly/ro.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Collects all values from an async iterable into an array. */
 export const collectAsync = async function collectAsync<T>(source: Ro<AsyncIterable<T>>): Promise<T[]> {

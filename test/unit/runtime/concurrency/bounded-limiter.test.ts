@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { BoundedLimiter } from '../../../../src/core/runtime/concurrency/bounded-limiter.js';
-import { FsError } from '../../../../src/core/support/errors/fs-error.js';
-import { NO_VALUE } from '../../../../src/core/support/absent/no-value.js';
-import { ONE } from '../../../../src/core/support/numbers/one.js';
-import { TEN } from '../../../../src/core/support/numbers/ten.js';
-import { ZERO } from '../../../../src/core/support/numbers/zero.js';
+import { BoundedLimiter } from '@/core/runtime/concurrency/bounded-limiter.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { TEN } from '@/core/support/numbers/ten.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('runs tasks FIFO at the configured concurrency', async (): Promise<void> => {
   const limiter = new BoundedLimiter(ONE);

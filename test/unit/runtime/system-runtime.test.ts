@@ -2,11 +2,11 @@ import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { NO_VALUE } from '../../../src/core/support/absent/no-value.js';
-import { ONE } from '../../../src/core/support/numbers/one.js';
-import { SystemRuntime } from '../../../src/core/runtime/system-runtime.js';
-import { TEN } from '../../../src/core/support/numbers/ten.js';
-import { ZERO } from '../../../src/core/support/numbers/zero.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { SystemRuntime } from '@/core/runtime/system-runtime.js';
+import { TEN } from '@/core/support/numbers/ten.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('delegates platform operations to Node APIs', async (): Promise<void> => {
   const runtime = new SystemRuntime();

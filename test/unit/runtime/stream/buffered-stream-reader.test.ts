@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { BufferedStreamReader } from '../../../../src/core/runtime/stream/buffered-stream-reader.js';
+import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { chunkStream } from '../../../support/chunk-stream.js';
 import { collectAsync } from '../../../support/collect-async.js';
-import { DefaultErrorNormalizer } from '../../../../src/core/support/errors/default-error-normalizer.js';
-import { ONE } from '../../../../src/core/support/numbers/one.js';
+import { DefaultErrorNormalizer } from '@/core/support/errors/default-error-normalizer.js';
+import { ONE } from '@/core/support/numbers/one.js';
 import { TestRuntime } from '../../../support/test-runtime.js';
-import type { TextLineChunk } from '../../../../src/core/runtime/stream/text-line-chunk.js';
+import type { TextLineChunk } from '@/core/runtime/stream/text-line-chunk.js';
 
 const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new DefaultErrorNormalizer());
 

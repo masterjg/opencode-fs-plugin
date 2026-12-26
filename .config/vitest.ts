@@ -1,10 +1,20 @@
 import { defineConfig } from 'vitest/config';
+import { fileURLToPath } from 'node:url';
 
 const TEST_TIMEOUT_MS = 30_000;
 const FULL_COVERAGE = 100;
+const SRC_DIR: string = fileURLToPath(new URL('../src', import.meta.url));
 
 /** Vitest configuration for the unit, e2e and coverage runs. @public */
 export default defineConfig({
+  resolve: {
+    alias: [
+      {
+        find: '@/',
+        replacement: `${SRC_DIR}/`,
+      },
+    ],
+  },
   test: {
     coverage: {
       include: ['src/**/*.ts'],

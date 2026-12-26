@@ -1,8 +1,8 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
-import type { Ro } from '../../src/core/support/readonly/ro.js';
-import type { Runtime } from '../../src/core/runtime/runtime.js';
-import { SystemRuntime } from '../../src/core/runtime/system-runtime.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import { SystemRuntime } from '@/core/runtime/system-runtime.js';
 
 /** Isolated per-test runtime with temp-root and cleanup tracking. */
 export class TestRuntime implements Runtime {
