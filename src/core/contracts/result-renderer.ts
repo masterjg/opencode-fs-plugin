@@ -5,6 +5,6 @@ import type { ToolResult } from './tool-result.js';
 
 /** Converts raw tool results and coded failures into host-facing responses. */
 export interface ResultRenderer {
-  render(result: Ro<ToolResult>): RenderedResult;
-  renderError(error: Ro<CodedError>, blocked?: boolean): RenderedResult;
+  render: (result: Ro<ToolResult>) => RenderedResult;
+  renderError: (error: Ro<CodedError>, blocked?: boolean) => RenderedResult;
 }

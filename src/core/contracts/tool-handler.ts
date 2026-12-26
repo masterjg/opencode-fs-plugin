@@ -5,5 +5,9 @@ import type { ToolResult } from './tool-result.js';
 
 /** Executes one validated tool input. */
 export interface ToolHandler<I> {
-  execute(ctx: Ro<RunContext>, input: Ro<I>, io: Ro<IO>): Promise<ToolResult>;
+  execute: (
+    ctx: Ro<RunContext>,
+    input: Ro<I>,
+    io: Ro<IO>,
+  ) => Promise<ToolResult>;
 }

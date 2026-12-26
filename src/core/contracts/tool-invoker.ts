@@ -5,5 +5,9 @@ import type { ToolExecutionContext } from './tool-execution-context.js';
 
 /** Turns raw host input into a validated, executed, and rendered tool call. */
 export interface ToolInvoker {
-  invoke(tool: Ro<AnyTool>, input: unknown, context: Ro<ToolExecutionContext>): Promise<RenderedResult>;
+  invoke: (
+    tool: Ro<AnyTool>,
+    input: unknown,
+    context: Ro<ToolExecutionContext>,
+  ) => Promise<RenderedResult>;
 }

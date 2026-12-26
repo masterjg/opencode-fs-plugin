@@ -5,14 +5,18 @@ import type { Ro } from '../support/readonly/ro.js';
 
 /** Owns background job lifecycle, status persistence, and result retention. */
 export interface JobManager {
-  cancel(id: string, owner?: string): JobStatus;
-  dispose(): Promise<void>;
-  list(owner?: string): JobStatus[];
-  start(
+  cancel: (id: string, owner?: string) => JobStatus;
+  dispose: () => Promise<void>;
+  list: (owner?: string) => JobStatus[];
+  start: (
     tool: string,
     run: (signal: Ro<AbortSignal>) => Promise<RenderedResult>,
     owner?: string,
-  ): Promise<JobStatus>;
-  status(id: string, owner?: string): JobStatus;
-  wait(id: string, timeoutMs: number, owner?: string): Promise<JobWait>;
+  ) => Promise<JobStatus>;
+  status: (id: string, owner?: string) => JobStatus;
+  wait: (
+    id: string,
+    timeoutMs: number,
+    owner?: string,
+  ) => Promise<JobWait>;
 }

@@ -11,5 +11,9 @@ export interface ToolSpec<I> extends SchemaProvider {
   readonly mutates: boolean;
   readonly name: string;
   readonly pipeable: PipeMode;
-  run(ctx: Ro<RunContext>, input: Ro<I>, io: Ro<IO>): Promise<ToolResult>;
+  run: (
+    ctx: Ro<RunContext>,
+    input: Ro<I>,
+    io: Ro<IO>,
+  ) => Promise<ToolResult>;
 }
