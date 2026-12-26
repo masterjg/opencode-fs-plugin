@@ -1,0 +1,98 @@
+import type { CodedError } from '../../support/errors/coded-error.js';
+import type { FileMetadataReader } from './file-metadata-reader.js';
+import type { FileMetadataReaderDependencies } from './file-metadata-reader-dependencies.js';
+import { FsError } from '../../support/errors/fs-error.js';
+import type { FsErrorCode } from '../../support/errors/fs-error-code.js';
+import { NO_VALUE } from '../../support/absent/no-value.js';
+import type { PermissionGate } from '../../permissions/permission-gate.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import type { Sandbox } from '../../sandbox/sandbox.js';
+import type { Stats } from 'node:fs';
+
+const BOUNDARY_KIND = 'file';
+const MISSING_CODE: FsErrorCode = 'not-found';
+
+/** Runtime-backed reader for path existence, metadata, and link facts. */
+export class RuntimeFileMetadataReader implements FileMetadataReader {
+  private readonly boundaryKind: 'file' = BOUNDARY_KIND;
+
+  private readonly dependencies: Ro<FileMetadataReaderDependencies>;
+
+  private readonly missingCode: FsErrorCode = MISSING_CODE;
+
+  public constructor(dependencies: Ro<FileMetadataReaderDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public async exists(full: string): Promise<boolean> {
+    return typeof await this.optionalLstat(full) !== 'undefined';
+  }
+
+  public async optionalLstat(target: string): Promise<Stats | undefined> {
+    return await this.readOptional(async (): Promise<Stats> => await this.dependencies.runtime.fs.lstat(
+      target,
+    ));
+  }
+
+  public async pathExists(target: string): Promise<boolean> {
+    try {
+      await this.dependencies.runtime.fs.lstat(target);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  public async realpathOr(target: string, missing: () => CodedError): Promise<string> {
+    const real: string | undefined = await this.readOptional(
+      async (): Promise<string> => await this.dependencies.runtime.fs.realpath(target),
+    );
+    if (typeof real === 'undefined') {
+      throw missing();
+    }
+    return real;
+  }
+
+  public async referenceStats(
+    sandbox: Ro<Sandbox>,
+    permission: Ro<PermissionGate>,
+    reference: string,
+  ): Promise<Stats> {
+    const target = await sandbox.resolveFollow(reference);
+    await permission.assert([{
+      boundary: sandbox.boundaryFor(target.full, this.boundaryKind),
+      target,
+    }]);
+    return await sandbox.lstat(target.full, reference);
+  }
+
+  public async symlinkReferent(
+    sandbox: Ro<Sandbox>,
+    requested: string,
+  ): Promise<{ readonly dev: number; readonly ino: number } | undefined> {
+    try {
+      const followed = await sandbox.resolveFollow(requested);
+      const stats: Stats = await sandbox.stat(followed.full, requested);
+      return {
+        dev: stats.dev,
+        ino: stats.ino,
+      };
+    } catch (error: unknown) {
+      if (error instanceof FsError && error.code === this.missingCode) {
+        return NO_VALUE;
+      }
+      throw error;
+    }
+  }
+
+  private async readOptional<T>(call: () => Promise<T>): Promise<T | undefined> {
+    try {
+      return await call();
+    } catch (error: unknown) {
+      if (this.dependencies.errors.isMissing(error)) {
+        return NO_VALUE;
+      }
+      throw this.dependencies.errors.from(error, 'access');
+    }
+  }
+}
