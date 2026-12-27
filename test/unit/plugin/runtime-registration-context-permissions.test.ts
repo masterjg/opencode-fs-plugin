@@ -1,0 +1,140 @@
+import { expect, it } from 'vitest';
+import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
+import type { PermissionContext } from '@/core/permissions/permission-context.js';
+import type { PermissionGate } from '@/core/permissions/permission-gate.js';
+import { pluginSupport } from '@support/plugin/plugin-support.js';
+import { RecordingValues } from '@support/plugin/recording-values.js';
+import { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Sandbox } from '@/core/sandbox/sandbox.js';
+import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
+import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
+
+const identity: PermissionContext = {
+  agent: 'agent-1',
+  id: 'call',
+  messageID: 'message',
+  sessionID: 'session-1',
+};
+
+const allowRule = {
+  action: 'fs_demo',
+  effect: 'allow',
+  resource: 'a',
+};
+
+const denyRule = {
+  action: 'fs_demo',
+  effect: 'deny',
+  resource: 'b',
+};
+
+const permissionSource = {
+  id: 'call',
+  messageID: 'message',
+  type: 'tool',
+};
+
+const makeSource = (
+  calls: Ro<RecordingValues>,
+  result: unknown,
+): { readonly get: (input: unknown) => Promise<unknown> } => ({
+  get: async (input: unknown): Promise<unknown> => {
+    await Promise.resolve();
+    calls.add(input);
+    return result;
+  },
+});
+
+const agentSource = (calls: Ro<RecordingValues>): AgentInfoSource => makeSource(
+  calls,
+  { data: { permissions: [allowRule] } },
+);
+
+const sessionSource = (calls: Ro<RecordingValues>): SessionInfoSource => makeSource(
+  calls,
+  { permissions: [denyRule] },
+);
+
+const assertRules = async (
+  fixture: { readonly runtime: Ro<Runtime>; readonly sandbox: Sandbox },
+  agentCalls: Ro<RecordingValues>,
+  sessionCalls: Ro<RecordingValues>,
+): Promise<void> => {
+  const harness = new RegistrationFactoryHarness(fixture.runtime);
+  const context = pluginSupport.setupContext({
+    agent: agentSource(agentCalls),
+    location: {
+      directory: '/custom/repo',
+      project: { canonical: '/canonical/repo' },
+    },
+    session: sessionSource(sessionCalls),
+  });
+  const registration = await harness.create(context, fixture.sandbox);
+  const gate = registration.permissionGates.gateFor(identity, 'fs_demo');
+  expect(await gate.rules()).toEqual([allowRule, denyRule]);
+  expect(agentCalls.values).toEqual([{
+    agentID: 'agent-1',
+    location: { directory: '/custom/repo' },
+  }]);
+  expect(sessionCalls.values).toEqual([{ sessionID: 'session-1' }]);
+  expect(harness.permissionRequests).toEqual([]);
+};
+
+const gatedRegistration = async (
+  harness: Ro<RegistrationFactoryHarness>,
+  sandbox: Ro<Sandbox>,
+): Promise<PermissionGate> => {
+  const context = pluginSupport.setupContext({ permission: harness.permission() });
+  const registration = await harness.create(context, sandbox);
+  return registration.permissionGates.gateFor(identity, 'fs_demo');
+};
+
+it('reads rules from provided agent and session sources', async (): Promise<void> => {
+  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
+    const agentCalls = new RecordingValues();
+    const sessionCalls = new RecordingValues();
+    await assertRules(
+      fixture,
+      agentCalls,
+      sessionCalls,
+    );
+  });
+});
+
+it('authorizes entries through host permission asserts and sandbox resources', async (): Promise<void> => {
+  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
+    const harness = new RegistrationFactoryHarness(fixture.runtime);
+    const gate = await gatedRegistration(harness, fixture.sandbox);
+    const target = await fixture.sandbox.resolveForCreate('nested/file');
+    await gate.assert([{ boundary: target.full, target }]);
+    expect(harness.permissionRequests).toEqual([{
+      action: 'fs_demo',
+      agent: 'agent-1',
+      resources: [fixture.sandbox.resource(target.full)],
+      save: [fixture.sandbox.resource(target.full)],
+      sessionID: 'session-1',
+      source: permissionSource,
+    }]);
+  });
+});
+
+it('authorizes outside entries via external directory permission requests', async (): Promise<void> => {
+  await sandboxSupport.withSandboxOutside(async (fixture): Promise<void> => {
+    const harness = new RegistrationFactoryHarness(fixture.runtime);
+    const gate = await gatedRegistration(harness, fixture.sandbox);
+    await fixture.link('outside-link', fixture.outsideFile);
+    const outside = await fixture.sandbox.resolveFollow('outside-link');
+    await gate.assertExternal([{ boundary: fixture.outsideDir, target: outside }]);
+    expect(harness.find).toEqual([fixture.outsideDir]);
+    expect(harness.permissionRequests).toEqual([{
+      action: 'external_directory',
+      agent: 'agent-1',
+      resources: [`${fixture.outsideDir}/*`],
+      save: ['/repo-root/*'],
+      sessionID: 'session-1',
+      source: permissionSource,
+    }]);
+  });
+});

@@ -1,6 +1,8 @@
 import { FsError } from '../support/errors/fs-error.js';
+import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
 import { ONE } from '../support/numbers/one.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { SchemaParameterCopier } from './schema-parameter-copier.js';
 import type { SchemaParser } from '../contracts/schema-parser.js';
 import type { TSchema } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
@@ -11,11 +13,17 @@ const { Check: checkSchema, Errors: schemaErrors } = Value;
 
 /** Validates raw input against TypeBox schemas with stable FsError labels. */
 export class TypeBoxSchemaParser implements SchemaParser {
-  private readonly emptyParams: readonly unknown[] = [];
+  private readonly check: typeof checkSchema = checkSchema;
 
-  public parse(schema: Ro<TSchema>, raw: unknown, label: string): unknown {
-    const checkedSchema: TSchema = this.mutableSchema(schema);
-    if (checkSchema(checkedSchema, raw)) {
+  private readonly copier: Ro<SchemaParameterCopier> = new MutableSchemaParameterCopier();
+
+  public parse<T>(
+    schema: Ro<TSchema & { readonly parsedType?: T }>,
+    raw: unknown,
+    label: string,
+  ): T {
+    const checkedSchema: TSchema = this.copier.copy(schema);
+    if (this.matches<T>(checkedSchema, raw)) {
       return raw;
     }
     const details: string = Array.from(schemaErrors(checkedSchema, raw))
@@ -25,11 +33,10 @@ export class TypeBoxSchemaParser implements SchemaParser {
     throw new FsError(`Invalid ${label}${details}`, 'invalid');
   }
 
-  private mutableSchema(schema: Ro<TSchema>): TSchema {
-    const params: unknown = schema.params;
-    const copied: unknown[] = Array.isArray(params)
-      ? params.map((item: unknown): unknown => item)
-      : [...this.emptyParams];
-    return { ...schema, params: copied };
+  private matches<T>(
+    schema: Ro<TSchema & { readonly parsedType?: T }>,
+    raw: unknown,
+  ): raw is T {
+    return this.check(this.copier.copy(schema), raw);
   }
 }

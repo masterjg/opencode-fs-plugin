@@ -1,0 +1,120 @@
+import type { AnyTool } from '../contracts/any-tool.js';
+import type { BackgroundRequest } from './background-request.js';
+import type { BackgroundResult } from './background-result.js';
+import type { CodedError } from '../support/errors/coded-error.js';
+import type { PermissionContext } from '../permissions/permission-context.js';
+import type { PermissionGate } from '../permissions/permission-gate.js';
+import type { RenderedResult } from '../contracts/rendered-result.js';
+import type { Ro } from '../support/readonly/ro.js';
+import type { RunContext } from '../contracts/run-context.js';
+import type { SpecToolInvokerDependencies } from './spec-tool-invoker-dependencies.js';
+import type { ToolExecutionContext } from '../contracts/tool-execution-context.js';
+import type { ToolInvoker } from '../contracts/tool-invoker.js';
+import type { ToolResult } from '../contracts/tool-result.js';
+
+/** Validates, authorizes, executes, and renders one specification tool call. */
+export class SpecToolInvoker implements ToolInvoker {
+  private readonly dependencies: Ro<SpecToolInvokerDependencies>;
+
+  public constructor(dependencies: Ro<SpecToolInvokerDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public async invoke(
+    tool: Ro<AnyTool>,
+    input: unknown,
+    context: Ro<ToolExecutionContext>,
+  ): Promise<RenderedResult> {
+    try {
+      const schema = this.dependencies.decorator.decorate(tool.schema);
+      const parsed: never = this.dependencies.parser.parse<never>(
+        schema,
+        input,
+        `${tool.name} input`,
+      );
+      if (this.dependencies.detector.isBackground(parsed)) {
+        return await this.invokeBackground(
+          tool,
+          parsed,
+          context,
+        );
+      }
+      return await this.runForeground(
+        tool,
+        parsed,
+        context,
+        context.signal,
+      );
+    } catch (error: unknown) {
+      const mapped: CodedError = this.dependencies.errorMapper.map(error);
+      return this.dependencies.renderer.renderError(mapped, mapped.code === 'outside');
+    }
+  }
+
+  private async execute(
+    tool: Ro<AnyTool>,
+    parsed: never,
+    call: Ro<{
+      readonly context: Ro<ToolExecutionContext>;
+      readonly signal: Ro<AbortSignal>;
+    }>,
+  ): Promise<ToolResult> {
+    const identity: Ro<PermissionContext> = {
+      agent: call.context.agent,
+      id: call.context.id,
+      messageID: call.context.messageID,
+      sessionID: call.context.sessionID,
+    };
+    const permission: PermissionGate = this.dependencies.registration.permissionGates.gateFor(
+      identity,
+      `fs_${tool.name}`,
+    );
+    const ctx: Ro<RunContext> = {
+      ...this.dependencies.registration,
+      permission,
+      signal: call.signal,
+      tmpdir: this.dependencies.registration.runtime.tmpdir(),
+    };
+    return await tool.run(
+      ctx,
+      parsed,
+      {},
+    );
+  }
+
+  private async invokeBackground(
+    tool: Ro<AnyTool>,
+    parsed: never,
+    context: Ro<ToolExecutionContext>,
+  ): Promise<RenderedResult> {
+    const request: Ro<BackgroundRequest> = {
+      owner: context.sessionID,
+      run: async (signal: Ro<AbortSignal>): Promise<RenderedResult> => await this.runForeground(
+        tool,
+        parsed,
+        context,
+        signal,
+      ),
+      tool: tool.name,
+    };
+    const started: BackgroundResult = await this.dependencies.background.start(request);
+    return started.rendered;
+  }
+
+  private async runForeground(
+    tool: Ro<AnyTool>,
+    parsed: never,
+    context: Ro<ToolExecutionContext>,
+    signal: Ro<AbortSignal>,
+  ): Promise<RenderedResult> {
+    const result: ToolResult = await this.execute(
+      tool,
+      parsed,
+      {
+        context,
+        signal,
+      },
+    );
+    return this.dependencies.renderer.render(result);
+  }
+}

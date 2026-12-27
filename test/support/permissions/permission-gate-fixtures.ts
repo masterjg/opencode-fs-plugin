@@ -5,6 +5,7 @@ import type { PermissionAssertInput } from '@/core/permissions/permission-assert
 import { permissionGateDefaults } from './permission-gate-defaults.js';
 import type { PermissionGateServices } from '@/core/permissions/permission-gate-services.js';
 import type { PermissionRulesReader } from '@/core/permissions/permission-rules-reader.js';
+import { RecordingPermissionAssert } from './recording-permission-assert.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
@@ -49,26 +50,14 @@ const makeServices = (
   runtime: Ro<TestRuntime>,
   rulesReader?: Ro<PermissionRulesReader>,
 ): ServiceBundle => {
-  const requests: PermissionAssertInput[] = [];
+  const recorder = new RecordingPermissionAssert();
   const services: Ro<PermissionGateServices> = {
-    assertPermission: {
-      assert: async (request: Ro<PermissionAssertInput>): Promise<void> => {
-        await Promise.resolve();
-        requests.push({
-          action: request.action,
-          agent: request.agent,
-          resources: [...request.resources],
-          save: [...request.save],
-          sessionID: request.sessionID,
-          source: { ...request.source },
-        });
-      },
-    },
+    assertPermission: recorder,
     projectRootLocator: new VcsMarkerProjectRootLocator(runtime),
     ...typeof rulesReader === 'undefined' ? {} : { rulesReader },
     sandboxResource: (full: string): string => sandbox.resource(full),
   };
-  return { requests, services };
+  return { requests: recorder.requests, services };
 };
 
 const makeHarness = (

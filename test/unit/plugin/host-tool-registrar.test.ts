@@ -1,0 +1,93 @@
+import { expect, it } from 'vitest';
+import type { AnyTool } from '@/core/contracts/any-tool.js';
+import { executionSupport } from '@support/execution/execution-support.js';
+import { HostToolRegistrar } from '@/plugin/register-tool.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { pluginSupport } from '@support/plugin/plugin-support.js';
+import { RecordingSchemaDecorator } from '@support/plugin/recording-schema-decorator.js';
+import { RecordingToolEditor } from '@support/plugin/recording-tool-editor.js';
+import { RecordingToolInvoker } from '@support/plugin/recording-tool-invoker.js';
+import type { RenderedResult } from '@/core/contracts/rendered-result.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import { schema } from '@support/schema/schema-fixtures.js';
+import type { ToolEditorWriter } from '@/plugin/tool-editor-writer.js';
+import type { TSchema } from '@sinclair/typebox';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+interface HostFixture {
+  readonly decorated: TSchema;
+  readonly decorator: RecordingSchemaDecorator;
+  readonly editor: RecordingToolEditor;
+  readonly invoker: RecordingToolInvoker;
+  readonly registrar: HostToolRegistrar;
+  readonly result: RenderedResult;
+  readonly tool: AnyTool;
+}
+
+const makeFixture = (): HostFixture => {
+  const tool: AnyTool = pluginSupport.demoTool('demo', schema);
+  const decorated: TSchema = { ...schema, description: 'decorated' };
+  const result: RenderedResult = { content: 'rendered', metadata: { ok: true } };
+  const editor = new RecordingToolEditor();
+  const decorator = new RecordingSchemaDecorator(decorated);
+  const invoker = new RecordingToolInvoker();
+  invoker.result = result;
+  return {
+    decorated,
+    decorator,
+    editor,
+    invoker,
+    registrar: new HostToolRegistrar({
+      decorator,
+      editor,
+      invoker,
+    }),
+    result,
+    tool,
+  };
+};
+
+const registeredTool = (
+  editor: Ro<RecordingToolEditor>,
+): Parameters<ToolEditorWriter['add']>[number] => {
+  expect(editor.tools).toHaveLength(ONE);
+  const added = editor.tools[ZERO];
+  if (typeof added === 'undefined') {
+    throw new Error('missing registered tool');
+  }
+  return added;
+};
+
+it('registers decorated tool definitions with fs permission metadata', (): void => {
+  const fixture = makeFixture();
+  fixture.registrar.register(fixture.tool);
+  expect(fixture.decorator.seen).toHaveLength(ONE);
+  expect(fixture.decorator.seen[ZERO]).toBe(fixture.tool.schema);
+  const added = registeredTool(fixture.editor);
+  expect(added.input).toMatchObject(fixture.decorated);
+  expect(added.input).not.toBe(fixture.decorated);
+  expect(added.description).toBe('demo tool.');
+  expect(added.name).toBe('demo');
+  expect(added.options).toEqual({
+    namespace: 'fs',
+    permission: 'fs_demo',
+  });
+});
+
+it('delegates host execution to the tool invoker', async (): Promise<void> => {
+  const fixture = makeFixture();
+  fixture.registrar.register(fixture.tool);
+  const added = registeredTool(fixture.editor);
+  const input: unknown = { name: 'alpha' };
+  const context = executionSupport.toolContext();
+  const rendered = await added.execute(input, context);
+  expect(rendered).toBe(fixture.result);
+  expect(fixture.invoker.invocations).toHaveLength(ONE);
+  const record = fixture.invoker.invocations[ZERO];
+  if (typeof record === 'undefined') {
+    throw new Error('missing invocation');
+  }
+  expect(record.tool).toBe(fixture.tool);
+  expect(record.input).toBe(input);
+  expect(record.context).toBe(context);
+});
