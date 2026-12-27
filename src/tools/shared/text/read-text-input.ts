@@ -1,0 +1,35 @@
+import type { CollectedTextInput } from './collected-text-input.js';
+import type { OpenedTextInput } from './opened-text-input.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+import type { TextInputCollector } from './text-input-collector.js';
+import type { TextInputOpener } from './text-input-opener.js';
+
+/** Collects complete text-tool input buffers after opening its stream. */
+export class CollectingTextInputReader implements TextInputCollector {
+  private readonly opener: TextInputOpener;
+
+  private readonly reader: StreamReader;
+
+  public constructor(opener: TextInputOpener, reader: StreamReader) {
+    this.opener = opener;
+    this.reader = reader;
+  }
+
+  public async read(
+    ctx: Ro<RunContext>,
+    paths: readonly string[],
+    stdin?: Ro<AsyncIterable<Buffer>>,
+  ): Promise<CollectedTextInput> {
+    const opened: OpenedTextInput = await this.opener.open(
+      ctx,
+      paths,
+      stdin,
+    );
+    return {
+      data: await this.reader.collect(opened.stream),
+      targets: opened.targets,
+    };
+  }
+}
