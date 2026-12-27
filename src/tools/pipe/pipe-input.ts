@@ -1,0 +1,9 @@
+import type { StageInput } from '@/tools/pipe/stage-input.js';
+
+/** Validated input for the pipe tool. */
+export interface PipeInput {
+  readonly append?: boolean;
+  readonly input?: string;
+  readonly output?: string;
+  readonly stages: readonly StageInput[];
+}

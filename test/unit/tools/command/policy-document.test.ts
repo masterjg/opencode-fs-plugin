@@ -1,0 +1,137 @@
+import { expect, it } from 'vitest';
+import { AddCommandRoots } from '@/tools/command/add-command-roots.js';
+import { AddExternalRoots } from '@/tools/command/add-external-roots.js';
+import { AddRule } from '@/tools/command/add-rule.js';
+import { AddRules } from '@/tools/command/add-rules.js';
+import { BlockedHint } from '@/tools/command/blocked-hint.js';
+import { commandFixtures } from '@support/tools/command/command-fixtures.js';
+import { HardDenyClasses } from '@/tools/command/hard-deny-classes.js';
+import { IsPolicyDocument } from '@/tools/command/is-policy-document.js';
+import { IsSafeExecName } from '@/tools/command/is-safe-exec-name.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import type { PolicyDocument } from '@/tools/command/policy-document.js';
+import { ProxyUnsupportedError } from '@/tools/command/proxy-unsupported-error.js';
+
+const ruleAdder = new AddRules(new AddRule());
+
+it('adds deduplicated access rules', (): void => {
+  const doc: PolicyDocument = commandFixtures.policyDocument();
+  const adder = new AddRule();
+  adder.add(
+    doc,
+    'read',
+    '/outside/dir/',
+  );
+  adder.add(
+    doc,
+    'read',
+    '/outside/dir',
+  );
+  adder.add(
+    doc,
+    'exec',
+    '/outside/dir',
+  );
+  expect(doc.fs).toEqual([
+    {
+      access: 'read',
+      target: { subpath: '/outside/dir' },
+    },
+    {
+      access: 'exec',
+      target: { subpath: '/outside/dir' },
+    },
+  ]);
+});
+
+it('adds rule lists and command roots', (): void => {
+  const doc: PolicyDocument = commandFixtures.policyDocument();
+  ruleAdder.add(
+    doc,
+    'write',
+    ['/one', '/two'],
+  );
+  new AddCommandRoots(ruleAdder).add(doc, ['/cmd']);
+  expect(doc.fs).toEqual(expect.arrayContaining([
+    {
+      access: 'write',
+      target: { subpath: '/one' },
+    },
+    {
+      access: 'write',
+      target: { subpath: '/two' },
+    },
+    {
+      access: 'read',
+      target: { subpath: '/cmd' },
+    },
+    {
+      access: 'exec',
+      target: { subpath: '/cmd' },
+    },
+  ]));
+});
+
+it('adds external roots with read, write, and exec access', (): void => {
+  const doc: PolicyDocument = commandFixtures.policyDocument();
+  new AddExternalRoots(ruleAdder).add(doc, ['/ext']);
+  expect(doc.fs).toEqual([
+    {
+      access: 'read',
+      target: { subpath: '/ext' },
+    },
+    {
+      access: 'write',
+      target: { subpath: '/ext' },
+    },
+    {
+      access: 'exec',
+      target: { subpath: '/ext' },
+    },
+  ]);
+});
+
+it('exposes hard-deny waiver classes and probes bare names', (): void => {
+  expect(new HardDenyClasses().classes).toContain('secrets');
+  const checker = new IsSafeExecName();
+  expect(checker.isSafe('node-24.1_a+b')).toBe(true);
+  expect(checker.isSafe('/bin/echo')).toBe(false);
+  expect(checker.isSafe('echo hi')).toBe(false);
+});
+
+it('validates policy document structure', (): void => {
+  const guard = new IsPolicyDocument();
+  const valid: unknown = commandFixtures.policyDocument();
+  expect(guard.isPolicyDocument(valid)).toBe(true);
+  expect(guard.isPolicyDocument(null)).toBe(false);
+  expect(guard.isPolicyDocument('not-a-record')).toBe(false);
+  expect(guard.isPolicyDocument({
+    fs: [],
+    ipc: commandFixtures.ipc([]),
+    net: ONE,
+  })).toBe(false);
+  expect(guard.isPolicyDocument({
+    fs: {},
+    ipc: commandFixtures.ipc([]),
+    net: 'none',
+  })).toBe(false);
+  expect(guard.isPolicyDocument({
+    fs: [],
+    ipc: null,
+    net: 'none',
+  })).toBe(false);
+  expect(guard.isPolicyDocument({
+    fs: [],
+    ipc: commandFixtures.ipc('no'),
+    net: 'none',
+  })).toBe(false);
+});
+
+it('builds mode-specific blocked hints', (): void => {
+  const hints = new BlockedHint();
+  expect(hints.build('proxy')).toContain('fs_command_network');
+  expect(hints.build('disabled')).toContain('Networking is disabled');
+  const error = new ProxyUnsupportedError('proxy gap');
+  expect(error.name).toBe('ProxyUnsupportedError');
+  expect(error.message).toBe('proxy gap');
+});

@@ -4,6 +4,7 @@
     "lib": ["ES2022", "ES2024.Promise"],
     "module": "NodeNext",
     "moduleResolution": "NodeNext",
+    "resolveJsonModule": true,
     "types": ["node"],
     "strict": true,
     "noUncheckedIndexedAccess": true,

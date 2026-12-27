@@ -1,0 +1,184 @@
+import * as path from 'node:path';
+import { expect, it } from 'vitest';
+import type { AttemptSequence } from '@/tools/command/attempt-sequence.js';
+import type { Buf } from '@/core/support/readonly/buf.js';
+import type { CagedInput } from '@/tools/command/caged-input.js';
+import { commandFixtures } from '@support/tools/command/command-fixtures.js';
+import type { CommandPreparer } from '@/tools/command/command-preparer.js';
+import type { CommandReport } from '@/tools/command/command-report.js';
+import type { CommandResult } from '@/tools/command/command-result.js';
+import type { CommandResultBuilder } from '@/tools/command/command-result-builder.js';
+import { contextFixture } from '@support/tools/command/context-fixture.js';
+import { ExecuteCommand } from '@/tools/command/execute-command.js';
+import type { InputDataResolver } from '@/tools/command/input-data-resolver.js';
+import type { NetworkApprovals } from '@/tools/command/network-approvals.js';
+import type { NetworkAttempt } from '@/tools/command/network-attempt.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import type { PreparedCommand } from '@/tools/command/prepared-command.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
+
+const DEFAULT_TIMEOUT_MS = 120_000;
+const EXPLICIT_TIMEOUT_MS = 500;
+
+const defaultResult: CommandResult = {
+  metadata: { ok: true },
+  stdout: Buffer.from('result'),
+};
+
+type CaptureCallback = (
+  ctx: Ro<RunContext>,
+  base: Ro<Omit<CagedInput, 'network'>>,
+  network: Ro<NetworkApprovals>,
+) => void;
+
+const preparedAt = (tempDir: string): PreparedCommand => commandFixtures.prepared({
+  args: ['arg'],
+  command: 'cmd',
+  tempDir,
+});
+
+const proxyAttempt = (): NetworkAttempt => ({
+  mode: 'proxy',
+  outcome: commandFixtures.outcome(),
+});
+
+const attemptsOf = (
+  attempt: NetworkAttempt,
+  onCapture?: CaptureCallback,
+): AttemptSequence => ({
+  run: async (ctx, base, network): Promise<NetworkAttempt> => {
+    await Promise.resolve();
+    if (typeof onCapture !== 'undefined') {
+      onCapture(
+        ctx,
+        base,
+        network,
+      );
+    }
+    return attempt;
+  },
+});
+
+const inputOf = (data: Buf | undefined): InputDataResolver => ({
+  resolve: async (): Promise<Buf | undefined> => {
+    await Promise.resolve();
+    return data;
+  },
+});
+
+const preparerOf = (prepared: PreparedCommand): CommandPreparer => ({
+  prepare: async (): Promise<PreparedCommand> => {
+    await Promise.resolve();
+    return prepared;
+  },
+});
+
+const resultOf = (
+  onReport?: (report: Ro<CommandReport>) => void,
+): CommandResultBuilder => ({
+  build: (report): CommandResult => {
+    if (typeof onReport !== 'undefined') {
+      onReport(report);
+    }
+    return defaultResult;
+  },
+});
+
+it('prepares, executes, and cleans up a command call', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx, root }): Promise<void> => {
+    const tempDir: string = path.join(root, 'temp');
+    await ctx.runtime.fs.mkdir(tempDir);
+    const prepared = preparedAt(tempDir);
+    const executor = new ExecuteCommand({
+      attempts: attemptsOf(proxyAttempt()),
+      input: inputOf(Buffer.from('stdin')),
+      preparer: preparerOf(prepared),
+      result: resultOf(),
+    });
+    const result = await executor.execute(
+      ctx,
+      { command: 'cmd' },
+      {},
+    );
+    expect(result).toBe(defaultResult);
+    await expect(ctx.runtime.fs.stat(tempDir)).rejects.toMatchObject({ code: 'ENOENT' });
+  });
+});
+
+it('forwards base, network, and report data to collaborators', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx, root }): Promise<void> => {
+    const prepared = preparedAt(path.join(root, 'temp'));
+    let seenBase: Ro<Omit<CagedInput, 'network'>> | undefined;
+    let seenReport: Ro<CommandReport> | undefined;
+    const executor = new ExecuteCommand({
+      attempts: attemptsOf(proxyAttempt(), (innerCtx, base, network): void => {
+        expect(innerCtx).toBe(ctx);
+        expect(network).toBe(prepared.network);
+        seenBase = base;
+      }),
+      input: inputOf(Buffer.from('stdin')),
+      preparer: preparerOf(prepared),
+      result: resultOf((report): void => {
+        seenReport = report;
+      }),
+    });
+    await executor.execute(
+      ctx,
+      { command: 'cmd' },
+      {},
+    );
+    expect(seenBase).toMatchObject({ timeoutMs: DEFAULT_TIMEOUT_MS });
+    expect(seenReport).toMatchObject({
+      attempt: { mode: 'proxy' },
+      network: prepared.network,
+    });
+  });
+});
+
+it('honors explicit timeout and absent input data', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx, root }): Promise<void> => {
+    const tempDir: string = path.join(root, 'temp');
+    const prepared = preparedAt(tempDir);
+    let seenBase: Ro<Omit<CagedInput, 'network'>> | undefined;
+    const executor = new ExecuteCommand({
+      attempts: attemptsOf({ mode: 'disabled', outcome: commandFixtures.outcome() }, (innerCtx, base): void => {
+        expect(innerCtx).toBe(ctx);
+        seenBase = base;
+      }),
+      input: inputOf(NO_VALUE),
+      preparer: preparerOf(prepared),
+      result: resultOf(),
+    });
+    await executor.execute(ctx, {
+      command: 'cmd',
+      timeoutMs: EXPLICIT_TIMEOUT_MS,
+    }, {});
+    expect(seenBase).toMatchObject({ timeoutMs: EXPLICIT_TIMEOUT_MS });
+    expect(seenBase?.input).toBeUndefined();
+  });
+});
+
+it('swallows cleanup failures after execution', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    const overridden = runtimeOverrideSupport.overrideRuntime(ctx.runtime, {
+      rm: async (): Promise<never> => {
+        await Promise.resolve();
+        throw new Error('rm failed');
+      },
+    });
+    const executor = new ExecuteCommand({
+      attempts: attemptsOf({ mode: 'disabled', outcome: commandFixtures.outcome() }),
+      input: inputOf(Buffer.from('input')),
+      preparer: preparerOf(commandFixtures.prepared()),
+      result: resultOf(),
+    });
+    const result = await executor.execute(
+      { ...ctx, runtime: overridden },
+      { command: 'cmd' },
+      {},
+    );
+    expect(result).toBe(defaultResult);
+  });
+});

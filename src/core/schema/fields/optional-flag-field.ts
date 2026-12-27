@@ -1,17 +1,10 @@
+import { ConfiguredSchemaField } from './configured-schema-field.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { SchemaBuilder } from '../schema-builder.js';
-import type { SchemaField } from './schema-field.js';
-import type { TSchema } from '@sinclair/typebox';
 
 /** Optional boolean flag schema field. */
-export class OptionalFlagField implements SchemaField {
-  private readonly schema: TSchema;
-
+export class OptionalFlagField extends ConfiguredSchemaField {
   public constructor(builder: Ro<SchemaBuilder>, description: string) {
-    this.schema = builder.optional(builder.boolean({ description }));
-  }
-
-  public build(): TSchema {
-    return this.schema;
+    super(builder.optional(builder.boolean({ description })));
   }
 }

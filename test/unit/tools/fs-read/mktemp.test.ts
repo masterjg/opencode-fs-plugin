@@ -1,0 +1,69 @@
+import * as path from 'node:path';
+import { expect, it } from 'vitest';
+import { mktempSupport } from '@support/tools/fs-read/mktemp-support.js';
+import { MktempTool } from '@/tools/mktemp-tool.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+const OCTAL_600 = 0o600;
+const OCTAL_700 = 0o700;
+const PERMISSION_MASK = 4096;
+
+it('exposes mktemp tool metadata and schema', (): void => {
+  const tool = new MktempTool();
+  expect(tool.name).toBe('mktemp');
+  expect(tool.mutates).toBe(true);
+  expect(tool.pipeable).toBe(false);
+  expect(tool.description).toContain('Linux `mktemp` semantics');
+  expect(tool.schema).toMatchObject({ additionalProperties: false, type: 'object' });
+});
+
+it('creates a unique file in tmpdir with a trusted permission', async (): Promise<void> => {
+  await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
+    const result = await mktempSupport.invoke(fixture, {});
+    const candidate: string = mktempSupport.text(result).trimEnd();
+    expect(mktempSupport.text(result)).toBe(`${candidate}\n`);
+    expect(result.metadata).toEqual({ directory: false, path: candidate });
+    expect(path.dirname(candidate)).toBe(fixture.tmpdir);
+    expect(path.basename(candidate)).toMatch(/^tmp\.[0-9a-f]{10}$/u);
+    expect((await fixture.runtime.fs.stat(candidate)).mode % PERMISSION_MASK).toBe(OCTAL_600);
+    expect(fixture.permission.trusted).toEqual([[path.join(fixture.tmpdir, '*')]]);
+  });
+});
+
+it('creates a directory with a template prefix and suffix', async (): Promise<void> => {
+  await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
+    const result = await mktempSupport.invoke(fixture, {
+      directory: true,
+      suffix: '.d',
+      template: 'work.XXXX',
+    });
+    const candidate: string = mktempSupport.text(result).trimEnd();
+    expect(result.metadata).toEqual({ directory: true, path: candidate });
+    expect(path.basename(candidate)).toMatch(/^work\.[0-9a-f]{4}\.d$/u);
+    const stats = await fixture.runtime.fs.lstat(candidate);
+    expect(stats.isDirectory()).toBe(true);
+    expect(stats.mode % PERMISSION_MASK).toBe(OCTAL_700);
+  });
+});
+
+it('creates missing tmpdirs and asserts their wildcard resource', async (): Promise<void> => {
+  await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
+    const result = await mktempSupport.invoke(fixture, { tmpdir: 'sub' });
+    const candidate: string = mktempSupport.text(result).trimEnd();
+    const dir: string = path.join(fixture.root, 'sub');
+    expect(path.dirname(candidate)).toBe(dir);
+    expect((await fixture.runtime.fs.lstat(dir)).isDirectory()).toBe(true);
+    expect(fixture.permission.trusted).toEqual([]);
+    const entry = fixture.permission.requests.at(ZERO)?.at(ZERO);
+    expect(entry?.boundary).toBe(dir);
+    expect(entry?.resource).toBe('sub/*');
+  });
+});
+
+it('maps a root tmpdir to the root wildcard resource', async (): Promise<void> => {
+  await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
+    await mktempSupport.invoke(fixture, { tmpdir: '.' });
+    const entry = fixture.permission.requests.at(ZERO)?.at(ZERO);
+    expect(entry?.resource).toBe('./*');
+  });
+});

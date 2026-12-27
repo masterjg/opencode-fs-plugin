@@ -3,7 +3,11 @@ import type { RegistrationContext } from './registration-context.js';
 
 /** Immutable per-call dependencies and request state for a tool run. */
 export interface RunContext extends RegistrationContext {
+  readonly agent?: string;
+  readonly id?: string;
+  readonly messageID?: string;
   readonly permission: PermissionGate;
+  readonly sessionID?: string;
   readonly signal: AbortSignal;
   readonly tmpdir: string;
 }

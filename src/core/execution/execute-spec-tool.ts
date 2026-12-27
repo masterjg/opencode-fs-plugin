@@ -71,7 +71,11 @@ export class SpecToolInvoker implements ToolInvoker {
     );
     const ctx: Ro<RunContext> = {
       ...this.dependencies.registration,
+      agent: call.context.agent,
+      id: call.context.id,
+      messageID: call.context.messageID,
       permission,
+      sessionID: call.context.sessionID,
       signal: call.signal,
       tmpdir: this.dependencies.registration.runtime.tmpdir(),
     };

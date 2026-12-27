@@ -1,0 +1,28 @@
+import type { ApprovedPath } from './approved-path.js';
+import type { ExecOutcome } from './exec-outcome.js';
+import type { ExternalPathDiscovery } from './external-path-discovery.js';
+import type { NetworkApprovals } from './network-approvals.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { UnapprovedPathFinder } from './unapproved-path-finder.js';
+
+/** Filters discovered external write paths to those without prior approval. */
+export class UnapprovedPaths implements UnapprovedPathFinder {
+  private readonly discovery: Ro<ExternalPathDiscovery>;
+
+  public constructor(discovery: Ro<ExternalPathDiscovery>) {
+    this.discovery = discovery;
+  }
+
+  public find(
+    ctx: Ro<RunContext>,
+    network: Ro<NetworkApprovals>,
+    outcome: Ro<ExecOutcome>,
+  ): string[] {
+    return this.discovery.discover(ctx, outcome).filter(
+      (candidate: string): boolean => !network.approved.some(
+        (entry: Ro<ApprovedPath>): boolean => entry.full === candidate,
+      ),
+    );
+  }
+}

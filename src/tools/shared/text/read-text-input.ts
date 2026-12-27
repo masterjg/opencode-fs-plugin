@@ -8,9 +8,9 @@ import type { TextInputOpener } from './text-input-opener.js';
 
 /** Collects complete text-tool input buffers after opening its stream. */
 export class CollectingTextInputReader implements TextInputCollector {
-  private readonly opener: TextInputOpener;
+  protected readonly opener: TextInputOpener;
 
-  private readonly reader: StreamReader;
+  protected readonly reader: StreamReader;
 
   public constructor(opener: TextInputOpener, reader: StreamReader) {
     this.opener = opener;

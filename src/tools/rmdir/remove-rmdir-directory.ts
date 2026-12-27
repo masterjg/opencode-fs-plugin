@@ -1,0 +1,156 @@
+import * as path from 'node:path';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
+import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
+import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
+import type { RmdirInput } from './rmdir-input.js';
+import type { RmdirOutcome } from './rmdir-outcome.js';
+import type { RmdirRemover } from './rmdir-remover.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Stats } from 'node:fs';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+const EMPTY_OUTCOME: RmdirOutcome = {
+  removed: [],
+  warnings: [],
+};
+
+/** Runtime-backed rmdir remover with parent-chain and non-empty handling. */
+export class RmdirDirectoryRemover implements RmdirRemover {
+  private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
+
+  private readonly runtime: Ro<Runtime>;
+
+  public constructor(runtime: Ro<Runtime>) {
+    this.runtime = runtime;
+  }
+
+  private static assertDirectory(requested: string, stats: Ro<Stats>): void {
+    if (stats.isSymbolicLink()) {
+      throw new FsError(`"${requested}" is a symlink; use rm to remove the link.`, 'not-directory');
+    }
+    if (!stats.isDirectory()) {
+      throw new FsError(`"${requested}" is not a directory.`, 'not-directory');
+    }
+  }
+
+  private static permissionEntry(ctx: Ro<RunContext>, target: Ro<ResolvedTarget>): PermissionEntry {
+    return {
+      boundary: target.full,
+      resource: ctx.sandbox.resource(target.full),
+      target,
+    };
+  }
+
+  public async removeOne(
+    ctx: Ro<RunContext>,
+    input: Ro<RmdirInput>,
+    requested: string,
+  ): Promise<RmdirOutcome> {
+    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
+    ctx.sandbox.assertSafeToDelete(target.full);
+    await ctx.permission.assert([RmdirDirectoryRemover.permissionEntry(ctx, target)]);
+    const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
+    RmdirDirectoryRemover.assertDirectory(requested, stats);
+    return await this.removeWithParents(
+      ctx,
+      input,
+      requested,
+      target,
+    );
+  }
+
+  private isNonEmpty(error: unknown): boolean {
+    const code: string | undefined = this.errors.code(error);
+    return code === 'ENOTEMPTY' || code === 'ENOTDIR' || code === 'EEXIST';
+  }
+
+  private async removeDirectory(
+    requested: string,
+    full: string,
+    input: Ro<RmdirInput>,
+  ): Promise<RmdirOutcome> {
+    try {
+      await this.runtime.fs.rmdir(full);
+    } catch (error: unknown) {
+      if (this.isNonEmpty(error) && (input.ignoreNonEmpty ?? false)) {
+        return {
+          removed: [],
+          warnings: [`rmdir: ignoring non-empty directory '${requested}'`],
+        };
+      }
+      throw this.errors.from(error);
+    }
+    return {
+      removed: [requested],
+      warnings: input.verbose ?? false ? [`rmdir: removing directory, '${requested}'`] : [],
+    };
+  }
+
+  private async removeParentDirectory(current: string): Promise<boolean> {
+    try {
+      await this.runtime.fs.rmdir(current);
+      return true;
+    } catch (error: unknown) {
+      if (this.errors.isMissing(error) || this.isNonEmpty(error)) {
+        return false;
+      }
+      throw this.errors.from(error);
+    }
+  }
+
+  private async removeParentStep(
+    ctx: Ro<RunContext>,
+    input: Ro<RmdirInput>,
+    current: string,
+  ): Promise<RmdirOutcome> {
+    const { sandbox } = ctx;
+    if (!sandbox.isWithin(current) || current === sandbox.root) {
+      return EMPTY_OUTCOME;
+    }
+    const target: ResolvedTarget = await sandbox.resolveExisting(current);
+    await ctx.permission.assert([RmdirDirectoryRemover.permissionEntry(ctx, target)]);
+    if (!await this.removeParentDirectory(current)) {
+      return EMPTY_OUTCOME;
+    }
+    const label: string = sandbox.resource(current);
+    const rest: RmdirOutcome = await this.removeParentStep(
+      ctx,
+      input,
+      path.dirname(current),
+    );
+    return {
+      removed: [label, ...rest.removed],
+      warnings: input.verbose ?? false
+        ? [`rmdir: removing directory, '${label}'`, ...rest.warnings]
+        : rest.warnings,
+    };
+  }
+
+  private async removeWithParents(
+    ctx: Ro<RunContext>,
+    input: Ro<RmdirInput>,
+    requested: string,
+    target: Ro<ResolvedTarget>,
+  ): Promise<RmdirOutcome> {
+    const outcome: RmdirOutcome = await this.removeDirectory(
+      requested,
+      target.full,
+      input,
+    );
+    if (outcome.removed.length === ZERO || !(input.parents ?? false)) {
+      return outcome;
+    }
+    const parents: RmdirOutcome = await this.removeParentStep(
+      ctx,
+      input,
+      path.dirname(target.full),
+    );
+    return {
+      removed: [...outcome.removed, ...parents.removed],
+      warnings: [...outcome.warnings, ...parents.warnings],
+    };
+  }
+}

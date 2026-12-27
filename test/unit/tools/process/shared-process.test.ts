@@ -1,0 +1,167 @@
+import { expect, it } from 'vitest';
+import { EtcPasswdUserDirectory } from '@/tools/shared/process/user-directory.js';
+import { FOUR } from '@/core/support/numbers/four.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { processValues } from '@support/tools/process/process-values.js';
+import { procFixtureSupport } from '@support/tools/process/proc-fixture-support.js';
+import { ProcProcessLister } from '@/tools/shared/process/list-proc-processes.js';
+import { ProcProcessReader } from '@/tools/shared/process/read-proc-process.js';
+import { ProcStatLineParser } from '@/tools/shared/process/parse-proc-stat.js';
+import { SignalCatalog } from '@/tools/shared/process/signals.js';
+import { starterRow } from './row-fixture.js';
+import { TWO } from '@/core/support/numbers/two.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+const PASSWD_CONFIG = {
+  passwd: 'badline\nmarius:x:1000:1000::/home/marius:/bin/bash\n',
+  processes: [],
+};
+
+const READ_CONFIG = {
+  processes: [
+    {
+      cmdline: processValues.commandMain,
+      comm: 'node',
+      pid: processValues.pidMain,
+      uid: processValues.uidMain,
+    },
+    {
+      comm: 'quiet',
+      pid: processValues.pidSecond,
+      uid: processValues.uidSecond,
+    },
+    {
+      comm: 'nostats',
+      noStats: true,
+      pid: processValues.pidThird,
+    },
+  ],
+};
+
+const LIST_CONFIG = {
+  entries: [
+    String(processValues.pidMain),
+    'notapid',
+    String(processValues.pidSecond),
+    String(processValues.pidMissing),
+  ],
+  processes: [
+    { comm: 'one', pid: processValues.pidMain },
+    { comm: 'two', pid: processValues.pidSecond },
+  ],
+};
+
+it('parses stat rows and command lines', (): void => {
+  const parser = new ProcStatLineParser();
+  const parsed = parser.parse(
+    processValues.pidMain,
+    starterRow(processValues.pidMain, 'a b'),
+    Buffer.from('node\0test\0', 'utf8'),
+    processValues.uidMain,
+  );
+  expect(parsed).toMatchObject({
+    comm: 'a b',
+    command: 'node test',
+    pid: processValues.pidMain,
+    ppid: ONE,
+    rssBytes: processValues.rssBytes,
+    startTime: processValues.startTimeMain,
+    state: 'S',
+    threads: FOUR,
+    uid: processValues.uidMain,
+  });
+});
+
+it('falls back to comm when cmdline is absent or empty', (): void => {
+  const parser = new ProcStatLineParser();
+  expect(parser.parse(
+    processValues.pidMain,
+    starterRow(processValues.pidMain, 'solo'),
+    NO_VALUE,
+    ZERO,
+  )?.command).toBe('solo');
+  expect(parser.parse(
+    processValues.pidMain,
+    starterRow(processValues.pidMain, 'empty'),
+    Buffer.alloc(ZERO),
+    ZERO,
+  )?.command).toBe('empty');
+});
+
+it('rejects malformed stat rows', (): void => {
+  const parser = new ProcStatLineParser();
+  expect(parser.parse(
+    processValues.pidMain,
+    'no parentheses',
+    NO_VALUE,
+    ZERO,
+  )).toBeUndefined();
+  expect(parser.parse(
+    processValues.pidMain,
+    '7 )broken(',
+    NO_VALUE,
+    ZERO,
+  )).toBeUndefined();
+  expect(parser.parse(
+    processValues.pidMain,
+    '7 (short) S 1',
+    NO_VALUE,
+    ZERO,
+  )).toBeUndefined();
+});
+
+it('reads processes from a synthetic proc runtime', async (): Promise<void> => {
+  await procFixtureSupport.withProc(READ_CONFIG, async (fixture): Promise<void> => {
+    const reader = new ProcProcessReader(fixture.runtime, new ProcStatLineParser());
+    expect(await reader.read(processValues.pidMain)).toMatchObject({
+      comm: 'node',
+      command: processValues.commandMain,
+      pid: processValues.pidMain,
+      uid: processValues.uidMain,
+    });
+    expect(await reader.read(processValues.pidSecond)).toMatchObject({ command: 'quiet' });
+    expect(await reader.read(processValues.pidThird)).toBeUndefined();
+    expect(await reader.read(processValues.pidMissing)).toBeUndefined();
+  });
+});
+
+it('lists numeric proc entries concurrently', async (): Promise<void> => {
+  await procFixtureSupport.withProc(LIST_CONFIG, async (fixture): Promise<void> => {
+    const reader = new ProcProcessReader(fixture.runtime, new ProcStatLineParser());
+    const lister = new ProcProcessLister(fixture.runtime, reader);
+    const rows = await lister.list(ZERO);
+    expect(rows.map((row): number => row.pid).sort((left, right): number => left - right)).toEqual([
+      processValues.pidMain,
+      processValues.pidSecond,
+    ]);
+    expect(await lister.list(TWO, new AbortController().signal)).toHaveLength(TWO);
+    await expect(lister.list(ONE, AbortSignal.abort())).rejects.toMatchObject({ code: 'interrupted' });
+  });
+});
+
+it('resolves signal names and user directory records', async (): Promise<void> => {
+  const catalog = new SignalCatalog();
+  expect(catalog.signalFor('TERM')).toBe('SIGTERM');
+  expect(catalog.signalFor('NOPE')).toBeUndefined();
+  await procFixtureSupport.withProc(PASSWD_CONFIG, async (fixture): Promise<void> => {
+    const users = new EtcPasswdUserDirectory(fixture.runtime);
+    expect(await users.nameForUid(processValues.uidMain)).toBe('marius');
+    expect(await users.nameForUid(processValues.uidSecond)).toBe(String(processValues.uidSecond));
+    expect(await users.uidFor(String(processValues.uidMain))).toBe(processValues.uidMain);
+    expect(await users.uidFor('marius')).toBe(processValues.uidMain);
+    expect(await users.nameForUid(processValues.uidMain)).toBe('marius');
+    await expect(users.uidFor('missing')).rejects.toMatchObject({ code: 'invalid' });
+  });
+});
+
+it('falls back when passwd is unreadable', async (): Promise<void> => {
+  await procFixtureSupport.withProc({
+    failPasswd: true,
+    processes: [],
+  }, async (fixture): Promise<void> => {
+    const users = new EtcPasswdUserDirectory(fixture.runtime);
+    expect(await users.nameForUid(ZERO)).toBe('0');
+    await expect(users.uidFor('root')).rejects.toMatchObject({ code: 'invalid' });
+  });
+});

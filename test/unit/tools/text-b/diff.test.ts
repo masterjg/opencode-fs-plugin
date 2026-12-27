@@ -1,0 +1,74 @@
+import { expect, it } from 'vitest';
+import { DiffTool } from '@/tools/diff-tool.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { TWO } from '@/core/support/numbers/two.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+it('compares equal and normalized files and reports permissions', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture, ctx, permission): Promise<void> => {
+    await fixture.write('a.txt', 'A B\n');
+    await fixture.write('b.txt', 'a b\n');
+    await fixture.write('same.txt', 'same');
+    const tool = new DiffTool();
+    const equal = await textToolSupport.run(
+      tool,
+      ctx,
+      { left: 'same.txt', right: 'same.txt' },
+    );
+    expect(equal.exitCode).toBe(ZERO);
+    expect(textToolSupport.text(equal)).toBe('');
+    const normalized = await textToolSupport.run(tool, ctx, {
+      ignoreCase: true,
+      ignoreWhitespace: true,
+      left: 'a.txt',
+      right: 'b.txt',
+    });
+    expect(normalized.exitCode).toBe(ZERO);
+    expect(normalized.metadata).toEqual({ differences: false });
+    expect(permission.requests.at(ZERO)).toHaveLength(TWO);
+  });
+});
+
+it('reports differing files and unified patches', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
+    await fixture.write('a.txt', 'a\n');
+    await fixture.write('b.txt', 'b\n');
+    const tool = new DiffTool();
+    const patch = await textToolSupport.run(tool, ctx, {
+      left: 'a.txt',
+      right: 'b.txt',
+      unified: ONE,
+    });
+    expect(patch.exitCode).toBe(ONE);
+    expect(textToolSupport.text(patch)).toContain('--- a.txt');
+    expect(textToolSupport.text(patch)).toContain('+b');
+    const defaultPatch = await textToolSupport.run(
+      tool,
+      ctx,
+      { left: 'a.txt', right: 'b.txt' },
+    );
+    expect(defaultPatch.exitCode).toBe(ONE);
+  });
+});
+
+it('reports binary files and brief differences', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
+    await fixture.write('a.txt', 'a\n');
+    await fixture.write('b.txt', 'b\n');
+    await fixture.write('bin1.bin', '\0x');
+    await fixture.write('bin2.bin', '\0y');
+    const tool = new DiffTool();
+    const binary = await textToolSupport.run(tool, ctx, {
+      left: 'bin1.bin',
+      right: 'bin2.bin',
+    });
+    expect(textToolSupport.text(binary)).toBe('Binary files bin1.bin and bin2.bin differ\n');
+    const brief = await textToolSupport.run(tool, ctx, {
+      brief: true,
+      left: 'a.txt',
+      right: 'b.txt',
+    });
+    expect(textToolSupport.text(brief)).toBe('Files a.txt and b.txt differ\n');
+  });
+});

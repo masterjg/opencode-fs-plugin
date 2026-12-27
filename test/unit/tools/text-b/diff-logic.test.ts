@@ -1,0 +1,49 @@
+import { expect, it } from 'vitest';
+import { ComputeTextDiff } from '@/tools/diff/compute-text-diff.js';
+import { FormatDiff } from '@/tools/diff/format-diff.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import { ONE } from '@/core/support/numbers/one.js';
+import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { THREE } from '@/core/support/numbers/three.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+it('classifies boundaries and builds diff results', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture): Promise<void> => {
+    await fixture.write('file.txt', 'x');
+    const formatter = new FormatDiff();
+    const dirStats = await fixture.runtime.fs.stat(fixture.root);
+    const fileStats = await fixture.runtime.fs.stat(`${fixture.root}/file.txt`);
+    expect(formatter.boundaryKind(dirStats)).toBe('directory');
+    expect(formatter.boundaryKind(fileStats)).toBe('file');
+    expect(formatter.boundaryKind(NO_VALUE)).toBe('file');
+    const equal = formatter.result(true);
+    expect(textToolSupport.text(equal)).toBe('');
+    expect(equal.exitCode).toBe(ZERO);
+    expect(equal.metadata).toEqual({ differences: false });
+    const different = formatter.result(false, 'changed\n');
+    expect(textToolSupport.text(different)).toBe('changed\n');
+    expect(different.exitCode).toBe(ONE);
+    expect(different.metadata).toEqual({ differences: true });
+  });
+});
+
+it('detects binary data, normalizes text, and builds unified patches', (): void => {
+  const differ = new ComputeTextDiff();
+  expect(differ.looksBinary(Buffer.from([ZERO]), Buffer.from('a'))).toBe(true);
+  expect(differ.looksBinary(Buffer.from('a'), Buffer.from([ZERO]))).toBe(true);
+  expect(differ.looksBinary(Buffer.from('a'), Buffer.from('b'))).toBe(false);
+  expect(differ.normalize('A B', {})).toBe('A B');
+  expect(differ.normalize('A B', { ignoreCase: true })).toBe('a b');
+  expect(differ.normalize('A B', { ignoreWhitespace: true })).toBe('AB');
+  expect(differ.normalize('A B', { ignoreCase: true, ignoreWhitespace: true })).toBe('ab');
+  const patch = differ.patch(
+    'left',
+    'right',
+    'old\n',
+    'new\n',
+    THREE,
+  );
+  expect(patch).toContain('--- left');
+  expect(patch).toContain('+++ right');
+  expect(patch).toContain('+new');
+});

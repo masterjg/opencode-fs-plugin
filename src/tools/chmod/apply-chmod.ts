@@ -1,0 +1,112 @@
+import type { ChmodApplier } from './chmod-applier.js';
+import type { ChmodInput } from './chmod-input.js';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
+import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
+import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
+import { OCTAL_7777 } from '@/core/support/numbers/octal-7777.js';
+import { PosixFileModeCodec } from '@/core/fs/mode/posix-file-mode-codec.js';
+import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Stats } from 'node:fs';
+
+/** Runtime-backed chmod mode computation and quiet application. */
+export class ChmodModeApplier implements ChmodApplier {
+  private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
+
+  private readonly codec: Ro<FileModeCodec>;
+
+  private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
+
+  private readonly numbers: Ro<NumericStatConverter> = new NumericStatConverter();
+
+  private readonly runtime: Ro<Runtime>;
+
+  public constructor(runtime: Ro<Runtime>) {
+    this.runtime = runtime;
+    this.codec = new PosixFileModeCodec(runtime);
+  }
+
+  private static async stats(
+    ctx: Ro<RunContext>,
+    input: Ro<ChmodInput>,
+    target: Ro<ResolvedTarget>,
+  ): Promise<Stats> {
+    const stats: Stats = input.noDereference ?? false
+      ? await ctx.sandbox.lstat(target.full, target.requested)
+      : await ctx.sandbox.stat(target.full, target.requested);
+    if ((input.noDereference ?? false) && stats.isSymbolicLink()) {
+      throw new FsError(
+        `"${target.requested}" is a symlink; -h is not supported on this platform.`,
+        'unsupported',
+      );
+    }
+    return stats;
+  }
+
+  public async apply(
+    ctx: Ro<RunContext>,
+    input: Ro<ChmodInput>,
+    target: Ro<ResolvedTarget>,
+    referenceMode: number | undefined,
+  ): Promise<boolean> {
+    const stats: Stats = await ChmodModeApplier.stats(
+      ctx,
+      input,
+      target,
+    );
+    const currentMode: number = this.currentMode(stats);
+    const nextMode: number = this.nextMode(
+      input,
+      stats,
+      currentMode,
+      referenceMode,
+    );
+    if ((input.changes ?? false) && currentMode === nextMode) {
+      return false;
+    }
+    await this.changeMode(
+      target.full,
+      nextMode,
+      input.silent ?? false,
+    );
+    return true;
+  }
+
+  private async changeMode(full: string, mode: number, silent: boolean): Promise<void> {
+    try {
+      await this.runtime.fs.chmod(full, mode);
+    } catch (error: unknown) {
+      if (silent) {
+        return;
+      }
+      throw this.errors.from(error);
+    }
+  }
+
+  private currentMode(stats: Ro<Stats>): number {
+    return this.bitwise.and(
+      this.numbers.toNumber(stats.mode),
+      OCTAL_7777,
+    );
+  }
+
+  private nextMode(
+    input: Ro<ChmodInput>,
+    stats: Ro<Stats>,
+    currentMode: number,
+    referenceMode: number | undefined,
+  ): number {
+    if (typeof referenceMode !== 'undefined') {
+      return referenceMode;
+    }
+    return this.codec.parse(
+      String(input.mode),
+      currentMode,
+      stats.isDirectory(),
+    );
+  }
+}
