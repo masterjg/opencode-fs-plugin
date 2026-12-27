@@ -2,6 +2,7 @@ import * as path from 'node:path';
 import { BoundedDirectoryCopier } from '@/core/fs/copy/copy-directory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
+import { errorSupport } from '@support/error-support.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { GuardedFileCopier } from '@/core/fs/copy/copy-file.js';
 import { ImmediateLimiter } from '@/core/fs/copy/immediate.js';
@@ -163,13 +164,6 @@ const withCopyFixture = async (
   });
 };
 
-const codedError = (code: string, message: string): Error => Object.assign(new Error(message), { code });
-
-const failingCopy = (code: string, message: string): () => Promise<void> => async (): Promise<void> => {
-  await Promise.resolve();
-  throw Object.assign(new Error(message), { code });
-};
-
 const counter = (): { readonly count: () => number; readonly onSkip: () => void } => {
   let count: number = ZERO;
   return {
@@ -180,11 +174,11 @@ const counter = (): { readonly count: () => number; readonly onSkip: () => void 
   };
 };
 
-/** Shared copy-operation fixtures and fault helpers. */
+/** Shared copy-operation fixtures and chunk recorder helpers. */
 export const copySupport = {
-  codedError,
+  codedError: errorSupport.codedError,
   counter,
-  failingCopy,
+  failingCopy: errorSupport.failingFs,
   makeFixture,
   withCopyFixture,
 };
