@@ -1,4 +1,5 @@
 import { HostToolRegistrar } from './register-tool.js';
+import { JobBackgroundRunner } from '../core/execution/background/run-background-spec.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
 import type { Ro } from '../core/support/readonly/ro.js';
 import type { SetupContext } from './setup-context.js';
@@ -26,7 +27,7 @@ export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
         name: 'fs',
       });
       const invoker: SpecToolInvoker = new SpecToolInvoker({
-        background: this.dependencies.background,
+        background: new JobBackgroundRunner({ jobs: registration.jobs }),
         decorator: this.dependencies.decorator,
         detector: this.dependencies.detector,
         errorMapper: this.dependencies.errorMapper,
