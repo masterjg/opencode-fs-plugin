@@ -1,15 +1,12 @@
-import type { Limiter } from '../../runtime/concurrency/limiter.js';
+import type { CopyLimiter } from './copy-limiter.js';
+import type { CopyReplace } from './copy-replace.js';
+import type { CopySwitches } from './copy-switches.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
 /** File-copy behavior switches shared by cp and mv fallback flows. */
-export interface CopyOptions {
+export interface CopyOptions extends CopySwitches, CopyReplace {
   readonly concurrency: number;
-  readonly dereference?: boolean;
-  readonly limiter?: Limiter;
-  readonly noClobber?: boolean;
+  readonly limiter?: Ro<CopyLimiter>;
   readonly onSkip?: () => void;
-  readonly preserve?: boolean;
-  readonly recursive?: boolean;
   readonly signal?: Ro<AbortSignal>;
-  readonly update?: boolean;
 }

@@ -1,9 +1,8 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { TestRuntime } from '@support/test-runtime.js';
 
 const overrideRuntime = (
-  runtime: Ro<TestRuntime>,
+  runtime: Ro<Runtime>,
   overrides: Readonly<Record<string, unknown>>,
 ): Ro<Runtime> => {
   const fs = new Proxy(runtime.fs, {

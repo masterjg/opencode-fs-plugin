@@ -3,6 +3,7 @@ import { CanonicalSandboxFactory } from '@/core/sandbox/canonical-sandbox-factor
 import type { Dirent } from 'node:fs';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
@@ -62,7 +63,7 @@ const withTestSandbox = async function withTestSandbox(
 };
 
 const writeFileAt = async function writeFileAt(
-  runtime: Ro<TestRuntime>,
+  runtime: Ro<Runtime>,
   dir: string,
   relative: string,
   content: string,
@@ -74,7 +75,7 @@ const writeFileAt = async function writeFileAt(
 };
 
 const makeWriter = function makeWriter(
-  runtime: Ro<TestRuntime>,
+  runtime: Ro<Runtime>,
   dir: string,
 ): (relative: string, content?: string) => Promise<string> {
   return async (relative: string, content: string = 'x'): Promise<string> => await writeFileAt(
@@ -85,17 +86,24 @@ const makeWriter = function makeWriter(
   );
 };
 
+const makeLink = function makeLink(
+  runtime: Ro<Runtime>,
+  root: string,
+): (relative: string, target: string) => Promise<string> {
+  return async (relative: string, target: string): Promise<string> => {
+    const full: string = path.join(root, relative);
+    await runtime.fs.symlink(target, full);
+    return full;
+  };
+};
+
 const makeFixture = function makeFixture(
   runtime: Ro<TestRuntime>,
   root: string,
   sandbox: Sandbox,
 ): SandboxFixture {
   return {
-    link: async (relative: string, target: string): Promise<string> => {
-      const full: string = path.join(root, relative);
-      await runtime.fs.symlink(target, full);
-      return full;
-    },
+    link: makeLink(runtime, root),
     root,
     runtime,
     sandbox,
@@ -154,6 +162,7 @@ const withSandboxFactory = async function withSandboxFactory(
 /** Shared sandbox test fixtures and lifecycle wrappers. */
 export const sandboxSupport = {
   entryNames,
+  makeLink,
   makeWriter,
   withRootRuntime,
   withSandbox,
