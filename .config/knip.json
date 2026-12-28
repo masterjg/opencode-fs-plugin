@@ -1,6 +1,5 @@
 {
   "entry": [
-    "src/index.ts",
     "test/**/*.test.ts",
     ".config/*.ts"
   ],
@@ -9,7 +8,7 @@
     "test/**/*.ts",
     ".config/**/*.ts"
   ],
-  "treatConfigHintsAsErrors": false,
+  "treatConfigHintsAsErrors": true,
   "treatTagHintsAsErrors": true,
   "includeEntryExports": false
 }
