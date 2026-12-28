@@ -8,7 +8,7 @@ import type { Disposable } from '@/core/contracts/disposable.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { executionSupport } from '@support/execution/execution-support.js';
-import { ListedToolCatalog } from '@/plugin/listed-tool-catalog.js';
+import { ListedToolCatalog } from '@support/plugin/listed-tool-catalog.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';

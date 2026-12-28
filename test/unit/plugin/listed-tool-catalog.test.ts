@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { ListedToolCatalog } from '@/plugin/listed-tool-catalog.js';
+import { ListedToolCatalog } from '@support/plugin/listed-tool-catalog.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
