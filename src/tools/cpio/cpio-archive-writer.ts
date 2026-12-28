@@ -1,8 +1,8 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveOutputWriting } from '@/core/archive/archive-output-writing.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CpioArchiveCreating } from './cpio-archive-creating.js';
 import type { CpioEncoding } from './cpio-encoding.js';
-import type { CpioMember } from './cpio-member.js';
 import type { CpioSourceCollecting } from './cpio-source-collecting.js';
 import { CpioSourceCollector } from './cpio-source-collector.js';
 import { NewcCpioEncoder } from './newc-cpio-encoder.js';
@@ -27,7 +27,7 @@ export class CpioArchiveWriter implements CpioArchiveCreating {
     io,
     archive,
   ): Promise<ToolResult> => {
-    const entries: CpioMember[] = await this.sources.collect(
+    const entries: ArchiveMember[] = await this.sources.collect(
       ctx,
       input,
       io,
@@ -38,7 +38,7 @@ export class CpioArchiveWriter implements CpioArchiveCreating {
       archive.full,
       encoded,
     );
-    const names: string[] = entries.map((entry: Ro<CpioMember>): string => entry.name);
+    const names: string[] = entries.map((entry: Ro<ArchiveMember>): string => entry.name);
     return this.results.text(input.verbose ?? false ? `${names.join('\n')}\n` : '', {
       archive: input.archive,
       members: names.length,

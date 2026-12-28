@@ -1,3 +1,4 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import { ArchiveModeHandler } from '@/core/archive/archive-mode-handler.js';
 import type { CpioArchive } from './cpio-archive.js';
 import type { CpioArchiveCreating } from './cpio-archive-creating.js';
@@ -6,7 +7,6 @@ import { CpioArchiveExtractor } from './cpio-archive-extractor.js';
 import { CpioArchiveWriter } from './cpio-archive-writer.js';
 import type { CpioDecoding } from './cpio-decoding.js';
 import type { CpioInput } from './cpio-input.js';
-import type { CpioMember } from './cpio-member.js';
 import { CpioMemberLister } from './cpio-member-lister.js';
 import type { CpioMemberListing } from './cpio-member-listing.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -20,7 +20,7 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 interface ExtractResultRequest {
   readonly input: Ro<CpioInput>;
-  readonly selected: Ro<readonly CpioMember[]>;
+  readonly selected: Ro<readonly ArchiveMember[]>;
 }
 
 /** Handler implementing the `cpio` tool. */
@@ -49,7 +49,7 @@ export class CpioHandler extends ArchiveModeHandler implements ToolHandler<CpioI
         archive,
       );
     }
-    const selected: CpioMember[] = await this.selectedEntries(
+    const selected: ArchiveMember[] = await this.selectedEntries(
       ctx,
       input,
       archive.full,
@@ -70,7 +70,7 @@ export class CpioHandler extends ArchiveModeHandler implements ToolHandler<CpioI
       request.input.directory,
     );
     const names: string = request.selected
-      .map((entry: Ro<CpioMember>): string => entry.name)
+      .map((entry: Ro<ArchiveMember>): string => entry.name)
       .join('\n');
     return this.results.text(request.input.verbose ?? false ? `${names}\n` : '', {
       extracted: request.selected.length,
@@ -81,7 +81,7 @@ export class CpioHandler extends ArchiveModeHandler implements ToolHandler<CpioI
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,
     full: string,
-  ): Promise<CpioMember[]> {
+  ): Promise<ArchiveMember[]> {
     const buffer: Buffer = await this.files.read(ctx, full);
     const decoded: CpioArchive = this.decoder.decode(buffer);
     this.abort.check(ctx.signal);

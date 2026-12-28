@@ -1,8 +1,8 @@
 import { ArchiveInputByteReader } from '@/core/archive/archive-input-byte-reader.js';
 import type { ArchiveInputReading } from '@/core/archive/archive-input-reading.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveNamer } from '@/core/archive/archive-namer.js';
 import type { CpioInput } from './cpio-input.js';
-import type { CpioMember } from './cpio-member.js';
 import type { CpioMemberBuilding } from './cpio-member-building.js';
 import type { FsErrorNormalizing } from '@/core/archive/fs-error-normalizing.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/fs-error-normalizing-runner.js';
@@ -45,7 +45,7 @@ export class CpioMemberFactory implements CpioMemberBuilding {
     full: string,
     name: string,
     stats: Ro<Stats>,
-  ): Promise<CpioMember> {
+  ): Promise<ArchiveMember> {
     return {
       data: await this.entryData(
         ctx,
@@ -64,7 +64,7 @@ export class CpioMemberFactory implements CpioMemberBuilding {
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,
     io: Ro<IO>,
-  ): Promise<CpioMember> {
+  ): Promise<ArchiveMember> {
     const data: Buffer = await this.inputs.read(input, io);
     const name: string = this.names.normalize(input.member ?? this.defaultMember);
     return {

@@ -7,7 +7,6 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxArchiveRequestResolver } from '@/core/archive/sandbox-archive-request-resolver.js';
 import type { SourceMember } from '@/core/archive/source-member.js';
-import type { ZipMember } from '@/core/archive/zip/zip-member.js';
 import type { ZipSourceCollecting } from './zip-source-collecting.js';
 
 /** Collects requested zip inputs by basename and recursive directory walk. */
@@ -19,8 +18,8 @@ export class ZipSourceCollector implements ZipSourceCollecting {
   public async collect(
     ctx: Ro<RunContext>,
     requestedPaths: Ro<readonly string[]>,
-  ): Promise<ZipMember[]> {
-    const members: ZipMember[] = [];
+  ): Promise<SourceMember[]> {
+    const members: SourceMember[] = [];
     const walker: ConcurrentArchiveMemberWalker = new ConcurrentArchiveMemberWalker(ctx.runtime);
     await ctx.tasks.eachSequential(requestedPaths, async (requested: string): Promise<void> => {
       this.abort.check(ctx.signal);

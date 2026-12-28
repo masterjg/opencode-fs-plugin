@@ -1,4 +1,5 @@
 import type * as yauzl from 'yauzl';
+import type { ArchiveEntryKind } from '@/core/archive/archive-entry-kind.js';
 import type { ArchiveKindResolver } from '@/core/archive/archive-kind-resolver.js';
 import type { ArchiveTargetPlanning } from '@/core/archive/archive-target-planning.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
@@ -15,7 +16,6 @@ import { SafeArchiveTargetPlanner } from '@/core/archive/safe-archive-target-pla
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 import type { ZipContents } from './zip-contents.js';
-import type { ZipEntryKind } from './zip-entry-kind.js';
 import type { ZipEntryOverwritePolicy } from './zip-entry-overwrite-policy.js';
 import { ZipLinkTargetReader } from './zip-link-target-reader.js';
 import type { ZipLinkTargetReading } from './zip-link-target-reading.js';
@@ -25,8 +25,8 @@ import type { ZipPlanning } from './zip-planning.js';
 
 const OCTAL_644 = 0o644;
 const OCTAL_755 = 0o755;
-const DIRECTORY: ZipEntryKind = 'directory';
-const SYMLINK: ZipEntryKind = 'symlink';
+const DIRECTORY: ArchiveEntryKind = 'directory';
+const SYMLINK: ArchiveEntryKind = 'symlink';
 
 interface ZipPlanContext {
   readonly ctx: Ro<RunContext>;
@@ -37,7 +37,7 @@ interface ZipPlanContext {
 }
 
 interface PlannedZipFields {
-  readonly kind: ZipEntryKind;
+  readonly kind: ArchiveEntryKind;
   readonly mode: number;
   readonly name: string;
   readonly target: ResolvedTarget;
@@ -53,7 +53,7 @@ export class ZipEntryPlanner implements ZipPlanning {
 
   private readonly defaultFileMode: number = OCTAL_644;
 
-  private readonly directoryKind: ZipEntryKind = DIRECTORY;
+  private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
   private readonly kinds: Ro<ArchiveKindResolver> = new ModeArchiveKindResolver();
 
@@ -65,7 +65,7 @@ export class ZipEntryPlanner implements ZipPlanning {
 
   private readonly policy: Ro<ZipEntryOverwritePolicy> = new ZipOverwritePolicy();
 
-  private readonly symlinkKind: ZipEntryKind = SYMLINK;
+  private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
   private readonly targets: Ro<ArchiveTargetPlanning> = new SafeArchiveTargetPlanner();
 
@@ -94,7 +94,7 @@ export class ZipEntryPlanner implements ZipPlanning {
     return planned;
   }
 
-  private entryKind(entry: Ro<yauzl.Entry>): ZipEntryKind {
+  private entryKind(entry: Ro<yauzl.Entry>): ArchiveEntryKind {
     const unixMode: number = this.unixMode(entry);
     if (entry.fileName.endsWith('/')) {
       return this.directoryKind;
@@ -105,7 +105,7 @@ export class ZipEntryPlanner implements ZipPlanning {
     return 'file';
   }
 
-  private entryMode(entry: Ro<yauzl.Entry>, kind: ZipEntryKind): number {
+  private entryMode(entry: Ro<yauzl.Entry>, kind: ArchiveEntryKind): number {
     const unixMode: number = this.unixMode(entry);
     if (unixMode === this.zero) {
       return kind === this.directoryKind ? this.defaultDirectoryMode : this.defaultFileMode;
@@ -143,7 +143,7 @@ export class ZipEntryPlanner implements ZipPlanning {
     if (typeof name === 'undefined') {
       return NO_VALUE;
     }
-    const kind: ZipEntryKind = this.entryKind(entry);
+    const kind: ArchiveEntryKind = this.entryKind(entry);
     const target: ResolvedTarget = await this.targets.plan(
       plan.ctx,
       plan.root,
@@ -167,7 +167,7 @@ export class ZipEntryPlanner implements ZipPlanning {
 
   private async skipped(
     plan: Ro<ZipPlanContext>,
-    kind: ZipEntryKind,
+    kind: ArchiveEntryKind,
     full: string,
   ): Promise<boolean> {
     return kind !== this.directoryKind

@@ -1,9 +1,9 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveRequest } from '@/core/archive/archive-request.js';
 import type { ArchiveRequestResolving } from '@/core/archive/archive-request-resolving.js';
 import type { ArchiveSourceNaming } from '@/core/archive/archive-source-naming.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/concurrent-archive-member-walker.js';
 import type { CpioInput } from './cpio-input.js';
-import type { CpioMember } from './cpio-member.js';
 import type { CpioMemberBuilding } from './cpio-member-building.js';
 import { CpioMemberFactory } from './cpio-member-factory.js';
 import type { CpioSourceCollecting } from './cpio-source-collecting.js';
@@ -54,7 +54,7 @@ export class CpioSourceCollector implements CpioSourceCollecting {
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,
     io: Ro<IO>,
-  ): Promise<CpioMember[]> {
+  ): Promise<ArchiveMember[]> {
     const paths: readonly string[] | undefined = input.paths;
     if (typeof paths === 'undefined' || paths.length === this.zero) {
       return [await this.members.buildStdin(
@@ -64,7 +64,7 @@ export class CpioSourceCollector implements CpioSourceCollecting {
       )];
     }
     const base: string = await CpioSourceCollector.sourceBase(ctx, input.directory);
-    const entries: CpioMember[] = [];
+    const entries: ArchiveMember[] = [];
     await ctx.tasks.eachSequential(paths, async (requested: string): Promise<void> => {
       entries.push(...await this.collectPath(
         ctx,
@@ -93,7 +93,7 @@ export class CpioSourceCollector implements CpioSourceCollecting {
       base,
       ctx.sandbox.root,
     );
-    const entry: CpioMember = await this.members.buildPath(
+    const entry: ArchiveMember = await this.members.buildPath(
       ctx,
       request.target.full,
       name,
@@ -110,7 +110,7 @@ export class CpioSourceCollector implements CpioSourceCollecting {
     ctx: Ro<RunContext>,
     base: string,
     requested: string,
-  ): Promise<CpioMember[]> {
+  ): Promise<ArchiveMember[]> {
     const source: CpioSourceEntry = await this.collectEntry(
       ctx,
       base,
@@ -133,7 +133,7 @@ export class CpioSourceCollector implements CpioSourceCollecting {
     ctx: Ro<RunContext>,
     target: Ro<ResolvedTarget>,
     name: string,
-  ): Promise<CpioMember[]> {
+  ): Promise<ArchiveMember[]> {
     const walker: ConcurrentArchiveMemberWalker = new ConcurrentArchiveMemberWalker(ctx.runtime);
     const children: SourceMember[] = await walker.walk(target.full, name, {
       concurrency: ctx.concurrency,
@@ -141,7 +141,7 @@ export class CpioSourceCollector implements CpioSourceCollecting {
     });
     return await ctx.tasks.map({
       items: children,
-      mapper: async (child: Ro<SourceMember>): Promise<CpioMember> => await this.members.buildPath(
+      mapper: async (child: Ro<SourceMember>): Promise<ArchiveMember> => await this.members.buildPath(
         ctx,
         child.full,
         child.name,

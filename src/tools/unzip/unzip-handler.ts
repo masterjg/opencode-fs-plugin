@@ -12,7 +12,6 @@ import { RuntimeArchiveFileReader } from '@/core/archive/runtime-archive-file-re
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { UnzipInput } from './unzip-input.js';
-import type { UnzipPlanning } from './unzip-planning.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/workspace-archive-result-builder.js';
 import type { ZipArchiveExtracting } from './zip-archive-extracting.js';
 import { ZipArchiveExtractor } from './zip-archive-extractor.js';
@@ -21,6 +20,7 @@ import type { ZipContents } from '@/core/archive/zip/zip-contents.js';
 import { ZipEntryPlanner } from '@/core/archive/zip/zip-entry-planner.js';
 import { ZipMemberLister } from './zip-member-lister.js';
 import type { ZipMemberListing } from './zip-member-listing.js';
+import type { ZipPlanning } from '@/core/archive/zip/zip-planning.js';
 
 /** Handler implementing the `unzip` tool. */
 export class UnzipHandler implements ToolHandler<UnzipInput> {
@@ -34,7 +34,7 @@ export class UnzipHandler implements ToolHandler<UnzipInput> {
 
   private readonly opener: Ro<ZipArchiveOpening> = new BufferZipOpener();
 
-  private readonly planner: Ro<UnzipPlanning> = new ZipEntryPlanner();
+  private readonly planner: Ro<ZipPlanning> = new ZipEntryPlanner();
 
   private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
 

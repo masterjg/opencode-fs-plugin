@@ -3,9 +3,9 @@ import type { ArchiveEntryMaterializing } from '@/core/archive/archive-entry-mat
 import { ArchiveExtractionPlanner } from '@/core/archive/archive-extraction-planner.js';
 import type { ArchiveExtractionPlanning } from '@/core/archive/archive-extraction-planning.js';
 import type { ArchiveKindResolver } from '@/core/archive/archive-kind-resolver.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { CpioArchiveExtracting } from './cpio-archive-extracting.js';
 import type { CpioEntry } from './cpio-entry.js';
-import type { CpioMember } from './cpio-member.js';
 import type { ExtractionRun } from '@/core/archive/extraction-run.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/file-system-archive-materializer.js';
 import { ModeArchiveKindResolver } from '@/core/archive/mode-archive-kind-resolver.js';
@@ -33,10 +33,10 @@ export class CpioArchiveExtractor implements CpioArchiveExtracting {
   ): Promise<void> => {
     await this.planning.extract(ctx, {
       directory,
-      run: (root: ResolvedTarget): ExtractionRun<CpioMember, CpioEntry> => ({
+      run: (root: ResolvedTarget): ExtractionRun<ArchiveMember, CpioEntry> => ({
         modeOf: (item: Ro<CpioEntry>): number => item.entry.mode,
         nameOf: (item: Ro<CpioEntry>): string => item.name,
-        plan: async (entry: Ro<CpioMember>): Promise<CpioEntry> => await this.planEntry(
+        plan: async (entry: Ro<ArchiveMember>): Promise<CpioEntry> => await this.planEntry(
           ctx,
           root,
           entry,
@@ -51,7 +51,7 @@ export class CpioArchiveExtractor implements CpioArchiveExtracting {
   private async planEntry(
     ctx: Ro<RunContext>,
     root: Ro<ResolvedTarget>,
-    entry: Ro<CpioMember>,
+    entry: Ro<ArchiveMember>,
   ): Promise<CpioEntry> {
     const name: string = this.planning.names.normalize(entry.name);
     const kind: ArchiveEntryKind = this.kinds.resolve(entry.mode);

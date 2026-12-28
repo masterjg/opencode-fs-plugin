@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import { ArHeaderParser } from '@/tools/ar/ar-header-parser.js';
-import type { ArMember } from '@/tools/ar/ar-member.js';
 import { ArMemberDecoder } from '@/tools/ar/ar-member-decoder.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { FOUR } from '@/core/support/numbers/four.js';
@@ -54,7 +54,7 @@ const blankHeader = (overrides: Partial<HeaderFields> = {}): string => headerStr
   ...overrides,
 }).slice(ZERO, SIXTY);
 
-const member = (name: string): ArMember => ({
+const member = (name: string): ArchiveMember => ({
   data: Buffer.alloc(ZERO),
   gid: ZERO,
   mode: OCTAL_644,
@@ -65,7 +65,7 @@ const member = (name: string): ArMember => ({
 
 const encoded = (name: string): Buffer => Buffer.from(formatter.format(member(name)), 'ascii');
 
-const sized = (name: string, size: number): ArMember => ({
+const sized = (name: string, size: number): ArchiveMember => ({
   ...member(name),
   data: Buffer.alloc(size),
 });

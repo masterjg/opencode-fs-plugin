@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import type { ArArchiveCreating } from './ar-archive-creating.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveOutputWriting } from '@/core/archive/archive-output-writing.js';
 import type { ArchiveResultBuilding } from '@/core/archive/archive-result-building.js';
 import type { ArHeaderFormatting } from './ar-header-formatting.js';
 import type { ArInput } from './ar-input.js';
-import type { ArMember } from './ar-member.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { FsErrorNormalizing } from '@/core/archive/fs-error-normalizing.js';
@@ -66,7 +66,7 @@ export class ArArchiveWriter implements ArArchiveCreating {
     input: Ro<ArInput>,
     archive: Ro<ResolvedTarget>,
   ): Promise<ToolResult> {
-    const members: ArMember[] = await this.createMembers(ctx, input.paths);
+    const members: ArchiveMember[] = await this.createMembers(ctx, input.paths);
     await this.outputs.write(
       ctx,
       archive.full,
@@ -74,19 +74,19 @@ export class ArArchiveWriter implements ArArchiveCreating {
     );
     return this.results.build(
       input.archive,
-      members.map((member: Ro<ArMember>): string => member.name),
+      members.map((member: Ro<ArchiveMember>): string => member.name),
     );
   }
 
   private async createMembers(
     ctx: Ro<RunContext>,
     paths: readonly string[] | undefined,
-  ): Promise<ArMember[]> {
+  ): Promise<ArchiveMember[]> {
     const requestedPaths: readonly string[] = paths ?? [];
     if (requestedPaths.length === this.zero) {
       throw new FsError('create requires paths.', 'invalid');
     }
-    const members: ArMember[] = [];
+    const members: ArchiveMember[] = [];
     await ctx.tasks.eachSequential(requestedPaths, async (requested: string): Promise<void> => {
       this.abort.check(ctx.signal);
       members.push(await this.memberFor(ctx, requested));
@@ -94,7 +94,7 @@ export class ArArchiveWriter implements ArArchiveCreating {
     return members;
   }
 
-  private encode(members: Ro<readonly ArMember[]>): Buffer {
+  private encode(members: Ro<readonly ArchiveMember[]>): Buffer {
     const chunks: Buffer[] = [this.magic];
     for (const member of members) {
       chunks.push(
@@ -108,7 +108,7 @@ export class ArArchiveWriter implements ArArchiveCreating {
     return Buffer.concat(chunks);
   }
 
-  private async memberFor(ctx: Ro<RunContext>, requested: string): Promise<ArMember> {
+  private async memberFor(ctx: Ro<RunContext>, requested: string): Promise<ArchiveMember> {
     const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
     const boundary: string = this.nodePath.dirname(target.full);
     await ctx.permission.assert([{ boundary, target }]);

@@ -2,8 +2,8 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import type { ArchiveFixture } from '@support/tools/archive/archive-fixture.js';
 import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
-import type { ArMember } from '@/tools/ar/ar-member.js';
 import { ArTool } from '@/tools/ar-tool.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -34,7 +34,7 @@ const createLibrary = async (fixture: ArchiveFixture): Promise<ToolResult> => {
 };
 
 const truncatedArchive = (): Buffer => {
-  const member: ArMember = {
+  const member: ArchiveMember = {
     data: Buffer.from('abcde'),
     gid: ZERO,
     mode: OCTAL_644,

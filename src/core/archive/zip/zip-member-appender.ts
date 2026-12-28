@@ -2,9 +2,9 @@ import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checke
 import { NormalizedSourceMemberReader } from '@/core/archive/normalized-source-member-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
 import type { SourceMemberReading } from '@/core/archive/source-member-reading.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
-import type { ZipMember } from './zip-member.js';
 import type { ZipMemberAppending } from './zip-member-appending.js';
 import type { ZipWriter } from './zip-writer.js';
 
@@ -24,7 +24,7 @@ export class ZipMemberAppender implements ZipMemberAppending {
     members,
     level,
   ): Promise<void> => {
-    await ctx.tasks.eachSequential(members, async (member: Ro<ZipMember>): Promise<void> => {
+    await ctx.tasks.eachSequential(members, async (member: Ro<SourceMember>): Promise<void> => {
       this.abort.check(ctx.signal);
       if (member.stats.isDirectory()) {
         this.addDirectory(writer, member);
@@ -46,7 +46,7 @@ export class ZipMemberAppender implements ZipMemberAppending {
     });
   };
 
-  private addDirectory(writer: Ro<ZipWriter>, member: Ro<ZipMember>): void {
+  private addDirectory(writer: Ro<ZipWriter>, member: Ro<SourceMember>): void {
     const name: string = this.sources.name(member.name);
     writer.addEmptyDirectory(`${name}/`, {
       mode: this.sources.mode(member.stats),
@@ -54,7 +54,7 @@ export class ZipMemberAppender implements ZipMemberAppending {
     });
   }
 
-  private addFile(writer: Ro<ZipWriter>, member: Ro<ZipMember>, level: number): void {
+  private addFile(writer: Ro<ZipWriter>, member: Ro<SourceMember>, level: number): void {
     writer.addFile(member.full, this.sources.name(member.name), {
       compress: level !== this.zero,
       compressionLevel: level,
@@ -66,7 +66,7 @@ export class ZipMemberAppender implements ZipMemberAppending {
   private async addSymlink(
     ctx: Ro<RunContext>,
     writer: Ro<ZipWriter>,
-    member: Ro<ZipMember>,
+    member: Ro<SourceMember>,
   ): Promise<void> {
     const linkname: string = await this.sources.linkname(ctx, member.full);
     writer.addBuffer(Buffer.from(linkname), this.sources.name(member.name), {

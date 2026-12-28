@@ -4,11 +4,11 @@ import type { IO } from '@/core/contracts/io.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 import type { ZipArchiveCreating } from './zip-archive-creating.js';
 import type { ZipInput } from './zip-input.js';
-import type { ZipMember } from '@/core/archive/zip/zip-member.js';
 import type { ZipPathArchiveCreation } from '@/core/archive/zip/zip-path-archive-creation.js';
 import { ZipPathArchiveCreator } from '@/core/archive/zip/zip-path-archive-creator.js';
 import type { ZipSourceCollecting } from './zip-source-collecting.js';
@@ -46,7 +46,7 @@ export class ZipArchiveCreator implements ZipArchiveCreating {
         archive,
       );
     }
-    const members: ZipMember[] = await this.sources.collect(ctx, paths);
+    const members: SourceMember[] = await this.sources.collect(ctx, paths);
     return await this.paths.create(
       ctx,
       input,

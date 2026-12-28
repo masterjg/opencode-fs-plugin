@@ -1,4 +1,4 @@
-import type { CpioMember } from './cpio-member.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
@@ -6,6 +6,6 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 export interface CpioMemberListing {
   readonly list: (
     archive: string,
-    selected: Ro<readonly CpioMember[]>,
+    selected: Ro<readonly ArchiveMember[]>,
   ) => ToolResult;
 }

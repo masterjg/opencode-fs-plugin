@@ -3,7 +3,7 @@ import { ArchiveExtractionPlanner } from '@/core/archive/archive-extraction-plan
 import type { ArchiveExtractionPlanning } from '@/core/archive/archive-extraction-planning.js';
 import type { ArchiveExtractionRequest } from '@/core/archive/archive-extraction-request.js';
 import type { ArchiveFileWriting } from '@/core/archive/archive-file-writing.js';
-import type { ArMember } from './ar-member.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ExtractionRun } from '@/core/archive/extraction-run.js';
 import { ModeApplyingArchiveFileWriter } from '@/core/archive/mode-applying-archive-file-writer.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -12,7 +12,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 
 interface PlannedArMember {
   readonly kind: 'file';
-  readonly member: ArMember;
+  readonly member: ArchiveMember;
   readonly target: ResolvedTarget;
 }
 
@@ -27,11 +27,11 @@ export class ArArchiveExtractor implements ArArchiveExtracting {
     members,
     directory,
   ): Promise<void> => {
-    const request: ArchiveExtractionRequest<ArMember, PlannedArMember> = {
+    const request: ArchiveExtractionRequest<ArchiveMember, PlannedArMember> = {
       directory,
-      run: (root: ResolvedTarget): ExtractionRun<ArMember, PlannedArMember> => ({
+      run: (root: ResolvedTarget): ExtractionRun<ArchiveMember, PlannedArMember> => ({
         nameOf: (item: Ro<PlannedArMember>): string => item.member.name,
-        plan: async (member: Ro<ArMember>): Promise<PlannedArMember> => await this.planMember(
+        plan: async (member: Ro<ArchiveMember>): Promise<PlannedArMember> => await this.planMember(
           ctx,
           root,
           member,
@@ -50,7 +50,7 @@ export class ArArchiveExtractor implements ArArchiveExtracting {
   private async planMember(
     ctx: Ro<RunContext>,
     root: ResolvedTarget,
-    member: Ro<ArMember>,
+    member: Ro<ArchiveMember>,
   ): Promise<PlannedArMember> {
     return {
       kind: 'file',

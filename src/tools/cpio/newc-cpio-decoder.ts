@@ -1,8 +1,8 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { CpioArchive } from './cpio-archive.js';
 import type { CpioDecodedMember } from './cpio-decoded-member.js';
 import type { CpioDecoding } from './cpio-decoding.js';
-import type { CpioMember } from './cpio-member.js';
 import type { CpioMemberDecoding } from './cpio-member-decoding.js';
 import { CpioMemberRecordDecoder } from './cpio-member-record-decoder.js';
 import type { CpioRadix } from './cpio-radix.js';
@@ -30,8 +30,8 @@ export class NewcCpioDecoder implements CpioDecoding {
     }
   }
 
-  private decodeWithPadding(data: Buf, legacyNamePadding: boolean): CpioMember[] {
-    const entries: CpioMember[] = [];
+  private decodeWithPadding(data: Buf, legacyNamePadding: boolean): ArchiveMember[] {
+    const entries: ArchiveMember[] = [];
     let offset: number = this.zero;
     let radix: CpioRadix | undefined = NO_VALUE;
     for (;;) {
@@ -42,7 +42,7 @@ export class NewcCpioDecoder implements CpioDecoding {
         radix,
       );
       radix ??= decoded.radix;
-      const entry: CpioMember | undefined = decoded.entry;
+      const entry: ArchiveMember | undefined = decoded.entry;
       if (typeof entry === 'undefined') {
         return entries;
       }

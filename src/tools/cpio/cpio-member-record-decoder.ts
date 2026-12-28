@@ -1,3 +1,4 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { CpioDecodedMember } from './cpio-decoded-member.js';
 import type { CpioFieldRecord } from './cpio-field-record.js';
@@ -7,7 +8,6 @@ import type { CpioHeader } from './cpio-header.js';
 import { CpioHeaderPartReader } from './cpio-header-part-reader.js';
 import type { CpioHeaderPartReading } from './cpio-header-part-reading.js';
 import type { CpioHeaderParts } from './cpio-header-parts.js';
-import type { CpioMember } from './cpio-member.js';
 import type { CpioMemberDecoding } from './cpio-member-decoding.js';
 import type { CpioRadix } from './cpio-radix.js';
 import { FIVE } from '@/core/support/numbers/five.js';
@@ -136,7 +136,7 @@ export class CpioMemberRecordDecoder implements CpioMemberDecoding {
     };
   }
 
-  private entryFrom(header: Ro<CpioHeader>, data: Buf): CpioMember {
+  private entryFrom(header: Ro<CpioHeader>, data: Buf): ArchiveMember {
     return {
       data: data.subarray(
         header.span.dataStart,

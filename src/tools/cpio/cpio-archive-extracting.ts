@@ -1,4 +1,4 @@
-import type { CpioMember } from './cpio-member.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
@@ -6,7 +6,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 export interface CpioArchiveExtracting {
   readonly extract: (
     ctx: Ro<RunContext>,
-    selected: Ro<readonly CpioMember[]>,
+    selected: Ro<readonly ArchiveMember[]>,
     directory?: string,
   ) => Promise<void>;
 }

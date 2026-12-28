@@ -1,6 +1,6 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { CpioEncoding } from './cpio-encoding.js';
 import type { CpioHeaderEncoding } from './cpio-header-encoding.js';
-import type { CpioMember } from './cpio-member.js';
 import type { CpioPadding } from './cpio-padding.js';
 import { FourByteCpioPadding } from './four-byte-cpio-padding.js';
 import { NewcCpioHeaderEncoder } from './newc-cpio-header-encoder.js';
@@ -32,7 +32,7 @@ export class NewcCpioEncoder implements CpioEncoding {
     this.headers = headers;
   }
 
-  public encode(entries: Ro<readonly CpioMember[]>, now: number = Date.now()): Buffer {
+  public encode(entries: Ro<readonly ArchiveMember[]>, now: number = Date.now()): Buffer {
     const chunks: Buffer[] = [];
     let inode: number = this.one;
     for (const entry of entries) {
@@ -53,7 +53,7 @@ export class NewcCpioEncoder implements CpioEncoding {
     ];
   }
 
-  private memberChunks(entry: Ro<CpioMember>, inode: number): Buffer[] {
+  private memberChunks(entry: Ro<ArchiveMember>, inode: number): Buffer[] {
     const name: Buffer = Buffer.from(`${entry.name}\0`, 'utf8');
     const head: number[] = [
       inode,

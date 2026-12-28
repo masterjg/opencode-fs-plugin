@@ -1,4 +1,4 @@
-import type { ArMember } from './ar-member.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
@@ -6,7 +6,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 export interface ArArchiveExtracting {
   readonly extract: (
     ctx: Ro<RunContext>,
-    members: Ro<readonly ArMember[]>,
+    members: Ro<readonly ArchiveMember[]>,
     directory?: string,
   ) => Promise<void>;
 }

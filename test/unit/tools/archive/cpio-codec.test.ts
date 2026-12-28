@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import { CpioFieldRecordParser } from '@/tools/cpio/cpio-field-record-parser.js';
 import { cpioFixtureSupport } from '@support/tools/archive/cpio-fixture-support.js';
 import { CpioHexFieldFormatter } from '@/tools/cpio/cpio-hex-field-formatter.js';
-import type { CpioMember } from '@/tools/cpio/cpio-member.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { FIVE } from '@/core/support/numbers/five.js';
 import { FOUR } from '@/core/support/numbers/four.js';
@@ -34,7 +34,7 @@ const {
   rawHeader,
 } = cpioFixtureSupport;
 
-const member = (name: string, data: string): CpioMember => ({
+const member = (name: string, data: string): ArchiveMember => ({
   data: Buffer.from(data),
   gid: ZERO,
   mode: OCTAL_FILE_MODE,
@@ -108,7 +108,7 @@ it('formats and parses cpio hex and octal fields', (): void => {
 
 it('encodes and decodes newc members with trailer and padding', (): void => {
   const encoder = new NewcCpioEncoder();
-  const members: CpioMember[] = [member('a.txt', 'hi'), member('b.txt', 'odd')];
+  const members: ArchiveMember[] = [member('a.txt', 'hi'), member('b.txt', 'odd')];
   const encoded = encoder.encode(members, ZERO);
   const decoded = new NewcCpioDecoder().decode(encoded);
   const [first, second] = decoded.entries;

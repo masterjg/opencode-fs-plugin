@@ -1,5 +1,5 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArHeaderFormatting } from './ar-header-formatting.js';
-import type { ArMember } from './ar-member.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIX } from '@/core/support/numbers/six.js';
@@ -29,7 +29,7 @@ export class ShortNameArHeaderFormatter implements ArHeaderFormatting {
 
   private readonly timeWidth: number = TWELVE;
 
-  public format(member: Ro<ArMember>): string {
+  public format(member: Ro<ArchiveMember>): string {
     return [
       `${member.name}${SLASH}`.padEnd(this.nameWidth, this.space),
       String(member.mtime).padStart(this.timeWidth, this.space)

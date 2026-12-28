@@ -2,9 +2,9 @@ import type { ArArchiveCreating } from './ar-archive-creating.js';
 import type { ArArchiveExtracting } from './ar-archive-extracting.js';
 import { ArArchiveExtractor } from './ar-archive-extractor.js';
 import { ArArchiveWriter } from './ar-archive-writer.js';
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import { ArchiveModeHandler } from '@/core/archive/archive-mode-handler.js';
 import type { ArInput } from './ar-input.js';
-import type { ArMember } from './ar-member.js';
 import { ArMemberDecoder } from './ar-member-decoder.js';
 import type { ArMemberDecoding } from './ar-member-decoding.js';
 import { ArMemberLister } from './ar-member-lister.js';
@@ -53,8 +53,8 @@ export class ArHandler extends ArchiveModeHandler implements ToolHandler<ArInput
     request: Ro<ReadResultRequest>,
   ): Promise<ToolResult> {
     const { archive, input } = request;
-    const stored: ArMember[] = this.decoder.decode(await this.files.read(ctx, archive.full));
-    const chosen: ArMember[] = this.selector.select(stored, input.members);
+    const stored: ArchiveMember[] = this.decoder.decode(await this.files.read(ctx, archive.full));
+    const chosen: ArchiveMember[] = this.selector.select(stored, input.members);
     if (input.mode === 'list') {
       return this.lister.list(chosen);
     }

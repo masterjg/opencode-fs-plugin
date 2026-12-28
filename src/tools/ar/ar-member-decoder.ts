@@ -1,7 +1,7 @@
+import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArHeader } from './ar-header.js';
 import { ArHeaderParser } from './ar-header-parser.js';
 import type { ArHeaderParsing } from './ar-header-parsing.js';
-import type { ArMember } from './ar-member.js';
 import type { ArMemberDecoding } from './ar-member-decoding.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -15,7 +15,7 @@ const SLASH = '/';
 const EMPTY = '';
 
 interface DecodedRecord {
-  readonly member: ArMember | undefined;
+  readonly member: ArchiveMember | undefined;
   readonly next: number;
 }
 
@@ -37,7 +37,7 @@ export class ArMemberDecoder implements ArMemberDecoding {
     header: ArHeader,
     data: Buf,
     dataStart: number,
-  ): ArMember | undefined {
+  ): ArchiveMember | undefined {
     if (
       header.name === EMPTY
       || header.name === SLASH
@@ -55,11 +55,11 @@ export class ArMemberDecoder implements ArMemberDecoding {
     };
   }
 
-  public decode(data: Buf): ArMember[] {
+  public decode(data: Buf): ArchiveMember[] {
     if (data.subarray(this.zero, this.magicLength).toString('ascii') !== this.magic) {
       throw new FsError('Not an ar archive.', 'archive');
     }
-    const members: ArMember[] = [];
+    const members: ArchiveMember[] = [];
     let offset: number = this.magicLength;
     while (offset + this.headerLength <= data.length) {
       const decoded: DecodedRecord = this.readMember(data, offset);
