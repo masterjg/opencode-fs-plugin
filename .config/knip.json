@@ -10,5 +10,5 @@
   ],
   "treatConfigHintsAsErrors": true,
   "treatTagHintsAsErrors": true,
-  "includeEntryExports": false
+  "includeEntryExports": true
 }
