@@ -1,28 +1,19 @@
 import { expect, it } from 'vitest';
 import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
 import { archiveZipFixtures } from '@support/tools/archive/archive-zip-fixtures.js';
 import { UnzipTool } from '@/tools/unzip-tool.js';
 import { ZipTool } from '@/tools/zip-tool.js';
 
 it('lists and extracts zip trees', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.write('dir/sub/b.txt', 'beta\n');
-    await fixture.link('dir/link', 'sub/b.txt');
-    await fixture.invoke(new ZipTool(), {
-      archive: 'out.zip',
-      paths: ['a.txt', 'dir'],
-    });
-    const listed = await fixture.invoke(new UnzipTool(), {
-      archive: 'out.zip',
-      mode: 'list',
-    });
+    await archiveToolSupport.seedInputs(fixture, true);
+    const zip = archiveToolSupport.bind(fixture, new ZipTool());
+    const unzip = archiveToolSupport.bind(fixture, new UnzipTool());
+    await zip.invoke({ archive: 'out.zip', paths: ['a.txt', 'dir'] });
+    const listed = await unzip.invoke(archiveToolSupport.listInput('out.zip'));
     expect(fixture.text(listed)).toContain('dir/sub/b.txt');
-    await fixture.invoke(new UnzipTool(), {
-      archive: 'out.zip',
-      directory: 'out',
-      mode: 'extract',
-    });
+    await unzip.invoke(archiveToolSupport.extractInput('out.zip', 'out'));
     expect(await fixture.read('out/a.txt')).toBe('alpha\n');
     expect(await fixture.read('out/dir/sub/b.txt')).toBe('beta\n');
     expect(await fixture.readlink('out/dir/link')).toBe('sub/b.txt');
@@ -33,66 +24,40 @@ it('applies zip overwrite policies', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha\n');
     await fixture.invoke(new ZipTool(), { archive: 'simple.zip', paths: ['a.txt'] });
-    await fixture.invoke(new UnzipTool(), {
-      archive: 'simple.zip',
-      directory: 'plain',
-    });
-    const skipped = await fixture.invoke(new UnzipTool(), {
+    const unzip = archiveToolSupport.bind(fixture, new UnzipTool());
+    await unzip.invoke({ archive: 'simple.zip', directory: 'plain' });
+    const skipped = await unzip.invoke({
       archive: 'simple.zip',
       directory: 'plain',
       noOverwrite: true,
     });
     expect(skipped.metadata).toMatchObject({ archive: 'simple.zip' });
-    await expect(fixture.invoke(new UnzipTool(), {
-      archive: 'simple.zip',
-      directory: 'plain',
-    })).rejects.toMatchObject({ code: 'exists' });
-    await fixture.invoke(new UnzipTool(), {
+    await unzip.rejects({ archive: 'simple.zip', directory: 'plain' }, 'exists');
+    await unzip.invoke({
       archive: 'simple.zip',
       directory: 'plain',
       overwrite: true,
     });
-    await fixture.invoke(new UnzipTool(), {
-      archive: 'simple.zip',
-      directory: 'fresh',
-    });
+    await unzip.invoke({ archive: 'simple.zip', directory: 'fresh' });
     expect(await fixture.read('fresh/a.txt')).toBe('alpha\n');
   });
 });
 
-it('rejects encrypted zips', async (): Promise<void> => {
+it('rejects encrypted, corrupt, and missing zips', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.invoke(new ZipTool(), { archive: 'out.zip', paths: ['a.txt'] });
-    const bytes = await fixture.readBytes('out.zip');
+    const unzip = archiveToolSupport.bind(fixture, new UnzipTool());
+    const bytes = await archiveToolSupport.zipBytes(fixture);
     await fixture.runtime.fs.writeFile(
       `${fixture.root}/encrypted.zip`,
       archiveZipFixtures.encrypt(bytes),
     );
-    await expect(fixture.invoke(new UnzipTool(), {
-      archive: 'encrypted.zip',
-      directory: 'out',
-    })).rejects.toMatchObject({ code: 'io' });
-  });
-});
-
-it('rejects corrupt and missing zips', async (): Promise<void> => {
-  await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.invoke(new ZipTool(), { archive: 'out.zip', paths: ['a.txt'] });
-    const bytes = await fixture.readBytes('out.zip');
+    await unzip.rejects(archiveToolSupport.extractInput('encrypted.zip', 'out'), 'io');
     await fixture.runtime.fs.writeFile(
       `${fixture.root}/corrupt.zip`,
       archiveZipFixtures.corruptCentral(bytes),
     );
-    await expect(fixture.invoke(new UnzipTool(), {
-      archive: 'corrupt.zip',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'io' });
-    await expect(fixture.invoke(new UnzipTool(), {
-      archive: 'missing.zip',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'not-found' });
+    await unzip.rejects(archiveToolSupport.listInput('corrupt.zip'), 'io');
+    await unzip.rejects(archiveToolSupport.listInput('missing.zip'), 'not-found');
   });
 });
 
@@ -103,9 +68,7 @@ it('rejects unsafe symlink members', async (): Promise<void> => {
       archive: 'escape.zip',
       paths: ['escape'],
     });
-    await expect(fixture.invoke(new UnzipTool(), {
-      archive: 'escape.zip',
-      directory: 'escaped',
-    })).rejects.toMatchObject({ code: 'archive' });
+    const unzip = archiveToolSupport.bind(fixture, new UnzipTool());
+    await unzip.rejects(archiveToolSupport.extractInput('escape.zip', 'escaped'), 'archive');
   });
 });

@@ -4,17 +4,12 @@ import { ONE } from '@/core/support/numbers/one.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-support.js';
+import { writeToolSupport } from '@support/tools/fs-write/write-tool-support.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
-const OLD_EPOCH_MS = 1_000_000;
-const NEW_EPOCH_MS = 2_000_000;
-const OLD_DATE = new Date(OLD_EPOCH_MS);
-const NEW_DATE = new Date(NEW_EPOCH_MS);
-
 it('copies files with verbose reporting', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    const file = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
+    const file = await writeToolSupport.bind(fixture, new CpTool()).invoke({
       destination: 'out.txt',
       source: 'alpha.txt',
       verbose: true,
@@ -33,7 +28,7 @@ it('copies directories recursively and preserves metadata', async (): Promise<vo
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('tree/sub');
     await fixture.write('tree/sub/file.txt', 'nested');
-    const directory = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    const directory = await writeToolSupport.bind(fixture, new CpTool()).invoke({
       destination: 'copy',
       preserve: true,
       recursive: true,
@@ -50,18 +45,17 @@ it('copies directories recursively and preserves metadata', async (): Promise<vo
 
 it('copies archive directories and dangling symlinks without dereference', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.mkdir('tree');
-    await fixture.write('tree/file.txt', 'file');
-    await fixture.link('tree/link', 'file.txt');
+    await writeToolSupport.seedLinkedTree(fixture);
     await fixture.link('dangling', 'missing-target');
-    const archive = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    const cp = writeToolSupport.bind(fixture, new CpTool());
+    const archive = await cp.invoke({
       archive: true,
       destination: 'archive',
       source: 'tree',
     });
     expect(archive.metadata.copied).toBe(THREE);
     expect((await fixture.lstat('archive/link')).isSymbolicLink()).toBe(true);
-    const dangling = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    const dangling = await cp.invoke({
       dereference: false,
       destination: 'dangling-copy',
       source: 'dangling',
@@ -73,17 +67,16 @@ it('copies archive directories and dangling symlinks without dereference', async
 
 it('copies regular files without dereference and follows symlinks when enabled', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.mkdir('tree');
-    await fixture.write('tree/file.txt', 'file');
-    await fixture.link('tree/link', 'file.txt');
-    const plain = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    await writeToolSupport.seedLinkedTree(fixture);
+    const cp = writeToolSupport.bind(fixture, new CpTool());
+    const plain = await cp.invoke({
       dereference: false,
       destination: 'plain-link',
       recursive: true,
       source: 'tree/file.txt',
     });
     expect(plain.metadata.copied).toBe(ONE);
-    const followed = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    const followed = await cp.invoke({
       archive: false,
       dereference: true,
       destination: 'followed',
@@ -98,10 +91,8 @@ it('copies regular files without dereference and follows symlinks when enabled',
 
 it('copies multiple sources into an existing directory', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('beta.txt', 'beta');
-    await fixture.mkdir('dest');
-    const multiple = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    await writeToolSupport.seedAlphaBetaDest(fixture);
+    const multiple = await writeToolSupport.bind(fixture, new CpTool()).invoke({
       destination: 'dest',
       force: true,
       sources: ['alpha.txt', 'beta.txt'],
@@ -117,17 +108,17 @@ it('copies multiple sources into an existing directory', async (): Promise<void>
 });
 
 it('honors no-clobber for existing and missing destinations', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.write('existing.txt', 'old');
-    const noClobber = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    const cp = writeToolSupport.bind(fixture, new CpTool());
+    const noClobber = await cp.invoke({
       destination: 'existing.txt',
       noClobber: true,
       source: 'alpha.txt',
     });
     expect(noClobber.metadata.copied).toBe(ZERO);
     expect(await fixture.read('existing.txt')).toBe('old');
-    const missing = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    const missing = await cp.invoke({
       destination: 'fresh.txt',
       noClobber: true,
       source: 'alpha.txt',
@@ -136,60 +127,26 @@ it('honors no-clobber for existing and missing destinations', async (): Promise<
   });
 });
 
-it('skips update copies when the destination is newer', async (): Promise<void> => {
+it.each([false, true])('applies update copies when sourceNewer is %s', async (sourceNewer: boolean): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('updated.txt', 'old-content');
-    await fixture.utimes(
-      'alpha.txt',
-      OLD_DATE,
-      OLD_DATE,
-    );
-    await fixture.utimes(
-      'updated.txt',
-      NEW_DATE,
-      NEW_DATE,
-    );
-    const skipped = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    await writeToolSupport.seedUpdatePair(fixture, {
+      destination: 'updated.txt',
+      sourceNewer,
+    });
+    const result = await writeToolSupport.bind(fixture, new CpTool()).invoke({
       destination: 'updated.txt',
       source: 'alpha.txt',
       update: true,
     });
-    expect(skipped.metadata.copied).toBe(ZERO);
-    expect(await fixture.read('updated.txt')).toBe('old-content');
-  });
-});
-
-it('copies update targets when the source is newer', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('updated.txt', 'old-content');
-    await fixture.utimes(
-      'updated.txt',
-      OLD_DATE,
-      OLD_DATE,
-    );
-    await fixture.utimes(
-      'alpha.txt',
-      NEW_DATE,
-      NEW_DATE,
-    );
-    const copied = await writeFixtureSupport.invoke(new CpTool(), fixture, {
-      destination: 'updated.txt',
-      source: 'alpha.txt',
-      update: true,
-    });
-    expect(copied.metadata.copied).toBe(ONE);
-    expect(await fixture.read('updated.txt')).toBe('alpha');
+    expect(result.metadata.copied).toBe(sourceNewer ? ONE : ZERO);
+    expect(await fixture.read('updated.txt')).toBe(sourceNewer ? 'alpha' : 'old-content');
   });
 });
 
 it('follows internal symlink destinations without replacing the link', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('victim.txt', 'victim');
-    await fixture.link('dest-link', 'victim.txt');
-    const copied = await writeFixtureSupport.invoke(new CpTool(), fixture, {
+    await writeToolSupport.seedSymlinkDestination(fixture);
+    const copied = await writeToolSupport.bind(fixture, new CpTool()).invoke({
       destination: 'dest-link',
       source: 'alpha.txt',
     });

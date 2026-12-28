@@ -1,0 +1,41 @@
+{
+  "description": "List mounted filesystems from /proc/self/mountinfo with target, source, type, and options (`-T`, `-t`, `-n`).",
+  "mutates": false,
+  "name": "findmnt",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "fsType": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Only this filesystem type."
+        }
+      },
+      "noHeader": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Omit the header row."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Only mounts containing these paths."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

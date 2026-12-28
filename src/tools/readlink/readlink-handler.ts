@@ -19,9 +19,18 @@ export class ReadlinkHandler implements ToolHandler<ReadlinkInput> {
     const resolver: ReadlinkResolver = new ReadlinkResolver(ctx.runtime);
     const results: string[] = [];
     await ctx.tasks.eachSequential(input.paths, async (requested: string): Promise<void> => {
-      const target: ResolvedTarget = await resolver.requested(ctx, mode, requested);
+      const target: ResolvedTarget = await resolver.requested(
+        ctx,
+        mode,
+        requested,
+      );
       await ctx.permission.assert([{ boundary: target.full, target }]);
-      results.push(await resolver.resolve(ctx, target, mode, requested));
+      results.push(await resolver.resolve(
+        ctx,
+        target,
+        mode,
+        requested,
+      ));
     });
     const noNewline: boolean = input.noNewline ?? false;
     const text: string = results.join(noNewline ? '' : '\n');

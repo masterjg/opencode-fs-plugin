@@ -1,0 +1,55 @@
+{
+  "description": "Report filesystem space usage with Linux `df` semantics (`-h`, `-i`, `-T`, `-a`).",
+  "mutates": false,
+  "name": "df",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "all": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Include pseudo filesystems (`-a`)."
+        }
+      },
+      "human": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Human-readable sizes (`-h`)."
+        }
+      },
+      "inodes": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report inode usage (`-i`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Filesystems to report. Default: ['.']."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "printType": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print the filesystem type (`-T`)."
+        }
+      }
+    }
+  }
+}

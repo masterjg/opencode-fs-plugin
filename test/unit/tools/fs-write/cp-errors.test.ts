@@ -1,74 +1,59 @@
 import * as path from 'node:path';
-import { expect, it } from 'vitest';
+import type { CpInput } from '@/tools/cp/cp-input.js';
 import { CpTool } from '@/tools/cp-tool.js';
+import { it } from 'vitest';
+import type { Ro } from '@/core/support/readonly/ro.js';
 import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-support.js';
+import { writeToolSupport } from '@support/tools/fs-write/write-tool-support.js';
 
-it('rejects missing sources and directories without recursive', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.mkdir('tree');
-    await expect(writeFixtureSupport.invoke(
-      new CpTool(),
-      fixture,
-      { destination: 'out' },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new CpTool(), fixture, {
-      destination: 'out',
-      source: 'tree',
-    })).rejects.toMatchObject({ code: 'not-file' });
-    await expect(writeFixtureSupport.invoke(new CpTool(), fixture, {
-      destination: 'out',
-      source: 'missing.txt',
-    })).rejects.toMatchObject({ code: 'not-found' });
-  });
-});
+interface RejectionCase {
+  readonly code: string;
+  readonly input: Ro<CpInput>;
+}
 
-it('rejects multiple sources without a directory destination', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.mkdir('tree');
-    await expect(writeFixtureSupport.invoke(new CpTool(), fixture, {
+const CASES: readonly Ro<RejectionCase>[] = [
+  { code: 'invalid', input: { destination: 'out' } },
+  { code: 'not-file', input: { destination: 'out', source: 'tree' } },
+  { code: 'not-found', input: { destination: 'out', source: 'missing.txt' } },
+  {
+    code: 'not-directory',
+    input: {
       destination: 'missing-dir',
       recursive: true,
       sources: ['alpha.txt', 'tree'],
-    })).rejects.toMatchObject({ code: 'not-directory' });
-  });
-});
-
-it('rejects self copies and directory copies into themselves', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.mkdir('tree');
-    await expect(writeFixtureSupport.invoke(new CpTool(), fixture, {
-      destination: 'alpha.txt',
-      source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new CpTool(), fixture, {
-      destination: 'tree/inside',
+    },
+  },
+  { code: 'invalid', input: { destination: 'alpha.txt', source: 'alpha.txt' } },
+  { code: 'invalid', input: {
+    destination: 'tree/inside',
+    recursive: true,
+    source: 'tree',
+  } },
+  { code: 'invalid', input: { destination: 'hard-dest.txt', source: 'hard-source.txt' } },
+  {
+    code: 'invalid',
+    input: {
+      dereference: false,
+      destination: 'referent.txt',
       recursive: true,
-      source: 'tree',
-    })).rejects.toMatchObject({ code: 'invalid' });
-  });
-});
+      source: 'sym',
+    },
+  },
+];
 
-it('rejects hard-linked same-inode destinations and referent targets', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+it('rejects invalid, missing, and conflicting cp sources', async (): Promise<void> => {
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
+    await fixture.mkdir('tree');
     await fixture.write('hard-source.txt', 'hard');
     await fixture.runtime.fs.link(
       path.join(fixture.root, 'hard-source.txt'),
       path.join(fixture.root, 'hard-dest.txt'),
     );
-    await expect(writeFixtureSupport.invoke(new CpTool(), fixture, {
-      destination: 'hard-dest.txt',
-      source: 'hard-source.txt',
-    })).rejects.toMatchObject({ code: 'invalid' });
     await fixture.write('referent.txt', 'referent');
     await fixture.link('sym', 'referent.txt');
-    await expect(writeFixtureSupport.invoke(new CpTool(), fixture, {
-      dereference: false,
-      destination: 'referent.txt',
-      recursive: true,
-      source: 'sym',
-    })).rejects.toMatchObject({ code: 'invalid' });
+    const cp = writeToolSupport.bind(fixture, new CpTool());
+    await Promise.all(CASES.map(async (item): Promise<void> => {
+      await cp.rejects(item.input, item.code);
+    }));
   });
 });

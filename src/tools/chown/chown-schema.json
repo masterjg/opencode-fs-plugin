@@ -1,0 +1,71 @@
+{
+  "description": "Change file owner and/or group by name or id (`-R`, `-h`). At least one of user or group is required.",
+  "mutates": true,
+  "name": "chown",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "gid": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "New numeric group gid.",
+          "minimum": 0
+        }
+      },
+      "group": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "New group name or gid."
+        }
+      },
+      "noDereference": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Affect symlinks themselves (`-h`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "description": "Paths to change.",
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "recursive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Descend into directories (`-R`)."
+        }
+      },
+      "uid": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "New numeric owner uid.",
+          "minimum": 0
+        }
+      },
+      "user": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "New owner name or uid."
+        }
+      }
+    }
+  }
+}

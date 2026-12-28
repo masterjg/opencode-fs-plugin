@@ -19,7 +19,11 @@ it('exposes hash metadata and hashes a path alias', async (): Promise<void> => {
     expect(tool.name).toBe('hash');
     expect(tool.mutates).toBe(false);
     expect(tool.pipeable).toBe('sink');
-    const result = await hashSupport.invoke(tool, fixture, { path: 'alpha.txt' });
+    const result = await hashSupport.invoke(
+      tool,
+      fixture,
+      { path: 'alpha.txt' },
+    );
     expect(hashSupport.text(result)).toBe(`${HELLO_SHA256}  alpha.txt\n`);
     expect(result.metadata).toEqual({ algorithm: 'sha256', files: ['alpha.txt'] });
     expect(result.exitCode).toBe(ZERO);
@@ -53,11 +57,11 @@ it('hashes multiple path targets in order', async (): Promise<void> => {
 });
 
 it('prefers files over a path alias when both are given', async (): Promise<void> => {
-  await hashSupport.withHashFixture(async (fixture): Promise<void> => {
+  await hashSupport.withHashFixture(async (workspace): Promise<void> => {
+    await workspace.write('alpha.txt', 'hello');
+    await workspace.write('bravo.txt', 'world');
     const tool = new HashTool();
-    await fixture.write('alpha.txt', 'hello');
-    await fixture.write('bravo.txt', 'world');
-    const result = await hashSupport.invoke(tool, fixture, {
+    const result = await hashSupport.invoke(tool, workspace, {
       files: ['alpha.txt'],
       path: 'bravo.txt',
     });
@@ -96,13 +100,25 @@ it('hashes an empty async stream directly', async (): Promise<void> => {
 it('rejects requests without files or stdin', async (): Promise<void> => {
   await hashSupport.withHashFixture(async (fixture): Promise<void> => {
     const tool = new HashTool();
-    await expect(hashSupport.invoke(tool, fixture, {})).rejects.toMatchObject({
+    await expect(hashSupport.invoke(
+      tool,
+      fixture,
+      {},
+    )).rejects.toMatchObject({
       code: 'invalid',
     });
-    await expect(hashSupport.invoke(tool, fixture, { files: [] })).rejects.toMatchObject({
+    await expect(hashSupport.invoke(
+      tool,
+      fixture,
+      { files: [] },
+    )).rejects.toMatchObject({
       code: 'invalid',
     });
-    await expect(hashSupport.invoke(tool, fixture, { paths: [] })).rejects.toMatchObject({
+    await expect(hashSupport.invoke(
+      tool,
+      fixture,
+      { paths: [] },
+    )).rejects.toMatchObject({
       code: 'invalid',
     });
   });
@@ -111,7 +127,11 @@ it('rejects requests without files or stdin', async (): Promise<void> => {
 it('maps directory read failures to not-file', async (): Promise<void> => {
   await hashSupport.withHashFixture(async (fixture): Promise<void> => {
     await fixture.write('dir/file.txt', 'hello');
-    await expect(hashSupport.invoke(new HashTool(), fixture, { path: 'dir' })).rejects.toMatchObject({
+    await expect(hashSupport.invoke(
+      new HashTool(),
+      fixture,
+      { path: 'dir' },
+    )).rejects.toMatchObject({
       code: 'not-file',
     });
   });

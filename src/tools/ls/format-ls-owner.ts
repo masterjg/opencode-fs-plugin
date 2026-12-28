@@ -9,13 +9,15 @@ import { TWO } from '@/core/support/numbers/two.js';
 const BLOCK_BYTES = 512;
 type OwnerStats = Pick<Stats, 'blocks' | 'gid' | 'uid'>;
 
+interface OwnerFormatterServices {
+  readonly identity: Ro<FileIdentityResolver>;
+  readonly numbers: Ro<StatNumberConverter>;
+  readonly text: Ro<TextUtilities>;
+}
+
 /** Formats ls owner, group, and block-size columns. */
 export class LsOwnerFormatter {
-  private readonly identity: Ro<FileIdentityResolver>;
-
-  private readonly numbers: Ro<StatNumberConverter>;
-
-  private readonly text: Ro<TextUtilities>;
+  private readonly services: OwnerFormatterServices;
 
   /** Creates an owner formatter from identity and text services. */
   public constructor(
@@ -23,38 +25,28 @@ export class LsOwnerFormatter {
     numbers: Ro<StatNumberConverter>,
     text: Ro<TextUtilities>,
   ) {
-    this.identity = identity;
-    this.numbers = numbers;
-    this.text = text;
+    this.services = LsOwnerFormatter.composeServices(
+      identity,
+      numbers,
+      text,
+    );
   }
 
-  /** Formats the allocated block count column. */
-  public blockSize(stats: Ro<OwnerStats>, options: Ro<LsOptions>): string {
-    const blocks: number = this.numbers.toNumber(stats.blocks);
-    if (options.human ?? false) {
-      return this.text.humanSize(blocks * BLOCK_BYTES);
-    }
-    return String(Math.ceil(blocks / TWO));
-  }
-
-  /** Resolves owner and group columns for one entry. */
-  public async columns(stats: Ro<OwnerStats>, options: Ro<LsOptions>): Promise<string[]> {
-    const numeric: boolean = options.numericIds ?? false;
-    const owner: string = await this.identityName(
-      this.numbers.toNumber(stats.uid),
-      numeric,
-      async (value: number): Promise<string> => await this.identity.lookupUser(value),
-    );
-    const group: string = await this.identityName(
-      this.numbers.toNumber(stats.gid),
-      numeric,
-      async (value: number): Promise<string> => await this.identity.lookupGroup(value),
-    );
-    return this.identityColumns(options, owner, group);
+  /** Bundles constructor collaborators into one service record. */
+  private static composeServices(
+    identity: Ro<FileIdentityResolver>,
+    numbers: Ro<StatNumberConverter>,
+    text: Ro<TextUtilities>,
+  ): OwnerFormatterServices {
+    return {
+      identity,
+      numbers,
+      text,
+    };
   }
 
   /** Filters resolved owner and group columns by omission flags. */
-  private identityColumns(options: Ro<LsOptions>, owner: string, group: string): string[] {
+  private static identityColumns(options: Ro<LsOptions>, owner: string, group: string): string[] {
     const columns: string[] = [];
     if (!(options.noOwner ?? false)) {
       columns.push(owner);
@@ -66,7 +58,7 @@ export class LsOwnerFormatter {
   }
 
   /** Resolves a numeric id or its configured name. */
-  private async identityName(
+  private static async identityName(
     id: number,
     numeric: boolean,
     lookup: (value: number) => Promise<string>,
@@ -75,5 +67,34 @@ export class LsOwnerFormatter {
       return String(id);
     }
     return await lookup(id);
+  }
+
+  /** Formats the allocated block count column. */
+  public blockSize(stats: Ro<OwnerStats>, options: Ro<LsOptions>): string {
+    const blocks: number = this.services.numbers.toNumber(stats.blocks);
+    if (options.human ?? false) {
+      return this.services.text.humanSize(blocks * BLOCK_BYTES);
+    }
+    return String(Math.ceil(blocks / TWO));
+  }
+
+  /** Resolves owner and group columns for one entry. */
+  public async columns(stats: Ro<OwnerStats>, options: Ro<LsOptions>): Promise<string[]> {
+    const numeric: boolean = options.numericIds ?? false;
+    const owner: string = await LsOwnerFormatter.identityName(
+      this.services.numbers.toNumber(stats.uid),
+      numeric,
+      async (value: number): Promise<string> => await this.services.identity.lookupUser(value),
+    );
+    const group: string = await LsOwnerFormatter.identityName(
+      this.services.numbers.toNumber(stats.gid),
+      numeric,
+      async (value: number): Promise<string> => await this.services.identity.lookupGroup(value),
+    );
+    return LsOwnerFormatter.identityColumns(
+      options,
+      owner,
+      group,
+    );
   }
 }

@@ -7,7 +7,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 export interface FindDirectoryScanner {
   readonly scan: (
     ctx: Ro<RunContext>,
-    options: FindOptions,
+    options: Ro<FindOptions>,
     requested: string,
   ) => Promise<FindEntry[]>;
 }

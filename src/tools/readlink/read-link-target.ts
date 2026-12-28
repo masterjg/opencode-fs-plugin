@@ -2,44 +2,41 @@ import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const MAX_SYMLINK_HOPS = 40;
 
 /** Expands readlink targets for raw, existing, and canonical modes. */
-export class ReadLinkTarget {
+export class ReadLinkTarget extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer>;
 
   private readonly maxSymlinks: number = MAX_SYMLINK_HOPS;
 
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
-  private readonly runtime: Ro<Runtime>;
-
+  /** Creates a target expander backed by the supplied runtime. */
   public constructor(runtime: Ro<Runtime>) {
-    const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
-    this.errors = errors;
-    this.runtime = runtime;
+    super(runtime);
+    this.errors = new ErrnoErrorNormalizer();
     this.metadata = new RuntimeFileMetadataReader({
-      errors,
+      errors: this.errors,
       runtime,
     });
   }
 
   public async canonical(ctx: Ro<RunContext>, full: string, requested: string): Promise<string> {
-    try {
-      return await this.runtime.fs.realpath(full);
-    } catch (error: unknown) {
-      if (!this.errors.isMissing(error)) {
-        throw this.errors.from(error);
-      }
+    const real: string | undefined = await this.realpath(full);
+    if (typeof real !== 'undefined') {
+      return real;
     }
     const parent: ResolvedTarget = await ctx.sandbox.resolveParent(requested);
     return await this.dangling(
@@ -88,6 +85,17 @@ export class ReadLinkTarget {
       return await this.runtime.fs.readlink(current);
     } catch (error: unknown) {
       throw this.errors.from(error);
+    }
+  }
+
+  private async realpath(full: string): Promise<string | undefined> {
+    try {
+      return await this.runtime.fs.realpath(full);
+    } catch (error: unknown) {
+      if (!this.errors.isMissing(error)) {
+        throw this.errors.from(error);
+      }
+      return NO_VALUE;
     }
   }
 }

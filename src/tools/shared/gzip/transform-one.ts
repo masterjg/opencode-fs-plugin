@@ -8,7 +8,6 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from '@/tools/shared/archive/write-archive-output.js';
 import type { TransformInput } from './transform-input.js';
-import type { TransformMode } from './transform-mode.js';
 import type { TransformTask } from './transform-task.js';
 import type { TransformTaskExecuting } from './transform-task-executing.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -60,12 +59,12 @@ export class SingleTransformExecutor implements TransformTaskExecuting {
     await ctx.runtime.fs.unlink(task.source.full).catch((): undefined => NO_VALUE);
   }
 
-  public async execute(
-    ctx: Ro<RunContext>,
-    input: Ro<TransformInput>,
-    mode: Ro<TransformMode>,
-    task: Ro<TransformTask>,
-  ): Promise<Buffer> {
+  public readonly execute: TransformTaskExecuting['execute'] = async (
+    ctx,
+    input,
+    mode,
+    task,
+  ): Promise<Buffer> => {
     const result: Buffer = await mode.transform(
       await this.readData(ctx, task),
     );
@@ -79,7 +78,7 @@ export class SingleTransformExecutor implements TransformTaskExecuting {
       result,
     );
     return Buffer.alloc(this.zero);
-  }
+  };
 
   private async readData(ctx: Ro<RunContext>, task: Ro<TransformTask>): Promise<Buffer> {
     return await this.fs.run(

@@ -13,13 +13,17 @@ it('collects directory names with and without excludes', async (): Promise<void>
     const dirs = [`${fixture.root}/left`, `${fixture.root}/right`];
     const filtered = await entries.collectNames(
       ctx,
-      { exclude: ['s*'] },
+      {
+        exclude: ['s*'],
+        left: dirs[ZERO] ?? '',
+        right: dirs[ONE] ?? '',
+      },
       dirs,
     );
     expect([...filtered]).toEqual(['a.txt', 'b.txt']);
     const all = await entries.collectNames(
       ctx,
-      {},
+      { left: dirs[ZERO] ?? '', right: dirs[ONE] ?? '' },
       dirs,
     );
     expect([...all].sort()).toEqual([

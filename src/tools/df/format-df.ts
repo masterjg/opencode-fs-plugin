@@ -7,12 +7,15 @@ import type { StatsFs } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const HUNDRED = 100;
+const TYPE_PREFIX = 'Type ';
 
 /** Formats df headers and inode or space usage rows. */
 export class DfRowFormatter implements DfTableFormatter {
   private readonly hundred: number = HUNDRED;
 
   private readonly sizeFormatter: SizeFormatter;
+
+  private readonly typePrefix: string = TYPE_PREFIX;
 
   private readonly zero: number = ZERO;
 
@@ -23,7 +26,7 @@ export class DfRowFormatter implements DfTableFormatter {
 
   /** Formats the df header row for the requested columns. */
   public header(input: Ro<DfInput>): string {
-    const prefix: string = input.printType ?? false ? 'Type ' : '';
+    const prefix: string = input.printType ?? false ? this.typePrefix : '';
     if (input.inodes ?? false) {
       return `${prefix}Filesystem Inodes IUsed IFree IUse% Mounted on`;
     }
@@ -34,7 +37,11 @@ export class DfRowFormatter implements DfTableFormatter {
   public row(requested: string, stats: Ro<StatsFs>, input: Ro<DfInput>): string {
     const prefix: string = input.printType ?? false ? `${stats.type.toString(SIXTEEN)} ` : '';
     if (input.inodes ?? false) {
-      return this.inodeRow(requested, stats, prefix);
+      return this.inodeRow(
+        requested,
+        stats,
+        prefix,
+      );
     }
     return this.spaceRow(
       requested,

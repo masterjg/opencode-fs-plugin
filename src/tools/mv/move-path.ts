@@ -8,10 +8,11 @@ import type { ParentDirectoryEnsurer } from '@/core/fs/copy/parent-directory-ens
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed mv path mover with no-clobber/update checks and fallback. */
-export class MvPathMover implements MvMover {
+export class MvPathMover extends RuntimeService implements MvMover {
   private readonly ensureParent: Ro<ParentDirectoryEnsurer>;
 
   private readonly errors: Ro<ErrorNormalizer>;
@@ -20,8 +21,6 @@ export class MvPathMover implements MvMover {
 
   private readonly metadata: Ro<FileMetadataReader>;
 
-  private readonly runtime: Ro<Runtime>;
-
   public constructor(
     runtime: Ro<Runtime>,
     metadata: Ro<FileMetadataReader>,
@@ -29,11 +28,11 @@ export class MvPathMover implements MvMover {
     ensureParent: Ro<ParentDirectoryEnsurer>,
     fallback: Ro<CrossDeviceFallback>,
   ) {
+    super(runtime);
     this.ensureParent = ensureParent;
     this.errors = errors;
     this.fallback = fallback;
     this.metadata = metadata;
-    this.runtime = runtime;
   }
 
   public async moveAll(

@@ -3,17 +3,12 @@ import { MvTool } from '@/tools/mv-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-support.js';
+import { writeToolSupport } from '@support/tools/fs-write/write-tool-support.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
-const OLD_EPOCH_MS = 1_000_000;
-const NEW_EPOCH_MS = 2_000_000;
-const OLD_DATE = new Date(OLD_EPOCH_MS);
-const NEW_DATE = new Date(NEW_EPOCH_MS);
-
 it('moves files into nested paths with verbose reporting', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    const nested = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
+    const nested = await writeToolSupport.bind(fixture, new MvTool()).invoke({
       destination: 'nested/out.txt',
       source: 'alpha.txt',
       verbose: true,
@@ -29,7 +24,8 @@ it('moves single and multiple sources into a directory', async (): Promise<void>
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('folder');
     await fixture.write('alpha.txt', 'alpha');
-    const single = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const mv = writeToolSupport.bind(fixture, new MvTool());
+    const single = await mv.invoke({
       destination: 'folder',
       source: 'alpha.txt',
     });
@@ -37,7 +33,7 @@ it('moves single and multiple sources into a directory', async (): Promise<void>
     expect(await fixture.read('folder/alpha.txt')).toBe('alpha');
     await fixture.write('beta.txt', 'beta');
     await fixture.write('gamma.txt', 'gamma');
-    const multiple = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const multiple = await mv.invoke({
       destination: 'folder',
       sources: ['beta.txt', 'gamma.txt'],
     });
@@ -48,10 +44,9 @@ it('moves single and multiple sources into a directory', async (): Promise<void>
 });
 
 it('skips existing destinations under no-clobber', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.write('existing.txt', 'old');
-    const skipped = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const skipped = await writeToolSupport.bind(fixture, new MvTool()).invoke({
       destination: 'existing.txt',
       noClobber: true,
       source: 'alpha.txt',
@@ -62,61 +57,28 @@ it('skips existing destinations under no-clobber', async (): Promise<void> => {
   });
 });
 
-it('skips update moves when the destination is newer', async (): Promise<void> => {
+it.each([false, true])('handles update moves when sourceNewer is %s', async (sourceNewer: boolean): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('existing.txt', 'old');
-    await fixture.utimes(
-      'alpha.txt',
-      OLD_DATE,
-      OLD_DATE,
-    );
-    await fixture.utimes(
-      'existing.txt',
-      NEW_DATE,
-      NEW_DATE,
-    );
-    const skipped = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    await writeToolSupport.seedUpdatePair(fixture, {
+      destination: 'existing.txt',
+      sourceNewer,
+    });
+    const result = await writeToolSupport.bind(fixture, new MvTool()).invoke({
       destination: 'existing.txt',
       source: 'alpha.txt',
       update: true,
     });
-    expect(skipped.metadata).toEqual({ moved: ZERO });
-    expect(await fixture.read('existing.txt')).toBe('old');
-  });
-});
-
-it('moves update targets when the source is newer', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('existing.txt', 'old');
-    await fixture.utimes(
-      'existing.txt',
-      OLD_DATE,
-      OLD_DATE,
-    );
-    await fixture.utimes(
-      'alpha.txt',
-      NEW_DATE,
-      NEW_DATE,
-    );
-    const updated = await writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'existing.txt',
-      source: 'alpha.txt',
-      update: true,
-    });
-    expect(updated.metadata).toEqual({ moved: ONE });
-    expect(await fixture.read('existing.txt')).toBe('alpha');
+    expect(result.metadata).toEqual({ moved: sourceNewer ? ONE : ZERO });
+    expect(await fixture.read('existing.txt')).toBe(sourceNewer ? 'alpha' : 'old-content');
   });
 });
 
 it('filters verbose output to moved paths and silences non-verbose runs', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('beta.txt', 'beta');
-    await fixture.mkdir('dest');
+    await writeToolSupport.seedAlphaBetaDest(fixture);
     await fixture.write('dest/beta.txt', 'old-beta');
-    const partial = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const mv = writeToolSupport.bind(fixture, new MvTool());
+    const partial = await mv.invoke({
       destination: 'dest',
       noClobber: true,
       sources: ['beta.txt', 'alpha.txt'],
@@ -124,7 +86,7 @@ it('filters verbose output to moved paths and silences non-verbose runs', async 
     });
     expect(partial.metadata).toEqual({ moved: ONE });
     expect(writeFixtureSupport.text(partial)).toBe(`'alpha.txt' -> '${fixture.root}/dest/alpha.txt'`);
-    const quiet = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const quiet = await mv.invoke({
       destination: 'quiet.txt',
       source: 'dest/beta.txt',
       verbose: false,
@@ -134,17 +96,17 @@ it('filters verbose output to moved paths and silences non-verbose runs', async 
 });
 
 it('replaces existing files and moves dangling symlink sources', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.write('replaced.txt', 'replaced');
     await fixture.link('dangling', 'missing-target');
-    const replaced = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const mv = writeToolSupport.bind(fixture, new MvTool());
+    const replaced = await mv.invoke({
       destination: 'replaced.txt',
       source: 'alpha.txt',
     });
     expect(replaced.metadata).toEqual({ moved: ONE });
     expect(await fixture.read('replaced.txt')).toBe('alpha');
-    const dangling = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const dangling = await mv.invoke({
       destination: 'replaced.txt',
       source: 'dangling',
     });

@@ -1,0 +1,77 @@
+{
+  "description": "Concatenate files or stdin with Linux `cat` semantics (`-n`, `-b`, `-s`, `-E`, `-T`, `-A`, `-v`).",
+  "mutates": false,
+  "name": "cat",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "number": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Number all output lines (`-n`)."
+        }
+      },
+      "numberNonBlank": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Number only non-blank lines (`-b`)."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `paths`.",
+          "minLength": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to concatenate. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "showEnds": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Show line ends as `$` (`-E`)."
+        }
+      },
+      "showNonPrinting": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Show non-printing characters (`-v`)."
+        }
+      },
+      "showTabs": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Show tabs as `^I` (`-T`)."
+        }
+      },
+      "squeezeBlank": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Collapse repeated blank lines (`-s`)."
+        }
+      }
+    }
+  }
+}

@@ -33,6 +33,12 @@ const report = (parts: Ro<ReportParts> = {}): CommandReport => ({
   network: parts.network ?? commandFixtures.approvals([{ full: '/external' }]),
 });
 
+const RESULT_BUILDER = new BuildCommandResult(
+  new BuildCommandMetadata(),
+  new BuildCommandBody(new BlockedHint()),
+  new IsSandboxBlocked(),
+);
+
 const outcome = (): ReturnType<typeof commandFixtures.outcome> => commandFixtures.outcome({
   exitCode: THREE,
   stderr: Buffer.from('err'),
@@ -111,12 +117,7 @@ it('builds direct bodies with optional sandbox hints', (): void => {
 });
 
 it('builds piped results with zero and non-zero exit codes', (): void => {
-  const builder = new BuildCommandResult(
-    new BuildCommandMetadata(),
-    new BuildCommandBody(new BlockedHint()),
-    new IsSandboxBlocked(),
-  );
-  const piped = builder.build(report({
+  const piped = RESULT_BUILDER.build(report({
     attempt: {
       mode: 'proxy',
       outcome: commandFixtures.outcome({
@@ -128,7 +129,7 @@ it('builds piped results with zero and non-zero exit codes', (): void => {
   }));
   expect(piped.exitCode).toBe(ZERO);
   expect(piped.stdout.toString()).toBe('piped');
-  const failed = builder.build(report({
+  const failed = RESULT_BUILDER.build(report({
     attempt: {
       mode: 'disabled',
       outcome: commandFixtures.outcome({ exitCode: ONE }),
@@ -139,12 +140,7 @@ it('builds piped results with zero and non-zero exit codes', (): void => {
 });
 
 it('builds direct JSON results', (): void => {
-  const builder = new BuildCommandResult(
-    new BuildCommandMetadata(),
-    new BuildCommandBody(new BlockedHint()),
-    new IsSandboxBlocked(),
-  );
-  const direct = builder.build(report({
+  const direct = RESULT_BUILDER.build(report({
     attempt: {
       mode: 'disabled',
       outcome: commandFixtures.outcome({ stdout: Buffer.from('direct') }),

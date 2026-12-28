@@ -58,36 +58,22 @@ it('rejects existing files and conflicting paths', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
     await fixture.mkdir('exists');
-    await expect(writeFixtureSupport.invoke(
-      new MkdirTool(),
-      fixture,
-      { paths: ['exists'] },
-    ))
-      .rejects.toMatchObject({ code: 'exists' });
-    await expect(writeFixtureSupport.invoke(
-      new MkdirTool(),
-      fixture,
-      { paths: ['file.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'exists' });
-    await expect(writeFixtureSupport.invoke(new MkdirTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new MkdirTool()).rejects({ paths: ['exists'] }, 'exists');
+    await writeFixtureSupport.bind(fixture, new MkdirTool()).rejects({ paths: ['file.txt'] }, 'exists');
+    await writeFixtureSupport.bind(fixture, new MkdirTool()).rejects({
       path: 'a',
       paths: ['b'],
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(
-      new MkdirTool(),
-      fixture,
-      {},
-    )).rejects.toMatchObject({ code: 'invalid' });
+    }, 'invalid');
+    await writeFixtureSupport.bind(fixture, new MkdirTool()).rejects({}, 'invalid');
   });
 });
 
 it('maps lstat failures during path checks', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await expect(writeFixtureSupport.invoke(new MkdirTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new MkdirTool()).rejects({
       parents: true,
       paths: ['nested'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       lstat: errorSupport.failingFs('EACCES', 'lstat denied'),
@@ -96,11 +82,12 @@ it('maps lstat failures during path checks', async (): Promise<void> => {
 });
 
 it('maps mkdir failures', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await expect(writeFixtureSupport.invoke(new MkdirTool(), fixture, {
+  await writeFixtureSupport.withWriteFixture(async (workspace): Promise<void> => {
+    const tool = new MkdirTool();
+    await writeFixtureSupport.bind(workspace, tool).rejects({
       parents: true,
       paths: ['nested'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       mkdir: errorSupport.failingFs('EACCES', 'mkdir denied'),

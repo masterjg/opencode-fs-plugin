@@ -1,0 +1,62 @@
+{
+  "description": "Count lines, words, bytes, characters or maximum line length with Linux `wc` semantics (`-l`, `-w`, `-c`, `-m`, `-L`).",
+  "mutates": false,
+  "name": "wc",
+  "pipeable": "sink",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "bytes": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Count bytes (`-c`)."
+        }
+      },
+      "chars": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Count characters (`-m`)."
+        }
+      },
+      "lines": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Count lines (`-l`)."
+        }
+      },
+      "maxLineLength": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print the longest line length (`-L`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "words": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Count words (`-w`)."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "description": "Print symbolic-link targets or canonical paths with Linux `readlink` semantics (`-f`, `-e`, `-m`, `-n`).",
+  "mutates": false,
+  "name": "readlink",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "mode": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "raw, canonical (-f), existing (-e), or missing (-m). Default: raw."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "raw"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "canonical"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "existing"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "missing"
+          }
+        ]
+      },
+      "noNewline": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Do not append a newline (`-n`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

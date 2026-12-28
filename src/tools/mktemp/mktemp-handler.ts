@@ -43,13 +43,17 @@ export class MktempHandler implements ToolHandler<MktempInput> {
 
   private static async resolveBaseDir(ctx: Ro<RunContext>, tmpdir: string | undefined): Promise<string> {
     if (typeof tmpdir === 'undefined') {
-      const dir: string = path.resolve(ctx.tmpdir);
-      await ctx.permission.assertTrusted([path.join(dir, '*')]);
-      return dir;
+      const trusted: string = path.resolve(ctx.tmpdir);
+      await ctx.permission.assertTrusted([path.join(trusted, '*')]);
+      return trusted;
     }
     const userTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(tmpdir);
     const dir: string = userTarget.full;
-    await MktempHandler.assertUnderTarget(ctx, userTarget, dir);
+    await MktempHandler.assertUnderTarget(
+      ctx,
+      userTarget,
+      dir,
+    );
     return dir;
   }
 

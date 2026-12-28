@@ -6,6 +6,7 @@ import type { NetworkApprovals } from '@/tools/command/network-approvals.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { PolicyDocument } from '@/tools/command/policy-document.js';
+import type { PolicyRule } from '@/tools/command/policy-rule.js';
 import type { PreparedCommand } from '@/tools/command/prepared-command.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SpawnOutcome } from '@/tools/command/spawn-outcome.js';
@@ -61,7 +62,7 @@ const approvals = (entries: Ro<readonly ApprovedPath[]> = []): NetworkApprovals 
   return {
     approve: (added: Ro<readonly ApprovedPath[]>): void => {
       for (const entry of added) {
-        if (!approved.some((existing: ApprovedPath): boolean => existing.full === entry.full)) {
+        if (approved.every((existing: ApprovedPath): boolean => existing.full !== entry.full)) {
           approved.push({ full: entry.full });
         }
       }
@@ -75,8 +76,7 @@ const approvals = (entries: Ro<readonly ApprovedPath[]> = []): NetworkApprovals 
   };
 };
 
-const cagedInput = (overrides: PartialRo<CagedInput> = {}): CagedInput => ({
-  allowed: [],
+const BASE_COMMAND = {
   args: [],
   command: 'true',
   commandPaths: [],
@@ -85,31 +85,31 @@ const cagedInput = (overrides: PartialRo<CagedInput> = {}): CagedInput => ({
   executable: executable(),
   externalRoots: [],
   fileEnvVars: {},
-  input: NO_VALUE,
   tempDir: '/tmp/fs-exec-test',
+};
+
+const cagedInput = (overrides: PartialRo<CagedInput> = {}): CagedInput => ({
+  ...BASE_COMMAND,
+  allowed: [],
+  input: NO_VALUE,
   timeoutMs: TIMEOUT_MS,
   ...overrides,
 });
 
 const prepared = (overrides: PartialRo<PreparedCommand> = {}): PreparedCommand => ({
-  args: [],
-  command: 'true',
-  commandPaths: [],
-  cwd: '/',
-  envVars: {},
-  executable: executable(),
-  externalRoots: [],
-  fileEnvVars: {},
+  ...BASE_COMMAND,
   network: approvals(),
-  tempDir: '/tmp/fs-exec-test',
   ...overrides,
 });
 
-const policyDocument = (): PolicyDocument => ({
-  fs: [],
-  ipc: Object.fromEntries([['unix_sockets', []]]),
-  net: 'none',
-});
+const policyDocument = (): PolicyDocument => {
+  const rules: PolicyRule[] = [];
+  return {
+    fs: rules,
+    ipc: Object.fromEntries([['unix_sockets', []]]),
+    net: 'none',
+  };
+};
 
 const env = (entries: readonly (readonly [string, string])[]): Record<string, string> => Object.fromEntries(entries);
 

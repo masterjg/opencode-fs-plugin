@@ -1,6 +1,4 @@
-import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -10,7 +8,6 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import { TailBufferSlicer } from './tail-follow-buffer.js';
 import type { TailBufferSlicing } from './tail-buffer-slicing.js';
 import { TailFollower } from './follow-tail.js';
@@ -19,28 +16,20 @@ import type { TailInput } from './tail-input.js';
 import type { TailRange } from './tail-range.js';
 import type { TailRangeSelecting } from './tail-range-selecting.js';
 import { TailRangeSelector } from './select-tail-range.js';
+import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes tail calls over resolved files or stdin, including bounded follow mode. */
-export class TailHandler implements ToolHandler<TailInput> {
-  private readonly follower: TailFollowing;
+export class TailHandler extends TextToolHandler<TailInput> implements ToolHandler<TailInput> {
+  private readonly follower: TailFollowing = new TailFollower(new TailBufferSlicer());
 
   private readonly results: ResultFactory = new BufferResultFactory();
 
   private readonly selector: TailRangeSelecting = new TailRangeSelector();
 
-  private readonly slicer: TailBufferSlicing;
-
-  private readonly stream: StreamReader;
-
-  public constructor() {
-    const stream: StreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
-    this.stream = stream;
-    this.slicer = new TailBufferSlicer();
-    this.follower = new TailFollower(this.slicer);
-  }
+  private readonly slicer: TailBufferSlicing = new TailBufferSlicer();
 
   private static followTarget(targets: readonly InputTarget[]): InputTarget {
     const [target] = targets;
@@ -126,25 +115,20 @@ export class TailHandler implements ToolHandler<TailInput> {
     io: Ro<IO>,
   ): Promise<Buffer[]> {
     if (targets.length === ZERO) {
-      const data: Buffer = await this.stream.collect(this.stream.inputStream([], io.stdin));
+      const data: Buffer = await this.inputs.stream.collect(
+        this.inputs.stream.inputStream([], io.stdin),
+      );
       return [this.slicer.slice(data, view)];
     }
     const header: boolean = this.selector.needsHeader(targets.length, view.input);
-    const groups: Buffer[][] = await ctx.tasks.map({
-      items: targets,
-      mapper: async (target: Ro<InputTarget>): Promise<Buffer[]> => {
-        const data: Buffer = await this.stream.collect(this.stream.readFiles([target.full]));
-        const body: Buffer = this.slicer.slice(data, view);
-        if (!header) {
-          return [body];
-        }
-        return [
-          Buffer.from(`==> ${target.requested} <==\n`, 'utf8'),
-          body,
-        ];
-      },
-      signal: ctx.signal,
-    });
-    return groups.flat();
+    return await this.mapTargetData(
+      ctx,
+      targets,
+      header,
+      async (stream: Ro<AsyncIterable<Buffer>>): Promise<Buffer> => this.slicer.slice(
+        await this.inputs.stream.collect(stream),
+        view,
+      ),
+    );
   }
 }

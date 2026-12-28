@@ -34,8 +34,8 @@ it('prints default file status and asserts permission entries', async (): Promis
 
 it('expands printf tokens and symlink names', async (): Promise<void> => {
   await statSupport.withFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha', 'hello');
     await fixture.link('link', 'alpha');
+    await fixture.write('alpha', 'hello');
     const tool = new StatTool();
     const format = '%n|%s|%F|%a|%A|%f|%u|%U|%g|%G|%d|%i|%h|%b|%B|%o|%m|%r|%x|%X|%y|%Y|%z|%Z|%t|%T|%C|%L|%%|%q';
     const formatted = statSupport.text(await fixture.run(tool, {
@@ -56,8 +56,8 @@ it('expands printf tokens and symlink names', async (): Promise<void> => {
 
 it('prints terse rows and filesystem status', async (): Promise<void> => {
   await statSupport.withFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha', 'hello');
     const tool = new StatTool();
+    await fixture.write('alpha', 'hello');
     const terse = statSupport.text(await fixture.run(tool, { paths: ['alpha'], terse: true }));
     const fields = terse.trim().split(' ');
     expect(fields.at(ZERO)).toBe('alpha');

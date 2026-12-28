@@ -1,0 +1,36 @@
+{
+  "description": "Extract printable ASCII runs from binary files or stdin (`-n` minimum length).",
+  "mutates": false,
+  "name": "strings",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "minLength": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Minimum printable run length. Default: 4.",
+          "maximum": 255,
+          "minimum": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

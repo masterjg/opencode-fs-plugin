@@ -38,7 +38,7 @@ export class CurlRedirectFollower implements CurlHttpRequester {
 
   private static async authorize(ctx: Ro<RunContext>, url: string): Promise<void> {
     try {
-      await ctx.permission.assertTrusted([url]);
+      await ctx.permissionFor('webfetch').assertTrusted([url]);
     } catch (error: unknown) {
       throw new CurlPermissionFailure(error);
     }
@@ -77,7 +77,6 @@ export class CurlRedirectFollower implements CurlHttpRequester {
   }
 
   private buildStep(
-    job: Ro<CurlHttpJob>,
     cursor: Ro<RedirectCursor>,
     response: Ro<Response>,
     next: Ro<URL>,
@@ -123,7 +122,6 @@ export class CurlRedirectFollower implements CurlHttpRequester {
       job.errors,
     );
     return this.buildStep(
-      job,
       cursor,
       response,
       next,

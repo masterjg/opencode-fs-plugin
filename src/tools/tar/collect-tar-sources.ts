@@ -26,12 +26,12 @@ export class TarSourceCollector implements TarSourceCollecting {
 
   private readonly nodePath: typeof path = path;
 
-  public async collect(
-    ctx: Ro<RunContext>,
-    requestedPaths: Ro<readonly string[]>,
-    createBase: string,
-    excludes: ((input: string) => boolean) | undefined,
-  ): Promise<SourceMember[]> {
+  public readonly collect: TarSourceCollecting['collect'] = async (
+    ctx,
+    requestedPaths,
+    createBase,
+    excludes,
+  ): Promise<SourceMember[]> => {
     const collected: SourceMember[] = [];
     const filter: TarExcludeFilter = new TarExcludeFilter(excludes);
     const include = (entry: Ro<WalkEntry>, member: string): boolean => filter.include(
@@ -48,7 +48,7 @@ export class TarSourceCollector implements TarSourceCollecting {
       }));
     });
     return collected;
-  }
+  };
 
   private async collectRequest(
     ctx: Ro<RunContext>,

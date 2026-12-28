@@ -8,6 +8,6 @@ export interface FindReferenceResolver {
   readonly resolve: (
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
-    patterns: FindPatterns,
+    patterns: Ro<FindPatterns>,
   ) => Promise<FindPatterns>;
 }

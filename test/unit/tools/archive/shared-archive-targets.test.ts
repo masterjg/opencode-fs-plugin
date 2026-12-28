@@ -64,13 +64,7 @@ it('rejects resolved targets outside the sandbox root', async (): Promise<void> 
 it('rejects aborted target planning', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const planner = new SafeArchiveTargetPlanner();
-    const controller = new AbortController();
-    controller.abort();
-    const abortedCtx = runContextSupport.create({
-      runtime: fixture.runtime,
-      sandbox: fixture.sandbox,
-      signal: controller.signal,
-    });
+    const abortedCtx = runContextSupport.aborted(fixture);
     await expect(planner.plan(
       abortedCtx,
       fixture.root,
@@ -119,14 +113,8 @@ it('plans plain file targets ignoring link targets', async (): Promise<void> => 
 it('resolves archive requests and enforces aborts', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha');
+    const abortedCtx = runContextSupport.aborted(fixture);
     const requests = new SandboxArchiveRequestResolver();
-    const controller = new AbortController();
-    controller.abort();
-    const abortedCtx = runContextSupport.create({
-      runtime: fixture.runtime,
-      sandbox: fixture.sandbox,
-      signal: controller.signal,
-    });
     await expect(requests.resolve(abortedCtx, 'a.txt'))
       .rejects.toMatchObject({ code: 'interrupted' });
     const request = await requests.resolve(fixture.ctx, 'a.txt');

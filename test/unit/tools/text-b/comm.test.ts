@@ -3,6 +3,7 @@ import { CommTool } from '@/tools/comm-tool.js';
 import { CompareCommLines } from '@/tools/comm/compare-comm-lines.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -42,10 +43,11 @@ it('merges comm files and authorizes both paths', async (): Promise<void> => {
     expect(permission.requests).toHaveLength(TWO);
     const entries = permission.requests.at(ZERO);
     expect(entries?.at(ZERO)?.boundary).toBe(`${fixture.root}/left.txt`);
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('comm');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe(false);
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      tool,
+      'comm',
+      false,
+      false,
+    );
   });
 });

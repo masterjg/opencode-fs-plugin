@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { SedTool } from '@/tools/sed-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
 it('transforms stdin scripts and quiet mode', async (): Promise<void> => {
@@ -75,22 +76,22 @@ it('transforms file paths and edits files in place', async (): Promise<void> => 
 it('rejects missing scripts and in-place paths', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new SedTool();
-    await expect(textToolSupport.run(
+    await textToolSupport.rejects(
       tool,
       ctx,
       {},
-    )).rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.run(
+    );
+    await textToolSupport.rejects(
       tool,
       ctx,
       { inPlace: true, script: 's/a/b/' },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('sed');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe('filter');
-    expect(tool.schema.type).toBe('object');
+    );
+    toolMetadataSupport.assert(
+      tool,
+      'sed',
+      false,
+      'filter',
+    );
   });
 });
 

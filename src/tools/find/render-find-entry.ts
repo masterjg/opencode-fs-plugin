@@ -15,12 +15,12 @@ export class RenderFindEntry {
   }
 
   /** Renders one entry as its display path or printf output. */
-  public async render(entry: FindEntry, options: FindOptions): Promise<string> {
+  public async render(entry: Ro<FindEntry>, options: Ro<FindOptions>): Promise<string> {
     const format: string | undefined = options.input.printf;
     if (typeof format === 'undefined') {
       return entry.requested;
     }
-    const view: FindMatchView = {
+    const view: Ro<FindMatchView> = {
       depth: entry.depth,
       display: entry.requested,
       full: entry.full,
@@ -35,12 +35,12 @@ export class RenderFindEntry {
   /** Renders all entries in parallel and optionally sorts output lines. */
   public async renderAll(
     ctx: Ro<RunContext>,
-    entries: readonly FindEntry[],
-    options: FindOptions,
+    entries: readonly Ro<FindEntry>[],
+    options: Ro<FindOptions>,
   ): Promise<string[]> {
     const rendered: string[] = await ctx.tasks.map({
       items: entries,
-      mapper: async (entry: FindEntry): Promise<string> => await this.render(entry, options),
+      mapper: async (entry: Ro<FindEntry>): Promise<string> => await this.render(entry, options),
       signal: ctx.signal,
     });
     if (options.input.sort ?? true) {

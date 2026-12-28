@@ -1,6 +1,7 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexMatcher } from '@/core/support/regex/named-regex-matcher.js';
 import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
+import type { RegexMatchExtracting } from '@/core/support/regex/regex-match-extracting.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SortKeyParsing } from './sort-key-parsing.js';
 import type { SortKeySpec } from './sort-key.js';
@@ -20,23 +21,21 @@ type SortKeyRange = Pick<SortKeySpec, 'endChar' | 'endField' | 'startChar' | 'st
 export class ParseSortKey implements SortKeyParsing {
   private readonly keyPattern: RegExp = KEY_PATTERN;
 
+  private readonly matcher: Ro<RegexMatchExtracting> = new NamedRegexMatcher();
+
   private readonly regexGroups: RegexGroups = new NamedRegexGroups();
 
   /** Parses one GNU -k key expression. */
   public parse(value: string): SortKeySpec {
-    const groups: Record<string, string> = this.keyGroups(value);
+    const groups: Record<string, string> = this.matcher.match(
+      this.keyPattern,
+      value,
+      `invalid sort key: ${value}`,
+    );
     return {
       ...this.range(groups),
       modifiers: this.modifierSet(groups),
     };
-  }
-
-  private keyGroups(value: string): Record<string, string> {
-    const match: RegExpExecArray | null = this.keyPattern.exec(value);
-    if (match === null) {
-      throw new FsError(`invalid sort key: ${value}`, 'invalid');
-    }
-    return this.regexGroups.match(match);
   }
 
   private modifierSet(groups: Ro<Record<string, string>>): ReadonlySet<string> {

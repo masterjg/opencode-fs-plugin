@@ -49,15 +49,9 @@ it('writes plain and mode-aware archive output files', async (): Promise<void> =
 
 it('reports aborted and missing archive output paths', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
+    const plain = path.join(fixture.root, 'aborted.bin');
     const writer = new SafeArchiveOutputWriter();
-    const plain = path.join(fixture.root, 'plain.bin');
-    const controller = new AbortController();
-    controller.abort();
-    const abortedCtx = runContextSupport.create({
-      runtime: fixture.runtime,
-      sandbox: fixture.sandbox,
-      signal: controller.signal,
-    });
+    const abortedCtx = runContextSupport.aborted(fixture);
     await expect(writer.write(
       abortedCtx,
       plain,

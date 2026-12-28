@@ -6,8 +6,7 @@ import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-suppo
 it('maps open failures while reading file samples', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'a');
-    await expect(writeFixtureSupport.invoke(new FileTool(), fixture, { paths: ['a.txt'] }))
-      .rejects.toMatchObject({ code: 'access' });
+    await writeFixtureSupport.bind(fixture, new FileTool()).rejects({ paths: ['a.txt'] }, 'access');
   }, {
     runtimeOverrides: { open: errorSupport.failingFs('EACCES', 'open denied') },
   });
@@ -30,8 +29,7 @@ it('maps read failures and closes opened handles', async (): Promise<void> => {
   };
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'a');
-    await expect(writeFixtureSupport.invoke(new FileTool(), fixture, { paths: ['a.txt'] }))
-      .rejects.toMatchObject({ code: 'io' });
+    await writeFixtureSupport.bind(fixture, new FileTool()).rejects({ paths: ['a.txt'] }, 'io');
     expect(closed).toBe(true);
   }, { runtimeOverrides: { open: fakeOpen } });
 });

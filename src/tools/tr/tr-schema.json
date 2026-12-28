@@ -1,0 +1,61 @@
+{
+  "description": "Translate or delete characters with Linux `tr` semantics (`-d`, `-s`, `-c`) and simple ranges/classes.",
+  "mutates": false,
+  "name": "tr",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "complement": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Use the complement of set1 (`-c`)."
+        }
+      },
+      "delete": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Delete characters in set1 (`-d`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "set1": {
+        "kind": "String",
+        "options": {
+          "description": "Source character set."
+        }
+      },
+      "set2": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Replacement character set."
+        }
+      },
+      "squeeze": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Squeeze repeated characters (`-s`)."
+        }
+      }
+    }
+  }
+}

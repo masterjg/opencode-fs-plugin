@@ -1,0 +1,57 @@
+{
+  "description": "Create a directory with Linux `mkdir` semantics (`-p`, `-m`, `-v`). Targets outside the project, including through symlinks, require external_directory approval.",
+  "mutates": true,
+  "name": "mkdir",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "mode": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Permission mode, like `755` or `u=rwx,go=rx`."
+        }
+      },
+      "parents": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Create missing parents like `mkdir -p`. Default: false."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Directory path, relative to the project or absolute.",
+          "minLength": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Alias for one or more `path` values; do not combine with `path`.",
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report the created directory like `mkdir -v`."
+        }
+      }
+    }
+  }
+}

@@ -9,11 +9,9 @@ export class RecordingPermissionAssert implements PermissionAssert {
   public async assert(request: Ro<PermissionAssertInput>): Promise<void> {
     await Promise.resolve();
     this.requests.push({
-      action: request.action,
-      agent: request.agent,
+      ...request,
       resources: [...request.resources],
       save: [...request.save],
-      sessionID: request.sessionID,
       source: { ...request.source },
     });
   }

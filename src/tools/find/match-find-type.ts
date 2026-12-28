@@ -1,7 +1,9 @@
 import type { Stats, StatsFs } from 'node:fs';
+import type { FileTypeNameResolver } from '@/core/fs/paths/file-type-name-resolver.js';
 import type { FileTypeStats } from '@/core/fs/paths/file-type-stats.js';
 import type { FindMatchType } from './find-match-type.js';
 import type { FindPatterns } from './find-patterns.js';
+import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
@@ -25,6 +27,13 @@ const FS_SQUASHFS = 0x73717368;
 const FS_ZFS = 0x2fc12fc1;
 const FS_VFAT = 0x4d44;
 const FS_EXFAT = 0x2011bab0;
+
+const TYPE_CHARS: ReadonlyMap<string, string> = new Map<string, string>([
+  ['directory', 'd'],
+  ['fifo', 'p'],
+  ['socket', 's'],
+  ['symbolic link', 'l'],
+]);
 
 const FILESYSTEM_TYPES: ReadonlyMap<number, string> = new Map<number, string>([
   [FS_EXT4, 'ext4'],
@@ -57,6 +66,8 @@ export class MatchFindType {
 
   private readonly sixteen: number = SIXTEEN;
 
+  private readonly typeNames: Ro<FileTypeNameResolver> = new NodeStatTypeNameResolver();
+
   /** Creates a type matcher using the supplied runtime. */
   public constructor(runtime: Ro<Runtime>) {
     this.runtime = runtime;
@@ -65,7 +76,7 @@ export class MatchFindType {
   /** Resolves a cached filesystem type name for one device. */
   public async filesystemType(
     full: string,
-    cache: Map<string, string>,
+    cache: Ro<Map<string, string>>,
     device: number,
   ): Promise<string> {
     const key: string = String(device);
@@ -87,7 +98,7 @@ export class MatchFindType {
   public async matchesFilesystem(
     full: string,
     stats: Ro<Stats>,
-    patterns: FindPatterns,
+    patterns: Ro<FindPatterns>,
   ): Promise<boolean> {
     const expected: string | undefined = patterns.fstype;
     if (typeof expected === 'undefined') {
@@ -103,19 +114,7 @@ export class MatchFindType {
 
   /** Returns the GNU `%y` type character for an entry. */
   public typeOf(stats: Ro<FileTypeStats>): string {
-    if (stats.isDirectory()) {
-      return 'd';
-    }
-    if (stats.isSymbolicLink()) {
-      return 'l';
-    }
-    if (stats.isFIFO()) {
-      return 'p';
-    }
-    if (stats.isSocket()) {
-      return 's';
-    }
-    return this.defaultTypeChar;
+    return TYPE_CHARS.get(this.typeNames.resolve(stats)) ?? this.defaultTypeChar;
   }
 
   /** Reads `statfs` and maps known magic values or falls back to hex. */

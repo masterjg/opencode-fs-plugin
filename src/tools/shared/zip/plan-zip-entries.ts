@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yauzl entry types are mutable */
 import type * as yauzl from 'yauzl';
 import type { ArchiveKindResolver } from '@/tools/shared/archive/archive-kind-resolver.js';
 import type { ArchiveTargetPlanning } from '@/tools/shared/archive/archive-target-planning.js';
@@ -34,7 +33,7 @@ interface ZipPlanContext {
   readonly input: Ro<ZipOverwriteOptions>;
   readonly plannedPaths: Set<string>;
   readonly root: string;
-  readonly zip: ZipContents;
+  readonly zip: Ro<ZipContents>;
 }
 
 interface PlannedZipFields {
@@ -74,20 +73,20 @@ export class ZipEntryPlanner implements ZipPlanning {
 
   public async plan(
     ctx: Ro<RunContext>,
-    zip: ZipContents,
+    zip: Ro<ZipContents>,
     input: Ro<ZipOverwriteOptions>,
     root: string,
   ): Promise<PlannedZipEntry[]> {
     const planned: PlannedZipEntry[] = [];
-    const state: ZipPlanContext = {
+    const state: Ro<ZipPlanContext> = {
       ctx,
       input,
       plannedPaths: new Set<string>(),
       root,
       zip,
     };
-    await ctx.tasks.eachSequential(zip.entries, async (entry: yauzl.Entry): Promise<void> => {
-      const item: PlannedZipEntry | undefined = await this.plannedEntry(state, entry);
+    await ctx.tasks.eachSequential(zip.entries, async (entry: Ro<yauzl.Entry>): Promise<void> => {
+      const item: Ro<PlannedZipEntry> | undefined = await this.plannedEntry(state, entry);
       if (typeof item !== 'undefined') {
         planned.push(item);
       }
@@ -95,7 +94,7 @@ export class ZipEntryPlanner implements ZipPlanning {
     return planned;
   }
 
-  private entryKind(entry: yauzl.Entry): ZipEntryKind {
+  private entryKind(entry: Ro<yauzl.Entry>): ZipEntryKind {
     const unixMode: number = this.unixMode(entry);
     if (entry.fileName.endsWith('/')) {
       return this.directoryKind;
@@ -106,7 +105,7 @@ export class ZipEntryPlanner implements ZipPlanning {
     return 'file';
   }
 
-  private entryMode(entry: yauzl.Entry, kind: ZipEntryKind): number {
+  private entryMode(entry: Ro<yauzl.Entry>, kind: ZipEntryKind): number {
     const unixMode: number = this.unixMode(entry);
     if (unixMode === this.zero) {
       return kind === this.directoryKind ? this.defaultDirectoryMode : this.defaultFileMode;
@@ -115,8 +114,8 @@ export class ZipEntryPlanner implements ZipPlanning {
   }
 
   private async plannedEntry(
-    plan: ZipPlanContext,
-    entry: yauzl.Entry,
+    plan: Ro<ZipPlanContext>,
+    entry: Ro<yauzl.Entry>,
   ): Promise<PlannedZipEntry | undefined> {
     const fields: PlannedZipFields | undefined = await this.plannedFields(plan, entry);
     if (typeof fields === 'undefined') {
@@ -137,8 +136,8 @@ export class ZipEntryPlanner implements ZipPlanning {
   }
 
   private async plannedFields(
-    plan: ZipPlanContext,
-    entry: yauzl.Entry,
+    plan: Ro<ZipPlanContext>,
+    entry: Ro<yauzl.Entry>,
   ): Promise<PlannedZipFields | undefined> {
     const name: string | undefined = this.paths.resolve(entry.fileName);
     if (typeof name === 'undefined') {
@@ -167,7 +166,7 @@ export class ZipEntryPlanner implements ZipPlanning {
   }
 
   private async skipped(
-    plan: ZipPlanContext,
+    plan: Ro<ZipPlanContext>,
     kind: ZipEntryKind,
     full: string,
   ): Promise<boolean> {
@@ -180,7 +179,7 @@ export class ZipEntryPlanner implements ZipPlanning {
       );
   }
 
-  private unixMode(entry: yauzl.Entry): number {
+  private unixMode(entry: Ro<yauzl.Entry>): number {
     return this.bitwise.shiftRight(entry.externalFileAttributes, this.attributeShift);
   }
 }

@@ -1,0 +1,94 @@
+{
+  "description": "List processes from /proc with pid, ppid, owner, state, rss and command. Filters by pid, user, or command regex; sorts and formats the result.",
+  "mutates": false,
+  "name": "ps",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "command": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Only processes whose command line matches this regex."
+        }
+      },
+      "format": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Output format. Default: table."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "table"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "json"
+          }
+        ]
+      },
+      "limit": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum rows.",
+          "minimum": 1
+        }
+      },
+      "noHeader": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Omit the header row."
+        }
+      },
+      "pids": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Only these process ids."
+        },
+        "items": {
+          "kind": "Integer",
+          "options": {
+            "minimum": 1
+          }
+        }
+      },
+      "sortBy": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Sort key. Default: pid."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "pid"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "rss"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "start"
+          }
+        ]
+      },
+      "user": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Only processes owned by this user name or uid."
+        }
+      }
+    }
+  }
+}

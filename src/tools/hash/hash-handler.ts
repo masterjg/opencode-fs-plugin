@@ -17,6 +17,7 @@ import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+import type { ToolExitCode } from '@/core/contracts/tool-exit-code.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -37,7 +38,7 @@ export class HashHandler implements ToolHandler<HashInput> {
 
   private readonly streamHasher: HashStream = new HashStream();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: ToolExitCode = ZERO;
 
   /** Wires shared streaming, digest, and formatting services. */
   public constructor() {
@@ -56,7 +57,12 @@ export class HashHandler implements ToolHandler<HashInput> {
     if (typeof files === 'undefined' || files.length === this.zero) {
       return await this.hashStdin(io, algorithm);
     }
-    return await this.hashFiles(ctx, input, algorithm, files);
+    return await this.hashFiles(
+      ctx,
+      input,
+      algorithm,
+      files,
+    );
   }
 
   /** Hashes one target and formats its checksum line. */
@@ -66,7 +72,12 @@ export class HashHandler implements ToolHandler<HashInput> {
     tag: boolean,
   ): Promise<string> {
     const digest: string = await this.fileHasher.digest(algorithm, target.full);
-    return this.formatter.line(algorithm, target.requested, digest, tag);
+    return this.formatter.line(
+      algorithm,
+      target.requested,
+      digest,
+      tag,
+    );
   }
 
   /** Resolves and hashes every requested file in parallel order. */
@@ -80,7 +91,11 @@ export class HashHandler implements ToolHandler<HashInput> {
     const tag: boolean = input.tag ?? false;
     const lines: string[] = await ctx.tasks.map({
       items: targets,
-      mapper: async (target: InputTarget): Promise<string> => await this.checksumLine(algorithm, target, tag),
+      mapper: async (target: InputTarget): Promise<string> => await this.checksumLine(
+        algorithm,
+        target,
+        tag,
+      ),
       signal: ctx.signal,
     });
     return this.results.text(
@@ -97,7 +112,12 @@ export class HashHandler implements ToolHandler<HashInput> {
     }
     const digest: string = await this.streamHasher.digest(algorithm, io.stdin);
     return this.results.text(
-      `${this.formatter.line(algorithm, '-', digest, false)}\n`,
+      `${this.formatter.line(
+        algorithm,
+        '-',
+        digest,
+        false,
+      )}\n`,
       { algorithm, stdin: true },
       this.zero,
     );

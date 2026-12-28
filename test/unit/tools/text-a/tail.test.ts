@@ -5,17 +5,19 @@ import { TailRangeSelector } from '@/tools/tail/select-tail-range.js';
 import { TailTool } from '@/tools/tail-tool.js';
 import { TEN } from '@/core/support/numbers/ten.js';
 import { textToolSupport } from '@support/tools/text-a/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
 const THREE_LINES = 3;
 
 it('exposes tail tool metadata and schema', (): void => {
-  const tool = new TailTool();
-  expect(tool.name).toBe('tail');
-  expect(tool.mutates).toBe(false);
-  expect(tool.pipeable).toBe('filter');
-  expect(tool.description).toContain('`tail` semantics');
-  expect(tool.schema).toBeDefined();
+  toolMetadataSupport.assert(
+    new TailTool(),
+    'tail',
+    false,
+    'filter',
+    '`tail` semantics',
+  );
 });
 
 it('validates tail options and resolves ranges', (): void => {
@@ -66,11 +68,10 @@ it('tails stdin lines with default and explicit counts', async (): Promise<void>
   });
 });
 
-it('tails multiple files with headers', async (): Promise<void> => {
-  await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'a\n');
-    await fixture.write('b.txt', 'b\n');
-    const result = await textToolSupport.invoke(new TailTool(), fixture, {
+it('tails multi-file headers with quiet and verbose flags', async (): Promise<void> => {
+  await textToolSupport.withHeaderFixture(async (fixture): Promise<void> => {
+    const tool = new TailTool();
+    const result = await textToolSupport.invoke(tool, fixture, {
       lines: ONE,
       paths: ['a.txt', 'b.txt'],
     });
@@ -78,14 +79,6 @@ it('tails multiple files with headers', async (): Promise<void> => {
       .toBe('==> a.txt <==\na\n==> b.txt <==\nb\n');
     expect(result.metadata).toEqual({ paths: ['a.txt', 'b.txt'] });
     expect(fixture.permission.requests).toHaveLength(ONE);
-  });
-});
-
-it('suppresses quiet headers and adds verbose single-file headers', async (): Promise<void> => {
-  await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'a\n');
-    await fixture.write('b.txt', 'b\n');
-    const tool = new TailTool();
     const quiet = await textToolSupport.invoke(tool, fixture, {
       lines: ONE,
       paths: ['a.txt', 'b.txt'],
@@ -116,19 +109,21 @@ it('tails bytes from one file without a header', async (): Promise<void> => {
 it('rejects invalid tail options, missing files, and empty input', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     const tool = new TailTool();
-    await expect(textToolSupport.invoke(tool, fixture, {
-      bytes: ONE,
-      lines: ONE,
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.invoke(tool, fixture, {
-      lines: ONE,
-      paths: ['missing.txt'],
-    })).rejects.toMatchObject({ code: 'not-found' });
-    await expect(textToolSupport.invoke(
+    await textToolSupport.rejects(
+      tool,
+      fixture,
+      { bytes: ONE, lines: ONE },
+    );
+    await textToolSupport.rejects(
+      tool,
+      fixture,
+      { lines: ONE, paths: ['missing.txt'] },
+      'not-found',
+    );
+    await textToolSupport.rejects(
       tool,
       fixture,
       { lines: ONE },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
+    );
   });
 });

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yauzl entry types are mutable */
 import type { PlannedZipEntry } from '@/tools/shared/zip/planned-zip-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -9,8 +8,8 @@ import type { ZipContents } from '@/tools/shared/zip/zip-contents.js';
 export interface ZipArchiveExtracting {
   readonly extract: (
     ctx: Ro<RunContext>,
-    zip: ZipContents,
+    zip: Ro<ZipContents>,
     rootTarget: ResolvedTarget,
-    planned: readonly PlannedZipEntry[],
+    planned: readonly Ro<PlannedZipEntry>[],
   ) => Promise<string[]>;
 }

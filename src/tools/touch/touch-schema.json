@@ -1,0 +1,75 @@
+{
+  "description": "Create empty files or update access/modification times with Linux `touch` semantics (`-a`, `-m`, `-c`, `-d`, `-t`, `-r`, `-h`).",
+  "mutates": true,
+  "name": "touch",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "accessOnly": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Change only access time (`-a`)."
+        }
+      },
+      "date": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Date string accepted by Date.parse, or @epoch (`-d`)."
+        }
+      },
+      "modifyOnly": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Change only modification time (`-m`)."
+        }
+      },
+      "noCreate": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Do not create missing files (`-c`)."
+        }
+      },
+      "noDereference": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Affect a symlink itself (`-h`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "reference": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Use another file's times (`-r`)."
+        }
+      },
+      "timestamp": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "GNU -t timestamp [[CC]YY]MMDDhhmm[.ss]."
+        }
+      }
+    }
+  }
+}

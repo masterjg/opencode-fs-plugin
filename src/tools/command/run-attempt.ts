@@ -10,64 +10,64 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Executes one proxied attempt and falls back to networking off on proxy gaps. */
 export class RunAttempt implements AttemptExecutor {
-  private readonly aborts: Ro<AbortAsserter>;
-
   private readonly caged: Ro<CagedRunner>;
 
-  private readonly deciders: Ro<NetworkDeciderFactory>;
+  private readonly decision: {
+    readonly aborts: Ro<AbortAsserter>;
+    readonly deciders: Ro<NetworkDeciderFactory>;
+  };
 
   public constructor(
     aborts: Ro<AbortAsserter>,
     caged: Ro<CagedRunner>,
     deciders: Ro<NetworkDeciderFactory>,
   ) {
-    this.aborts = aborts;
     this.caged = caged;
-    this.deciders = deciders;
+    this.decision = { aborts, deciders };
   }
 
-  public async execute(
-    ctx: Ro<RunContext>,
-    base: Ro<Omit<CagedInput, 'network'>>,
-    assertNetwork: (resource: string) => Promise<void>,
-  ): Promise<NetworkAttempt> {
+  public readonly execute: AttemptExecutor['execute'] = async (
+    ctx,
+    base,
+    assertNetwork,
+  ): Promise<NetworkAttempt> => {
     try {
-      return await this.runProxy(
-        ctx,
-        base,
-        assertNetwork,
-      );
+      this.decision.aborts.assert(ctx.signal);
+      return {
+        mode: 'proxy',
+        outcome: await this.caged.run({
+          ctx,
+          input: {
+            ...base,
+            network: this.decision.deciders.create(assertNetwork),
+          },
+        }),
+      };
     } catch (error: unknown) {
       if (!(error instanceof ProxyUnsupportedError)) {
         throw error;
       }
-      this.aborts.assert(ctx.signal);
-      return {
-        mode: 'disabled',
-        outcome: await this.caged.run({
-          ctx,
-          input: base,
-        }),
-        reason: error.message,
-      };
+      return await this.disabledAttempt(
+        ctx,
+        base,
+        error.message,
+      );
     }
-  }
+  };
 
-  private async runProxy(
+  private async disabledAttempt(
     ctx: Ro<RunContext>,
     base: Ro<Omit<CagedInput, 'network'>>,
-    assertNetwork: (resource: string) => Promise<void>,
+    reason: string,
   ): Promise<NetworkAttempt> {
-    this.aborts.assert(ctx.signal);
+    this.decision.aborts.assert(ctx.signal);
     return {
-      mode: 'proxy',
+      mode: 'disabled',
       outcome: await this.caged.run({
         ctx,
-        input: {
-          ...base,
-          network: this.deciders.create(assertNetwork),
-        },
+        input: base,
       }),
+      reason,
     };
   }
 }

@@ -47,11 +47,13 @@ export class PlannedExtractionRunner implements ArchiveExtractionRunning {
       run,
       planned,
     );
-    await this.finishModes(
-      ctx,
-      run,
-      planned,
-    );
+    if (typeof run.modeOf !== 'undefined') {
+      await this.applyModes(
+        ctx,
+        planned,
+        run.modeOf,
+      );
+    }
     return names;
   }
 
@@ -73,20 +75,6 @@ export class PlannedExtractionRunner implements ArchiveExtractionRunning {
         codec.safeDirectoryMode(modeOf(plan)),
       );
     });
-  }
-
-  private async finishModes<TSource, TPlan extends ArchivePlan>(
-    ctx: Ro<RunContext>,
-    run: ExtractionRun<TSource, TPlan>,
-    planned: readonly TPlan[],
-  ): Promise<void> {
-    if (typeof run.modeOf !== 'undefined') {
-      await this.applyModes(
-        ctx,
-        planned,
-        run.modeOf,
-      );
-    }
   }
 
   private async prepare<TSource, TPlan extends ArchivePlan>(

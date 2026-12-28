@@ -1,16 +1,18 @@
 import { expect, it } from 'vitest';
 import { TeeTool } from '@/tools/tee-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('exposes tee tool metadata and schema', (): void => {
-  const tool = new TeeTool();
-  expect(tool.name).toBe('tee');
-  expect(tool.mutates).toBe(true);
-  expect(tool.pipeable).toBe('filter');
-  expect(tool.description).toContain('tee');
-  expect(tool.schema.type).toBe('object');
+  toolMetadataSupport.assert(
+    new TeeTool(),
+    'tee',
+    true,
+    'filter',
+    'tee',
+  );
 });
 
 it('writes content, appends, and supports path aliases', async (): Promise<void> => {
@@ -57,17 +59,16 @@ it('passes stdin through without files and rejects missing data', async (): Prom
       files: [],
     });
     expect(permission.requests).toHaveLength(ZERO);
-    await expect(textToolSupport.run(
+    await textToolSupport.rejects(
       tool,
       ctx,
       {},
-    )).rejects.toMatchObject({ code: 'invalid' });
+    );
     await fixture.write('a.txt', 'x');
-    await expect(textToolSupport.run(
+    await textToolSupport.rejects(
       tool,
       ctx,
       { paths: ['a.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
+    );
   });
 });

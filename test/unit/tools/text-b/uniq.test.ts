@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { DedupeUniqLines } from '@/tools/uniq/dedupe-uniq-lines.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { UniqTool } from '@/tools/uniq-tool.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -67,10 +68,11 @@ it('executes uniq through stdin and files', async (): Promise<void> => {
     );
     expect(textToolSupport.text(files)).toBe('y\nz\n');
     expect(files.metadata).toEqual({ lines: TWO });
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('uniq');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe('filter');
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      tool,
+      'uniq',
+      false,
+      'filter',
+    );
   });
 });

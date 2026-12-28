@@ -1,23 +1,15 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import { DetectedFileTypeMatcher } from './magic-file-matcher-base.js';
 import type { FileType } from '@/core/fs/file-type.js';
-import type { FileTypeDetector } from '@/core/fs/file-type-detector.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import type { FileTypeMatching } from './file-type-matching.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const TAR_MIME = 'application/x-tar';
 
 /** Matches POSIX tar archives through the shared core file type detector. */
-export class TarFileMatcher {
-  private readonly detector: Ro<FileTypeDetector>;
-
+export class TarFileMatcher extends DetectedFileTypeMatcher implements FileTypeMatching {
   private readonly tarMime: string = TAR_MIME;
 
-  public constructor(detector: Ro<FileTypeDetector>) {
-    this.detector = detector;
-  }
-
-  public match(data: Buf): FileType | undefined {
-    const type: FileType = this.detector.detect(data);
-    return type.mime === this.tarMime ? type : NO_VALUE;
+  protected accepts(type: Ro<FileType>): boolean {
+    return type.mime === this.tarMime;
   }
 }

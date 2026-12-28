@@ -1,0 +1,65 @@
+{
+  "description": "Output the first part of files or stdin with Linux `head` semantics (`-n`, `-c`, `-q`, `-v`). `skip` selects a line range such as `sed -n '20,40p'`.",
+  "mutates": false,
+  "name": "head",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "bytes": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Number of bytes (`-c`).",
+          "minimum": 1
+        }
+      },
+      "lines": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Number of lines. Default: 10 (`-n`).",
+          "minimum": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "quiet": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Never print file headers (`-q`)."
+        }
+      },
+      "skip": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Skip this many leading lines before output (`sed -n 'a,bp'` ranges).",
+          "minimum": 0
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Always print file headers (`-v`)."
+        }
+      }
+    }
+  }
+}

@@ -79,21 +79,20 @@ it('uses configured command paths before PATH', async (): Promise<void> => {
 });
 
 it('loads configured env files during preparation', async (): Promise<void> => {
-  await contextFixture.withContext(async ({
-    ctx,
-    root,
-    runtime,
-  }): Promise<void> => {
-    const envFile: string = path.join(root, 'command.env');
-    await runtime.fs.writeFile(envFile, 'FROM_FILE=value\n');
+  await contextFixture.withContext(async (parts): Promise<void> => {
+    const envFile: string = path.join(parts.root, 'command.env');
+    await parts.runtime.fs.writeFile(envFile, 'FROM_FILE=value\n');
     const prepared = await new PrepareCommand().prepare({
-      ...ctx,
+      ...parts.ctx,
       commandEnvFiles: [{ index: TWO, path: envFile }],
     }, { command: 'true' });
     try {
       expect(prepared.fileEnvVars).toEqual(commandFixtures.env([['FROM_FILE', 'value']]));
     } finally {
-      await runtime.fs.rm(prepared.tempDir, { force: true, recursive: true });
+      await parts.runtime.fs.rm(prepared.tempDir, {
+        force: true,
+        recursive: true,
+      });
     }
   }, { env: SYSTEM_PATH });
 });

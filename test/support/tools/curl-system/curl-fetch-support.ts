@@ -12,7 +12,7 @@ interface FetchInitView {
   readonly body?: unknown;
   readonly headers?: unknown;
   readonly method?: string;
-  readonly signal?: { readonly aborted: boolean };
+  readonly signal?: { readonly aborted: boolean } | null;
 }
 
 interface FetchRecord {
@@ -156,8 +156,8 @@ const rejectingOnAbort = (response: Ro<Response>): Runtime['fetch'] => async (
   init?: Ro<FetchInitView>,
 ): Promise<Response> => {
   await Promise.resolve();
-  const signal: Ro<{ readonly aborted: boolean }> | undefined = init?.signal;
-  if (typeof signal !== 'undefined' && signal.aborted) {
+  const signal: Ro<{ readonly aborted: boolean }> | null | undefined = init?.signal;
+  if (typeof signal !== 'undefined' && signal !== null && signal.aborted) {
     throw new Error(`aborted ${urlOf(input)}`);
   }
   return response;

@@ -1,8 +1,6 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { ChunkPlanner } from './chunk-planner.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
@@ -15,7 +13,7 @@ import { SplitChunkPlanner } from './split-chunk.js';
 import type { SplitChunkWriter } from './split-chunk-writer.js';
 import type { SplitInput } from './split-input.js';
 import type { SplitOptions } from './split-options.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { TWO } from '@/core/support/numbers/two.js';
@@ -24,12 +22,10 @@ import { WriteSplitChunks } from './write-split-chunks.js';
 const DEFAULT_PREFIX = 'x';
 
 /** Executes split requests by chunking input and writing output files. */
-export class SplitHandler implements ToolHandler<SplitInput> {
+export class SplitHandler extends TextToolHandler<SplitInput> implements ToolHandler<SplitInput> {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
   private readonly planner: ChunkPlanner = new SplitChunkPlanner();
-
-  private readonly reader: StreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
   private readonly results: ResultFactory = new BufferResultFactory();
 
@@ -62,7 +58,9 @@ export class SplitHandler implements ToolHandler<SplitInput> {
     const options: SplitOptions = SplitHandler.optionsFor(input);
     const inputPath: string | undefined = await this.resolveInput(ctx, input);
     const paths: readonly string[] = typeof inputPath === 'undefined' ? [] : [inputPath];
-    const data: Buffer = await this.reader.collect(this.reader.inputStream(paths, io.stdin));
+    const data: Buffer = await this.inputs.stream.collect(
+      this.inputs.stream.inputStream(paths, io.stdin),
+    );
     const chunks: Buffer[] = await this.splitChunks(data, input);
     this.planner.validateCapacity(
       chunks.length,
@@ -87,10 +85,7 @@ export class SplitHandler implements ToolHandler<SplitInput> {
       return NO_VALUE;
     }
     const target = await ctx.sandbox.resolveFollow(requested);
-    const entry: PermissionEntry = {
-      boundary: this.boundaryResolver.resolve(target.full),
-      target,
-    };
+    const entry: PermissionEntry = { boundary: this.boundaryResolver.resolve(target.full), target };
     await ctx.permission.assert([entry]);
     return target.full;
   }

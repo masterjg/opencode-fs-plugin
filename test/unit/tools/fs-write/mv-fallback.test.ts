@@ -2,57 +2,52 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
+import type { MvInput } from '@/tools/mv/mv-input.js';
 import { MvTool } from '@/tools/mv-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
 import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-support.js';
+import { writeToolSupport } from '@support/tools/fs-write/write-tool-support.js';
 
-it('rejects missing sources, invalid destinations, and self-referential moves', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+interface RejectionCase {
+  readonly code: string;
+  readonly input: Ro<MvInput>;
+}
+
+const CROSS_DEVICE = {
+  runtimeOverrides: { rename: errorSupport.failingFs('EXDEV', 'cross device') },
+};
+
+const REJECTIONS: readonly Ro<RejectionCase>[] = [
+  { code: 'invalid', input: { destination: 'out' } },
+  {
+    code: 'not-directory',
+    input: { destination: 'missing-dir', sources: ['alpha.txt', 'tree'] },
+  },
+  { code: 'not-found', input: { destination: 'out', source: 'missing.txt' } },
+  { code: 'invalid', input: { destination: 'referent.txt', source: 'sym' } },
+  { code: 'invalid', input: { destination: 'tree/inside', source: 'tree' } },
+  { code: 'invalid', input: { destination: 'alpha.txt', source: 'alpha.txt' } },
+];
+
+it('rejects invalid, missing, and self-referential mv requests', async (): Promise<void> => {
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.mkdir('tree');
-    await expect(writeFixtureSupport.invoke(
-      new MvTool(),
-      fixture,
-      { destination: 'out' },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'missing-dir',
-      sources: ['alpha.txt', 'tree'],
-    })).rejects.toMatchObject({ code: 'not-directory' });
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'alpha.txt',
-      source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'tree/inside',
-      source: 'tree',
-    })).rejects.toMatchObject({ code: 'invalid' });
-  });
-});
-
-it('rejects referent moves and missing sources', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('referent.txt', 'referent');
     await fixture.link('sym', 'referent.txt');
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'referent.txt',
-      source: 'sym',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'out',
-      source: 'missing.txt',
-    })).rejects.toMatchObject({ code: 'not-found' });
+    const mv = writeToolSupport.bind(fixture, new MvTool());
+    await Promise.all(REJECTIONS.map(async (item): Promise<void> => {
+      await mv.rejects(item.input, item.code);
+    }));
   });
 });
 
 it('maps non-cross-device rename failures', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'out.txt',
-      source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'access' });
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
+    await writeToolSupport.bind(fixture, new MvTool()).rejects(
+      { destination: 'out.txt', source: 'alpha.txt' },
+      'access',
+    );
     expect(await fixture.read('alpha.txt')).toBe('alpha');
   }, {
     runtimeOverrides: { rename: errorSupport.failingFs('EACCES', 'rename denied') },
@@ -60,59 +55,49 @@ it('maps non-cross-device rename failures', async (): Promise<void> => {
 });
 
 it('falls back to copy-then-remove for files across devices', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    const moved = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
+    const moved = await writeToolSupport.bind(fixture, new MvTool()).invoke({
       destination: 'copied.txt',
       source: 'alpha.txt',
     });
     expect(moved.metadata).toEqual({ moved: ONE });
     expect(await fixture.read('copied.txt')).toBe('alpha');
     expect(await fixture.exists('alpha.txt')).toBe(false);
-  }, {
-    runtimeOverrides: { rename: errorSupport.failingFs('EXDEV', 'cross device') },
-  });
+  }, CROSS_DEVICE);
 });
 
 it('falls back to copy-then-remove for directories across devices', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('source');
     await fixture.write('source/file.txt', 'content');
-    const moved = await writeFixtureSupport.invoke(new MvTool(), fixture, {
+    const moved = await writeToolSupport.bind(fixture, new MvTool()).invoke({
       destination: 'moved-source',
       source: 'source',
     });
     expect(moved.metadata).toEqual({ moved: ONE });
     expect(await fixture.read('moved-source/file.txt')).toBe('content');
     expect(await fixture.exists('source')).toBe(false);
-  }, {
-    runtimeOverrides: { rename: errorSupport.failingFs('EXDEV', 'cross device') },
-  });
+  }, CROSS_DEVICE);
 });
 
 it('refuses cross-device fallback onto symlinks', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await fixture.write('victim.txt', 'victim');
-    await fixture.link('dest-link', 'victim.txt');
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
-      destination: 'dest-link',
-      source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'invalid' });
+    await writeToolSupport.seedSymlinkDestination(fixture);
+    await writeToolSupport.bind(fixture, new MvTool()).rejects(
+      { destination: 'dest-link', source: 'alpha.txt' },
+      'invalid',
+    );
     expect(await fixture.read('victim.txt')).toBe('victim');
-  }, {
-    runtimeOverrides: { rename: errorSupport.failingFs('EXDEV', 'cross device') },
-  });
+  }, CROSS_DEVICE);
 });
 
 it('reports zero-byte fallback copies as cross-device failures', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
+    await writeToolSupport.bind(fixture, new MvTool()).rejects({
       destination: 'dest.txt',
       noClobber: true,
       source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'cross-device' });
+    }, 'cross-device');
     expect(await fixture.read('alpha.txt')).toBe('alpha');
   }, {
     runtimeOverrides: {
@@ -129,17 +114,18 @@ it('reports partial fallback copies as cross-device failures', async (): Promise
     await fixture.mkdir('source');
     await fixture.write('source/a.txt', 'a');
     await fixture.write('source/b.txt', 'b');
-    await expect(writeFixtureSupport.invoke(new MvTool(), fixture, {
+    await writeToolSupport.bind(fixture, new MvTool()).rejects({
       destination: 'dest',
       noClobber: true,
       source: 'source',
-    })).rejects.toMatchObject({ code: 'cross-device' });
+    }, 'cross-device');
     expect(await fixture.read('source/a.txt')).toBe('a');
   }, {
     runtimeOverrides: {
       rename: async (source: string, destination: string): Promise<never> => {
+        const target = path.join(destination, 'a.txt');
         await fs.mkdir(destination, { recursive: true });
-        await fs.writeFile(path.join(destination, 'a.txt'), 'old');
+        await fs.writeFile(target, 'old');
         throw errorSupport.codedError('EXDEV', `cross device ${source}`);
       },
     },

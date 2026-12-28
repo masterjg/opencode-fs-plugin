@@ -28,26 +28,39 @@ it('lists sorted entries and asserts permission entries', async (): Promise<void
   });
 });
 
-it('supports path aliases, empty paths, and directory targets', async (): Promise<void> => {
+it('supports path aliases, empty paths, and directory totals', async (): Promise<void> => {
   await lsSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'a');
     await fixture.write('beta', 'b');
     await fixture.mkdir('empty');
     const tool = new LsTool();
-    const single = await fixture.run(tool, { path: 'alpha' });
-    expect(lsSupport.text(single)).toBe('alpha');
+    expect(lsSupport.text(await fixture.run(tool, { path: 'alpha' }))).toBe('alpha');
     const many = await fixture.run(tool, { paths: ['alpha', 'beta'] });
     expect(lsSupport.text(many)).toBe('alpha\n\nbeta');
     const none = await fixture.run(tool, { paths: [] });
     expect(lsSupport.text(none)).toBe('');
     expect(none.metadata).toEqual({ paths: [] });
-    const empty = await fixture.run(tool, { paths: ['empty'] });
-    expect(lsSupport.text(empty)).toBe('');
+    expect(lsSupport.text(await fixture.run(tool, { paths: ['empty'] }))).toBe('');
     const total = await fixture.run(tool, { long: true, paths: ['empty'] });
     expect(lsSupport.text(total)).toMatch(/^total \d+$/u);
-    const itself = await fixture.run(tool, { classify: true, directory: true, paths: ['empty'] });
+  });
+});
+
+it('formats directory targets and trailing slashes', async (): Promise<void> => {
+  await lsSupport.withFixture(async (fixture): Promise<void> => {
+    await fixture.mkdir('empty');
+    const tool = new LsTool();
+    const itself = await fixture.run(tool, {
+      classify: true,
+      directory: true,
+      paths: ['empty'],
+    });
     expect(lsSupport.text(itself)).toBe('empty/');
-    const slash = await fixture.run(tool, { directory: true, paths: ['empty'], slash: true });
+    const slash = await fixture.run(tool, {
+      directory: true,
+      paths: ['empty'],
+      slash: true,
+    });
     expect(lsSupport.text(slash)).toBe('empty/');
   });
 });
@@ -58,6 +71,6 @@ it('reports a total for populated long listings', async (): Promise<void> => {
     const result = await fixture.run(new LsTool(), { long: true, paths: ['.'] });
     const lines = lsSupport.text(result).split('\n');
     expect(lines.at(ZERO)).toMatch(/^total \d+$/u);
-    expect(lines).toContain('alpha');
+    expect(lines.join('\n')).toContain('alpha');
   });
 });

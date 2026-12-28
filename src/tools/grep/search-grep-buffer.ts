@@ -21,7 +21,11 @@ export class SearchGrepBuffer {
   /** Searches all rows of one buffer and reports emitted output. */
   public search(name: string, data: Buf, options: Ro<GrepOptions>): GrepMatch {
     if (data.includes(this.zero)) {
-      const line: GrepLine = new GrepLine(name, options, []);
+      const line: GrepLine = new GrepLine({
+        name,
+        options,
+        rows: [],
+      });
       const matched: boolean = line.freshRegex().test(data.toString('utf8'));
       if (matched) {
         return { lines: [`Binary file ${name} matches`], matched };
@@ -29,7 +33,11 @@ export class SearchGrepBuffer {
       return { lines: [], matched };
     }
     const rows: readonly string[] = this.text.splitLines(data.toString('utf8'));
-    const state: GrepRun = this.matcher.run(new GrepLine(name, options, rows));
+    const state: GrepRun = this.matcher.run(new GrepLine({
+      name,
+      options,
+      rows,
+    }));
     return {
       lines: [...state.lines],
       matched: state.matched,

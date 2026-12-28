@@ -7,16 +7,14 @@ import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-suppo
 
 it('rejects missing ls paths', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await expect(writeFixtureSupport.invoke(new LsTool(), fixture, { paths: ['missing'] }))
-      .rejects.toMatchObject({ code: 'not-found' });
+    await writeFixtureSupport.bind(fixture, new LsTool()).rejects({ paths: ['missing'] }, 'not-found');
   });
 });
 
 it('maps directory read failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('blocked');
-    await expect(writeFixtureSupport.invoke(new LsTool(), fixture, { paths: ['blocked'] }))
-      .rejects.toMatchObject({ code: 'access' });
+    await writeFixtureSupport.bind(fixture, new LsTool()).rejects({ paths: ['blocked'] }, 'access');
   }, {
     runtimeOverrides: { readdir: errorSupport.failingFs('EACCES', 'readdir denied') },
   });
@@ -26,7 +24,11 @@ it('skips vanished entries during listing', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('mixed/kept', 'k');
     await fixture.write('mixed/gone', 'g');
-    const listing = await writeFixtureSupport.invoke(new LsTool(), fixture, { paths: ['mixed'] });
+    const listing = await writeFixtureSupport.invoke(
+      new LsTool(),
+      fixture,
+      { paths: ['mixed'] },
+    );
     expect(writeFixtureSupport.text(listing).trim()).toBe('kept');
   }, {
     runtimeOverrides: {

@@ -1,0 +1,49 @@
+{
+  "description": "Copy stdin to one or more files and stdout with Linux `tee` semantics (`-a`). Use `content` when calling it outside a pipe.",
+  "mutates": true,
+  "name": "tee",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "append": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Append instead of overwriting (`-a`)."
+        }
+      },
+      "content": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Text to write when no stdin is available."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `paths`.",
+          "minLength": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to write. Empty means pass through only."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,153 @@
+{
+  "description": "Sort records with Linux `sort` semantics (`-n`, `-g`, `-h`, `-V`, `-r`, `-u`, `-f`, `-d`, `-i`, `-b`, `-s`, `-c`, `-C`, `-z`, `-k` key ranges, `-t`).",
+  "mutates": false,
+  "name": "sort",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "check": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Check whether input is sorted (`-c`)."
+        }
+      },
+      "checkQuiet": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Check sortedness without output (`-C`)."
+        }
+      },
+      "dictionary": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Consider only blanks and alphanumerics (`-d`)."
+        }
+      },
+      "field": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Sort by this 1-based field (`-k`).",
+          "minimum": 1
+        }
+      },
+      "generalNumeric": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Compare general numeric values, including exponents (`-g`)."
+        }
+      },
+      "humanNumeric": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Compare human-readable sizes such as 1K, 2M (`-h`)."
+        }
+      },
+      "ignoreCase": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Fold case (`-f`)."
+        }
+      },
+      "ignoreLeadingBlanks": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Ignore leading blanks (`-b`)."
+        }
+      },
+      "ignoreNonPrinting": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Ignore non-printing characters (`-i`)."
+        }
+      },
+      "keys": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Sort keys in GNU -k syntax, e.g. 2,2n or 1,1 2.2,2.4."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "numeric": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Compare numerically (`-n`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "reverse": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Reverse the result (`-r`)."
+        }
+      },
+      "separator": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Field separator (`-t`). Default: whitespace."
+        }
+      },
+      "stable": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Disable the last-resort whole-line comparison (`-s`)."
+        }
+      },
+      "unique": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Remove duplicate lines (`-u`)."
+        }
+      },
+      "version": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Natural version sort (`-V`)."
+        }
+      },
+      "zeroTerminated": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "NUL-separated records (`-z`)."
+        }
+      }
+    }
+  }
+}

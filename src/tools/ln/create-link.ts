@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
+import type { LinkCreationRequest } from './link-creation-request.js';
 import type { LinkCreator } from './link-creator.js';
 import type { LinkSource } from './link-target.js';
 import type { LinkTargetResolver } from './link-target-resolver.js';
@@ -10,18 +11,17 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed hard and symbolic link installer. */
-export class LinkInstaller implements LinkCreator {
+export class LinkInstaller extends RuntimeService implements LinkCreator {
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly resolver: Ro<LinkTargetResolver>;
 
-  private readonly runtime: Ro<Runtime>;
-
   public constructor(runtime: Ro<Runtime>, resolver: Ro<LinkTargetResolver>) {
+    super(runtime);
     this.resolver = resolver;
-    this.runtime = runtime;
   }
 
   private static permissionEntry(ctx: Ro<RunContext>, target: Ro<ResolvedTarget>): PermissionEntry {
@@ -32,13 +32,14 @@ export class LinkInstaller implements LinkCreator {
     };
   }
 
-  public async createAll(
-    ctx: Ro<RunContext>,
-    sourcePaths: readonly string[],
-    destFull: string,
-    joinInto: boolean,
-    input: Ro<LnInput>,
-  ): Promise<string[]> {
+  public async createAll(request: Ro<LinkCreationRequest>): Promise<string[]> {
+    const {
+      ctx,
+      destFull,
+      input,
+      joinInto,
+      sourcePaths,
+    } = request;
     const created: string[] = [];
     await ctx.tasks.eachSequential(sourcePaths, async (requested: string): Promise<void> => {
       const link: string = this.resolver.linkPathFor(
@@ -96,12 +97,10 @@ export class LinkInstaller implements LinkCreator {
   }
 
   private async removeExisting(full: string): Promise<void> {
-    try {
-      await this.runtime.fs.unlink(full);
-    } catch (error: unknown) {
+    await this.runtime.fs.unlink(full).catch((error: unknown): void => {
       if (!this.errors.isMissing(error)) {
         throw this.errors.from(error);
       }
-    }
+    });
   }
 }

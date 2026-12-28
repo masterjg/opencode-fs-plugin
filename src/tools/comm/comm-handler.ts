@@ -20,13 +20,20 @@ import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities
 
 /** Executes comm requests by reading and merging sorted files. */
 export class CommHandler implements ToolHandler<CommInput> {
-  private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
+  private readonly calls: FsCallRunner;
 
   private readonly merger: CommLineMerger = new CompareCommLines();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: ResultFactory;
 
-  private readonly textUtilities: TextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
+  private readonly textUtilities: TextUtilities;
+
+  /** Creates a handler backed by error, result, and text services. */
+  public constructor() {
+    this.calls = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
+    this.results = new BufferResultFactory();
+    this.textUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
+  }
 
   private static async resolveFollowed(ctx: Ro<RunContext>, requested: string): Promise<string> {
     const target = await ctx.sandbox.resolveFollow(requested);

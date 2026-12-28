@@ -67,13 +67,13 @@ it('creates missing files and skips them under noCreate', async (): Promise<void
 it('rejects negative sizes and missing size or reference', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('data.txt', 'ab');
-    await expect(writeFixtureSupport.invoke(new TruncateTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new TruncateTool()).rejects({
       paths: ['data.txt'],
       size: '-100',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new TruncateTool(), fixture, {
+    }, 'invalid');
+    await writeFixtureSupport.bind(fixture, new TruncateTool()).rejects({
       paths: ['data.txt'],
-    })).rejects.toMatchObject({ code: 'invalid' });
+    }, 'invalid');
   });
 });
 
@@ -87,21 +87,21 @@ it('truncates without dereference and rejects directory targets', async (): Prom
     })).resolves.toMatchObject({ metadata: { changed: ['data.txt'] } });
     expect((await fixture.lstat('data.txt')).size).toBe(TWO_BYTES);
     await fixture.mkdir('dir');
-    await expect(writeFixtureSupport.invoke(new TruncateTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new TruncateTool()).rejects({
       paths: ['dir'],
       size: '1',
-    })).rejects.toMatchObject({ code: 'not-file' });
+    }, 'not-file');
   });
 });
 
 it('maps open failures under noDereference', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('data.txt', '0123');
-    await expect(writeFixtureSupport.invoke(new TruncateTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new TruncateTool()).rejects({
       noDereference: true,
       paths: ['data.txt'],
       size: '2',
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       open: errorSupport.failingFs('EACCES', 'open denied'),

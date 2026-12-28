@@ -1,10 +1,8 @@
-import type { CurlDeliverer } from './curl-deliverer.js';
 import type { CurlHttpJob } from './curl-http-job.js';
-import type { CurlHttpRequester } from './curl-http-requester.js';
 import type { CurlHttpResult } from './curl-http-result.js';
 import type { CurlPerformSetup } from './curl-perform-setup.js';
+import type { CurlRequesterDependencies } from './curl-requester-dependencies.js';
 import type { CurlRequestPerformer } from './curl-request-performer.js';
-import type { CurlStatusValidator } from './curl-status-validator.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -13,20 +11,10 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Performs the redirect loop, status validation, and response delivery. */
 export class CurlRequester implements CurlRequestPerformer {
-  private readonly deliverer: Ro<CurlDeliverer>;
+  private readonly dependencies: Ro<CurlRequesterDependencies>;
 
-  private readonly follower: Ro<CurlHttpRequester>;
-
-  private readonly status: Ro<CurlStatusValidator>;
-
-  public constructor(
-    follower: Ro<CurlHttpRequester>,
-    status: Ro<CurlStatusValidator>,
-    deliverer: Ro<CurlDeliverer>,
-  ) {
-    this.follower = follower;
-    this.status = status;
-    this.deliverer = deliverer;
+  public constructor(dependencies: Ro<CurlRequesterDependencies>) {
+    this.dependencies = dependencies;
   }
 
   private static jobFor(setup: Ro<CurlPerformSetup>): CurlHttpJob {
@@ -47,13 +35,13 @@ export class CurlRequester implements CurlRequestPerformer {
       throw new FsError('HTTP request aborted.', 'interrupted');
     }
     const job: CurlHttpJob = CurlRequester.jobFor(setup);
-    const result: CurlHttpResult = await this.follower.follow(ctx, job);
-    await this.status.validate(
+    const result: CurlHttpResult = await this.dependencies.follower.follow(ctx, job);
+    await this.dependencies.status.validate(
       result,
       setup.input,
       setup.errors,
     );
-    return await this.deliverer.deliver(ctx, {
+    return await this.dependencies.deliverer.deliver(ctx, {
       errors: setup.errors,
       finalUrl: result.finalUrl,
       input: setup.input,

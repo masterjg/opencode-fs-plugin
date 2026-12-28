@@ -1,0 +1,27 @@
+{
+  "description": "Reverse the characters of every line from files or stdin.",
+  "mutates": false,
+  "name": "rev",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

@@ -6,37 +6,20 @@ import type { CpExecutionRequest } from './cp-execution-request.js';
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
 import type { CpPlan } from './cp-plan.js';
+import type { CpPlanExecutorDependencies } from './cp-plan-executor-dependencies.js';
 import type { CpSource } from './cp-path.js';
-import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 import type { Stats } from 'node:fs';
-import type { SubpathChecker } from '@/core/fs/paths/subpath-checker.js';
-import type { TreeCopier } from '@/core/fs/copy/tree-copier.js';
 
 /** Cp plan safety validator, permission requester, and copy executor. */
 export class CpPlanExecutor implements CpExecution {
-  private readonly copier: Ro<TreeCopier>;
+  private readonly dependencies: Ro<CpPlanExecutorDependencies>;
 
-  private readonly metadata: Ro<FileMetadataReader>;
-
-  private readonly numbers: Ro<StatNumberConverter>;
-
-  private readonly subpaths: Ro<SubpathChecker>;
-
-  public constructor(
-    metadata: Ro<FileMetadataReader>,
-    numbers: Ro<StatNumberConverter>,
-    subpaths: Ro<SubpathChecker>,
-    copier: Ro<TreeCopier>,
-  ) {
-    this.copier = copier;
-    this.metadata = metadata;
-    this.numbers = numbers;
-    this.subpaths = subpaths;
+  public constructor(dependencies: Ro<CpPlanExecutorDependencies>) {
+    this.dependencies = dependencies;
   }
 
   private static async permissionEntries(
@@ -87,11 +70,11 @@ export class CpPlanExecutor implements CpExecution {
   private async assertJobsSafe(ctx: Ro<RunContext>, jobs: readonly CpEntry[]): Promise<void> {
     await ctx.tasks.eachSequential(jobs, async (job: Ro<CpEntry>): Promise<void> => {
       this.assertNotSelf(job);
-      const destinationStats: Stats | undefined = await this.metadata.optionalLstat(job.destination.full);
+      const destinationStats: Stats | undefined = await this.dependencies.metadata.optionalLstat(job.destination.full);
       if (typeof destinationStats === 'undefined') {
         return;
       }
-      if (this.sameInode(
+      if (this.dependencies.support.sameInode(
         destinationStats,
         job.source.dev,
         job.source.ino,
@@ -99,7 +82,7 @@ export class CpPlanExecutor implements CpExecution {
         throw new FsError(`"${job.source.requested}" and destination are the same file.`, 'invalid');
       }
       const { referent } = job.source;
-      if (typeof referent !== 'undefined' && this.sameInode(
+      if (typeof referent !== 'undefined' && this.dependencies.support.sameInode(
         destinationStats,
         referent.dev,
         referent.ino,
@@ -113,7 +96,7 @@ export class CpPlanExecutor implements CpExecution {
     if (job.source.full === job.destination.full) {
       throw new FsError(`"${job.source.requested}" and destination are the same file.`, 'invalid');
     }
-    if (job.source.isDirectory && this.subpaths.contains(job.source.full, job.destination.full)) {
+    if (job.source.isDirectory && this.dependencies.subpaths.contains(job.source.full, job.destination.full)) {
       throw new FsError(`Cannot copy a directory into itself: "${job.source.requested}".`, 'invalid');
     }
   }
@@ -127,7 +110,7 @@ export class CpPlanExecutor implements CpExecution {
     const limiter: Ro<CopyLimiter> = ctx.tasks.createLimiter();
     return await ctx.tasks.map({
       items: jobs,
-      mapper: async (job: Ro<CpEntry>): Promise<number> => await this.copier.copyTree(
+      mapper: async (job: Ro<CpEntry>): Promise<number> => await this.dependencies.copier.copyTree(
         job.source.full,
         job.destination.full,
         {
@@ -143,9 +126,5 @@ export class CpPlanExecutor implements CpExecution {
       ),
       signal: ctx.signal,
     });
-  }
-
-  private sameInode(stats: Ro<Stats>, dev: number, ino: number): boolean {
-    return this.numbers.toNumber(stats.dev) === dev && this.numbers.toNumber(stats.ino) === ino;
   }
 }

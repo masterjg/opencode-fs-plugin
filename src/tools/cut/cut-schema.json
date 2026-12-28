@@ -1,0 +1,76 @@
+{
+  "description": "Select fields, characters or bytes with Linux `cut` semantics (`-f`, `-c`, `-b`, `-d`, `--complement`, `--output-delimiter`, `-s`).",
+  "mutates": false,
+  "name": "cut",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "bytes": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Byte list (`-b`)."
+        }
+      },
+      "characters": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Character list (`-c`)."
+        }
+      },
+      "complement": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Select the complement (`--complement`)."
+        }
+      },
+      "delimiter": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Input field delimiter (`-d`). Default: tab."
+        }
+      },
+      "fields": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Field list, e.g. 1,3-5 (`-f`)."
+        }
+      },
+      "onlyDelimited": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print lines without the delimiter unchanged (`-s`)."
+        }
+      },
+      "outputDelimiter": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Output field delimiter (`--output-delimiter`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

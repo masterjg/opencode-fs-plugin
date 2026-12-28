@@ -1,0 +1,97 @@
+{
+  "description": "Copy files and directories with Linux `cp` semantics (`-r`, `-a`, `-f`, `-n`, `-u`, `-p`, `-L`, `-v`). Multiple sources require a directory destination.",
+  "mutates": true,
+  "name": "cp",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "archive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Archive mode (`-a`): recursive, preserve, keep symlinks."
+        }
+      },
+      "dereference": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Follow source symlinks (`-L`); default true."
+        }
+      },
+      "destination": {
+        "kind": "String",
+        "options": {
+          "minLength": 1
+        }
+      },
+      "force": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Overwrite existing destinations (`-f`)."
+        }
+      },
+      "noClobber": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Never overwrite existing files (`-n`)."
+        }
+      },
+      "preserve": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Preserve mode and timestamps (`-p`)."
+        }
+      },
+      "recursive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Copy directories recursively (`-r`, `-R`)."
+        }
+      },
+      "source": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `sources`.",
+          "minLength": 1
+        }
+      },
+      "sources": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "update": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Copy only when the source is newer (`-u`)."
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report copied paths (`-v`)."
+        }
+      }
+    }
+  }
+}

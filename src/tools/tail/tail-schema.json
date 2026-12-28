@@ -1,0 +1,97 @@
+{
+  "description": "Output the last part of files or stdin with Linux `tail` semantics (`-n`, `-n +N`, `-c`, `-q`, `-v`). Bounded follow mode (`-f`) requires one file and a timeout.",
+  "mutates": false,
+  "name": "tail",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "bytes": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Number of bytes from the end (`-c`).",
+          "minimum": 1
+        }
+      },
+      "follow": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Follow appended data for a bounded interval (`-f`)."
+        }
+      },
+      "fromStart": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Treat lines as a 1-based starting line (`-n +N`)."
+        }
+      },
+      "intervalMs": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Follow poll interval. Default: 250.",
+          "maximum": 10000,
+          "minimum": 50
+        }
+      },
+      "lines": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Number of lines. Default: 10 (`-n`).",
+          "minimum": 1
+        }
+      },
+      "maxBytes": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum appended bytes to return. Default: 1048576.",
+          "minimum": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "quiet": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Never print file headers (`-q`)."
+        }
+      },
+      "timeoutMs": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Follow duration. Default: 10000.",
+          "maximum": 600000,
+          "minimum": 100
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Always print file headers (`-v`)."
+        }
+      }
+    }
+  }
+}

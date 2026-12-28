@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { JoinPasteLines } from '@/tools/paste/join-paste-lines.js';
 import { PasteTool } from '@/tools/paste-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
 it('joins tables with delimiter cycles and missing cells', (): void => {
@@ -83,10 +84,11 @@ it('merges stdin tables with empty and missing delimiters', async (): Promise<vo
       textToolSupport.stdin('z\n'),
     );
     expect(textToolSupport.text(fallback)).toBe('z\n');
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('paste');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe('source');
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      tool,
+      'paste',
+      false,
+      'source',
+    );
   });
 });

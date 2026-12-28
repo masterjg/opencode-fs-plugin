@@ -5,18 +5,17 @@ import type { ProcessLister } from '@/tools/shared/process/process-lister.js';
 import type { ProcessReader } from '@/tools/shared/process/process-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 const PID_PATTERN: RegExp = /^\d+$/u;
 
 /** Runtime-backed process lister that scans numeric /proc entries concurrently. */
-export class ProcProcessLister implements ProcessLister {
+export class ProcProcessLister extends RuntimeService implements ProcessLister {
   private readonly reader: Ro<ProcessReader>;
 
-  private readonly runtime: Ro<Runtime>;
-
   public constructor(runtime: Ro<Runtime>, reader: Ro<ProcessReader>) {
+    super(runtime);
     this.reader = reader;
-    this.runtime = runtime;
   }
 
   public async list(concurrency: number, signal?: Ro<AbortSignal>): Promise<ProcessInfo[]> {

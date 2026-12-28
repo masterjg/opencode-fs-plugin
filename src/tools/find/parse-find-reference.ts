@@ -26,7 +26,7 @@ export class ParseFindReference implements FindReferenceResolver {
   public async resolve(
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
-    patterns: FindPatterns,
+    patterns: Ro<FindPatterns>,
   ): Promise<FindPatterns> {
     const newer: number | undefined = typeof input.newer === 'undefined'
       ? patterns.newer
@@ -34,7 +34,11 @@ export class ParseFindReference implements FindReferenceResolver {
     const newerXY: FindNewerXY | undefined = typeof input.newerXY === 'undefined'
       ? patterns.newerXY
       : await this.parseNewerXY(ctx, input.newerXY);
-    const samefile = await this.samefileFor(ctx, input.samefile, patterns.samefile);
+    const samefile = await this.samefileFor(
+      ctx,
+      input.samefile,
+      patterns.samefile,
+    );
     const gid: number | null | undefined = input.gid ?? await this.resolveId(input.group, 'group');
     const uid: number | null | undefined = input.uid ?? await this.resolveId(input.user, 'user');
     return {
@@ -49,7 +53,11 @@ export class ParseFindReference implements FindReferenceResolver {
 
   /** Validates and converts one GNU time-letter capture. */
   private letter(groups: Ro<Record<string, string>>, key: 'x' | 'y'): FindTimeLetter {
-    const value: string = this.dependencies.regexGroups.text(groups, key, '');
+    const value: string = this.dependencies.regexGroups.text(
+      groups,
+      key,
+      '',
+    );
     if (value === 'a' || value === 'B' || value === 'c' || value === 'm') {
       return value;
     }
@@ -69,7 +77,11 @@ export class ParseFindReference implements FindReferenceResolver {
       throw new FsError(NEWER_XY_ERROR, 'invalid');
     }
     const groups: Record<string, string> = this.dependencies.regexGroups.match(match);
-    const reference: string = this.dependencies.regexGroups.text(groups, 'reference', '');
+    const reference: string = this.dependencies.regexGroups.text(
+      groups,
+      'reference',
+      '',
+    );
     const stats: Stats = await this.referenceStats(ctx, reference);
     const xLetter: FindTimeLetter = this.letter(groups, 'x');
     const yLetter: FindTimeLetter = this.letter(groups, 'y');

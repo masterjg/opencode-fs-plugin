@@ -81,11 +81,8 @@ const createFileCopier = (
   runtime: Ro<Runtime>,
   storage: Ro<CopyStorageServices>,
 ): GuardedFileCopier => new GuardedFileCopier({
+  ...storage,
   ensureParent: storage.ensureParent,
-  errors: storage.errors,
-  optionalLstat: storage.optionalLstat,
-  policy: storage.policy,
-  preserver: storage.preserver,
   runtime,
 });
 
@@ -93,9 +90,7 @@ const createLinkCopier = (
   runtime: Ro<Runtime>,
   storage: Ro<CopyStorageServices>,
 ): SymlinkTargetCopier => new SymlinkTargetCopier({
-  calls: storage.calls,
-  ensureParent: storage.ensureParent,
-  errors: storage.errors,
+  ...storage,
   runtime,
 });
 
@@ -103,11 +98,8 @@ const createDirectoryCopier = (
   runtime: Ro<Runtime>,
   storage: Ro<CopyStorageServices>,
 ): BoundedDirectoryCopier => new BoundedDirectoryCopier({
-  calls: storage.calls,
+  ...storage,
   ensurer: storage.ensureParent,
-  optionalLstat: storage.optionalLstat,
-  policy: storage.policy,
-  preserver: storage.preserver,
   runtime,
 });
 

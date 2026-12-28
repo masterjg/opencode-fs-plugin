@@ -1,9 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { EtcPasswdUserDirectory } from '@/tools/shared/process/user-directory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import type { PatternCompiler } from '@/tools/grep/pattern-compiler.js';
 import type { PgrepInput } from '@/tools/pgrep/pgrep-input.js';
 import type { PgrepMatcher } from '@/tools/pgrep/pgrep-matcher.js';
 import type { PgrepMatchOptions } from '@/tools/pgrep/pgrep-options.js';
@@ -17,6 +17,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
+import { ValidatedPatternCompiler } from '@/tools/grep/validated-pattern-compiler.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const DEFAULT_DELIMITER = '\n';
@@ -24,7 +25,7 @@ const ORDERING_MESSAGE = 'newest and oldest are mutually exclusive.';
 
 /** Executes pgrep matching, ordering, and output formatting. */
 export class PgrepHandler implements ToolHandler<PgrepInput> {
-  private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
+  private readonly compiler: Ro<PatternCompiler> = new ValidatedPatternCompiler();
 
   private readonly matcher: PgrepMatcher = new PgrepProcessMatcher();
 
@@ -32,7 +33,13 @@ export class PgrepHandler implements ToolHandler<PgrepInput> {
 
   private readonly results: ResultFactory = new BufferResultFactory();
 
-  private readonly zero: number = ZERO;
+  /** Renders matched process ids with the requested delimiter. */
+  private static matchText(matches: readonly ProcessInfo[], delimiter: string): string {
+    if (matches.length === ZERO) {
+      return '';
+    }
+    return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
+  }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<PgrepInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted([input.pattern]);
@@ -45,9 +52,9 @@ export class PgrepHandler implements ToolHandler<PgrepInput> {
       return this.results.text(`${String(matches.length)}\n`, { matched: matches.length });
     }
     return this.results.text(
-      this.matchText(matches, input.delimiter ?? DEFAULT_DELIMITER),
+      PgrepHandler.matchText(matches, input.delimiter ?? DEFAULT_DELIMITER),
       { matched: matches.length },
-      matches.length > this.zero ? ZERO : ONE,
+      matches.length > ZERO ? ZERO : ONE,
     );
   }
 
@@ -57,17 +64,9 @@ export class PgrepHandler implements ToolHandler<PgrepInput> {
     }
   }
 
-  private compile(pattern: string, ignoreCase: boolean): RegExp {
-    try {
-      return new RegExp(pattern, ignoreCase ? 'i' : '');
-    } catch (error: unknown) {
-      throw new FsError(`Invalid pattern: ${this.errors.message(error)}`, 'invalid');
-    }
-  }
-
   private async matchOptions(ctx: Ro<RunContext>, input: Ro<PgrepInput>): Promise<PgrepMatchOptions> {
     this.assertOrdering(input);
-    const regex: RegExp = this.compile(input.pattern, input.ignoreCase ?? false);
+    const regex: RegExp = this.compiler.compile(input.pattern, input.ignoreCase ?? false ? 'i' : '');
     const users: EtcPasswdUserDirectory = new EtcPasswdUserDirectory(ctx.runtime);
     const uid: number | undefined = typeof input.user === 'undefined' ? NO_VALUE : await users.uidFor(input.user);
     return {
@@ -77,12 +76,5 @@ export class PgrepHandler implements ToolHandler<PgrepInput> {
       regex,
       uid,
     };
-  }
-
-  private matchText(matches: readonly ProcessInfo[], delimiter: string): string {
-    if (matches.length === this.zero) {
-      return '';
-    }
-    return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
   }
 }

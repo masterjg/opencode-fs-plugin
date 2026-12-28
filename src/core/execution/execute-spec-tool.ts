@@ -59,26 +59,7 @@ export class SpecToolInvoker implements ToolInvoker {
       readonly signal: Ro<AbortSignal>;
     }>,
   ): Promise<ToolResult> {
-    const identity: Ro<PermissionContext> = {
-      agent: call.context.agent,
-      id: call.context.id,
-      messageID: call.context.messageID,
-      sessionID: call.context.sessionID,
-    };
-    const permission: PermissionGate = this.dependencies.registration.permissionGates.gateFor(
-      identity,
-      `fs_${tool.name}`,
-    );
-    const ctx: Ro<RunContext> = {
-      ...this.dependencies.registration,
-      agent: call.context.agent,
-      id: call.context.id,
-      messageID: call.context.messageID,
-      permission,
-      sessionID: call.context.sessionID,
-      signal: call.signal,
-      tmpdir: this.dependencies.registration.runtime.tmpdir(),
-    };
+    const ctx: Ro<RunContext> = this.runContext(tool, call);
     return await tool.run(
       ctx,
       parsed,
@@ -103,6 +84,35 @@ export class SpecToolInvoker implements ToolInvoker {
     };
     const started: BackgroundResult = await this.dependencies.background.start(request);
     return started.rendered;
+  }
+
+  private runContext(
+    tool: Ro<AnyTool>,
+    call: Ro<{
+      readonly context: Ro<ToolExecutionContext>;
+      readonly signal: Ro<AbortSignal>;
+    }>,
+  ): Ro<RunContext> {
+    const identity: Ro<PermissionContext> = {
+      agent: call.context.agent,
+      id: call.context.id,
+      messageID: call.context.messageID,
+      sessionID: call.context.sessionID,
+    };
+    const gates = this.dependencies.registration.permissionGates;
+    const permissionFor = gates.gateFor.bind(gates, identity);
+    const permission: PermissionGate = permissionFor(`fs_${tool.name}`);
+    return {
+      ...this.dependencies.registration,
+      agent: call.context.agent,
+      id: call.context.id,
+      messageID: call.context.messageID,
+      permission,
+      permissionFor,
+      sessionID: call.context.sessionID,
+      signal: call.signal,
+      tmpdir: this.dependencies.registration.runtime.tmpdir(),
+    };
   }
 
   private async runForeground(

@@ -17,12 +17,12 @@ export class CollectingTextInputReader implements TextInputCollector {
     this.reader = reader;
   }
 
-  public async read(
-    ctx: Ro<RunContext>,
-    paths: readonly string[],
-    stdin?: Ro<AsyncIterable<Buffer>>,
-  ): Promise<CollectedTextInput> {
-    const opened: OpenedTextInput = await this.opener.open(
+  public readonly read: TextInputCollector['read'] = async (
+    ctx,
+    paths,
+    stdin,
+  ): Promise<CollectedTextInput> => {
+    const opened: OpenedTextInput = await this.openInput(
       ctx,
       paths,
       stdin,
@@ -31,5 +31,17 @@ export class CollectingTextInputReader implements TextInputCollector {
       data: await this.reader.collect(opened.stream),
       targets: opened.targets,
     };
+  };
+
+  protected async openInput(
+    ctx: Ro<RunContext>,
+    paths: readonly string[],
+    stdin?: Ro<AsyncIterable<Buffer>>,
+  ): Promise<OpenedTextInput> {
+    return await this.opener.open(
+      ctx,
+      paths,
+      stdin,
+    );
   }
 }

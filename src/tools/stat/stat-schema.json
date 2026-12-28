@@ -1,0 +1,62 @@
+{
+  "description": "Display file or filesystem status with Linux `stat` semantics (`-L`, `-c`, `-t`, `-f`). Supports common and extended tokens for path, size, type, mode, owner, times, birth time, device, inode, mount point, filesystem type and SELinux context.",
+  "mutates": false,
+  "name": "stat",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "filesystem": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Show filesystem status (`-f`)."
+        }
+      },
+      "follow": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Follow symlinks (`-L`)."
+        }
+      },
+      "format": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "printf-style format string (`-c`, `--printf`)."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `paths`."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "terse": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Terse single-line output (`-t`)."
+        }
+      }
+    }
+  }
+}

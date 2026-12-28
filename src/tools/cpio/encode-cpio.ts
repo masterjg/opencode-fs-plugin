@@ -1,7 +1,8 @@
 import type { CpioEncoding } from './cpio-encoding.js';
 import type { CpioHeaderEncoding } from './cpio-header-encoding.js';
 import type { CpioMember } from './cpio-member.js';
-import { FOUR } from '@/core/support/numbers/four.js';
+import type { CpioPadding } from './cpio-padding.js';
+import { FourByteCpioPadding } from './four-byte-padding.js';
 import { NewcCpioHeaderEncoder } from './encode-cpio-header.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -13,13 +14,13 @@ const TRAILER_NAME = 'TRAILER!!!\0';
 
 /** Encodes cpio members and a trailer into a GNU-padded newc archive. */
 export class NewcCpioEncoder implements CpioEncoding {
-  private readonly alignment: number = FOUR;
-
   private readonly headerLength: number = HEADER_LENGTH;
 
   private readonly headers: Ro<CpioHeaderEncoding>;
 
   private readonly one: number = ONE;
+
+  private readonly padding: Ro<CpioPadding> = new FourByteCpioPadding();
 
   private readonly thousand: number = THOUSAND;
 
@@ -40,11 +41,6 @@ export class NewcCpioEncoder implements CpioEncoding {
     }
     chunks.push(...this.trailerChunks(now));
     return Buffer.concat(chunks);
-  }
-
-  private align4(value: number): number {
-    const remainder: number = value % this.alignment;
-    return (this.alignment - remainder) % this.alignment;
   }
 
   private appendMember(fields: Ro<readonly number[]>, name: Ro<Buffer>, data: Ro<Buffer>): Buffer[] {
@@ -88,7 +84,7 @@ export class NewcCpioEncoder implements CpioEncoding {
   }
 
   private pad4(value: number): Buffer {
-    return Buffer.alloc(this.align4(value), this.zero);
+    return Buffer.alloc(this.padding.padding(value), this.zero);
   }
 
   private trailerChunks(now: number): Buffer[] {

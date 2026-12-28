@@ -1,6 +1,8 @@
 import * as path from 'node:path';
-import { type ArchiveFixture, archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
 import { expect, it } from 'vitest';
+import type { ArchiveFixture } from '@support/tools/archive/archive-fixture.js';
+import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
 import type { ArMember } from '@/tools/ar/ar-member.js';
 import { ArTool } from '@/tools/ar-tool.js';
 import { FOUR } from '@/core/support/numbers/four.js';
@@ -85,11 +87,8 @@ it('lists and filters ar members', async (): Promise<void> => {
 it('extracts ar members with selection', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await createLibrary(fixture);
-    await fixture.invoke(new ArTool(), {
-      archive: 'lib.a',
-      directory: 'out',
-      mode: 'extract',
-    });
+    const ar = archiveToolSupport.bind(fixture, new ArTool());
+    await ar.invoke(archiveToolSupport.extractInput('lib.a', 'out'));
     expect(await fixture.read('out/a.txt')).toBe('alpha\n');
     expect(await fixture.read('out/c.txt')).toBe('ccc');
     const selected = await fixture.invoke(new ArTool(), {
@@ -115,35 +114,21 @@ it('rejects invalid ar create requests', async (): Promise<void> => {
     await fixture.write('a.txt', 'alpha\n');
     await fixture.write(LONG_NAME, 'x');
     await fixture.mkdir('dir');
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'bad.a',
-      mode: 'create',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'bad.a',
-      mode: 'create',
-      paths: [],
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'bad.a',
-      mode: 'create',
-      paths: [LONG_NAME],
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'bad.a',
-      mode: 'create',
-      paths: ['dir'],
-    })).rejects.toMatchObject({ code: 'not-file' });
+    const ar = archiveToolSupport.bind(fixture, new ArTool());
+    await ar.rejects(archiveToolSupport.createInput('bad.a'), 'invalid');
+    await ar.rejects(archiveToolSupport.createInput('bad.a', { paths: [] }), 'invalid');
+    await ar.rejects(archiveToolSupport.createInput('bad.a', { paths: [LONG_NAME] }), 'invalid');
+    await ar.rejects(archiveToolSupport.createInput('bad.a', { paths: ['dir'] }), 'not-file');
   });
 });
 
 it('reports missing ar members', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'bad.a',
-      mode: 'create',
-      paths: ['missing.txt'],
-    })).rejects.toMatchObject({ code: 'not-found' });
+    const ar = archiveToolSupport.bind(fixture, new ArTool());
+    await ar.rejects(
+      archiveToolSupport.createInput('bad.a', { paths: ['missing.txt'] }),
+      'not-found',
+    );
   });
 });
 
@@ -155,17 +140,9 @@ it('rejects corrupt ar archives', async (): Promise<void> => {
       path.join(fixture.root, 'trunc.a'),
       truncatedArchive(),
     );
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'plain',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'archive' });
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'corrupt',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'archive' });
-    await expect(fixture.invoke(new ArTool(), {
-      archive: 'trunc.a',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'archive' });
+    const ar = archiveToolSupport.bind(fixture, new ArTool());
+    await ar.rejects(archiveToolSupport.listInput('plain'), 'archive');
+    await ar.rejects(archiveToolSupport.listInput('corrupt'), 'archive');
+    await ar.rejects(archiveToolSupport.listInput('trunc.a'), 'archive');
   });
 });

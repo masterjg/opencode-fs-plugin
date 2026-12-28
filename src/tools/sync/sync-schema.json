@@ -1,0 +1,27 @@
+{
+  "description": "Flush file or directory data to disk with fsync. Defaults to the project root; Node has no global sync syscall.",
+  "mutates": true,
+  "name": "sync",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files or directories to fsync. Default: ['.']."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

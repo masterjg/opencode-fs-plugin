@@ -1,9 +1,8 @@
 import type { ChownEntry } from './chown-entry.js';
 import type { OwnerChanger } from './owner-changer.js';
-import type { Ownership } from './ownership.js';
+import type { OwnershipApplication } from './ownership-application.js';
 import type { OwnershipApplier } from './ownership-applier.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Bounded-parallel ownership applier delegating each entry change. */
 export class BulkOwnershipApplier implements OwnershipApplier {
@@ -13,12 +12,13 @@ export class BulkOwnershipApplier implements OwnershipApplier {
     this.changer = changer;
   }
 
-  public async apply(
-    ctx: Ro<RunContext>,
-    entries: readonly Ro<ChownEntry>[],
-    ownership: Ro<Ownership>,
-    noDereference: boolean,
-  ): Promise<void> {
+  public async apply(request: Ro<OwnershipApplication>): Promise<void> {
+    const {
+      ctx,
+      entries,
+      noDereference,
+      ownership,
+    } = request;
     await ctx.tasks.map({
       items: entries,
       mapper: async (entry: Ro<ChownEntry>): Promise<void> => await this.changer.change(

@@ -13,6 +13,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SedApplying } from './sed-applying.js';
 import type { SedFileRewriter } from './sed-file-rewriting.js';
+import type { SedRewriteRequest } from './sed-rewrite-request.js';
 import type { SedSubstitution } from './sed-command.js';
 import { SIX } from '@/core/support/numbers/six.js';
 
@@ -33,12 +34,13 @@ export class RewriteSedFiles implements SedFileRewriter {
   private readonly tempPrefix: string = TEMP_PREFIX;
 
   /** Rewrites every target file sequentially with atomic replacement. */
-  public async rewrite(
-    ctx: Ro<RunContext>,
-    targets: readonly InputTarget[],
-    substitutions: Ro<readonly SedSubstitution[]>,
-    quiet: boolean,
-  ): Promise<void> {
+  public async rewrite(request: Ro<SedRewriteRequest>): Promise<void> {
+    const {
+      ctx,
+      quiet,
+      substitutions,
+      targets,
+    } = request;
     await ctx.tasks.eachSequential(targets, async (target: InputTarget): Promise<void> => {
       await this.rewriteOne(
         ctx,

@@ -10,12 +10,12 @@ const MISSING_RESULT = false;
 export class ZipOverwritePolicy implements ZipEntryOverwritePolicy {
   private readonly missingResult: boolean = MISSING_RESULT;
 
-  public async shouldSkip(
-    ctx: Ro<RunContext>,
-    input: Ro<ZipOverwriteOptions>,
-    full: string,
-    plannedPaths: Ro<Set<string>>,
-  ): Promise<boolean> {
+  public readonly shouldSkip: ZipEntryOverwritePolicy['shouldSkip'] = async (
+    ctx,
+    input,
+    full,
+    plannedPaths,
+  ): Promise<boolean> => {
     if (await this.skipByPolicy(
       input,
       plannedPaths,
@@ -32,7 +32,7 @@ export class ZipOverwritePolicy implements ZipEntryOverwritePolicy {
       throw new FsError(`File exists: "${full}"`, 'exists');
     }
     return false;
-  }
+  };
 
   private async destinationExists(
     ctx: Ro<RunContext>,
@@ -53,12 +53,10 @@ export class ZipOverwritePolicy implements ZipEntryOverwritePolicy {
   }
 
   private async pathExists(ctx: Ro<RunContext>, full: string): Promise<boolean> {
-    try {
-      await ctx.runtime.fs.lstat(full);
-      return true;
-    } catch {
-      return this.missingResult;
-    }
+    return await ctx.runtime.fs.lstat(full).then(
+      (): boolean => true,
+      (): boolean => this.missingResult,
+    );
   }
 
   private async skipByPolicy(

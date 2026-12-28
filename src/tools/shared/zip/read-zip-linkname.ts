@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yauzl entry types are mutable */
 import type * as yauzl from 'yauzl';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
@@ -28,7 +27,7 @@ export class ZipLinkTargetReader implements ZipLinkTargetReading {
     this.reader = reader;
   }
 
-  public async read(file: yauzl.ZipFile, entry: yauzl.Entry): Promise<string> {
+  public async read(file: Ro<yauzl.ZipFile>, entry: Ro<yauzl.Entry>): Promise<string> {
     const stream: AsyncIterable<Buffer> = await this.opener.open(file, entry);
     const linkname: string = (await this.reader.collect(stream)).toString('utf8');
     this.guard.check(linkname);

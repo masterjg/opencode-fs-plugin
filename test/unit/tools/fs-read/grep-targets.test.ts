@@ -25,10 +25,10 @@ it('walks directories recursively with include and exclude globs', async (): Pro
     const text: string = grepSupport.text(result);
     expect(text).toContain('a.txt:hit');
     expect(text).toContain('c.txt:hit');
+    expect(result.metadata).toEqual({ files: TWO, matched: true });
     expect(text).not.toContain('b.log');
     expect(text).not.toContain('hidden');
     expect(text).not.toContain('skip');
-    expect(result.metadata).toEqual({ files: TWO, matched: true });
   });
 });
 

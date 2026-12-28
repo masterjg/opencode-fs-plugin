@@ -69,22 +69,12 @@ it('refuses directories without recursive or dir and maps non-empty errors', asy
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('dir');
     await fixture.write('dir/inside.txt', 'x');
-    await expect(writeFixtureSupport.invoke(
-      new RmTool(),
-      fixture,
-      { paths: ['dir'] },
-    ))
-      .rejects.toMatchObject({ code: 'not-file' });
-    await expect(writeFixtureSupport.invoke(new RmTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new RmTool()).rejects({ paths: ['dir'] }, 'not-file');
+    await writeFixtureSupport.bind(fixture, new RmTool()).rejects({
       dir: true,
       paths: ['dir'],
-    })).rejects.toMatchObject({ code: 'not-empty' });
-    await expect(writeFixtureSupport.invoke(
-      new RmTool(),
-      fixture,
-      { paths: ['missing.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'not-found' });
+    }, 'not-empty');
+    await writeFixtureSupport.bind(fixture, new RmTool()).rejects({ paths: ['missing.txt'] }, 'not-found');
   });
 });
 
@@ -116,12 +106,7 @@ it('ignores missing strategy errors under force', async (): Promise<void> => {
 it('maps unlink errors to access failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha.txt', 'a');
-    await expect(writeFixtureSupport.invoke(
-      new RmTool(),
-      fixture,
-      { paths: ['alpha.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'access' });
+    await writeFixtureSupport.bind(fixture, new RmTool()).rejects({ paths: ['alpha.txt'] }, 'access');
   }, {
     runtimeOverrides: {
       unlink: errorSupport.failingFs('EACCES', 'unlink denied'),
@@ -132,10 +117,10 @@ it('maps unlink errors to access failures', async (): Promise<void> => {
 it('propagates sandbox resolution failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha.txt', 'a');
-    await expect(writeFixtureSupport.invoke(new RmTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new RmTool()).rejects({
       force: true,
       paths: ['alpha.txt'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     sandboxOverrides: {
       resolveExisting: async (): Promise<never> => {

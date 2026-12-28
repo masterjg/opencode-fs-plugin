@@ -25,16 +25,30 @@ const NON_PRINTING: RegExp = new RegExp(
 const NON_DICTIONARY: RegExp = /[^A-Za-z0-9\s]/gu;
 const HUMAN_SUFFIXES = 'KMGTPEZY';
 
+interface SortFilter {
+  readonly flag: SortValueFlag;
+  readonly modifier: string;
+  readonly pattern?: RegExp;
+}
+
+const CASE_FOLD_FILTER: SortFilter = { flag: 'ignoreCase', modifier: 'f' };
+const DICTIONARY_FILTER: SortFilter = {
+  flag: 'dictionary',
+  modifier: 'd',
+  pattern: NON_DICTIONARY,
+};
+const NON_PRINTING_FILTER: SortFilter = {
+  flag: 'ignoreNonPrinting',
+  modifier: 'i',
+  pattern: NON_PRINTING,
+};
+
 type SortValueFlag = 'dictionary' | 'generalNumeric' | 'humanNumeric'
   | 'ignoreCase' | 'ignoreNonPrinting' | 'numeric' | 'version';
 
 /** Compares sort values using text, numeric, human, and version modes. */
 export class CompareSortValues implements SortValueComparing {
-  private readonly humanSuffixes: string = HUMAN_SUFFIXES;
-
-  private readonly nonDictionary: RegExp = NON_DICTIONARY;
-
-  private readonly nonPrinting: RegExp = NON_PRINTING;
+  private readonly empty: string = String();
 
   private readonly one: number = ONE;
 
@@ -44,16 +58,6 @@ export class CompareSortValues implements SortValueComparing {
 
   private static flag(input: Ro<SortInput>, key: SortValueFlag): boolean {
     return input[key] ?? false;
-  }
-
-  private static foldCase(
-    value: string,
-    input: Ro<SortInput>,
-    spec: Ro<SortKeySpec> | undefined,
-  ): string {
-    const enabled: boolean = (spec?.modifiers.has('f') ?? false)
-      || CompareSortValues.flag(input, 'ignoreCase');
-    return enabled ? value.toLowerCase() : value;
   }
 
   private static generalEnabled(input: Ro<SortInput>, spec: Ro<SortKeySpec> | undefined): boolean {
@@ -116,6 +120,22 @@ export class CompareSortValues implements SortValueComparing {
     return this.zero;
   }
 
+  private applyFilter(
+    value: string,
+    input: Ro<SortInput>,
+    spec: Ro<SortKeySpec> | undefined,
+    filter: Ro<SortFilter>,
+  ): string {
+    const enabled: boolean = (spec?.modifiers.has(filter.modifier) ?? false)
+      || CompareSortValues.flag(input, filter.flag);
+    if (!enabled) {
+      return value;
+    }
+    return typeof filter.pattern === 'undefined'
+      ? value.toLowerCase()
+      : value.replaceAll(filter.pattern, this.empty);
+  }
+
   private humanNumeric(value: string): number {
     const match: RegExpExecArray | null = HUMAN_PATTERN.exec(value);
     if (match === null) {
@@ -129,7 +149,7 @@ export class CompareSortValues implements SortValueComparing {
     ).toUpperCase();
     const exponent: number = suffix === ''
       ? this.zero
-      : this.humanSuffixes.indexOf(suffix) + this.one;
+      : HUMAN_SUFFIXES.indexOf(suffix) + this.one;
     const factor: number = KIBIBYTE ** exponent;
     return Number(groups.number) * factor;
   }
@@ -139,46 +159,29 @@ export class CompareSortValues implements SortValueComparing {
     input: Ro<SortInput>,
     spec: Ro<SortKeySpec> | undefined,
   ): string {
-    const withoutNonPrinting: string = this.removeNonPrinting(
+    const withoutNonPrinting: string = this.applyFilter(
       value,
       input,
       spec,
+      NON_PRINTING_FILTER,
     );
-    const withoutSymbols: string = this.removeNonDictionary(
+    const withoutSymbols: string = this.applyFilter(
       withoutNonPrinting,
       input,
       spec,
+      DICTIONARY_FILTER,
     );
-    return CompareSortValues.foldCase(
+    return this.applyFilter(
       withoutSymbols,
       input,
       spec,
+      CASE_FOLD_FILTER,
     );
   }
 
   private numeric(value: string): number {
     const match: RegExpExecArray | null = NUMERIC_PATTERN.exec(value);
     return match === null ? this.zero : Number(match[this.zero]);
-  }
-
-  private removeNonDictionary(
-    value: string,
-    input: Ro<SortInput>,
-    spec: Ro<SortKeySpec> | undefined,
-  ): string {
-    const enabled: boolean = (spec?.modifiers.has('d') ?? false)
-      || CompareSortValues.flag(input, 'dictionary');
-    return enabled ? value.replaceAll(this.nonDictionary, '') : value;
-  }
-
-  private removeNonPrinting(
-    value: string,
-    input: Ro<SortInput>,
-    spec: Ro<SortKeySpec> | undefined,
-  ): string {
-    const enabled: boolean = (spec?.modifiers.has('i') ?? false)
-      || CompareSortValues.flag(input, 'ignoreNonPrinting');
-    return enabled ? value.replaceAll(this.nonPrinting, '') : value;
   }
 
   private versionPart(left: string | undefined, right: string | undefined): number {

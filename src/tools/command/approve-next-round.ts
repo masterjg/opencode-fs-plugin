@@ -19,35 +19,37 @@ interface RoundRequest {
 
 /** Re-runs denied commands after requesting external-directory approvals. */
 export class ApproveNextRound implements AttemptApprover {
-  private readonly approver: Ro<DeniedPathApprover>;
-
-  private readonly executor: Ro<AttemptExecutor>;
-
-  private readonly unapproved: Ro<UnapprovedPathFinder>;
+  private readonly collaborators: {
+    readonly approver: Ro<DeniedPathApprover>;
+    readonly executor: Ro<AttemptExecutor>;
+    readonly unapproved: Ro<UnapprovedPathFinder>;
+  };
 
   public constructor(
     approver: Ro<DeniedPathApprover>,
     executor: Ro<AttemptExecutor>,
     unapproved: Ro<UnapprovedPathFinder>,
   ) {
-    this.approver = approver;
-    this.executor = executor;
-    this.unapproved = unapproved;
+    this.collaborators = {
+      approver,
+      executor,
+      unapproved,
+    };
   }
 
-  public async approve(
-    ctx: Ro<RunContext>,
-    base: Ro<Omit<CagedInput, 'network'>>,
-    network: Ro<NetworkApprovals>,
-    attempt: Ro<NetworkAttempt>,
-    round: number,
-  ): Promise<NetworkAttempt> {
-    const deniedPaths: string[] = this.unapproved.find(
+  public readonly approve: AttemptApprover['approve'] = async (
+    ctx,
+    base,
+    network,
+    attempt,
+    round,
+  ): Promise<NetworkAttempt> => {
+    const deniedPaths: string[] = this.collaborators.unapproved.find(
       ctx,
       network,
       attempt.outcome,
     );
-    const added: ApprovedPath[] = await this.approver.approve(
+    const added: ApprovedPath[] = await this.collaborators.approver.approve(
       ctx,
       network,
       deniedPaths,
@@ -62,7 +64,7 @@ export class ApproveNextRound implements AttemptApprover {
         round,
       },
     );
-  }
+  };
 
   private async nextRound(
     request: Ro<RoundRequest>,
@@ -76,7 +78,7 @@ export class ApproveNextRound implements AttemptApprover {
     if (state.added.length === ZERO || state.round === TWELVE) {
       return state.attempt;
     }
-    const nextAttempt: NetworkAttempt = await this.executor.execute(
+    const nextAttempt: NetworkAttempt = await this.collaborators.executor.execute(
       request.ctx,
       request.base,
       state.network.assert,

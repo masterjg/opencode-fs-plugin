@@ -9,6 +9,6 @@ export interface FindEntryChecker {
     ctx: Ro<RunContext>,
     full: string,
     stats: Ro<Stats>,
-    options: FindOptions,
+    options: Ro<FindOptions>,
   ) => Promise<boolean>;
 }

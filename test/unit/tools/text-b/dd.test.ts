@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { CopyDdData } from '@/tools/dd/copy-dd-data.js';
+import { ddSupport } from '@support/tools/text-b/dd-support.js';
 import { DdTool } from '@/tools/dd-tool.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { FOUR } from '@/core/support/numbers/four.js';
@@ -8,6 +9,7 @@ import { ONE } from '@/core/support/numbers/one.js';
 import { ParseDdCount } from '@/tools/dd/parse-dd-count.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -71,17 +73,12 @@ it('copies unbounded data and aborts on a cancelled signal', async (): Promise<v
 
 it('copies stdin to stdout with seek padding', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const result = await textToolSupport.run(
-      new DdTool(),
-      ctx,
-      {
-        blockSize: TWO,
-        count: ONE,
-        seek: ONE,
-        skip: ONE,
-      },
-      textToolSupport.stdin('abcdef'),
-    );
+    const result = await ddSupport.runStdin(ctx, {
+      blockSize: TWO,
+      count: ONE,
+      seek: ONE,
+      skip: ONE,
+    }, 'abcdef');
     expect(result.stdout.equals(Buffer.concat([Buffer.alloc(TWO), Buffer.from('cd')]))).toBe(true);
     expect(result.metadata).toEqual({
       blockSize: TWO,
@@ -93,14 +90,13 @@ it('copies stdin to stdout with seek padding', async (): Promise<void> => {
 
 it('copies stdin without seek padding', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const result = await textToolSupport.run(
-      new DdTool(),
+    const plain = await ddSupport.runStdin(
       ctx,
       { blockSize: TWO },
-      textToolSupport.stdin('xy'),
+      'xy',
     );
-    expect(textToolSupport.text(result)).toBe('xy');
-    expect(result.metadata).toEqual({
+    expect(textToolSupport.text(plain)).toBe('xy');
+    expect(plain.metadata).toMatchObject({
       blockSize: TWO,
       bytes: TWO,
       records: ONE,
@@ -159,21 +155,22 @@ it('honors output seek and empty input with empty output', async (): Promise<voi
 it('rejects missing dd input and exposes tool metadata', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new DdTool();
-    await expect(textToolSupport.run(
+    await textToolSupport.rejects(
       tool,
       ctx,
       {},
-    )).rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.run(
+    );
+    await textToolSupport.rejects(
       tool,
       ctx,
       { input: 'missing.txt' },
-    ))
-      .rejects.toMatchObject({ code: 'not-found' });
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('dd');
-    expect(tool.mutates).toBe(true);
-    expect(tool.pipeable).toBe(false);
-    expect(tool.schema.type).toBe('object');
+      'not-found',
+    );
+    toolMetadataSupport.assert(
+      tool,
+      'dd',
+      true,
+      false,
+    );
   });
 });

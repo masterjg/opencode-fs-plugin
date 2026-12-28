@@ -4,17 +4,10 @@ import type { Executable } from './executable.js';
 import type { ExecutableProber } from './executable-prober.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Probes executable directories until a regular executable file is found. */
-export class ProbeExecutable implements ExecutableProber {
-  private readonly runtime: Ro<Runtime>;
-
-  public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
-  }
-
+export class ProbeExecutable extends RuntimeService implements ExecutableProber {
   public async probe(
     command: string,
     directories: readonly string[],

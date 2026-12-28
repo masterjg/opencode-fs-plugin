@@ -35,6 +35,14 @@ export class LsListingService {
     this.reader = new LsEntryReader(ctx.runtime);
   }
 
+  /** Reports whether a listed entry should be traversed recursively. */
+  private static isRecursible(entry: Ro<LsEntry>): boolean {
+    if (entry.name === DOT || entry.name === DOT_DOT) {
+      return false;
+    }
+    return entry.stats.isDirectory();
+  }
+
   /** Lists one resolved target as newline-joined output lines. */
   public async listTarget(target: Ro<ResolvedTarget>): Promise<string> {
     const stats: Stats = await this.ctx.sandbox.lstat(target.full, target.requested);
@@ -66,21 +74,21 @@ export class LsListingService {
     if ((this.input.recursive ?? false) && listingPath.depth > ZERO) {
       lines.push(`${listingPath.requested}:`);
     }
-    const entries: LsEntry[] = await this.reader.read(this.ctx, listingPath.full, this.input);
+    const entries: LsEntry[] = await this.reader.read(
+      this.ctx,
+      listingPath.full,
+      this.input,
+    );
     if (this.input.long ?? false) {
       lines.push(`total ${String(this.totalBlocks(entries))}`);
     }
-    lines.push(...await this.formatter.formatAll(this.ctx, entries, this.input));
+    lines.push(...await this.formatter.formatAll(
+      this.ctx,
+      entries,
+      this.input,
+    ));
     lines.push(...await this.recursiveLines(entries, listingPath));
     return lines;
-  }
-
-  /** Reports whether a listed entry should be traversed recursively. */
-  private isRecursible(entry: Ro<LsEntry>): boolean {
-    if (entry.name === DOT || entry.name === DOT_DOT) {
-      return false;
-    }
-    return entry.stats.isDirectory();
   }
 
   /** Recursively renders subdirectory sections in entry order. */
@@ -93,7 +101,7 @@ export class LsListingService {
     }
     const lines: string[] = [];
     await this.ctx.tasks.eachSequential(entries, async (entry: Ro<LsEntry>): Promise<void> => {
-      if (!this.isRecursible(entry)) {
+      if (!LsListingService.isRecursible(entry)) {
         return;
       }
       const label: string = listingPath.requested === DOT

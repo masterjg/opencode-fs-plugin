@@ -5,8 +5,7 @@ import { LnTool } from '@/tools/ln-tool.js';
 import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-support.js';
 
 it('creates symbolic links with verbose reporting', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     const symbolic = await writeFixtureSupport.invoke(new LnTool(), fixture, {
       destination: 'beta',
       source: 'alpha.txt',
@@ -20,8 +19,7 @@ it('creates symbolic links with verbose reporting', async (): Promise<void> => {
 });
 
 it('creates relative, quiet, and dangling symbolic links', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.mkdir('sub');
     const relative = await writeFixtureSupport.invoke(new LnTool(), fixture, {
       destination: 'sub/link',
@@ -49,8 +47,7 @@ it('creates relative, quiet, and dangling symbolic links', async (): Promise<voi
 });
 
 it('creates hard links and multiple links into a directory', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.write('beta.txt', 'beta');
     const hard = await writeFixtureSupport.invoke(new LnTool(), fixture, {
       destination: 'hard',
@@ -95,22 +92,16 @@ it('hard-links symlinks themselves and follows symlinks by default', async (): P
 
 it('rejects invalid source sets', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await expect(writeFixtureSupport.invoke(
-      new LnTool(),
-      fixture,
-      { destination: 'x' },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new LnTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new LnTool()).rejects({ destination: 'x' }, 'invalid');
+    await writeFixtureSupport.bind(fixture, new LnTool()).rejects({
       destination: 'not-dir',
       sources: ['alpha', 'beta'],
-    })).rejects.toMatchObject({ code: 'not-directory' });
+    }, 'not-directory');
   });
 });
 
 it('replaces destinations with force and creates missing force destinations', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.write('dest.txt', 'old');
     const replaced = await writeFixtureSupport.invoke(new LnTool(), fixture, {
       destination: 'dest.txt',
@@ -127,73 +118,78 @@ it('replaces destinations with force and creates missing force destinations', as
     });
     expect(newForce.metadata).toEqual({ created: [`${fixture.root}/new-force-link`] });
     await fixture.write('taken.txt', 'taken');
-    await expect(writeFixtureSupport.invoke(new LnTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new LnTool()).rejects({
       destination: 'taken.txt',
       source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'exists' });
-    await expect(writeFixtureSupport.invoke(new LnTool(), fixture, {
+    }, 'exists');
+    await writeFixtureSupport.bind(fixture, new LnTool()).rejects({
       destination: 'missing-source-link',
       source: 'missing.txt',
-    })).rejects.toMatchObject({ code: 'not-found' });
+    }, 'not-found');
   });
 });
 
 it('maps directory probe failures', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await expect(writeFixtureSupport.invoke(new LnTool(), fixture, {
+  await writeFixtureSupport.rejectsInAlpha(
+    new LnTool(),
+    {
       destination: 'dest',
       source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'access' });
-  }, {
-    runtimeOverrides: {
-      lstat: errorSupport.failingFs('EACCES', 'lstat denied'),
     },
-  });
+    'access',
+    {
+      runtimeOverrides: {
+        lstat: errorSupport.failingFs('EACCES', 'lstat denied'),
+      },
+    },
+  );
 });
 
 it('maps unlink and link failures', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.write('dest', 'old');
-    await expect(writeFixtureSupport.invoke(new LnTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new LnTool()).rejects({
       destination: 'dest',
       force: true,
       source: 'alpha.txt',
       symbolic: true,
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       unlink: errorSupport.failingFs('EACCES', 'unlink denied'),
     },
   });
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await expect(writeFixtureSupport.invoke(new LnTool(), fixture, {
+  await writeFixtureSupport.rejectsInAlpha(
+    new LnTool(),
+    {
       destination: 'dest',
       source: 'alpha.txt',
       symbolic: true,
-    })).rejects.toMatchObject({ code: 'io' });
-  }, {
-    runtimeOverrides: {
-      symlink: errorSupport.failingFs('EIO', 'symlink failed'),
     },
-  });
+    'io',
+    {
+      runtimeOverrides: {
+        symlink: errorSupport.failingFs('EIO', 'symlink failed'),
+      },
+    },
+  );
 });
 
 it('propagates sandbox resolution failures', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha.txt', 'alpha');
-    await expect(writeFixtureSupport.invoke(new LnTool(), fixture, {
+  await writeFixtureSupport.rejectsInAlpha(
+    new LnTool(),
+    {
       destination: 'link',
       source: 'alpha.txt',
-    })).rejects.toMatchObject({ code: 'access' });
-  }, {
-    sandboxOverrides: {
-      resolveForCreate: async (): Promise<never> => {
-        await Promise.resolve();
-        throw new FsError('denied', 'access');
+    },
+    'access',
+    {
+      sandboxOverrides: {
+        resolveForCreate: async (): Promise<never> => {
+          await Promise.resolve();
+          throw new FsError('ln denied', 'access');
+        },
       },
     },
-  });
+  );
 });

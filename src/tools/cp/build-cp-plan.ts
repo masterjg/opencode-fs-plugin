@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import type { CopyPlanValidating } from '@/tools/shared/copy/copy-plan-validating.js';
 import type { CpDestination } from './cp-destination.js';
 import type { CpEntry } from './cp-entry.js';
 import type { CpFlags } from './cp-flags.js';
@@ -6,13 +7,10 @@ import type { CpInput } from './cp-input.js';
 import type { CpPlan } from './cp-plan.js';
 import type { CpPlanner } from './cp-planner.js';
 import type { CpSource } from './cp-path.js';
-import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 const DISABLED: boolean = false;
 
 /** Metadata-backed cp destination and copy job planner. */
@@ -25,10 +23,10 @@ export class CpPlanBuilder implements CpPlanner {
 
   private readonly disabled: boolean = DISABLED;
 
-  private readonly metadata: Ro<FileMetadataReader>;
+  private readonly support: Ro<CopyPlanValidating>;
 
-  public constructor(metadata: Ro<FileMetadataReader>) {
-    this.metadata = metadata;
+  public constructor(support: Ro<CopyPlanValidating>) {
+    this.support = support;
   }
 
   private static destinationCandidate(destination: Ro<CpDestination>, source: Ro<CpSource>): string {
@@ -64,7 +62,7 @@ export class CpPlanBuilder implements CpPlanner {
   ): Promise<CpPlan> {
     const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
     const destinationTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(input.destination);
-    const directory: boolean = await this.destinationDirectory(destinationTarget.full, sources.length);
+    const directory: boolean = await this.support.destinationDirectory(destinationTarget.full, sources.length);
     const destination: CpDestination = {
       directory,
       full: destinationTarget.full,
@@ -97,14 +95,5 @@ export class CpPlanBuilder implements CpPlanner {
       preserve: input.preserve ?? this.disabled,
       recursive: input.recursive ?? this.disabled,
     };
-  }
-
-  private async destinationDirectory(full: string, sourceCount: number): Promise<boolean> {
-    const stats = await this.metadata.optionalLstat(full);
-    const directory: boolean = stats?.isDirectory() ?? false;
-    if (sourceCount > ONE && !directory) {
-      throw new FsError('Multiple sources require an existing directory destination.', 'not-directory');
-    }
-    return directory;
   }
 }

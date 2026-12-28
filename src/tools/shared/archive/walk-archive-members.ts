@@ -24,10 +24,11 @@ export class ConcurrentArchiveMemberWalker implements ArchiveMemberWalking {
     runtime: Ro<Runtime>,
     errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer(),
   ) {
+    const concurrency = new EnvironmentConcurrencyResolver(runtime);
     this.walker = new ConcurrentTreeWalker(
       runtime,
       errors,
-      new EnvironmentConcurrencyResolver(runtime),
+      concurrency,
     );
   }
 

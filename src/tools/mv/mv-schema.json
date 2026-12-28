@@ -1,0 +1,69 @@
+{
+  "description": "Move or rename files and directories with Linux `mv` semantics (`-f`, `-n`, `-u`, `-v`). Cross-device moves fall back to copy-then-remove.",
+  "mutates": true,
+  "name": "mv",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "destination": {
+        "kind": "String",
+        "options": {
+          "minLength": 1
+        }
+      },
+      "force": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Overwrite existing destinations (`-f`)."
+        }
+      },
+      "noClobber": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Never overwrite (`-n`)."
+        }
+      },
+      "source": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `sources`.",
+          "minLength": 1
+        }
+      },
+      "sources": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "update": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Move only when the source is newer (`-u`)."
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report moved paths (`-v`)."
+        }
+      }
+    }
+  }
+}

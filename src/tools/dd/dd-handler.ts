@@ -13,11 +13,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes dd requests by copying blocks and formatting results. */
 export class DdHandler implements ToolHandler<DdInput> {
-  private readonly copier: DdBlockCopier = new CopyDdBlocks();
-
   private readonly results: ResultFactory = new BufferResultFactory();
-
-  private readonly zero: number = ZERO;
 
   /** Executes one dd request and returns stdout or a transfer summary. */
   public async execute(
@@ -25,7 +21,8 @@ export class DdHandler implements ToolHandler<DdInput> {
     input: Ro<DdInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
-    const run: DdRun = await this.copier.run(
+    const copier: DdBlockCopier = new CopyDdBlocks();
+    const run: DdRun = await copier.run(
       ctx,
       input,
       io,
@@ -56,7 +53,7 @@ export class DdHandler implements ToolHandler<DdInput> {
     }
     const stdout: Buffer = typeof run.outputPath === 'undefined'
       ? Buffer.concat(run.chunks)
-      : Buffer.alloc(this.zero);
+      : Buffer.alloc(ZERO);
     return this.results.binary(stdout, metadata);
   }
 }

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yauzl entry types are mutable */
 import type { PlannedZipEntry } from './planned-zip-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -9,7 +8,7 @@ import type { ZipOverwriteOptions } from './zip-overwrite-options.js';
 export interface ZipPlanning {
   readonly plan: (
     ctx: Ro<RunContext>,
-    zip: ZipContents,
+    zip: Ro<ZipContents>,
     input: Ro<ZipOverwriteOptions>,
     root: string,
   ) => Promise<PlannedZipEntry[]>;

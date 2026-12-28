@@ -12,6 +12,7 @@ import { PosixPermissionBitsResolver } from './posix-permission-bits-resolver.js
 import { PosixWhoMaskResolver } from './posix-who-mask-resolver.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SIX } from '../../support/numbers/six.js';
 import { THREE } from '../../support/numbers/three.js';
 import { ZERO } from '../../support/numbers/zero.js';
@@ -43,7 +44,7 @@ const TYPE_CHARS: ReadonlyMap<number, string> = new Map<number, string>([
 ]);
 
 /** POSIX mode formatter, parser, and umask-safe mode transformer. */
-export class PosixFileModeCodec implements FileModeCodec {
+export class PosixFileModeCodec extends RuntimeService implements FileModeCodec {
   private readonly bitwise: Ro<BitwiseOperations>;
 
   private readonly defaultUmask: number = OCTAL_022;
@@ -54,23 +55,21 @@ export class PosixFileModeCodec implements FileModeCodec {
 
   private readonly radix: number = EIGHT;
 
-  private readonly runtime: Ro<Runtime>;
-
   private readonly typeChars: ReadonlyMap<number, string> = TYPE_CHARS;
 
   public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
+    super(runtime);
     const bitwise = new IntegerBitwiseOperations();
     this.bitwise = bitwise;
     const regexGroups = new NamedRegexGroups();
     const whoMasks = new PosixWhoMaskResolver(bitwise);
     const permissionBits = new PosixPermissionBitsResolver(bitwise);
-    const clauses = new PosixModeClauseApplier(
+    const clauses = new PosixModeClauseApplier({
       bitwise,
+      permissionBits,
       regexGroups,
       whoMasks,
-      permissionBits,
-    );
+    });
     this.parser = new PosixModeParser(bitwise, clauses);
   }
 

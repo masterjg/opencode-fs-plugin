@@ -1,0 +1,75 @@
+{
+  "description": "Change file modes with Linux `chmod` semantics (`-R`, `--reference`, `-v`, `-c`, `-f`). Supports octal and symbolic modes.",
+  "mutates": true,
+  "name": "chmod",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "changes": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report only actual changes (`-c`)."
+        }
+      },
+      "mode": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Octal or symbolic mode, e.g. 755 or u=rwx,go=rx."
+        }
+      },
+      "noDereference": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Refuse to follow symlinks (`-h`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "recursive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Change modes recursively (`-R`)."
+        }
+      },
+      "reference": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Use another file's mode (`--reference`)."
+        }
+      },
+      "silent": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Suppress most errors (`-f`)."
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report every changed path (`-v`)."
+        }
+      }
+    }
+  }
+}

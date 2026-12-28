@@ -26,14 +26,17 @@ interface CommandOptionFixture {
 const makeResolver = (runtime: Ro<Runtime>): ValidatedCommandOptionResolver => {
   const entries = new StrictOptionEntryParser();
   const errors = new ErrnoErrorNormalizer();
+  const envFileResolver = new DeduplicatedEnvFileSourceResolver(entries);
+  const envVarsResolver = new ValidatedCommandEnvVarsResolver(new ShellEnvNameValidator());
+  const pathResolver = new TrustedCommandPathResolver({
+    entries,
+    errors,
+    runtime,
+  });
   return new ValidatedCommandOptionResolver({
-    envFileResolver: new DeduplicatedEnvFileSourceResolver(entries),
-    envVarsResolver: new ValidatedCommandEnvVarsResolver(new ShellEnvNameValidator()),
-    pathResolver: new TrustedCommandPathResolver({
-      entries,
-      errors,
-      runtime,
-    }),
+    envFileResolver,
+    envVarsResolver,
+    pathResolver,
   });
 };
 

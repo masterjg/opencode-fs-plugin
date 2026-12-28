@@ -1,12 +1,7 @@
 import type { OpenedTextInput } from './opened-text-input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import type { RunContext } from '@/core/contracts/run-context.js';
+import type { TextInputOperation } from './text-input-operation.js';
 
 /** Opens tool input paths or stdin as a byte stream after target resolution. */
 export interface TextInputOpener {
-  readonly open: (
-    ctx: Ro<RunContext>,
-    paths: readonly string[],
-    stdin?: Ro<AsyncIterable<Buffer>>,
-  ) => Promise<OpenedTextInput>;
+  readonly open: TextInputOperation<OpenedTextInput>;
 }

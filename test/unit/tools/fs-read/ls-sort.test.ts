@@ -23,7 +23,11 @@ it('sorts by name, reverse order, directory grouping, and unsorted mode', async 
     const tool = new LsTool();
     const named = await fixture.run(tool, { paths: ['.'], sortBy: 'name' });
     expect(orderOf(lsSupport.text(named)).at(ZERO)).toBe('adir');
-    const reversed = await fixture.run(tool, { paths: ['.'], reverse: true, sortBy: 'name' });
+    const reversed = await fixture.run(tool, {
+      paths: ['.'],
+      reverse: true,
+      sortBy: 'name',
+    });
     expect(orderOf(lsSupport.text(reversed)).at(ZERO)).toBe('zdir');
     const grouped = await fixture.run(tool, { groupDirectoriesFirst: true, paths: ['.'] });
     expect(orderOf(lsSupport.text(grouped)).at(ZERO)).toBe('zdir');

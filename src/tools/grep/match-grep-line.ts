@@ -26,7 +26,11 @@ export class MatchGrepLine {
       matched: false,
     };
     for (let index: number = this.zero; index < line.rows.length; index += this.one) {
-      state = this.runRow(index, line, state);
+      state = this.runRow(
+        index,
+        line,
+        state,
+      );
       const maxCount: number | undefined = line.options.maxCount;
       if (typeof maxCount !== 'undefined' && state.matched && state.count >= maxCount) {
         break;
@@ -88,7 +92,11 @@ export class MatchGrepLine {
         lines: [...state.lines, ...line.emitMatches(row, index)],
       };
     }
-    return this.emitContext(index, line, state);
+    return this.emitContext(
+      index,
+      line,
+      state,
+    );
   }
 
   /** Appends count and unmatched summary lines before returning state. */

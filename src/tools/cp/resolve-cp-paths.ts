@@ -1,33 +1,21 @@
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
+import type { CpPathResolverDependencies } from './cp-path-resolver-dependencies.js';
 import type { CpSource } from './cp-path.js';
 import type { CpSourcesResolver } from './cp-sources-resolver.js';
-import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Sandbox-backed cp source resolver with symlink referent capture. */
 export class CpPathResolver implements CpSourcesResolver {
-  private readonly aliases: Ro<InputAliasResolver>;
+  private readonly dependencies: Ro<CpPathResolverDependencies>;
 
-  private readonly metadata: Ro<FileMetadataReader>;
-
-  private readonly numbers: Ro<StatNumberConverter>;
-
-  public constructor(
-    metadata: Ro<FileMetadataReader>,
-    numbers: Ro<StatNumberConverter>,
-    aliases: Ro<InputAliasResolver>,
-  ) {
-    this.aliases = aliases;
-    this.metadata = metadata;
-    this.numbers = numbers;
+  public constructor(dependencies: Ro<CpPathResolverDependencies>) {
+    this.dependencies = dependencies;
   }
 
   public async resolve(
@@ -35,7 +23,7 @@ export class CpPathResolver implements CpSourcesResolver {
     input: Ro<CpInput>,
     flags: Ro<CpFlags>,
   ): Promise<CpSource[]> {
-    const requestedSources: readonly string[] = this.aliases.sourcesFrom(input);
+    const requestedSources: readonly string[] = this.dependencies.aliases.sourcesFrom(input);
     if (requestedSources.length === ZERO) {
       throw new FsError('cp needs sources: [...]', 'invalid');
     }
@@ -66,12 +54,12 @@ export class CpPathResolver implements CpSourcesResolver {
     }
     const isSymlink: boolean = !flags.dereference && stats.isSymbolicLink();
     const referent = isSymlink
-      ? await this.metadata.symlinkReferent(ctx.sandbox, requested)
+      ? await this.dependencies.metadata.symlinkReferent(ctx.sandbox, requested)
       : NO_VALUE;
     return {
-      dev: this.numbers.toNumber(stats.dev),
+      dev: this.dependencies.numbers.toNumber(stats.dev),
       full: target.full,
-      ino: this.numbers.toNumber(stats.ino),
+      ino: this.dependencies.numbers.toNumber(stats.ino),
       isDirectory: stats.isDirectory(),
       isSymlink,
       referent,

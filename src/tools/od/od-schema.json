@@ -1,0 +1,52 @@
+{
+  "description": "Hex dump files or stdin with offsets and an ASCII column (`-j`, `-N`, `-w`).",
+  "mutates": false,
+  "name": "od",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "length": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum bytes to dump.",
+          "minimum": 1
+        }
+      },
+      "offset": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Start byte offset. Default: 0.",
+          "minimum": 0
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "width": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Bytes per line. Default: 16.",
+          "maximum": 64,
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

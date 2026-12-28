@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import type { FindTargetResolving } from './find-target-resolving.js';
 import type { FindTrashPaths } from './find-trash-path.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
@@ -8,6 +9,7 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { SafeFindTargetResolver } from './resolve-find-target.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const TRASH_INFO_MODE = 0o600;
@@ -16,15 +18,21 @@ const TRASH_INFO_MODE = 0o600;
 export class TrashFindEntry {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
+  private readonly targets: Ro<FindTargetResolving> = new SafeFindTargetResolver();
+
+  /** Removes a stale trashinfo file after a cross-device failure. */
+  private static async removeInfo(runtime: Ro<Runtime>, infoPath: string): Promise<void> {
+    await runtime.fs.unlink(infoPath).catch((): undefined => NO_VALUE);
+  }
+
   /** Moves one matched entry into the XDG trash and returns its path. */
   public async trash(
     ctx: Ro<RunContext>,
     directories: Ro<FindTrashPaths>,
     requested: string,
   ): Promise<string> {
-    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
-    ctx.sandbox.assertSafeToDelete(target.full);
-    await ctx.permission.assert([{ boundary: target.full, target }]);
+    const target: ResolvedTarget = await this.targets.resolve(ctx, requested);
+    await ctx.permissionFor('fs_trash').assert([{ boundary: target.full, target }]);
     const name: string = await this.availableName(
       ctx.runtime,
       directories.files,
@@ -45,6 +53,27 @@ export class TrashFindEntry {
       requested,
     );
     return requested;
+  }
+
+  /** Chooses a non-existing numbered trash name. */
+  private async availableName(
+    runtime: Ro<Runtime>,
+    dir: string,
+    base: string,
+    suffix: number,
+  ): Promise<string> {
+    const candidate: string = suffix === ZERO ? base : `${base}.${String(suffix)}`;
+    const exists: boolean = await runtime.fs.lstat(path.join(dir, candidate))
+      .then((): boolean => true, (): boolean => false);
+    if (!exists) {
+      return candidate;
+    }
+    return await this.availableName(
+      runtime,
+      dir,
+      base,
+      suffix + ONE,
+    );
   }
 
   /** Renames an entry into the trash files directory. */
@@ -77,29 +106,8 @@ export class TrashFindEntry {
     if (this.errors.code(error) !== 'EXDEV') {
       throw this.errors.from(error);
     }
-    await runtime.fs.unlink(infoPath).catch((): undefined => NO_VALUE);
+    await TrashFindEntry.removeInfo(runtime, infoPath);
     throw new FsError(`Cannot trash across filesystems: "${requested}".`, 'cross-device');
-  }
-
-  /** Chooses a non-existing numbered trash name. */
-  private async availableName(
-    runtime: Ro<Runtime>,
-    dir: string,
-    base: string,
-    suffix: number,
-  ): Promise<string> {
-    const candidate: string = suffix === ZERO ? base : `${base}.${String(suffix)}`;
-    const exists: boolean = await runtime.fs.lstat(path.join(dir, candidate))
-      .then((): boolean => true, (): boolean => false);
-    if (!exists) {
-      return candidate;
-    }
-    return await this.availableName(
-      runtime,
-      dir,
-      base,
-      suffix + ONE,
-    );
   }
 
   /** Writes the `.trashinfo` record for one trashed entry. */

@@ -1,56 +1,31 @@
-import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { CanonicalSandboxFactory } from '@/core/sandbox/canonical-sandbox-factory.js';
-import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
-import type { EnvFileSource } from '@/core/environment/env-file/env-file-source.js';
+import type { CommandContextOptions } from '@support/tool/command-context-options.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { PermissionGate } from '@/core/permissions/permission-gate.js';
 import type { PermissionRules } from '@/core/permissions/permission-rules.js';
-import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
+import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { Runtime } from '@/core/runtime/runtime.js';
+import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
-class CommandGate implements PermissionGate {
-  public readonly requests: (readonly Ro<PermissionEntry>[])[] = [];
-
-  public readonly trusted: (readonly string[])[] = [];
-
+class CommandGate extends RecordingPermissionGate {
   private readonly ruleList: PermissionRules;
 
   public constructor(rules: PermissionRules = []) {
+    super();
     this.ruleList = rules;
   }
 
-  public async assert(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
-    await Promise.resolve();
-    this.requests.push(entries.map((entry: Ro<PermissionEntry>): PermissionEntry => ({ ...entry })));
-  }
-
-  public async assertExternal(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
-    await this.assert(entries);
-  }
-
-  public async assertTrusted(resources: readonly string[]): Promise<void> {
-    await Promise.resolve();
-    this.trusted.push([...resources]);
-  }
-
-  public async rules(): Promise<PermissionRules> {
+  public override async rules(): Promise<PermissionRules> {
     await Promise.resolve();
     return this.ruleList;
   }
 }
 
-interface ContextOptions {
-  readonly commandEnvFiles?: readonly EnvFileSource[];
-  readonly commandEnvVars?: Readonly<Record<string, string>>;
-  readonly commandPaths?: readonly string[];
-  readonly concurrency?: number;
+interface ContextOptions extends CommandContextOptions {
   readonly env?: Readonly<Record<string, string | undefined>>;
   readonly permission?: PermissionGate;
   readonly signal?: Ro<AbortSignal>;
@@ -66,28 +41,20 @@ interface ContextFixture {
 
 interface ContextParts {
   readonly gate: CommandGate;
-  readonly runtime: Ro<Runtime>;
+  readonly runtime: Ro<TestRuntime>;
   readonly sandbox: Sandbox;
 }
 
-const makeContext = (parts: Ro<ContextParts>, options: Ro<ContextOptions>): RunContext => {
-  const concurrency: number = options.concurrency ?? ONE;
-  const permission: PermissionGate = options.permission ?? parts.gate;
-  return {
-    commandEnvFiles: options.commandEnvFiles ?? [],
-    commandEnvVars: options.commandEnvVars ?? {},
-    commandPaths: options.commandPaths ?? [],
-    concurrency,
-    jobs: new DisposableJobManager(),
-    permission,
-    permissionGates: new RecordingGateFactory(),
-    runtime: parts.runtime,
-    sandbox: parts.sandbox,
-    signal: options.signal ?? new AbortController().signal,
-    tasks: new BoundedConcurrencyController(concurrency),
-    tmpdir: parts.runtime.tmpdir(),
-  };
-};
+const makeContext = (parts: Ro<ContextParts>, options: Ro<ContextOptions>): RunContext => runContextSupport.create({
+  ...typeof options.commandEnvFiles === 'undefined' ? {} : { commandEnvFiles: options.commandEnvFiles },
+  ...typeof options.commandEnvVars === 'undefined' ? {} : { commandEnvVars: options.commandEnvVars },
+  ...typeof options.commandPaths === 'undefined' ? {} : { commandPaths: options.commandPaths },
+  ...typeof options.concurrency === 'undefined' ? {} : { concurrency: options.concurrency },
+  permission: options.permission ?? parts.gate,
+  runtime: parts.runtime,
+  sandbox: parts.sandbox,
+  ...typeof options.signal === 'undefined' ? {} : { signal: options.signal },
+});
 
 const permissionGate = (rules: PermissionRules = []): CommandGate => new CommandGate(rules);
 

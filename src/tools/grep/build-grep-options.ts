@@ -1,21 +1,43 @@
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
 import type { GrepInput } from './grep-input.js';
 import type { GrepOptions } from './grep-options.js';
+import type { PatternCompiler } from './pattern-compiler.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { ValidatedPatternCompiler } from './validated-pattern-compiler.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
+const EMPTY = '';
 const FIXED_META: RegExp = /[.*+?^${}()|[\]\\]/gu;
 const ESCAPE_REPLACEMENT = '\\$&';
+const FLAG_FALSE = false;
+const LINE_PREFIX = '^(?:';
+const LINE_SUFFIX = ')$';
+const WORD_PREFIX = '\\b(?:';
+const WORD_SUFFIX = ')\\b';
+
+interface GrepBounds {
+  readonly after: number;
+  readonly before: number;
+}
 
 /** Compiles grep patterns and derives shared resolved search options. */
 export class BuildGrepOptions {
-  private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
+  private readonly compiler: Ro<PatternCompiler> = new ValidatedPatternCompiler();
+
+  private readonly empty: string = EMPTY;
+
+  private readonly falseFlag: boolean = FLAG_FALSE;
 
   private readonly fixedMeta: RegExp = FIXED_META;
 
+  private readonly linePrefix: string = LINE_PREFIX;
+
+  private readonly lineSuffix: string = LINE_SUFFIX;
+
   private readonly replacement: string = ESCAPE_REPLACEMENT;
+
+  private readonly wordPrefix: string = WORD_PREFIX;
+
+  private readonly wordSuffix: string = WORD_SUFFIX;
 
   private readonly zero: number = ZERO;
 
@@ -23,25 +45,22 @@ export class BuildGrepOptions {
   public build(input: Ro<GrepInput>, showName: boolean): GrepOptions {
     const regex: RegExp = this.regex(input);
     return {
-      after: input.after ?? input.context ?? this.zero,
-      before: input.before ?? input.context ?? this.zero,
+      ...this.bounds(input),
       input,
       maxCount: input.maxCount ?? input.limit,
       regex,
       showName,
-      summary: (input.count ?? false)
-        || (input.filesWithMatches ?? false)
-        || (input.filesWithoutMatch ?? false),
+      summary: this.summary(input),
     };
   }
 
-  /** Compiles a regular expression turning syntax errors into FsError. */
-  private compile(pattern: string, flags: string): RegExp {
-    try {
-      return new RegExp(pattern, flags);
-    } catch (error: unknown) {
-      throw new FsError(`Invalid pattern: ${this.errors.message(error)}`, 'invalid');
-    }
+  /** Computes before and after context counts. */
+  private bounds(input: Ro<GrepInput>): GrepBounds {
+    const context: number = input.context ?? this.zero;
+    return {
+      after: input.after ?? context,
+      before: input.before ?? context,
+    };
   }
 
   /** Escapes regex metacharacters when fixed-string matching is enabled. */
@@ -52,17 +71,50 @@ export class BuildGrepOptions {
     return input.pattern;
   }
 
+  /** Builds regex flags from grep options. */
+  private flags(input: Ro<GrepInput>): string {
+    return `${this.letter(input.ignoreCase, 'i')}${this.letter(input.onlyMatching, 'g')}`;
+  }
+
+  /** Returns one flag character when enabled. */
+  private letter(enabled: boolean | undefined, character: string): string {
+    return enabled ?? this.falseFlag ? character : this.empty;
+  }
+
   /** Builds the final regex from escaped and wrapped source. */
   private regex(input: Ro<GrepInput>): RegExp {
-    let pattern: string = this.escape(input);
-    if (input.word ?? false) {
-      pattern = `\\b(?:${pattern})\\b`;
-    }
-    if (input.line ?? false) {
-      pattern = `^(?:${pattern})$`;
-    }
-    const ignoreCase: string = (input.ignoreCase ?? false) ? 'i' : '';
-    const onlyMatching: string = (input.onlyMatching ?? false) ? 'g' : '';
-    return this.compile(pattern, `${ignoreCase}${onlyMatching}`);
+    const escaped: string = this.escape(input);
+    const worded: string = this.wrapPattern(
+      escaped,
+      input.word,
+      this.wordPrefix,
+      this.wordSuffix,
+    );
+    return this.compiler.compile(
+      this.wrapPattern(
+        worded,
+        input.line,
+        this.linePrefix,
+        this.lineSuffix,
+      ),
+      this.flags(input),
+    );
+  }
+
+  /** Computes whether grep output is summary-only. */
+  private summary(input: Ro<GrepInput>): boolean {
+    return (input.count ?? this.falseFlag)
+      || (input.filesWithMatches ?? this.falseFlag)
+      || (input.filesWithoutMatch ?? this.falseFlag);
+  }
+
+  /** Wraps a pattern with prefix and suffix when the flag is enabled. */
+  private wrapPattern(
+    pattern: string,
+    enabled: boolean | undefined,
+    prefix: string,
+    suffix: string,
+  ): string {
+    return enabled ?? this.falseFlag ? `${prefix}${pattern}${suffix}` : pattern;
   }
 }

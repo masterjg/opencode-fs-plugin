@@ -1,0 +1,58 @@
+{
+  "description": "Number lines of files or stdin (`-ba`, `-v`, `-w`, `-s`).",
+  "mutates": false,
+  "name": "nl",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "all": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Number blank lines too (`-ba`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "separator": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Number separator (`-s`). Default: tab."
+        }
+      },
+      "start": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "First line number (`-v`). Default: 1.",
+          "minimum": 1
+        }
+      },
+      "width": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Number width (`-w`). Default: 6.",
+          "maximum": 20,
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

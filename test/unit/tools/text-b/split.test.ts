@@ -6,6 +6,7 @@ import { SplitChunkPlanner } from '@/tools/split/split-chunk.js';
 import { SplitTool } from '@/tools/split-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { WriteSplitChunks } from '@/tools/split/write-split-chunks.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -142,18 +143,17 @@ it('splits input files into byte chunks with default names', async (): Promise<v
 it('validates split arguments and capacity limits', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new SplitTool();
-    await expect(textToolSupport.run(
+    await textToolSupport.rejects(
       tool,
       ctx,
       {},
-    )).rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.run(
+    );
+    await textToolSupport.rejects(
       tool,
       ctx,
       { bytes: ONE, lines: ONE },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.run(
+    );
+    await textToolSupport.rejects(
       tool,
       ctx,
       {
@@ -161,8 +161,9 @@ it('validates split arguments and capacity limits', async (): Promise<void> => {
         numeric: true,
         suffixLength: ONE,
       },
+      'invalid',
       textToolSupport.stdin('abcdefghijk'),
-    )).rejects.toMatchObject({ code: 'invalid' });
+    );
   });
 });
 
@@ -174,11 +175,11 @@ it('reports missing split output targets and metadata', async (): Promise<void> 
       [],
     ))
       .rejects.toMatchObject({ code: 'invalid' });
-    const tool = new SplitTool();
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('split');
-    expect(tool.mutates).toBe(true);
-    expect(tool.pipeable).toBe(false);
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      new SplitTool(),
+      'split',
+      true,
+      false,
+    );
   });
 });

@@ -1,0 +1,84 @@
+{
+  "description": "Apply `s/pattern/replacement/flags` substitutions with Linux `sed` semantics for the common substitution form (`-e`, `-i`, `-E`, `-n`). Full sed command language is not supported.",
+  "mutates": false,
+  "name": "sed",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "expression": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `expressions`.",
+          "minLength": 1
+        }
+      },
+      "expressions": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Additional -e expressions."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "extendedRegexp": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Use extended regular expressions (`-E`)."
+        }
+      },
+      "inPlace": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Edit files in place (`-i`)."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `paths`.",
+          "minLength": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to process. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "quiet": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Suppress automatic output (`-n`)."
+        }
+      },
+      "script": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "sed substitution, e.g. s/old/new/g."
+        }
+      }
+    }
+  }
+}

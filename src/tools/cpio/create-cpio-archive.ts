@@ -2,16 +2,12 @@ import type { ArchiveOutputWriting } from '@/tools/shared/archive/archive-output
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CpioArchiveCreating } from './cpio-archive-creating.js';
 import type { CpioEncoding } from './cpio-encoding.js';
-import type { CpioInput } from './cpio-input.js';
 import type { CpioMember } from './cpio-member.js';
 import type { CpioSourceCollecting } from './cpio-source-collecting.js';
 import { CpioSourceCollector } from './collect-cpio-sources.js';
-import type { IO } from '@/core/contracts/io.js';
 import { NewcCpioEncoder } from './encode-cpio.js';
-import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from '@/tools/shared/archive/write-archive-output.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
@@ -25,12 +21,12 @@ export class CpioArchiveWriter implements CpioArchiveCreating {
 
   private readonly sources: Ro<CpioSourceCollecting> = new CpioSourceCollector();
 
-  public async create(
-    ctx: Ro<RunContext>,
-    input: Ro<CpioInput>,
-    io: Ro<IO>,
-    archive: Ro<ResolvedTarget>,
-  ): Promise<ToolResult> {
+  public readonly create: CpioArchiveCreating['create'] = async (
+    ctx,
+    input,
+    io,
+    archive,
+  ): Promise<ToolResult> => {
     const entries: CpioMember[] = await this.sources.collect(
       ctx,
       input,
@@ -47,5 +43,5 @@ export class CpioArchiveWriter implements CpioArchiveCreating {
       archive: input.archive,
       members: names.length,
     });
-  }
+  };
 }

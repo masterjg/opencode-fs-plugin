@@ -20,7 +20,7 @@ it('propagates configured follow target resolution failures', async (): Promise<
     const coded = sandboxOverrideSupport.override(fixture.sandbox, {
       resolveFollow: async (): Promise<never> => {
         await Promise.resolve();
-        throw new FsError('denied', 'access');
+        throw new FsError('follow denied', 'access');
       },
     });
     const codedActive = textToolSupport.contextWith(fixture, { sandbox: coded });

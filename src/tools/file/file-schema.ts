@@ -1,30 +1,10 @@
-import { ONE } from '@/core/support/numbers/one.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SchemaBuilder } from '@/core/schema/schema-builder.js';
-import type { SchemaProvider } from '@/core/contracts/schema-provider.js';
-import type { TSchema } from '@sinclair/typebox';
+import { CatalogSchema } from '@/tools/shared/schema/catalog-schema.js';
+import spec from './file-schema.json' with { type: 'json' };
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 
-/** Schema definition for the `file` tool. */
-export class FileSchema implements SchemaProvider {
-  public readonly schema: TSchema;
-
+/** Schema metadata and field definition for the `file` tool. */
+export class FileSchema extends CatalogSchema {
   public constructor() {
-    const builder: Ro<SchemaBuilder> = new TypeBoxSchemaBuilder();
-    this.schema = builder.object(
-      {
-        mime: builder.optional(builder.boolean({
-          description: 'Print MIME types instead of descriptions.',
-        })),
-        paths: builder.array(
-          builder.string({ minLength: ONE }),
-          {
-            description: 'Files to inspect.',
-            minItems: ONE,
-          },
-        ),
-      },
-      { additionalProperties: false },
-    );
+    super(spec, new TypeBoxSchemaBuilder());
   }
 }

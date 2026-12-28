@@ -44,13 +44,51 @@ export class LsEntryFormatter {
     this.text = text;
   }
 
+  /** Reads an optional boolean flag with a false default. */
+  private static flag(value: boolean | undefined): boolean {
+    return value ?? false;
+  }
+
+  /** Renders the symlink target suffix when known. */
+  private static linkSuffix(entry: Ro<LsEntry>): string {
+    if (typeof entry.link === 'undefined') {
+      return '';
+    }
+    return ` -> ${entry.link}`;
+  }
+
+  /** Reports whether a directory slash must be appended. */
+  private static needsSlash(entry: Ro<LsEntry>, options: Ro<LsOptions>, classified: string): boolean {
+    return (options.slash ?? false) && entry.stats.isDirectory() && !classified.endsWith('/');
+  }
+
+  /** Applies optional C-style name quoting. */
+  private static quotedName(entry: Ro<LsEntry>, options: Ro<LsOptions>): string {
+    if (options.quote ?? false) {
+      return JSON.stringify(entry.name);
+    }
+    return entry.name;
+  }
+
+  /** Reports whether the short single-line format applies. */
+  private static simpleFormat(options: Ro<LsOptions>): boolean {
+    return !LsEntryFormatter.flag(options.long)
+      && !LsEntryFormatter.flag(options.numericIds)
+      && !LsEntryFormatter.flag(options.noOwner)
+      && !LsEntryFormatter.flag(options.noGroup);
+  }
+
   /** Formats one entry in short or long form. */
   public async format(entry: Ro<LsEntry>, options: Ro<LsOptions>): Promise<string> {
     const name: string = this.displayName(entry, options);
-    if (this.simpleFormat(options)) {
+    if (LsEntryFormatter.simpleFormat(options)) {
       return `${this.inlinePrefix(entry, options)}${name}`;
     }
-    return await this.longEntry(entry, options, name);
+    return await this.longEntry(
+      entry,
+      options,
+      name,
+    );
   }
 
   /** Formats entries concurrently while preserving input order. */
@@ -69,11 +107,15 @@ export class LsEntryFormatter {
   /** Builds the displayed name with classification, quoting, and slashes. */
   private displayName(entry: Ro<LsEntry>, options: Ro<LsOptions>): string {
     const classified: string = this.classifier.classify(
-      this.quotedName(entry, options),
+      LsEntryFormatter.quotedName(entry, options),
       entry.stats,
       options.classify ?? false,
     );
-    if (this.needsSlash(entry, options, classified)) {
+    if (LsEntryFormatter.needsSlash(
+      entry,
+      options,
+      classified,
+    )) {
       return `${classified}/`;
     }
     return classified;
@@ -85,11 +127,6 @@ export class LsEntryFormatter {
       return this.text.humanSize(this.numbers.toNumber(entry.stats.size));
     }
     return String(this.numbers.toNumber(entry.stats.size));
-  }
-
-  /** Reads an optional boolean flag with a false default. */
-  private flag(value: boolean | undefined): boolean {
-    return value ?? false;
   }
 
   /** Builds the short-format inode and block prefix. */
@@ -104,14 +141,6 @@ export class LsEntryFormatter {
     return prefix;
   }
 
-  /** Renders the symlink target suffix when known. */
-  private linkSuffix(entry: Ro<LsEntry>): string {
-    if (typeof entry.link === 'undefined') {
-      return '';
-    }
-    return ` -> ${entry.link}`;
-  }
-
   /** Formats one entry as a long listing row. */
   private async longEntry(entry: Ro<LsEntry>, options: Ro<LsOptions>, name: string): Promise<string> {
     const parts: string[] = this.optionalColumns(entry, options);
@@ -124,12 +153,7 @@ export class LsEntryFormatter {
       this.displaySize(entry, options).padStart(EIGHT),
       this.time.format(entry.stats.mtime, options),
     );
-    return `${parts.join(' ')} ${name}${this.linkSuffix(entry)}`;
-  }
-
-  /** Reports whether a directory slash must be appended. */
-  private needsSlash(entry: Ro<LsEntry>, options: Ro<LsOptions>, classified: string): boolean {
-    return (options.slash ?? false) && entry.stats.isDirectory() && !classified.endsWith('/');
+    return `${parts.join(' ')} ${name}${LsEntryFormatter.linkSuffix(entry)}`;
   }
 
   /** Builds the optional block-count and inode long columns. */
@@ -142,21 +166,5 @@ export class LsEntryFormatter {
       columns.push(String(this.numbers.toNumber(entry.stats.ino)));
     }
     return columns;
-  }
-
-  /** Applies optional C-style name quoting. */
-  private quotedName(entry: Ro<LsEntry>, options: Ro<LsOptions>): string {
-    if (options.quote ?? false) {
-      return JSON.stringify(entry.name);
-    }
-    return entry.name;
-  }
-
-  /** Reports whether the short single-line format applies. */
-  private simpleFormat(options: Ro<LsOptions>): boolean {
-    return !this.flag(options.long)
-      && !this.flag(options.numericIds)
-      && !this.flag(options.noOwner)
-      && !this.flag(options.noGroup);
   }
 }

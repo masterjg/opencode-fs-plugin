@@ -1,0 +1,34 @@
+{
+  "description": "Identify file types by content magic (ELF, images, archives, compression, SQLite, wasm, text, data).",
+  "mutates": false,
+  "name": "file",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "mime": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print MIME types instead of descriptions."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "description": "Files to inspect.",
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

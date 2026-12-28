@@ -1,0 +1,80 @@
+{
+  "description": "Compute file checksums like `sha256sum`/`md5sum` (`md5`, `sha1`, `sha256`, `sha512`). Hashes multiple files in parallel; omit files to hash stdin.",
+  "mutates": false,
+  "name": "hash",
+  "pipeable": "sink",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "algorithm": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Hash algorithm. Default: sha256."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "md5"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "sha1"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "sha256"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "sha512"
+          }
+        ]
+      },
+      "files": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to hash. Omit to hash stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `files`.",
+          "minLength": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Alias for `files`."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "tag": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Use BSD-style tagged output (`--tag`)."
+        }
+      }
+    }
+  }
+}

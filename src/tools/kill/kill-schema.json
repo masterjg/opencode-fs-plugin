@@ -1,0 +1,83 @@
+{
+  "description": "Send a signal to processes (`HUP`, `INT`, `QUIT`, `KILL`, `TERM`, `USR1`, `USR2`, `STOP`, `CONT`). Pid 1 and process groups are never targeted.",
+  "mutates": true,
+  "name": "kill",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "dryRun": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report targets without signalling them."
+        }
+      },
+      "pids": {
+        "kind": "Array",
+        "options": {
+          "description": "Process ids to signal. Pid 0, 1, and negative groups are rejected.",
+          "minItems": 1
+        },
+        "items": {
+          "kind": "Integer",
+          "options": {
+            "minimum": 2
+          }
+        }
+      },
+      "signal": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Signal name. Default: TERM."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "CHLD"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "CONT"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "HUP"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "INT"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "KILL"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "QUIT"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "STOP"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "TERM"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "USR1"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "USR2"
+          }
+        ]
+      }
+    }
+  }
+}

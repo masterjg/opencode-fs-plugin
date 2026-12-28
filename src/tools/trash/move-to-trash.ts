@@ -1,21 +1,14 @@
 import * as path from 'node:path';
-import { BufferOrStreamDataWriter } from '@/core/fs/output/buffer-or-stream-data-writer.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
-import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { NodeBufferGuard } from '@/core/support/readonly/node-buffer-guard.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { OutputWriter } from '@/core/fs/output/output-writer.js';
-import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
-import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-opener.js';
-import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
-import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
+import { SafeOutputWriterFactory } from '@/tools/tee/safe-output-writer-factory.js';
 import type { TrashMover } from './trash-mover.js';
 import type { TrashPaths } from './trash-path.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -29,41 +22,15 @@ interface PreparedTrash {
 }
 
 /** Runtime-backed XDG trash mover with unique names and `.trashinfo` records. */
-export class TrashPathMover implements TrashMover {
+export class TrashPathMover extends RuntimeService implements TrashMover {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
-
-  private readonly runtime: Ro<Runtime>;
 
   private readonly writer: Ro<OutputWriter>;
 
+  /** Creates a trash mover backed by the supplied runtime. */
   public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
-    this.writer = TrashPathMover.createWriter(runtime);
-  }
-
-  private static createWriter(runtime: Ro<Runtime>): OutputWriter {
-    const errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
-    const calls = new ErrorMappingFsCallRunner(errors);
-    const chunks = new ShortWriteDetectingChunkWriter({ calls });
-    const signalChecker = new FsAbortSignalChecker();
-    const completeWriter = new RecursiveCompleteBufferWriter({
-      chunks,
-      signalChecker,
-    });
-    const dataWriter = new BufferOrStreamDataWriter({
-      bufferGuard: new NodeBufferGuard(),
-      writer: completeWriter,
-    });
-    return new SafeOutputWriter({
-      abortChecker: signalChecker,
-      boundaryResolver: new ParentDirectoryBoundaryResolver(),
-      dataWriter,
-      errors,
-      opener: new RuntimeOutputFileOpener({
-        calls,
-        runtime,
-      }),
-    });
+    super(runtime);
+    this.writer = new SafeOutputWriterFactory().create(runtime);
   }
 
   public async move(

@@ -1,0 +1,67 @@
+{
+  "description": "Split a file into line or byte chunks with alphabetic or numeric suffixes (`-l`, `-b`, `-a`, `-d`).",
+  "mutates": true,
+  "name": "split",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "additionalSuffix": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Extra suffix appended to every name (`--additional-suffix`)."
+        }
+      },
+      "bytes": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Bytes per chunk (`-b`).",
+          "minimum": 1
+        }
+      },
+      "input": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "File to split. Omit to read stdin."
+        }
+      },
+      "lines": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Lines per chunk (`-l`).",
+          "minimum": 1
+        }
+      },
+      "numeric": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Numeric suffixes (`-d`)."
+        }
+      },
+      "prefix": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Output name prefix. Default: x."
+        }
+      },
+      "suffixLength": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Suffix length (`-a`). Default: 2.",
+          "maximum": 16,
+          "minimum": 1
+        }
+      }
+    }
+  }
+}

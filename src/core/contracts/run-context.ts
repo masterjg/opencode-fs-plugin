@@ -7,6 +7,7 @@ export interface RunContext extends RegistrationContext {
   readonly id?: string;
   readonly messageID?: string;
   readonly permission: PermissionGate;
+  readonly permissionFor: (action: string) => PermissionGate;
   readonly sessionID?: string;
   readonly signal: AbortSignal;
   readonly tmpdir: string;

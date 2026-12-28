@@ -6,7 +6,11 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 export class AnyTrueFlagChecker implements FlagChecker {
   private readonly enabled: boolean = Boolean(ONE);
 
-  public anyTrue(flags: Ro<object>, keys: readonly string[]): boolean {
-    return keys.some((key: string): boolean => Reflect.get(flags, key) === this.enabled);
+  public anyTrue<T extends object>(flags: Ro<T>, keys: readonly (keyof T)[]): boolean {
+    return keys.some((key: keyof T): boolean => {
+      const entry: readonly [string, unknown] | undefined = Object.entries(flags)
+        .find(([name]: readonly [string, unknown]): boolean => name === String(key));
+      return typeof entry !== 'undefined' && entry[ONE] === this.enabled;
+    });
   }
 }

@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yauzl entry types are mutable */
 import type * as yauzl from 'yauzl';
 import type { ArchiveResultBuilding } from '@/tools/shared/archive/archive-result.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -17,7 +16,7 @@ export class ZipMemberLister implements ZipMemberListing {
   public list(
     ctx: Ro<RunContext>,
     archive: string,
-    entries: readonly yauzl.Entry[],
+    entries: readonly Ro<yauzl.Entry>[],
   ): ToolResult {
     const names: string[] = [];
     for (const entry of entries) {

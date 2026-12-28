@@ -18,6 +18,12 @@ import { THREE } from '@/core/support/numbers/three.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
+interface FileDiffRequest {
+  readonly ctx: Ro<RunContext>;
+  readonly input: Ro<DiffInput>;
+  readonly targets: Ro<DiffTargets>;
+}
+
 /** Executes diff requests over files and directories. */
 export class DiffHandler implements ToolHandler<DiffInput> {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
@@ -49,11 +55,11 @@ export class DiffHandler implements ToolHandler<DiffInput> {
         targets,
       );
     }
-    return await this.compareFiles(
+    return await this.compareFiles({
       ctx,
       input,
       targets,
-    );
+    });
   }
 
   private compareContent(
@@ -84,13 +90,18 @@ export class DiffHandler implements ToolHandler<DiffInput> {
     );
   }
 
-  private async compareFiles(
-    ctx: Ro<RunContext>,
-    input: Ro<DiffInput>,
-    targets: Ro<DiffTargets>,
-  ): Promise<ToolResult> {
-    const leftData: Buffer = await this.readFile(ctx, targets.left.full);
-    const rightData: Buffer = await this.readFile(ctx, targets.right.full);
+  private async compareFiles(request: Ro<FileDiffRequest>): Promise<ToolResult> {
+    const {
+      ctx,
+      input,
+      targets,
+    } = request;
+    const [leftData, rightData]: [Buffer, Buffer] = await this.calls.run(
+      async (): Promise<[Buffer, Buffer]> => [
+        await ctx.runtime.fs.readFile(targets.left.full),
+        await ctx.runtime.fs.readFile(targets.right.full),
+      ],
+    );
     if (leftData.equals(rightData)) {
       return this.formatter.result(true);
     }
@@ -98,12 +109,6 @@ export class DiffHandler implements ToolHandler<DiffInput> {
       input,
       leftData,
       rightData,
-    );
-  }
-
-  private async readFile(ctx: Ro<RunContext>, full: string): Promise<Buffer> {
-    return await this.calls.run(
-      async (): Promise<Buffer> => await ctx.runtime.fs.readFile(full),
     );
   }
 

@@ -6,6 +6,7 @@ import { contextFixture } from '@support/tools/command/context-fixture.js';
 import { CreateCage } from '@/tools/command/create-cage.js';
 import { LoadProcageApi } from '@/tools/command/load-procage-api.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import { Policy } from 'procage';
 import type { ProcageApiSource } from '@/tools/command/procage-api-source.js';
 import { procageFixtures } from '@support/tools/command/procage-fixtures.js';
 import type { ProcageModule } from '@/tools/command/procage-module.js';
@@ -58,6 +59,13 @@ it('wraps the real procage module policy surface', async (): Promise<void> => {
   try {
     actual.policy.fromJSON(commandFixtures.policyDocument());
   } catch {}
+  const policy = Policy.preset('agent_workspace', { workspace: '/tmp' });
+  const cage = actual.cage(policy, {
+    acceptSpawnSnapshot: true,
+    relax: ['signals-same-user', 'no-unix-sockets'],
+    violations: true,
+  });
+  expect(typeof cage.spawn).toBe('function');
 });
 
 it('creates direct cages without a proxy', async (): Promise<void> => {
@@ -85,22 +93,17 @@ it('creates proxied cages', async (): Promise<void> => {
 
 it('maps direct policy and cage failures to unsupported errors', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    const input = commandFixtures.cagedInput();
+    const expectPolicyFailure = async (api: ProcageModule, message: string): Promise<void> => {
+      await expect(cageFor(api).create({ ctx, input })).rejects.toMatchObject({
+        code: 'unsupported',
+        message,
+      });
+    };
     const policyFail = procageFixtures.fakeProcage({ policyError: 'bad policy' });
-    await expect(cageFor(policyFail.api).create({
-      ctx,
-      input: commandFixtures.cagedInput(),
-    })).rejects.toMatchObject({
-      code: 'unsupported',
-      message: 'exec policy rejected: bad policy',
-    });
+    await expectPolicyFailure(policyFail.api, 'exec policy rejected: bad policy');
     const cageFail = procageFixtures.fakeProcage({ cageError: 'bad cage' });
-    await expect(cageFor(cageFail.api).create({
-      ctx,
-      input: commandFixtures.cagedInput(),
-    })).rejects.toMatchObject({
-      code: 'unsupported',
-      message: 'exec policy rejected: bad cage',
-    });
+    await expectPolicyFailure(cageFail.api, 'exec policy rejected: bad cage');
   });
 });
 

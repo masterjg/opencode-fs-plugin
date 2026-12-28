@@ -1,14 +1,7 @@
-import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SedSubstitution } from './sed-command.js';
+import type { SedRewriteRequest } from './sed-rewrite-request.js';
 
 /** Rewrites resolved files in place with parsed sed substitutions. */
 export interface SedFileRewriter {
-  readonly rewrite: (
-    ctx: Ro<RunContext>,
-    targets: readonly InputTarget[],
-    substitutions: Ro<readonly SedSubstitution[]>,
-    quiet: boolean,
-  ) => Promise<void>;
+  readonly rewrite: (request: Ro<SedRewriteRequest>) => Promise<void>;
 }

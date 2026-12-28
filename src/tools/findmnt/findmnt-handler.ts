@@ -37,7 +37,11 @@ export class FindmntHandler implements ToolHandler<FindmntInput> {
     const rows: FindmntRow[] = this.rowsFilter.filter(this.rowsOf(text), input);
     const lines: string[] = this.lines(rows, input.noHeader ?? false);
     const output: string = lines.length > this.zero ? `${lines.join('\n')}\n` : '';
-    return this.results.text(output, { mounts: rows.length }, ZERO);
+    return this.results.text(
+      output,
+      { mounts: rows.length },
+      ZERO,
+    );
   }
 
   /** Adds the header line unless suppressed. */

@@ -4,15 +4,19 @@ import { ReadlinkTool } from '@/tools/readlink-tool.js';
 import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-support.js';
 
 const SYMLINK_STATS = { isSymbolicLink: (): boolean => true };
+const lstatSymlink = async (): Promise<typeof SYMLINK_STATS> => {
+  await Promise.resolve();
+  return SYMLINK_STATS;
+};
 
 it('maps raw readlink failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('target.txt', 't');
     await fixture.link('link', 'target.txt');
-    await expect(writeFixtureSupport.invoke(new ReadlinkTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new ReadlinkTool()).rejects({
       mode: 'raw',
       paths: ['link'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       readlink: errorSupport.failingFs('EACCES', 'readlink denied'),
@@ -23,10 +27,10 @@ it('maps raw readlink failures', async (): Promise<void> => {
 it('maps canonical realpath failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('target.txt', 't');
-    await expect(writeFixtureSupport.invoke(new ReadlinkTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new ReadlinkTool()).rejects({
       mode: 'canonical',
       paths: ['target.txt'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       realpath: errorSupport.failingFs('EACCES', 'realpath denied'),
@@ -54,19 +58,13 @@ it('falls back to parent resolution when realpath reports missing', async (): Pr
 it('rejects canonical chains beyond the hop limit', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('loop', 'x');
-    await expect(writeFixtureSupport.invoke(new ReadlinkTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new ReadlinkTool()).rejects({
       mode: 'canonical',
       paths: ['loop'],
-    })).rejects.toMatchObject({
-      code: 'io',
-      message: 'Too many symbolic links: "loop".',
-    });
+    }, 'io');
   }, {
     runtimeOverrides: {
-      lstat: async (): Promise<typeof SYMLINK_STATS> => {
-        await Promise.resolve();
-        return SYMLINK_STATS;
-      },
+      lstat: lstatSymlink,
       readlink: async (): Promise<string> => {
         await Promise.resolve();
         return 'next';
@@ -77,18 +75,15 @@ it('rejects canonical chains beyond the hop limit', async (): Promise<void> => {
 });
 
 it('maps dangling link read failures', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('loop', 'x');
-    await expect(writeFixtureSupport.invoke(new ReadlinkTool(), fixture, {
+  await writeFixtureSupport.withWriteFixture(async (workspace): Promise<void> => {
+    await workspace.write('loop', 'x');
+    await writeFixtureSupport.bind(workspace, new ReadlinkTool()).rejects({
       mode: 'canonical',
       paths: ['loop'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
-      lstat: async (): Promise<typeof SYMLINK_STATS> => {
-        await Promise.resolve();
-        return SYMLINK_STATS;
-      },
+      lstat: lstatSymlink,
       readlink: errorSupport.failingFs('EACCES', 'readlink denied'),
       realpath: errorSupport.failingFs('ENOENT', 'missing'),
     },

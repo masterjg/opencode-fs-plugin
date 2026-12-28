@@ -67,12 +67,15 @@ it('skips non-write, relative, and in-sandbox violation targets', async (): Prom
 it('normalizes and deduplicates external write targets', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     await Promise.resolve();
-    const paths = new DiscoverExternalPaths().discover(ctx, commandFixtures.outcome({
-      violations: [
-        commandFixtures.violation({ target: '/outside/*' }),
-        commandFixtures.violation({ target: '/outside/**' }),
-      ],
-    }));
-    expect(paths).toEqual(['/outside']);
+    const found = new DiscoverExternalPaths().discover(
+      ctx,
+      commandFixtures.outcome({
+        violations: [
+          commandFixtures.violation({ target: '/outside/*' }),
+          commandFixtures.violation({ target: '/outside/**' }),
+        ],
+      }),
+    );
+    expect(found).toEqual(['/outside']);
   });
 });

@@ -24,6 +24,21 @@ interface DuWalkerFixture {
   readonly walker: DuWalker;
 }
 
+/** Builds a DuWalker whose tree walk returns the supplied entries. */
+const makeWalker = (entries: readonly Ro<WalkEntry>[]): DuWalker => new DuWalker(
+  { walkAll: async (): Promise<readonly Ro<WalkEntry>[]> => await Promise.resolve(entries) },
+  new NumericStatConverter(),
+);
+
+/** Converts named stats into walk entries. */
+const walkEntries = (
+  raw: readonly (readonly [string, Ro<Stats>])[],
+): WalkEntry[] => raw.map(([name, stats]: readonly [string, Ro<Stats>]): WalkEntry => ({
+  name,
+  path: name,
+  stats,
+}));
+
 /** Builds a fixture tree and DuWalker with three real-stat entries. */
 const withWalkerEntries = async (
   run: (fixture: Ro<DuWalkerFixture>) => Promise<void>,
@@ -31,19 +46,16 @@ const withWalkerEntries = async (
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
     await fixture.mkdir('dir');
-    const fileStats = await fixture.runtime.fs.lstat(path.join(fixture.root, 'file.txt'));
-    const dirStats = await fixture.runtime.fs.lstat(path.join(fixture.root, 'dir'));
-    const otherStats = await fixture.runtime.fs.lstat('/proc/version');
-    const entries: WalkEntry[] = [
-      { name: 'dir', path: 'dir', stats: dirStats },
-      { name: 'file.txt', path: 'file.txt', stats: fileStats },
-      { name: 'other', path: 'other', stats: otherStats },
-    ];
+    const fileStats: Stats = await fixture.runtime.fs.lstat(path.join(fixture.root, 'file.txt'));
+    const dirStats: Stats = await fixture.runtime.fs.lstat(path.join(fixture.root, 'dir'));
+    const otherStats: Stats = await fixture.runtime.fs.lstat('/proc/version');
+    const entries: WalkEntry[] = walkEntries([
+      ['dir', dirStats],
+      ['file.txt', fileStats],
+      ['other', otherStats],
+    ]);
+    const walker = makeWalker(entries);
     const numbers = new NumericStatConverter();
-    const walker = new DuWalker(
-      { walkAll: (): Promise<readonly WalkEntry[]> => Promise.resolve(entries) },
-      numbers,
-    );
     await run({
       dirStats,
       fileStats,
@@ -67,7 +79,7 @@ it('computes usage with hard-link deduplication', async (): Promise<void> => {
     const single = await fixture.runtime.fs.lstat(path.join(fixture.root, 'single.txt'));
     const dir = await fixture.runtime.fs.stat(fixture.root);
     const walker = new DuWalker(
-      { walkAll: (): Promise<readonly WalkEntry[]> => Promise.resolve([]) },
+      { walkAll: async (): Promise<readonly WalkEntry[]> => await Promise.resolve([]) },
       new NumericStatConverter(),
     );
     const seen: Set<string> = new Set();
@@ -106,6 +118,7 @@ it('walks entries with device filtering and directory selection', async (): Prom
 
 it('reports all rows across devices when all is enabled', async (): Promise<void> => {
   await withWalkerEntries(async (data): Promise<void> => {
+    const visited: Set<string> = new Set();
     const options: DuOptions = {
       all: true,
       follow: false,
@@ -114,17 +127,16 @@ it('reports all rows across devices when all is enabled', async (): Promise<void
       summarize: false,
       total: false,
     };
-    const seen: Set<string> = new Set();
-    const result = await data.walker.walk({
+    const walked = await data.walker.walk({
       concurrency: ONE,
       options,
       root: data.root,
       rootDev: data.rootDev,
-      seen,
+      seen: visited,
       signal: new AbortController().signal,
     });
-    expect(result.local).toHaveLength(THREE);
-    expect(result.total).toBe(
+    expect(walked.local).toHaveLength(THREE);
+    expect(walked.total).toBe(
       (data.dirStats.blocks + data.fileStats.blocks + data.otherStats.blocks) * BLOCK_BYTES,
     );
   });

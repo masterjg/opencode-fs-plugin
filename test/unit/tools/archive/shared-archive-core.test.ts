@@ -153,10 +153,8 @@ it('rejects symlink collisions and nested entries', (): void => {
     plan('/r/link', 'file'),
     plan('/r/link', 'symlink'),
   ])).toThrow('collides with a symlink member');
-  expect(() => links.check([
-    plan('/r/link', 'symlink'),
-    plan('/r/link', 'symlink'),
-  ])).toThrow('collides with a symlink member');
+  const duplicateLink = [plan('/r/link', 'symlink'), plan('/r/link', 'symlink')];
+  expect(() => links.check(duplicateLink)).toThrow('collides with a symlink member');
   expect(() => links.check([
     plan('/r/link', 'symlink'),
     plan('/r/link/child', 'file'),

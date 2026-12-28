@@ -48,13 +48,15 @@ export class RunCaged implements CagedRunner {
   }
 
   private static failedOutcome(mode: NetworkMode): ExecOutcome {
+    const stderr: Buffer = Buffer.alloc(ZERO);
+    const stdout: Buffer = Buffer.alloc(ZERO);
     return {
       aborted: true,
       exitCode: ABORTED_EXIT_CODE,
       networkMode: mode,
       signal: null,
-      stderr: Buffer.alloc(ZERO),
-      stdout: Buffer.alloc(ZERO),
+      stderr,
+      stdout,
       timedOut: false,
       violations: [],
     };
@@ -113,12 +115,19 @@ export class RunCaged implements CagedRunner {
     if (watch.aborted()) {
       throw new FsError('exec interrupted.', 'interrupted');
     }
-    const child: CagedChild = await this.spawnChild(
-      cage,
-      input,
-      env,
-      watch,
-    );
+    let child: CagedChild;
+    try {
+      child = await cage.spawn([input.executable.path, ...input.args], {
+        cwd: input.cwd,
+        env: { ...env },
+        stdin: typeof input.input !== 'undefined',
+      });
+    } catch (error: unknown) {
+      if (watch.aborted()) {
+        throw new FsError('exec interrupted.', 'interrupted');
+      }
+      throw new FsError(`exec spawn failed: ${this.errors.message(error)}`, 'unsupported');
+    }
     if (watch.aborted()) {
       child.kill();
     }
@@ -173,26 +182,6 @@ export class RunCaged implements CagedRunner {
       );
     } finally {
       watch.stop();
-    }
-  }
-
-  private async spawnChild(
-    cage: Ro<CagedCage>,
-    input: Ro<CagedInput>,
-    env: Ro<Record<string, string>>,
-    watch: Ro<AbortWatch>,
-  ): Promise<CagedChild> {
-    try {
-      return await cage.spawn([input.executable.path, ...input.args], {
-        cwd: input.cwd,
-        env: { ...env },
-        stdin: typeof input.input !== 'undefined',
-      });
-    } catch (error: unknown) {
-      if (watch.aborted()) {
-        throw new FsError('exec interrupted.', 'interrupted');
-      }
-      throw new FsError(`exec spawn failed: ${this.errors.message(error)}`, 'unsupported');
     }
   }
 }

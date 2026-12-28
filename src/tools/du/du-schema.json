@@ -1,0 +1,77 @@
+{
+  "description": "Estimate file and directory space usage with Linux `du` semantics (`-s`, `-a`, `-h`, `-c`, `-d`, `-L`, `-x`). Hard links are counted once.",
+  "mutates": false,
+  "name": "du",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "all": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print every file, not just directories (`-a`)."
+        }
+      },
+      "follow": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Follow symlinks (`-L`)."
+        }
+      },
+      "human": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Human-readable sizes (`-h`)."
+        }
+      },
+      "maxDepth": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum recursion depth (`-d`).",
+          "minimum": 0
+        }
+      },
+      "oneFileSystem": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Stay on the starting filesystem (`-x`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Paths to measure. Default: ['.']."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "summarize": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Only print a total per argument (`-s`)."
+        }
+      },
+      "total": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print a grand total (`-c`)."
+        }
+      }
+    }
+  }
+}

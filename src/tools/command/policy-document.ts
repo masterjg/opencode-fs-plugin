@@ -9,7 +9,7 @@ interface MutablePolicyRules {
 /** Procage policy document modified by the command sandbox builder. */
 export interface PolicyDocument {
   [key: string]: unknown;
-  readonly fs: MutablePolicyRules;
+  readonly fs: PolicyRule[] & MutablePolicyRules;
   readonly ipc: Readonly<Record<string, unknown>>;
   readonly net: string;
   readonly waive?: readonly string[];

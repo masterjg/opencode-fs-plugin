@@ -1,9 +1,12 @@
 import type * as Procage from 'procage';
+import type { CagedCage } from './caged-cage.js';
+import type { CageOptions } from './cage-options.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { ProcageApiSource } from './procage-api-source.js';
+import { ProcageCageAdapter } from './procage-cage-adapter.js';
 import type { ProcageModule } from './procage-module.js';
 import type { ProcagePolicy } from './procage-policy.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -22,11 +25,15 @@ export class LoadProcageApi implements ProcageApiSource {
 
   private static async importProcage(): Promise<ProcageModule> {
     const actual: typeof Procage = await import('procage');
+    const createCage = (
+      policy: ProcagePolicy,
+      options: Ro<CageOptions>,
+    ): CagedCage => new ProcageCageAdapter(Reflect.construct(actual.Cage, [policy, options]));
     const module: ProcageModule = {
-      cage: actual.Cage,
+      cage: createCage,
       capabilityGapError: actual.CapabilityGapError,
       policy: {
-        fromJSON: (document): ProcagePolicy => actual.Policy.fromJSON(document),
+        fromJSON: document => actual.Policy.fromJSON(document),
         preset: (name, options) => actual.Policy.preset(name, { workspace: options.workspace }),
       },
     };

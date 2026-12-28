@@ -1,6 +1,8 @@
 import * as path from 'node:path';
-import { type ArchiveFixture, archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
 import { expect, it } from 'vitest';
+import type { ArchiveFixture } from '@support/tools/archive/archive-fixture.js';
+import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
 import { ConcurrentArchiveMemberWalker } from '@/tools/shared/archive/walk-archive-members.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -22,9 +24,7 @@ const sourceMember = async (
 
 it('walks archive members with bounded concurrency', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('walk/a.txt', 'a');
-    await fixture.write('walk/sub/b.txt', 'b');
-    await fixture.write('walk/.dot', 'd');
+    await archiveToolSupport.seedWalk(fixture);
     const walker = new ConcurrentArchiveMemberWalker(fixture.runtime);
     const all = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
       concurrency: ONE,
@@ -41,9 +41,8 @@ it('walks archive members with bounded concurrency', async (): Promise<void> => 
 
 it('filters walked archive members', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('walk/a.txt', 'a');
-    await fixture.write('walk/sub/b.txt', 'b');
     const walker = new ConcurrentArchiveMemberWalker(fixture.runtime);
+    await archiveToolSupport.seedWalk(fixture);
     const filtered = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
       concurrency: ONE,
       include: (entry: Ro<WalkEntry>, member: string): boolean => entry.path.length > ZERO && !member.endsWith('b.txt'),

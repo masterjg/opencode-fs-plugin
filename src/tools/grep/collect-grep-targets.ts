@@ -110,7 +110,11 @@ export class CollectGrepTargets implements GrepTargetCollector {
       }
       throw error;
     }
-    const stats: Stats = await this.statTarget(context.ctx, requested, target.full);
+    const stats: Stats = await this.statTarget(
+      context.ctx,
+      requested,
+      target.full,
+    );
     return { stats, target };
   }
 

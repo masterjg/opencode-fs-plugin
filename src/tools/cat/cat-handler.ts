@@ -26,7 +26,7 @@ import type { TextResultBuilder } from '@/tools/shared/text/text-result-builder.
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
-const FORMAT_FLAGS: readonly string[] = [
+const FORMAT_FLAGS: readonly (keyof CatInput)[] = [
   'number',
   'numberNonBlank',
   'showEnds',

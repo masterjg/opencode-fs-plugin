@@ -3,16 +3,10 @@ import type { RmOptions } from './rm-options.js';
 import type { RmRemovalStrategy } from './rm-removal-strategy.js';
 import type { RmTarget } from './rm-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed rm unlink, recursive rm, and rmdir strategy. */
-export class RmDirectoryRemover implements RmRemovalStrategy {
-  private readonly runtime: Ro<Runtime>;
-
-  public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
-  }
-
+export class RmDirectoryRemover extends RuntimeService implements RmRemovalStrategy {
   public async delete(task: Ro<RmTarget>, options: Ro<RmOptions>): Promise<void> {
     if (!task.stats.isDirectory() || task.stats.isSymbolicLink()) {
       await this.runtime.fs.unlink(task.target.full);

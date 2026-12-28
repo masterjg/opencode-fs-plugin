@@ -39,13 +39,13 @@ export class LnHandler implements ToolHandler<LnInput> {
     }
     const joinInto: boolean = destIsDirectory || sourcePaths.length > ONE;
     const creator: LinkCreator = new LinkInstaller(ctx.runtime, resolver);
-    const created: string[] = await creator.createAll(
+    const created: string[] = await creator.createAll({
       ctx,
-      sourcePaths,
-      destTarget.full,
-      joinInto,
+      destFull: destTarget.full,
       input,
-    );
+      joinInto,
+      sourcePaths,
+    });
     return this.results.text(LnHandler.report(created, input.verbose), { created });
   }
 }

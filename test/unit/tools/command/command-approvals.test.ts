@@ -42,11 +42,12 @@ const boundaryStub = (
 });
 
 it('finds existing non-root ancestors for denied paths', async (): Promise<void> => {
-  await contextFixture.withContext(async ({
-    ctx,
-    root,
-    runtime,
-  }): Promise<void> => {
+  await contextFixture.withContext(async (fixture): Promise<void> => {
+    const {
+      ctx,
+      root,
+      runtime,
+    } = fixture;
     const file: string = path.join(root, 'file');
     await runtime.fs.writeFile(file, 'x');
     const boundary = new ExistingBoundary();
@@ -78,33 +79,28 @@ it('stops ancestor search at the filesystem root', async (): Promise<void> => {
 });
 
 it('approves directory and file boundaries while skipping failures', async (): Promise<void> => {
-  await contextFixture.withContext(async ({
-    ctx,
-    gate,
-    root,
-    runtime,
-  }): Promise<void> => {
-    const dir: string = path.join(root, 'dir');
-    const file: string = path.join(root, 'file');
-    await runtime.fs.mkdir(dir);
-    await runtime.fs.writeFile(file, 'x');
+  await contextFixture.withContext(async (parts): Promise<void> => {
+    const dir: string = path.join(parts.root, 'dir');
+    const file: string = path.join(parts.root, 'file');
+    await parts.runtime.fs.mkdir(dir);
+    await parts.runtime.fs.writeFile(file, 'x');
     const boundaries = boundaryStub(
       dir,
       file,
-      path.join(root, 'absent'),
+      path.join(parts.root, 'absent'),
     );
     const network = commandFixtures.approvals();
-    const approved = await new ApproveDeniedPaths(boundaries).approve(ctx, network, [
+    const approved = await new ApproveDeniedPaths(boundaries).approve(parts.ctx, network, [
       'dir',
       'file',
       'stat-fail',
       'missing',
     ]);
     expect(approved).toEqual([
-      { full: await runtime.fs.realpath(dir) },
-      { full: await runtime.fs.realpath(root) },
+      { full: await parts.runtime.fs.realpath(dir) },
+      { full: await parts.runtime.fs.realpath(parts.root) },
     ]);
-    expect(gate.requests).toHaveLength(TWO);
+    expect(parts.gate.requests).toHaveLength(TWO);
   });
 });
 

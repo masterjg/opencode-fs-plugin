@@ -1,8 +1,8 @@
 import * as path from 'node:path';
-import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { MvJob } from './mv-job.js';
 import type { MvPlan } from './mv-plan.js';
+import type { MvPlanBuilderDependencies } from './mv-plan-builder-dependencies.js';
 import type { MvPlanner } from './mv-planner.js';
 import type { MvSource } from './mv-source.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -10,26 +10,14 @@ import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 import type { Stats } from 'node:fs';
-import type { SubpathChecker } from '@/core/fs/paths/subpath-checker.js';
 
 /** Metadata-backed mv source collector and destination job planner. */
 export class MvPlanBuilder implements MvPlanner {
-  private readonly metadata: Ro<FileMetadataReader>;
+  private readonly dependencies: Ro<MvPlanBuilderDependencies>;
 
-  private readonly numbers: Ro<StatNumberConverter>;
-
-  private readonly subpaths: Ro<SubpathChecker>;
-
-  public constructor(
-    metadata: Ro<FileMetadataReader>,
-    numbers: Ro<StatNumberConverter>,
-    subpaths: Ro<SubpathChecker>,
-  ) {
-    this.metadata = metadata;
-    this.numbers = numbers;
-    this.subpaths = subpaths;
+  public constructor(dependencies: Ro<MvPlanBuilderDependencies>) {
+    this.dependencies = dependencies;
   }
 
   private static async assertJobAccess(ctx: Ro<RunContext>, jobs: Ro<readonly MvJob[]>): Promise<void> {
@@ -57,7 +45,7 @@ export class MvPlanBuilder implements MvPlanner {
       ctx.sandbox.assertSafeToDelete(target.full);
       const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
       sources.push({
-        referent: await this.metadata.symlinkReferent(ctx.sandbox, requested),
+        referent: await this.dependencies.metadata.symlinkReferent(ctx.sandbox, requested),
         requested,
         stats,
         target,
@@ -72,7 +60,7 @@ export class MvPlanBuilder implements MvPlanner {
     destination: string,
   ): Promise<MvPlan> {
     const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
-    const joinInto: boolean = await this.destinationDirectory(destTarget.full, sources.length)
+    const joinInto: boolean = await this.dependencies.support.destinationDirectory(destTarget.full, sources.length)
       || sources.length > ONE;
     const jobs: MvJob[] = sources.map((source: Ro<MvSource>): MvJob => ({
       ...source,
@@ -86,12 +74,12 @@ export class MvPlanBuilder implements MvPlanner {
   }
 
   private async assertNotReferent(job: Ro<MvJob>): Promise<void> {
-    const destinationStats: Stats | undefined = await this.metadata.optionalLstat(job.destination);
+    const destinationStats: Stats | undefined = await this.dependencies.metadata.optionalLstat(job.destination);
     const { referent } = job;
     if (typeof referent === 'undefined' || typeof destinationStats === 'undefined') {
       return;
     }
-    if (!this.sameInode(
+    if (!this.dependencies.support.sameInode(
       destinationStats,
       referent.dev,
       referent.ino,
@@ -101,25 +89,12 @@ export class MvPlanBuilder implements MvPlanner {
     throw new FsError(`"${job.requested}" refers to the destination file itself.`, 'invalid');
   }
 
-  private async destinationDirectory(full: string, sourceCount: number): Promise<boolean> {
-    const stats = await this.metadata.optionalLstat(full);
-    const directory: boolean = stats?.isDirectory() ?? false;
-    if (sourceCount > ONE && !directory) {
-      throw new FsError('Multiple sources require an existing directory destination.', 'not-directory');
-    }
-    return directory;
-  }
-
-  private sameInode(stats: Ro<Stats>, dev: number, ino: number): boolean {
-    return this.numbers.toNumber(stats.dev) === dev && this.numbers.toNumber(stats.ino) === ino;
-  }
-
   private async validateJobs(ctx: Ro<RunContext>, jobs: Ro<readonly MvJob[]>): Promise<void> {
     await ctx.tasks.eachSequential(jobs, async (job: Ro<MvJob>): Promise<void> => {
       if (job.target.full === job.destination) {
         throw new FsError(`"${job.requested}" and destination are the same file.`, 'invalid');
       }
-      if (job.stats.isDirectory() && this.subpaths.contains(job.target.full, job.destination)) {
+      if (job.stats.isDirectory() && this.dependencies.subpaths.contains(job.target.full, job.destination)) {
         throw new FsError(`Cannot move a directory into itself: "${job.requested}".`, 'invalid');
       }
       await this.assertNotReferent(job);

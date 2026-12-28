@@ -1,7 +1,6 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import { DetectedFileTypeMatcher } from './magic-file-matcher-base.js';
 import type { FileType } from '@/core/fs/file-type.js';
-import type { FileTypeDetector } from '@/core/fs/file-type-detector.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import type { FileTypeMatching } from './file-type-matching.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const NON_MAGIC_MIMES: readonly string[] = [
@@ -13,20 +12,10 @@ const NON_MAGIC_MIMES: readonly string[] = [
 ];
 
 /** Matches content magic types using the shared core file type detector. */
-export class MagicFileMatcher {
-  private readonly detector: Ro<FileTypeDetector>;
-
+export class MagicFileMatcher extends DetectedFileTypeMatcher implements FileTypeMatching {
   private readonly nonMagicMimes: ReadonlySet<string> = new Set(NON_MAGIC_MIMES);
 
-  public constructor(detector: Ro<FileTypeDetector>) {
-    this.detector = detector;
-  }
-
-  public match(data: Buf): FileType | undefined {
-    const type: FileType = this.detector.detect(data);
-    if (this.nonMagicMimes.has(type.mime)) {
-      return NO_VALUE;
-    }
-    return type;
+  protected accepts(type: Ro<FileType>): boolean {
+    return !this.nonMagicMimes.has(type.mime);
   }
 }

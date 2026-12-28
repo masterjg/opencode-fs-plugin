@@ -5,8 +5,12 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
+const MISSING_MODE: ReadlinkMode = 'missing';
+
 /** Resolves readlink request paths and dispatches to the selected mode. */
 export class ReadlinkResolver {
+  private readonly missingMode: ReadlinkMode = MISSING_MODE;
+
   private readonly targets: ReadLinkTarget;
 
   public constructor(runtime: Ro<Runtime>) {
@@ -18,7 +22,7 @@ export class ReadlinkResolver {
     mode: ReadlinkMode,
     requested: string,
   ): Promise<ResolvedTarget> {
-    if (mode === 'missing') {
+    if (mode === this.missingMode) {
       return await ctx.sandbox.resolveForCreate(requested);
     }
     return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
@@ -37,7 +41,11 @@ export class ReadlinkResolver {
       return await this.targets.existing(target.full, requested);
     }
     if (mode === 'canonical') {
-      return await this.targets.canonical(ctx, target.full, requested);
+      return await this.targets.canonical(
+        ctx,
+        target.full,
+        requested,
+      );
     }
     return (await ctx.sandbox.resolveForCreate(requested)).full;
   }

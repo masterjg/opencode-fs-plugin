@@ -1,0 +1,68 @@
+{
+  "description": "Copy bytes with block size, count, skip and seek (`bs=`, `count=`, `skip=`, `seek=`, `status=`).",
+  "mutates": true,
+  "name": "dd",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "blockSize": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Block size in bytes (`bs=`). Default: 512.",
+          "maximum": 16777216,
+          "minimum": 1
+        }
+      },
+      "count": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Copy at most this many blocks (`count=`).",
+          "minimum": 1
+        }
+      },
+      "input": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Input file. Omit to read stdin (`if=`)."
+        }
+      },
+      "output": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Output file. Omit to write stdout (`of=`)."
+        }
+      },
+      "seek": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Seek this many output blocks (`seek=`).",
+          "minimum": 0
+        }
+      },
+      "skip": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Skip this many input blocks (`skip=`).",
+          "minimum": 0
+        }
+      },
+      "status": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print a transfer summary (`status=progress`)."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,65 @@
+{
+  "description": "Compose fs tools into a Linux-style pipeline. Stages run sequentially; stdin/stdout are buffers; only pipeable tools are allowed. `output` and `append` act as a final tee.",
+  "mutates": true,
+  "name": "pipe",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "append": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Append to output instead of overwriting, like `>> file`."
+        }
+      },
+      "input": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Initial stdin text when the first stage reads from stdin."
+        }
+      },
+      "output": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Write final stdout to this file, like `> file`."
+        }
+      },
+      "stages": {
+        "kind": "Array",
+        "options": {
+          "maxItems": 50,
+          "minItems": 1
+        },
+        "items": {
+          "kind": "Object",
+          "options": {
+            "additionalProperties": false
+          },
+          "properties": {
+            "args": {
+              "kind": "Record",
+              "pattern": "^(.*)$",
+              "value": {
+                "kind": "Unknown"
+              },
+              "optional": true
+            },
+            "tool": {
+              "kind": "String",
+              "options": {
+                "description": "Pipe stage tool name, e.g. cat, grep, sort.",
+                "minLength": 1
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

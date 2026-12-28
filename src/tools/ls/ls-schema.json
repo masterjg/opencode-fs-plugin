@@ -1,0 +1,250 @@
+{
+  "description": "List files and directories with Linux `ls` semantics (`-a`, `-A`, `-l`, `-h`, `-R`, `-d`, `-i`, `-F`, `-t`, `-S`, `-r`, `-1`, `-s`, `-n`, `-g`, `-o`, `-p`, `-Q`, `-v`, `-X`, `--time-style`, `--hide`, `--ignore`, `--group-directories-first`).",
+  "mutates": false,
+  "name": "ls",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "all": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Include hidden entries and `.`/`..` (`-a`)."
+        }
+      },
+      "almostAll": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Include hidden entries but not `.`/`..` (`-A`)."
+        }
+      },
+      "classify": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Append file type indicators (`-F`)."
+        }
+      },
+      "directory": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "List directories themselves, not their contents (`-d`)."
+        }
+      },
+      "extensionSort": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Sort by extension (`-X`)."
+        }
+      },
+      "fullTime": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Full ISO timestamps (`--full-time`)."
+        }
+      },
+      "groupDirectoriesFirst": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "List directories before files (`--group-directories-first`)."
+        }
+      },
+      "hide": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Hide matching names (`--hide`)."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "human": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Human-readable sizes (`-h`)."
+        }
+      },
+      "ignore": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Ignore matching names (`--ignore`)."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "inode": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print inode numbers (`-i`)."
+        }
+      },
+      "long": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Long listing (`-l`)."
+        }
+      },
+      "noGroup": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Long format without group (`-g`)."
+        }
+      },
+      "noOwner": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Long format without owner (`-o`)."
+        }
+      },
+      "numericIds": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Use numeric uid/gid and long format (`-n`)."
+        }
+      },
+      "onePerLine": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "One entry per line (`-1`)."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `paths`."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Paths to list. Default: ['.']."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "quote": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Quote names with C-style escapes (`-Q`)."
+        }
+      },
+      "recursive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "List subdirectories recursively (`-R`)."
+        }
+      },
+      "reverse": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Reverse the sort order (`-r`)."
+        }
+      },
+      "size": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print allocated block counts (`-s`)."
+        }
+      },
+      "slash": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Append `/` to directories (`-p`)."
+        }
+      },
+      "sortBy": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Sort key. Default: name."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "name"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "size"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "time"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "none"
+          }
+        ]
+      },
+      "timeStyle": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Timestamp style (`--time-style`)."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "full-iso"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "long-iso"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "iso"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "locale"
+          }
+        ]
+      },
+      "versionSort": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Natural version sort (`-v`)."
+        }
+      }
+    }
+  }
+}

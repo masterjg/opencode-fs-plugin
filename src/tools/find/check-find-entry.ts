@@ -18,6 +18,13 @@ import type { Stats } from 'node:fs';
 
 const UNCONSTRAINED = true;
 
+interface MatchCheckRequest {
+  readonly ctx: Ro<RunContext>;
+  readonly full: string;
+  readonly options: Ro<FindOptions>;
+  readonly stats: Ro<Stats>;
+}
+
 /** Combines find predicates into one entry decision. */
 export class CheckFindEntry implements FindEntryChecker {
   private readonly bitwise: Ro<BitwiseOperations> = new IntegerBitwiseOperations();
@@ -48,31 +55,37 @@ export class CheckFindEntry implements FindEntryChecker {
     ctx: Ro<RunContext>,
     full: string,
     stats: Ro<Stats>,
-    options: FindOptions,
+    options: Ro<FindOptions>,
   ): Promise<boolean> {
-    if (!this.names.matches(full, options.patterns)) {
-      return false;
-    }
-    if (!this.metadataMatches(stats, options)) {
-      return false;
-    }
-    return await this.contentMatches(ctx, full, stats, options);
+    return await this.matchesRequest({
+      ctx,
+      full,
+      options,
+      stats,
+    });
   }
 
   /** Evaluates empty, symlink-target, and filesystem predicates. */
-  private async contentMatches(
-    ctx: Ro<RunContext>,
-    full: string,
-    stats: Ro<Stats>,
-    options: FindOptions,
-  ): Promise<boolean> {
-    if ((options.input.empty ?? false) && !await this.expressions.isEmpty(ctx.sandbox, full, stats)) {
+  private async contentMatches(request: Ro<MatchCheckRequest>): Promise<boolean> {
+    if ((request.options.input.empty ?? false) && !await this.expressions.isEmpty(
+      request.ctx.sandbox,
+      request.full,
+      request.stats,
+    )) {
       return false;
     }
-    if (!await this.names.targetMatches(full, stats, options.patterns)) {
+    if (!await this.names.targetMatches(
+      request.full,
+      request.stats,
+      request.options.patterns,
+    )) {
       return false;
     }
-    return await this.types.matchesFilesystem(full, stats, options.patterns);
+    return await this.types.matchesFilesystem(
+      request.full,
+      request.stats,
+      request.options.patterns,
+    );
   }
 
   /** Matches an optional exact inode number. */
@@ -86,11 +99,26 @@ export class CheckFindEntry implements FindEntryChecker {
   /** Matches an optional hard-link count expression. */
   private linksMatches(stats: Ro<Stats>, input: Ro<FindInput>): boolean {
     return typeof input.links === 'undefined'
-      || this.links.matches(stats.nlink, input.links, false);
+      || this.links.matches(
+        stats.nlink,
+        input.links,
+        false,
+      );
+  }
+
+  /** Evaluates name, metadata, and content predicates for one entry. */
+  private async matchesRequest(request: Ro<MatchCheckRequest>): Promise<boolean> {
+    if (!this.names.matches(request.full, request.options.patterns)) {
+      return false;
+    }
+    if (!this.metadataMatches(request.stats, request.options)) {
+      return false;
+    }
+    return await this.contentMatches(request);
   }
 
   /** Matches scalar, age, reference, and owner predicates. */
-  private metadataMatches(stats: Ro<Stats>, options: FindOptions): boolean {
+  private metadataMatches(stats: Ro<Stats>, options: Ro<FindOptions>): boolean {
     if (!this.scalarMatches(stats, options.input)) {
       return false;
     }

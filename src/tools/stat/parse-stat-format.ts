@@ -38,11 +38,19 @@ export class StatFormatParser {
     values: Ro<ReadonlyMap<string, string>>,
   ): string {
     const groups: Record<string, string> = this.groups.match(match);
-    const escaped: string = this.groups.text(groups, 'escaped', EMPTY);
+    const escaped: string = this.groups.text(
+      groups,
+      'escaped',
+      EMPTY,
+    );
     if (escaped !== EMPTY) {
       return this.text.decodeCharEscape(escaped);
     }
-    const token: string = this.groups.text(groups, 'token', EMPTY);
+    const token: string = this.groups.text(
+      groups,
+      'token',
+      EMPTY,
+    );
     if (token === EMPTY || token === PERCENT) {
       return PERCENT;
     }

@@ -6,32 +6,31 @@ import { writeFixtureSupport } from '@support/tools/fs-write/write-fixture-suppo
 
 it('rejects missing paths and maps statfs failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await expect(writeFixtureSupport.invoke(new StatTool(), fixture, { paths: ['missing'] }))
-      .rejects.toMatchObject({ code: 'not-found' });
-    await expect(writeFixtureSupport.invoke(new StatTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new StatTool()).rejects({ paths: ['missing'] }, 'not-found');
+    await writeFixtureSupport.bind(fixture, new StatTool()).rejects({
       follow: true,
       paths: ['missing'],
-    })).rejects.toMatchObject({ code: 'not-found' });
+    }, 'not-found');
   });
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'a');
-    await expect(writeFixtureSupport.invoke(new StatTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new StatTool()).rejects({
       filesystem: true,
       paths: ['alpha'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: { statfs: errorSupport.failingFs('EACCES', 'statfs denied') },
   });
 });
 
 it('omits symlink names when readlink fails', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha', 'a');
-    await fixture.link('link', 'alpha');
+  await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
+    await fixture.link('link', 'alpha.txt');
     const result = await writeFixtureSupport.invoke(new StatTool(), fixture, {
       paths: ['link'],
     });
-    expect(writeFixtureSupport.text(result)).not.toContain('->');
+    const rendered = writeFixtureSupport.text(result);
+    expect(rendered.includes('->')).toBe(false);
   }, {
     runtimeOverrides: { readlink: errorSupport.failingFs('EACCES', 'readlink denied') },
   });
@@ -40,9 +39,9 @@ it('omits symlink names when readlink fails', async (): Promise<void> => {
 it('propagates sandbox lstat failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'a');
-    await expect(writeFixtureSupport.invoke(new StatTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new StatTool()).rejects({
       paths: ['alpha'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     sandboxOverrides: {
       lstat: async (): Promise<never> => {

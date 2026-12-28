@@ -13,6 +13,7 @@ import { BuildPolicy } from './build-policy.js';
 import type { CagedInput } from './caged-input.js';
 import type { CagedRunner } from './caged-runner.js';
 import { CageOptionsFor } from './cage-options-for.js';
+import { CleanupErrorTolerator } from '@/core/jobs/ignore-cleanup-error.js';
 import type { CommandExecutor } from './command-executor.js';
 import type { CommandInput } from './command-input.js';
 import type { CommandPreparer } from './command-preparer.js';
@@ -95,9 +96,10 @@ export class ExecuteCommand implements CommandExecutor {
   }
 
   private static async cleanup(ctx: Ro<RunContext>, tempDir: string): Promise<void> {
-    try {
+    const cleanup = new CleanupErrorTolerator();
+    await cleanup.tolerate(async (): Promise<void> => {
       await ctx.runtime.fs.rm(tempDir, { force: true, recursive: true });
-    } catch {}
+    });
   }
 
   private static createAbortWatches(): CreateAbortWatch {

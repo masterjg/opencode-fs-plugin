@@ -95,10 +95,14 @@ it('resolves missing paths and asserts permissions', async (): Promise<void> => 
       mode: 'missing',
       paths: ['new/link'],
     });
-    const expected = path.join(fixture.root, 'new', 'link');
+    const expected = path.join(
+      fixture.root,
+      'new',
+      'link',
+    );
     expect(writeFixtureSupport.text(result)).toBe(`${expected}\n`);
     expect(result.metadata).toEqual({ mode: 'missing', paths: ['new/link'] });
-    const requests = fixture.permission.requests;
+    const { requests } = fixture.permission;
     expect(requests).toHaveLength(ONE);
     expect(requests.at(ZERO)?.at(ZERO)?.boundary).toBe(expected);
   });

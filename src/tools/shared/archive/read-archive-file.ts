@@ -13,8 +13,7 @@ export class RuntimeArchiveFileReader implements ArchiveFileReading {
   }
 
   public async read(ctx: Ro<RunContext>, full: string): Promise<Buffer> {
-    return await this.runner.run(
-      async (): Promise<Buffer> => await ctx.runtime.fs.readFile(full),
-    );
+    const operation = async (): Promise<Buffer> => await ctx.runtime.fs.readFile(full);
+    return await this.runner.run(operation);
   }
 }

@@ -5,6 +5,7 @@ import type { LsInput } from './ls-input.js';
 import { LsListingService } from './ls-listing-service.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
+import type { ResolveOptions } from '@/core/sandbox/resolve-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -19,24 +20,28 @@ export class LsHandler implements ToolHandler<LsInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /** Resolves one requested ls path allowing the sandbox root. */
+  private static async resolveTarget(ctx: Ro<RunContext>, requested: string): Promise<ResolvedTarget> {
+    const options: Ro<ResolveOptions> = { allowRoot: true };
+    return await ctx.sandbox.resolveExisting(requested, options);
+  }
+
   /** Executes one ls request over its requested paths. */
   public async execute(ctx: Ro<RunContext>, input: Ro<LsInput>): Promise<ToolResult> {
     const paths: readonly string[] = this.aliases.pathsFrom(input) ?? [DEFAULT_PATH];
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: paths,
-      mapper: async (requested: string): Promise<ResolvedTarget> => await ctx.sandbox.resolveExisting(
+      mapper: async (requested: string): Promise<ResolvedTarget> => await LsHandler.resolveTarget(
+        ctx,
         requested,
-        { allowRoot: true },
       ),
       signal: ctx.signal,
     });
     if (targets.length > ZERO) {
-      await ctx.permission.assert(targets.map(
-        (target: ResolvedTarget): PermissionEntry => ({
-          boundary: target.full,
-          target,
-        }),
-      ));
+      const entries: PermissionEntry[] = targets.map(
+        (target: ResolvedTarget): PermissionEntry => ({ boundary: target.full, target }),
+      );
+      await ctx.permission.assert(entries);
     }
     const service: LsListingService = new LsListingService(ctx, input);
     const blocks: string[] = await ctx.tasks.map({

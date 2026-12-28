@@ -32,7 +32,11 @@ export class LsEntryReader {
     this.runtime = runtime;
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
     this.metadata = new RuntimeFileMetadataReader({ errors, runtime });
-    this.walker = new ConcurrentTreeWalker(runtime, errors, new EnvironmentConcurrencyResolver(runtime));
+    this.walker = new ConcurrentTreeWalker(
+      runtime,
+      errors,
+      new EnvironmentConcurrencyResolver(runtime),
+    );
   }
 
   /** Reads, filters, stats, links, and sorts one directory's entries. */
@@ -46,23 +50,22 @@ export class LsEntryReader {
     const byName: Map<string, Stats> = new Map(walked.map(
       (entry: Ro<WalkEntry>): [string, Stats] => [entry.name, entry.stats],
     ));
-    const names: string[] = this.names.filter(
-      walked.map((entry: Ro<WalkEntry>): string => entry.name),
-      options,
-    );
+    const names: string[] = this.names.filter(walked.map((entry: Ro<WalkEntry>): string => entry.name), options);
     const entries: (LsEntry | undefined)[] = await ctx.tasks.map({
       items: names,
       mapper: async (name: string): Promise<LsEntry | undefined> => await this.readEntry(
-        ctx,
         full,
         name,
         byName,
       ),
       signal: ctx.signal,
     });
-    const present: LsEntry[] = entries.filter(
-      (entry: LsEntry | undefined): entry is LsEntry => typeof entry !== 'undefined',
-    );
+    const present: LsEntry[] = [];
+    for (const entry of entries) {
+      if (typeof entry !== 'undefined') {
+        present.push(entry);
+      }
+    }
     return this.sorter.sort(present, options);
   }
 
@@ -81,7 +84,6 @@ export class LsEntryReader {
 
   /** Builds one entry, reading synthetic dot metadata on demand. */
   private async readEntry(
-    ctx: Ro<RunContext>,
     full: string,
     name: string,
     byName: Ro<ReadonlyMap<string, Stats>>,

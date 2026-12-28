@@ -1,4 +1,5 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
+import type { AnyToolCopying } from '@/core/schema/any-tool-copying.js';
 import { Base64Tool } from '@/tools/base64-tool.js';
 import { CatTool } from '@/tools/cat-tool.js';
 import { CommandTool } from '@/tools/command-tool.js';
@@ -12,14 +13,13 @@ import { GunzipTool } from '@/tools/gunzip-tool.js';
 import { GzipTool } from '@/tools/gzip-tool.js';
 import { HashTool } from '@/tools/hash-tool.js';
 import { HeadTool } from '@/tools/head-tool.js';
-import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import { NlTool } from '@/tools/nl-tool.js';
 import { OdTool } from '@/tools/od-tool.js';
 import { PasteTool } from '@/tools/paste-tool.js';
 import type { PipeCatalog } from '@/core/execution/pipe-catalog.js';
 import { RevTool } from '@/tools/rev-tool.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SchemaParameterCopier } from '@/core/schema/schema-parameter-copier.js';
+import { SchemaRefreshingToolCopier } from '@/core/schema/schema-refreshing-tool-copier.js';
 import { SedTool } from '@/tools/sed-tool.js';
 import { ShufTool } from '@/tools/shuf-tool.js';
 import { SortTool } from '@/tools/sort-tool.js';
@@ -33,50 +33,54 @@ import { UniqTool } from '@/tools/uniq-tool.js';
 import { WcTool } from '@/tools/wc-tool.js';
 import { ZipTool } from '@/tools/zip-tool.js';
 
-const DEFAULT_PIPE_TOOLS: readonly AnyTool[] = [
-  new Base64Tool(),
-  new CatTool(),
-  new CommandTool(),
-  new CpioTool(),
-  new CurlTool(),
-  new CutTool(),
-  new DdTool(),
-  new FoldTool(),
-  new GrepTool(),
-  new GunzipTool(),
-  new GzipTool(),
-  new HashTool(),
-  new HeadTool(),
-  new NlTool(),
-  new OdTool(),
-  new PasteTool(),
-  new RevTool(),
-  new SedTool(),
-  new ShufTool(),
-  new SortTool(),
-  new StringsTool(),
-  new TacTool(),
-  new TailTool(),
-  new TarTool(),
-  new TeeTool(),
-  new TrTool(),
-  new UniqTool(),
-  new WcTool(),
-  new ZipTool(),
+const DEFAULT_PIPE_TOOL_FACTORIES: readonly (() => AnyTool)[] = [
+  (): AnyTool => new Base64Tool(),
+  (): AnyTool => new CatTool(),
+  (): AnyTool => new CommandTool(),
+  (): AnyTool => new CpioTool(),
+  (): AnyTool => new CurlTool(),
+  (): AnyTool => new CutTool(),
+  (): AnyTool => new DdTool(),
+  (): AnyTool => new FoldTool(),
+  (): AnyTool => new GrepTool(),
+  (): AnyTool => new GunzipTool(),
+  (): AnyTool => new GzipTool(),
+  (): AnyTool => new HashTool(),
+  (): AnyTool => new HeadTool(),
+  (): AnyTool => new NlTool(),
+  (): AnyTool => new OdTool(),
+  (): AnyTool => new PasteTool(),
+  (): AnyTool => new RevTool(),
+  (): AnyTool => new SedTool(),
+  (): AnyTool => new ShufTool(),
+  (): AnyTool => new SortTool(),
+  (): AnyTool => new StringsTool(),
+  (): AnyTool => new TacTool(),
+  (): AnyTool => new TailTool(),
+  (): AnyTool => new TarTool(),
+  (): AnyTool => new TeeTool(),
+  (): AnyTool => new TrTool(),
+  (): AnyTool => new UniqTool(),
+  (): AnyTool => new WcTool(),
+  (): AnyTool => new ZipTool(),
 ];
 
 /** Name-indexed catalog of pipeable tool specifications. */
 export class PipeToolRegistry implements PipeCatalog {
-  private readonly copier: Ro<SchemaParameterCopier> = new MutableSchemaParameterCopier();
+  private readonly copies: Ro<AnyToolCopying> = new SchemaRefreshingToolCopier();
 
   private readonly tools: ReadonlyMap<string, AnyTool>;
 
-  public constructor(tools: readonly Ro<AnyTool>[] = DEFAULT_PIPE_TOOLS) {
+  public constructor(
+    tools: readonly Ro<AnyTool>[] = DEFAULT_PIPE_TOOL_FACTORIES.map(
+      (create: () => AnyTool): AnyTool => create(),
+    ),
+  ) {
     this.tools = new Map<string, AnyTool>(
       tools
         .filter((tool: Ro<AnyTool>): boolean => tool.pipeable !== false)
         .map((tool: Ro<AnyTool>): [string, AnyTool] => {
-          const mutable: AnyTool = this.mutableTool(tool);
+          const mutable: AnyTool = this.copies.copy(tool);
           return [mutable.name, mutable];
         }),
     );
@@ -88,16 +92,5 @@ export class PipeToolRegistry implements PipeCatalog {
 
   public resolve(name: string): AnyTool | undefined {
     return this.tools.get(name);
-  }
-
-  private mutableTool(tool: Ro<AnyTool>): AnyTool {
-    return {
-      description: tool.description,
-      mutates: tool.mutates,
-      name: tool.name,
-      pipeable: tool.pipeable,
-      run: tool.run,
-      schema: this.copier.copy(tool.schema),
-    };
   }
 }

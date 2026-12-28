@@ -1,0 +1,54 @@
+{
+  "description": "Shrink or extend files to a size with Linux `truncate` semantics (`-s`, `-r`, `-c`, `-o`). Sizes accept K, M, G, T, P and E suffixes.",
+  "mutates": true,
+  "name": "truncate",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "noCreate": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Do not create missing files (`-c`)."
+        }
+      },
+      "noDereference": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Do not follow a final symlink (`-o`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "reference": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Use another file's size (`-r`)."
+        }
+      },
+      "size": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Target size, optionally relative with leading + or -, e.g. 10M."
+        }
+      }
+    }
+  }
+}

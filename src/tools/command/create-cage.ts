@@ -16,15 +16,14 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds a procage cage, falling back with a typed error when proxying is unsupported. */
 export class CreateCage implements CageFactory {
+  private readonly collaborators: {
+    readonly gapReason: Ro<ProxyGapDetector>;
+    readonly loader: Ro<ProcageApiSource>;
+    readonly options: Ro<CageOptionsBuilder>;
+    readonly policyBuilder: Ro<PolicyBuilder>;
+  };
+
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
-
-  private readonly gapReason: Ro<ProxyGapDetector>;
-
-  private readonly loader: Ro<ProcageApiSource>;
-
-  private readonly options: Ro<CageOptionsBuilder>;
-
-  private readonly policyBuilder: Ro<PolicyBuilder>;
 
   public constructor(
     loader: Ro<ProcageApiSource>,
@@ -32,22 +31,25 @@ export class CreateCage implements CageFactory {
     options: Ro<CageOptionsBuilder>,
     gapReason: Ro<ProxyGapDetector>,
   ) {
-    this.loader = loader;
-    this.policyBuilder = policyBuilder;
-    this.options = options;
-    this.gapReason = gapReason;
+    const collaborators = {
+      gapReason,
+      loader,
+      options,
+      policyBuilder,
+    };
+    this.collaborators = collaborators;
   }
 
   public async create(plan: Ro<CagedPlan>): Promise<CagedCage> {
-    const api = await this.loader.load();
+    const api = await this.collaborators.loader.load();
     const presetJson: unknown = api.policy.preset('agent_workspace', { workspace: plan.ctx.sandbox.root }).toJSON();
-    const doc: PolicyDocument = this.policyBuilder.build(plan.input, presetJson);
+    const doc: PolicyDocument = this.collaborators.policyBuilder.build(plan.input, presetJson);
     try {
       const base: ProcagePolicy = api.policy.fromJSON(doc);
       const policy: ProcagePolicy = typeof plan.input.network === 'undefined'
         ? base
         : base.withProxy([]);
-      return Reflect.construct(api.cage, [policy, this.options.build(plan.input)]);
+      return api.cage(policy, this.collaborators.options.build(plan.input));
     } catch (error: unknown) {
       return this.failPolicyBuild(
         error,
@@ -60,7 +62,7 @@ export class CreateCage implements CageFactory {
   private failPolicyBuild(error: unknown, api: unknown, input: Ro<CagedPlan['input']>): never {
     const reason: string | undefined = typeof input.network === 'undefined'
       ? NO_VALUE
-      : this.gapReason.reason(error, api);
+      : this.collaborators.gapReason.reason(error, api);
     if (typeof reason !== 'undefined') {
       throw new ProxyUnsupportedError(reason);
     }

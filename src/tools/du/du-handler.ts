@@ -37,33 +37,8 @@ export class DuHandler implements ToolHandler<DuInput> {
 
   private readonly zero: number = ZERO;
 
-  /** Executes one du request and returns newline-terminated usage rows. */
-  public async execute(ctx: Ro<RunContext>, input: Ro<DuInput>): Promise<ToolResult> {
-    const options: DuOptions = this.optionResolver.resolve(input);
-    const targets: InputTarget[] = await this.resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
-    const measurer: DuMeasurer = this.measurer(ctx);
-    const measurements: DuMeasurement[] = await ctx.tasks.map({
-      items: targets,
-      mapper: async (target: Ro<InputTarget>): Promise<DuMeasurement> => await measurer.measure(ctx, target, options),
-      signal: ctx.signal,
-    });
-    const rows: DuEntry[] = measurements.flatMap((item: Ro<DuMeasurement>): readonly DuEntry[] => item.rows);
-    const grand: number = measurements.reduce(
-      (sum: number, item: Ro<DuMeasurement>): number => sum + item.total,
-      this.zero,
-    );
-    if (options.total) {
-      rows.push({ bytes: grand, path: 'total' });
-    }
-    const lines: string[] = rows.map(
-      (row: Ro<DuEntry>): string => `${this.formats.format(row.bytes, options.human)}\t${row.path}`,
-    );
-    const text: string = lines.length > this.zero ? `${lines.join('\n')}\n` : '';
-    return this.results.text(text, { total: grand }, ZERO);
-  }
-
   /** Builds a root measurer backed by the concurrent tree walker. */
-  private measurer(ctx: Ro<RunContext>): DuMeasurer {
+  private static measurer(ctx: Ro<RunContext>): DuMeasurer {
     const numbers = new NumericStatConverter();
     const walker = new DuWalker(
       new ConcurrentTreeWalker(
@@ -74,5 +49,47 @@ export class DuHandler implements ToolHandler<DuInput> {
       numbers,
     );
     return new RootDuMeasurer(walker, numbers);
+  }
+
+  /** Executes one du request and returns newline-terminated usage rows. */
+  public async execute(ctx: Ro<RunContext>, input: Ro<DuInput>): Promise<ToolResult> {
+    const options: DuOptions = this.optionResolver.resolve(input);
+    const targets: InputTarget[] = await this.resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
+    const measurer: DuMeasurer = DuHandler.measurer(ctx);
+    const measurements: DuMeasurement[] = await ctx.tasks.map({
+      items: targets,
+      mapper: async (target: Ro<InputTarget>): Promise<DuMeasurement> => await measurer.measure(
+        ctx,
+        target,
+        options,
+      ),
+      signal: ctx.signal,
+    });
+    const rows: DuEntry[] = measurements.flatMap((item: Ro<DuMeasurement>): readonly DuEntry[] => item.rows);
+    const grand: number = measurements.reduce(
+      (sum: number, item: Ro<DuMeasurement>): number => sum + item.total,
+      this.zero,
+    );
+    if (options.total) {
+      rows.push({ bytes: grand, path: 'total' });
+    }
+    return this.render(
+      rows,
+      options,
+      grand,
+    );
+  }
+
+  /** Renders usage rows and total metadata into one result. */
+  private render(rows: readonly DuEntry[], options: Ro<DuOptions>, grand: number): ToolResult {
+    const lines: string[] = rows.map(
+      (row: Ro<DuEntry>): string => `${this.formats.format(row.bytes, options.human)}\t${row.path}`,
+    );
+    const text: string = lines.length > this.zero ? `${lines.join('\n')}\n` : '';
+    return this.results.text(
+      text,
+      { total: grand },
+      ZERO,
+    );
   }
 }

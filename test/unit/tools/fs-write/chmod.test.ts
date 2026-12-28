@@ -82,24 +82,21 @@ it('copies reference modes and supports no-dereference on files', async (): Prom
 });
 
 it('refuses symlinks under no-dereference and requires mode or reference', async (): Promise<void> => {
-  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('target.txt', 't');
-    await fixture.link('link', 'target.txt');
-    await expect(writeFixtureSupport.invoke(new ChmodTool(), fixture, {
+  await writeFixtureSupport.withWriteFixture(async (workspace): Promise<void> => {
+    await workspace.write('target.txt', 't');
+    await workspace.link('link', 'target.txt');
+    await writeFixtureSupport.bind(workspace, new ChmodTool()).rejects({
       mode: '600',
       noDereference: true,
       paths: ['link'],
-    })).rejects.toMatchObject({ code: 'unsupported' });
-    await expect(writeFixtureSupport.invoke(
-      new ChmodTool(),
-      fixture,
-      { paths: ['target.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new ChmodTool(), fixture, {
+    }, 'unsupported');
+    await writeFixtureSupport.bind(workspace, new ChmodTool()).rejects({
+      paths: ['target.txt'],
+    }, 'invalid');
+    await writeFixtureSupport.bind(workspace, new ChmodTool()).rejects({
       paths: ['target.txt'],
       reference: 'missing.txt',
-    })).rejects.toMatchObject({ code: 'not-found' });
+    }, 'not-found');
   });
 });
 
@@ -112,10 +109,10 @@ it('maps chmod failures with and without silent mode', async (): Promise<void> =
       silent: true,
     });
     expect(silent.metadata).toEqual({ changed: ['file.txt'] });
-    await expect(writeFixtureSupport.invoke(new ChmodTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new ChmodTool()).rejects({
       mode: '600',
       paths: ['file.txt'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       chmod: errorSupport.failingFs('EACCES', 'chmod denied'),

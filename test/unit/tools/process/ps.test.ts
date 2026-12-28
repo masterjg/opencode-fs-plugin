@@ -10,6 +10,7 @@ import type { PsRow } from '@/tools/ps/ps-row.js';
 import { PsRowFormatter } from '@/tools/ps/format-ps-row.js';
 import { PsTool } from '@/tools/ps-tool.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -123,19 +124,22 @@ it('formats ps json output and rejects invalid filters', async (): Promise<void>
 
 it('exposes ps tool metadata and delegates execution', async (): Promise<void> => {
   const tool = new PsTool();
-  expect([
-    tool.name,
-    tool.mutates,
-    tool.pipeable,
-  ]).toEqual([
+  toolMetadataSupport.assert(
+    tool,
     'ps',
     false,
     false,
-  ]);
-  expect(tool.description).toContain('/proc');
-  expect(tool.schema).toMatchObject({ type: 'object' });
-  await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
-    const result = await tool.run(ctx, { noHeader: true, pids: [processValues.pidMain] });
-    expect(result.stdout.toString('utf8')).toContain('node app.js');
-  });
+    '/proc',
+  );
+  await procFixtureSupport.withProc(
+    processScenarioSupport.standardProcConfig,
+    async ({ ctx: runContext }): Promise<void> => {
+      const listing = await tool.run(
+        runContext,
+        { noHeader: true, pids: [processValues.pidMain] },
+        {},
+      );
+      expect(listing.stdout.toString('utf8')).toContain('node app.js');
+    },
+  );
 });

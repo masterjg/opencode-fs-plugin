@@ -10,12 +10,15 @@ import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
+import type { SandboxFixture } from '@support/sandbox/sandbox-fixture.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
 import type { Stats } from 'node:fs';
 import { TestRuntime } from '@support/test-runtime.js';
-import type { ToolResult } from '@/core/contracts/tool-result.js';
+import { toolInvoker } from '@support/tool/tool-invoker.js';
 import type { ToolSpec } from '@/core/contracts/tool-spec.js';
+import type { WriteFixture } from './write-fixture.js';
+import { writeToolBinder } from './write-tool-binder.js';
 
 const PERMISSION_MASK = 4096;
 
@@ -26,48 +29,18 @@ interface WriteFixtureOptions {
   readonly sandboxOverrides?: Readonly<Record<string, unknown>>;
 }
 
-interface BaseFixture {
-  readonly link: (relative: string, target: string) => Promise<string>;
-  readonly root: string;
-  readonly runtime: Ro<TestRuntime>;
-  readonly sandbox: Ro<Sandbox>;
-  readonly write: (relative: string, content?: string) => Promise<string>;
-}
-
-interface FixtureContext {
-  readonly ctx: Ro<RunContext>;
-  readonly permission: RecordingPermissionGate;
-  readonly runtime: Ro<Runtime>;
-  readonly sandbox: Ro<Sandbox>;
-}
-
-interface WriteFixture extends FixtureContext {
-  readonly chmod: (relative: string, mode: number) => Promise<void>;
-  readonly exists: (relative: string) => Promise<boolean>;
-  readonly link: (relative: string, target: string) => Promise<string>;
-  readonly lstat: (relative: string) => Promise<Stats>;
-  readonly mkdir: (relative: string) => Promise<string>;
-  readonly read: (relative: string) => Promise<string>;
-  readonly readlink: (relative: string) => Promise<string>;
-  readonly root: string;
-  readonly stat: (relative: string) => Promise<Stats>;
-  readonly utimes: (
-    relative: string,
-    atime: Ro<Date>,
-    mtime: Ro<Date>,
-  ) => Promise<void>;
-  readonly write: (relative: string, content?: string) => Promise<string>;
-}
+type BaseFixture = SandboxFixture;
 
 const makeSandbox = async (runtime: Ro<TestRuntime>, root: string): Promise<Sandbox> => {
   const factory = new CanonicalSandboxFactory(runtime, new ErrnoErrorNormalizer());
   return await factory.create(root);
 };
 
-const makeContext = (base: Ro<BaseFixture>, options: Ro<WriteFixtureOptions>): FixtureContext => {
-  const runtime: Ro<Runtime> = typeof options.runtimeOverrides === 'undefined'
-    ? base.runtime
-    : runtimeOverrideSupport.overrideRuntime(base.runtime, options.runtimeOverrides);
+const makeContext = (
+  base: Ro<BaseFixture>,
+  options: Ro<WriteFixtureOptions>,
+): Pick<WriteFixture, 'ctx' | 'permission' | 'runtime' | 'sandbox'> => {
+  const runtime: Ro<Runtime> = runtimeOverrideSupport.withOverrides(base.runtime, options.runtimeOverrides);
   const sandbox: Ro<Sandbox> = typeof options.sandboxOverrides === 'undefined'
     ? base.sandbox
     : sandboxOverrideSupport.override(base.sandbox, options.sandboxOverrides);
@@ -96,11 +69,7 @@ const makeInputOperations = (base: Ro<BaseFixture>): Pick<
       await base.runtime.fs.chmod(full(relative), mode);
     },
     link: base.link,
-    mkdir: async (relative: string): Promise<string> => {
-      const target: string = full(relative);
-      await base.runtime.fs.mkdir(target, { recursive: true });
-      return target;
-    },
+    mkdir: sandboxSupport.makeMkdir(base.runtime, base.root),
     utimes: async (relative: string, atime: Ro<Date>, mtime: Ro<Date>): Promise<void> => {
       await base.runtime.fs.utimes(
         full(relative),
@@ -168,30 +137,61 @@ const withEnvFixture = async (
   }
 };
 
+const seedAlpha = async (fixture: Ro<WriteFixture>): Promise<string> => await fixture.write('alpha.txt', 'alpha');
+const rejects = async <I>(
+  tool: Ro<ToolSpec<I>>,
+  fixture: Ro<WriteFixture>,
+  input: NoInfer<Ro<I>>,
+  code: string,
+): Promise<void> => await writeToolBinder.bind(fixture, tool).rejects(input, code);
+type FixtureRun = (fixture: Ro<WriteFixture>) => void | Promise<void>;
+
+const withWriteFixture = async (
+  run: FixtureRun,
+  options: Ro<WriteFixtureOptions> = {},
+): Promise<void> => {
+  if (typeof options.env !== 'undefined') {
+    await withEnvFixture(run, options);
+    return;
+  }
+  await sandboxSupport.withSandbox(async (base): Promise<void> => {
+    await run(makeFixture(base, options));
+  });
+};
+
+const withAlphaFixture = async (
+  run: FixtureRun,
+  options: Ro<WriteFixtureOptions> = {},
+): Promise<void> => {
+  await withWriteFixture(async (fixture): Promise<void> => {
+    await seedAlpha(fixture);
+    await run(fixture);
+  }, options);
+};
+
+const rejectsInAlpha = async <I>(
+  tool: Ro<ToolSpec<I>>,
+  input: NoInfer<Ro<I>>,
+  code: string,
+  options: Ro<WriteFixtureOptions> = {},
+): Promise<void> => await withAlphaFixture(async (fixture): Promise<void> => {
+  await rejects(
+    tool,
+    fixture,
+    input,
+    code,
+  );
+}, options);
+
 /** Shared fixture, context, and invocation helpers for fs-write tool tests. */
 export const writeFixtureSupport = {
-  invoke: async <I>(
-    tool: Ro<ToolSpec<I>>,
-    fixture: Ro<WriteFixture>,
-    input: Ro<I>,
-  ): Promise<ToolResult> => await tool.run(
-    fixture.ctx,
-    input,
-    {},
-  ),
+  bind: writeToolBinder.bind,
+  invoke: toolInvoker.invoke,
   mode: async (fixture: Ro<WriteFixture>, relative: string): Promise<number> => (await fixture.stat(relative)).mode
     % PERMISSION_MASK,
-  text: (result: Ro<ToolResult>): string => result.stdout.toString('utf8'),
-  withWriteFixture: async (
-    run: (fixture: Ro<WriteFixture>) => void | Promise<void>,
-    options: Ro<WriteFixtureOptions> = {},
-  ): Promise<void> => {
-    if (typeof options.env !== 'undefined') {
-      await withEnvFixture(run, options);
-      return;
-    }
-    await sandboxSupport.withSandbox(async (base): Promise<void> => {
-      await run(makeFixture(base, options));
-    });
-  },
+  rejects,
+  rejectsInAlpha,
+  text: toolInvoker.text,
+  withAlpha: withAlphaFixture,
+  withWriteFixture,
 };

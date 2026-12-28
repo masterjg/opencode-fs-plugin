@@ -1,3 +1,4 @@
+import type { GrepLineRequest } from './grep-line-request.js';
 import type { GrepOptions } from './grep-options.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -23,7 +24,12 @@ export class GrepLine {
   private readonly zero: number = ZERO;
 
   /** Captures the buffer name, resolved options, and input rows. */
-  public constructor(name: string, options: Ro<GrepOptions>, rows: readonly string[]) {
+  public constructor(request: Ro<GrepLineRequest>) {
+    const {
+      name,
+      options,
+      rows,
+    } = request;
     this.name = name;
     this.options = options;
     this.rows = rows;
@@ -33,7 +39,7 @@ export class GrepLine {
   public contextLine(index: number, current: number): string {
     const separator: string = current === index ? this.matchSeparator : this.contextSeparator;
     const prefix: string = this.options.showName ? `${this.name}${separator}` : '';
-    const numberPrefix: string = (this.options.input.lineNumbers ?? false)
+    const numberPrefix: string = this.options.input.lineNumbers ?? false
       ? `${String(current + this.one)}${separator}`
       : '';
     return `${prefix}${numberPrefix}${String(this.rows[current])}`;
@@ -43,7 +49,7 @@ export class GrepLine {
   public emitMatches(row: string, index: number): string[] {
     const lines: string[] = [];
     const namePrefix: string = this.options.showName ? `${this.name}${this.matchSeparator}` : '';
-    const numberPrefix: string = (this.options.input.lineNumbers ?? false)
+    const numberPrefix: string = this.options.input.lineNumbers ?? false
       ? `${String(index + this.one)}${this.matchSeparator}`
       : '';
     for (const match of row.matchAll(this.freshRegex())) {
@@ -60,6 +66,6 @@ export class GrepLine {
   /** Tests one row against the regex honoring the invert flag. */
   public matches(row: string): boolean {
     const isMatch: boolean = this.freshRegex().test(row);
-    return (this.options.input.invert ?? false) ? !isMatch : isMatch;
+    return this.options.input.invert ?? false ? !isMatch : isMatch;
   }
 }

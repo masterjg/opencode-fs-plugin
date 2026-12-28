@@ -13,6 +13,7 @@ import { CpSourceCopier } from './copy-cp-sources.js';
 import type { CpSourcesResolver } from './cp-sources-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
+import { MetadataCopyPlanValidator } from '@/tools/shared/copy/metadata-copy-plan-validator.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -37,19 +38,21 @@ export class CpHandler implements ToolHandler<CpInput> {
       runtime: ctx.runtime,
     });
     const numbers = new NumericStatConverter();
+    const support = new MetadataCopyPlanValidator({ metadata, numbers });
+    const subpaths = new LexicalSubpathChecker();
     return {
-      executor: new CpPlanExecutor(
+      executor: new CpPlanExecutor({
+        copier: new CpSourceCopier(ctx.runtime),
+        metadata,
+        subpaths,
+        support,
+      }),
+      planner: new CpPlanBuilder(support),
+      resolver: new CpPathResolver({
+        aliases: new AliasInputResolver(),
         metadata,
         numbers,
-        new LexicalSubpathChecker(),
-        new CpSourceCopier(ctx.runtime),
-      ),
-      planner: new CpPlanBuilder(metadata),
-      resolver: new CpPathResolver(
-        metadata,
-        numbers,
-        new AliasInputResolver(),
-      ),
+      }),
     };
   }
 

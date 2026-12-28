@@ -45,27 +45,67 @@ export class ScanFindDirectory implements FindDirectoryScanner {
     this.walker = walker;
   }
 
+  /** Resolves and authorizes one scan root path. */
+  private static async prepareRoot(ctx: Ro<RunContext>, requested: string): Promise<ResolvedTarget> {
+    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+    await ctx.permission.assert([{ boundary: target.full, target }]);
+    return target;
+  }
+
   /** Scans one starting path and returns all matching entries. */
   public async scan(
     ctx: Ro<RunContext>,
-    options: FindOptions,
+    options: Ro<FindOptions>,
     requested: string,
   ): Promise<FindEntry[]> {
-    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-    await ctx.permission.assert([{ boundary: target.full, target }]);
-    const rootStats: Stats = await this.readRootStats(ctx, options.input, target, requested);
-    if (!rootStats.isDirectory() || options.input.maxDepth === ZERO) {
-      return await this.rootOnlyMatch(ctx, options, { requested, rootStats, target });
+    const target: ResolvedTarget = await ScanFindDirectory.prepareRoot(ctx, requested);
+    const rootStats: Stats = await this.readRootStats(
+      ctx,
+      options.input,
+      target,
+      requested,
+    );
+    return await this.collect(
+      ctx,
+      options,
+      {
+        requested,
+        rootStats,
+        target,
+      },
+    );
+  }
+
+  /** Collects root-only or walked matches for one prepared request. */
+  private async collect(
+    ctx: Ro<RunContext>,
+    options: Ro<FindOptions>,
+    request: Ro<RootMatchRequest>,
+  ): Promise<FindEntry[]> {
+    if (!request.rootStats.isDirectory() || options.input.maxDepth === ZERO) {
+      return await this.rootOnlyMatch(
+        ctx,
+        request,
+        options,
+      );
     }
-    const entries: readonly WalkEntry[] = await this.walker.walk(ctx, options.input, target.full);
-    return await this.walkedMatches(ctx, options, { entries, root: target.full });
+    const entries: readonly Ro<WalkEntry>[] = await this.walker.walk(
+      ctx,
+      options.input,
+      request.target.full,
+    );
+    return await this.walkedMatches(
+      ctx,
+      options,
+      { entries, root: request.target.full },
+    );
   }
 
   /** Applies depth and predicate checks to one walked entry. */
   private async matchedEntry(
     ctx: Ro<RunContext>,
-    options: FindOptions,
-    request: EntryMatchRequest,
+    options: Ro<FindOptions>,
+    request: Ro<EntryMatchRequest>,
   ): Promise<FindEntry | undefined> {
     const depth: number = path.relative(request.root, request.entry.path).split(path.sep).length;
     if (typeof options.input.minDepth !== 'undefined' && depth < options.input.minDepth) {
@@ -94,7 +134,7 @@ export class ScanFindDirectory implements FindDirectoryScanner {
   private async readRootStats(
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
-    target: ResolvedTarget,
+    target: Ro<ResolvedTarget>,
     requested: string,
   ): Promise<Stats> {
     return input.follow ?? this.defaultFollow
@@ -105,8 +145,8 @@ export class ScanFindDirectory implements FindDirectoryScanner {
   /** Evaluates the starting path itself when it is a file or maxDepth is zero. */
   private async rootOnlyMatch(
     ctx: Ro<RunContext>,
-    options: FindOptions,
-    request: RootMatchRequest,
+    request: Ro<RootMatchRequest>,
+    options: Ro<FindOptions>,
   ): Promise<FindEntry[]> {
     const matched: boolean = await this.checker.matches(
       ctx,
@@ -130,12 +170,12 @@ export class ScanFindDirectory implements FindDirectoryScanner {
   /** Evaluates walked entries in bounded parallel and keeps matches. */
   private async walkedMatches(
     ctx: Ro<RunContext>,
-    options: FindOptions,
-    request: WalkedMatchRequest,
+    options: Ro<FindOptions>,
+    request: Ro<WalkedMatchRequest>,
   ): Promise<FindEntry[]> {
     const checked: (FindEntry | undefined)[] = await ctx.tasks.map({
       items: request.entries,
-      mapper: async (entry: WalkEntry): Promise<FindEntry | undefined> => await this.matchedEntry(
+      mapper: async (entry: Ro<WalkEntry>): Promise<FindEntry | undefined> => await this.matchedEntry(
         ctx,
         options,
         {

@@ -17,8 +17,8 @@ it('exposes grep metadata and finds a literal file match', async (): Promise<voi
       path: 'main.txt',
       pattern: 'Error',
     });
-    expect(grepSupport.text(result)).toBe('Error two\n');
     expect(result.metadata).toEqual({ files: ONE, matched: true });
+    expect(grepSupport.text(result)).toBe('Error two\n');
     expect(result.exitCode).toBe(ZERO);
   });
 });
@@ -33,8 +33,8 @@ it('matches case-insensitively with line numbers across files', async (): Promis
       paths: ['main.txt', 'second.txt'],
       pattern: 'error',
     });
-    expect(grepSupport.text(result)).toBe('main.txt:2:Error two\nsecond.txt:1:error\n');
     expect(result.metadata).toEqual({ files: TWO, matched: true });
+    expect(grepSupport.text(result)).toBe('main.txt:2:Error two\nsecond.txt:1:error\n');
   });
 });
 
@@ -92,7 +92,11 @@ it('rejects missing stdin and invalid patterns', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('main.txt', 'hit\n');
     const tool = new GrepTool();
-    await expect(grepSupport.invoke(tool, fixture, { pattern: 'x' })).rejects.toMatchObject({
+    await expect(grepSupport.invoke(
+      tool,
+      fixture,
+      { pattern: 'x' },
+    )).rejects.toMatchObject({
       code: 'invalid',
     });
     await expect(grepSupport.invoke(tool, fixture, {

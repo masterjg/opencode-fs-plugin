@@ -5,6 +5,7 @@ import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import type { TouchInput } from './touch-input.js';
 import type { TouchTimeResolver } from './touch-time-resolver.js';
@@ -24,16 +25,14 @@ const TIMESTAMP_PATTERN: RegExp = new RegExp(
 );
 
 /** Parses touch date and GNU timestamp spellings and references. */
-export class TouchTimeParser implements TouchTimeResolver {
+export class TouchTimeParser extends RuntimeService implements TouchTimeResolver {
   private readonly metadata: Ro<FileMetadataReader>;
 
   private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();
 
-  private readonly runtime: Ro<Runtime>;
-
   public constructor(runtime: Ro<Runtime>, metadata: Ro<FileMetadataReader>) {
+    super(runtime);
     this.metadata = metadata;
-    this.runtime = runtime;
   }
 
   private static parseDate(value: string): Date {

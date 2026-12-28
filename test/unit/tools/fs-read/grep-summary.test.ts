@@ -1,56 +1,124 @@
 import { expect, it } from 'vitest';
+import type { GrepInput } from '@/tools/grep/grep-input.js';
 import { grepSupport } from '@support/tools/fs-read/grep-support.js';
 import { GrepTool } from '@/tools/grep-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import { resultCaseSupport } from '@support/tool/result-case-support.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
-it('counts matches with limits and filename prefixes', async (): Promise<void> => {
-  await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('main.txt', 'hit\nhit\nhit\n');
-    await fixture.write('second.txt', 'none\n');
-    const result = await grepSupport.invoke(new GrepTool(), fixture, {
+interface SummaryCase {
+  readonly exitCode?: number;
+  readonly files: readonly (readonly [string, string])[];
+  readonly input: Ro<GrepInput>;
+  readonly metadata?: Readonly<Record<string, unknown>>;
+  readonly text: string;
+}
+
+const CASES: readonly Ro<SummaryCase>[] = [
+  {
+    files: [['main.txt', 'hit\nhit\nhit\n'], ['second.txt', 'none\n']],
+    input: {
       count: true,
       maxCount: TWO,
       paths: ['second.txt', 'main.txt'],
       pattern: 'hit',
-    });
-    expect(grepSupport.text(result)).toBe('second.txt:0\nmain.txt:2\n');
-    expect(result.metadata).toEqual({ files: TWO, matched: true });
-  });
-});
-
-it('counts matches without limits or filename prefixes', async (): Promise<void> => {
-  await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('main.txt', 'hit\nhit\n');
-    const result = await grepSupport.invoke(new GrepTool(), fixture, {
+    },
+    metadata: { files: TWO, matched: true },
+    text: 'second.txt:0\nmain.txt:2\n',
+  },
+  {
+    files: [['main.txt', 'hit\nhit\n']],
+    input: {
       count: true,
       path: 'main.txt',
       pattern: 'hit',
-    });
-    expect(grepSupport.text(result)).toBe('2\n');
-    expect(result.metadata).toEqual({ files: ONE, matched: true });
-  });
-});
-
-it('lists files with matches once despite repeated hits', async (): Promise<void> => {
-  await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('main.txt', 'hit\nhit\n');
-    await fixture.write('second.txt', 'miss\n');
-    const result = await grepSupport.invoke(new GrepTool(), fixture, {
+    },
+    metadata: { files: ONE, matched: true },
+    text: '2\n',
+  },
+  {
+    files: [['main.txt', 'hit\nhit\n'], ['second.txt', 'miss\n']],
+    input: {
       filesWithMatches: true,
       paths: ['main.txt', 'second.txt'],
       pattern: 'hit',
-    });
-    expect(grepSupport.text(result)).toBe('main.txt\n');
-    expect(result.metadata).toEqual({ files: TWO, matched: true });
-  });
-});
+    },
+    metadata: { files: TWO, matched: true },
+    text: 'main.txt\n',
+  },
+  {
+    files: [['main.txt', 'hit\nhit\n']],
+    input: {
+      maxCount: THREE,
+      path: 'main.txt',
+      pattern: 'hit',
+    },
+    metadata: { files: ONE, matched: true },
+    text: 'hit\nhit\n',
+  },
+  {
+    files: [['ctx.txt', 'zero\nhit1\nhit2\nthree\n']],
+    input: {
+      context: ONE,
+      lineNumbers: true,
+      path: 'ctx.txt',
+      pattern: 'hit',
+    },
+    metadata: { files: ONE, matched: true },
+    text: '1-zero\n2:hit1\n3-hit2\n4-three\n',
+  },
+  {
+    files: [['ctx.txt', 'zero\nhit\nthree\n']],
+    input: {
+      after: ONE,
+      path: 'ctx.txt',
+      pattern: 'hit',
+    },
+    text: 'hit\nthree\n',
+  },
+  {
+    files: [['ctx.txt', 'zero\nhit\nthree\n']],
+    input: {
+      before: ONE,
+      path: 'ctx.txt',
+      pattern: 'hit',
+    },
+    text: 'zero\nhit\n',
+  },
+  {
+    exitCode: ONE,
+    files: [['plain.txt', 'nothing\n']],
+    input: { path: 'plain.txt', pattern: 'hit' },
+    metadata: { files: ONE, matched: false },
+    text: '',
+  },
+];
 
-it('lists files without matches and suppresses matched names', async (): Promise<void> => {
+it('reports grep summary counts, file lists, context, and metadata', async (): Promise<void> => {
+  await Promise.all(CASES.map(async (item): Promise<void> => await grepSupport.withGrepFixture(
+    async (fixture): Promise<void> => {
+      await grepSupport.writeFiles(fixture, item.files);
+      const result = await grepSupport.invoke(
+        new GrepTool(),
+        fixture,
+        item.input,
+      );
+      resultCaseSupport.verify(
+        item,
+        result,
+        grepSupport.text,
+      );
+    },
+  )));
+});
+it('reports files without matches', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('main.txt', 'hit\n');
-    await fixture.write('second.txt', 'miss\n');
+    await grepSupport.writeFiles(fixture, [
+      ['main.txt', 'hit\n'],
+      ['second.txt', 'miss\n'],
+    ]);
     const result = await grepSupport.invoke(new GrepTool(), fixture, {
       filesWithoutMatch: true,
       paths: ['main.txt', 'second.txt'],
@@ -58,64 +126,5 @@ it('lists files without matches and suppresses matched names', async (): Promise
     });
     expect(grepSupport.text(result)).toBe('second.txt\n');
     expect(result.metadata).toEqual({ files: TWO, matched: true });
-  });
-});
-
-it('finishes scans when maxCount is not reached', async (): Promise<void> => {
-  await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('main.txt', 'hit\nhit\n');
-    const result = await grepSupport.invoke(new GrepTool(), fixture, {
-      maxCount: THREE,
-      path: 'main.txt',
-      pattern: 'hit',
-    });
-    expect(grepSupport.text(result)).toBe('hit\nhit\n');
-    expect(result.metadata).toEqual({ files: ONE, matched: true });
-  });
-});
-
-it('adds surrounding context around adjacent matches', async (): Promise<void> => {
-  await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('ctx.txt', 'zero\nhit1\nhit2\nthree\n');
-    const result = await grepSupport.invoke(new GrepTool(), fixture, {
-      context: ONE,
-      lineNumbers: true,
-      path: 'ctx.txt',
-      pattern: 'hit',
-    });
-    expect(grepSupport.text(result)).toBe('1-zero\n2:hit1\n3-hit2\n4-three\n');
-    expect(result.metadata).toEqual({ files: ONE, matched: true });
-  });
-});
-
-it('supports explicit after and before context windows', async (): Promise<void> => {
-  await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('ctx.txt', 'zero\nhit\nthree\n');
-    const tool = new GrepTool();
-    const after = await grepSupport.invoke(tool, fixture, {
-      after: ONE,
-      path: 'ctx.txt',
-      pattern: 'hit',
-    });
-    expect(grepSupport.text(after)).toBe('hit\nthree\n');
-    const before = await grepSupport.invoke(tool, fixture, {
-      before: ONE,
-      path: 'ctx.txt',
-      pattern: 'hit',
-    });
-    expect(grepSupport.text(before)).toBe('zero\nhit\n');
-  });
-});
-
-it('returns unmatched metadata for a non-matching file', async (): Promise<void> => {
-  await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    await fixture.write('plain.txt', 'nothing\n');
-    const result = await grepSupport.invoke(new GrepTool(), fixture, {
-      path: 'plain.txt',
-      pattern: 'hit',
-    });
-    expect(grepSupport.text(result)).toBe('');
-    expect(result.metadata).toEqual({ files: ONE, matched: false });
-    expect(result.exitCode).toBe(ONE);
   });
 });

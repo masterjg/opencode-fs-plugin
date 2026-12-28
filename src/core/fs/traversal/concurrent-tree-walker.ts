@@ -12,6 +12,7 @@ import { ONE } from '../../support/numbers/one.js';
 import { OrderedWalkEntryMerger } from './ordered-walk-entry-merger.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { TreeWalker } from './tree-walker.js';
 import type { WalkEntry } from './walk-entry.js';
 import type { WalkEntryMerger } from './walk-entry-merger.js';
@@ -26,7 +27,7 @@ interface WalkState {
 }
 
 /** Bounded concurrent filesystem tree walker backed by an injected runtime. */
-export class ConcurrentTreeWalker implements TreeWalker {
+export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
   private readonly abortChecker: AbortSignalChecker;
 
   private readonly concurrency: ConcurrencyResolver;
@@ -35,14 +36,12 @@ export class ConcurrentTreeWalker implements TreeWalker {
 
   private readonly merger: WalkEntryMerger;
 
-  private readonly runtime: Ro<Runtime>;
-
   public constructor(runtime: Ro<Runtime>, errors: ErrorNormalizer, concurrency: ConcurrencyResolver) {
+    super(runtime);
     this.abortChecker = new FsAbortSignalChecker();
     this.concurrency = concurrency;
     this.errors = errors;
     this.merger = new OrderedWalkEntryMerger();
-    this.runtime = runtime;
   }
 
   public async walkAll(root: string, options: Ro<WalkOptions> = {}): Promise<readonly WalkEntry[]> {

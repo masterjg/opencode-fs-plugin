@@ -7,8 +7,8 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 export class SessionOwner implements OwnerResolver {
   private readonly zero: number = ZERO;
 
-  public resolve(context: Ro<object>): string {
-    const value: unknown = Reflect.get(context, 'sessionID');
+  public resolve(context: Ro<{ readonly sessionID?: unknown }>): string {
+    const value: unknown = context.sessionID;
     if (typeof value !== 'string' || value.length === this.zero) {
       throw new FsError('background jobs require a non-empty session id.', 'invalid');
     }

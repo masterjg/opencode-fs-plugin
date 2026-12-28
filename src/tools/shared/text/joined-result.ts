@@ -1,16 +1,9 @@
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+import { FactoryResultBuilder } from './factory-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextResultBuilder } from './text-result-builder.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Builds joined text results with a line count. */
-export class JoinedResultBuilder implements TextResultBuilder {
-  private readonly results: ResultFactory;
-
-  public constructor(results: ResultFactory) {
-    this.results = results;
-  }
-
+export class JoinedResultBuilder extends FactoryResultBuilder {
   public build(
     rows: readonly string[],
     metadata?: Ro<Record<string, unknown>>,

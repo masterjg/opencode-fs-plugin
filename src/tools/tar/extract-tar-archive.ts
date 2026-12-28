@@ -1,22 +1,19 @@
 import type * as tar from 'tar-stream';
+import type { ArchiveDirectoryCreating } from '@/tools/shared/archive/archive-directory-creating.js';
 import type { ArchiveEntryKind } from '@/tools/shared/archive/archive-entry-kind.js';
 import type { ArchiveEntryMaterializing } from '@/tools/shared/archive/archive-entry-materializing.js';
-import { ArchiveExtractionRootResolver } from '@/tools/shared/archive/extraction-root.js';
+import { ArchiveExtractionPlanner } from '@/tools/shared/archive/archive-extraction-planner.js';
+import type { ArchiveExtractionPlanning } from '@/tools/shared/archive/archive-extraction-planning.js';
 import type { ArchiveResultBuilding } from '@/tools/shared/archive/archive-result.js';
-import type { ArchiveTargetPlanning } from '@/tools/shared/archive/archive-target-planning.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { ExtractionRootResolving } from '@/tools/shared/archive/extraction-root-resolving.js';
 import { FileSystemArchiveMaterializer } from '@/tools/shared/archive/materialize-archive-entry.js';
-import type { FsErrorNormalizing } from '@/tools/shared/archive/fs-error-normalizing.js';
-import { FsErrorNormalizingRunner } from '@/tools/shared/archive/with-fs-errors.js';
 import type { MemberPathResolving } from '@/tools/shared/archive/member-path-resolving.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { PlannedExtractionRunner } from '@/tools/shared/archive/run-archive-extraction.js';
+import { NormalizingArchiveDirectoryMaker } from '@/tools/shared/archive/archive-directory-maker.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveMemberPathResolver } from '@/tools/shared/archive/safe-member-path.js';
-import { SafeArchiveTargetPlanner } from '@/tools/shared/archive/plan-archive-target.js';
 import type { TarArchiveExtracting } from './tar-archive-extracting.js';
 import { TarEntryIterator } from './each-tar-entry.js';
 import type { TarEntryWalking } from './tar-entry-walking.js';
@@ -31,21 +28,19 @@ const SYMLINK = 'symlink';
 
 /** Extracts tar archives through planning, permission checks, and materialization. */
 export class TarArchiveExtractor implements TarArchiveExtracting {
+  private readonly directories: Ro<ArchiveDirectoryCreating> = new NormalizingArchiveDirectoryMaker();
+
   private readonly directoryKind = DIRECTORY;
 
   private readonly entries: Ro<TarEntryWalking> = new TarEntryIterator();
-
-  private readonly fs: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner();
 
   private readonly materializer: Ro<ArchiveEntryMaterializing> = new FileSystemArchiveMaterializer();
 
   private readonly paths: Ro<MemberPathResolving> = new SafeArchiveMemberPathResolver();
 
-  private readonly planner: Ro<ArchiveTargetPlanning> = new SafeArchiveTargetPlanner();
+  private readonly planning: Ro<ArchiveExtractionPlanning> = new ArchiveExtractionPlanner();
 
   private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
-
-  private readonly roots: Ro<ExtractionRootResolving> = new ArchiveExtractionRootResolver();
 
   private readonly symlinkKind = SYMLINK;
 
@@ -56,7 +51,7 @@ export class TarArchiveExtractor implements TarArchiveExtracting {
     input: Ro<TarInput>,
     buffer: Buf,
   ): Promise<ToolResult> {
-    const destTarget: ResolvedTarget = await this.roots.resolve(ctx, input.directory);
+    const destTarget: ResolvedTarget = await this.planning.roots.resolve(ctx, input.directory);
     const planned: TarPlannedEntry[] = await this.planEntries(
       ctx,
       destTarget.full,
@@ -75,9 +70,7 @@ export class TarArchiveExtractor implements TarArchiveExtracting {
     try {
       await ctx.sandbox.lstat(destRoot);
     } catch {
-      await this.fs.run(
-        async (): Promise<unknown> => await ctx.runtime.fs.mkdir(destRoot, { recursive: true }),
-      );
+      await this.directories.make(ctx, destRoot);
     }
   }
 
@@ -96,8 +89,7 @@ export class TarArchiveExtractor implements TarArchiveExtracting {
     destTarget: Ro<ResolvedTarget>,
     planned: Ro<readonly TarPlannedEntry[]>,
   ): Promise<string[]> {
-    const extraction: PlannedExtractionRunner = new PlannedExtractionRunner();
-    return await extraction.run(ctx, {
+    return await this.planning.extraction.run(ctx, {
       modeOf: (item: Ro<TarPlannedEntry>): number => item.header.mode,
       nameOf: (item: Ro<TarPlannedEntry>): string => item.name,
       plan: async (item: Ro<TarPlannedEntry>): Promise<TarPlannedEntry> => await Promise.resolve(item),
@@ -156,7 +148,7 @@ export class TarArchiveExtractor implements TarArchiveExtracting {
       return NO_VALUE;
     }
     const kind: ArchiveEntryKind = this.entryKind(header);
-    const target: ResolvedTarget = await this.planner.plan(
+    const target: ResolvedTarget = await this.planning.planner.plan(
       ctx,
       destRoot,
       name,

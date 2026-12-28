@@ -1,7 +1,6 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { UserLookup } from '@/tools/shared/process/user-lookup.js';
 
 const PASSWD_PATH = '/etc/passwd';
@@ -16,20 +15,14 @@ interface UserTable {
 }
 
 /** Runtime-backed /etc/passwd user directory with lazy cached loading. */
-export class EtcPasswdUserDirectory implements UserLookup {
+export class EtcPasswdUserDirectory extends RuntimeService implements UserLookup {
   private readonly idField: number = ID_FIELD;
 
   private readonly minimumFields: number = MINIMUM_FIELDS;
 
   private readonly nameField: number = NAME_FIELD;
 
-  private readonly runtime: Ro<Runtime>;
-
   private table: UserTable | undefined = NO_VALUE;
-
-  public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
-  }
 
   public async nameForUid(uid: number): Promise<string> {
     const table: UserTable | undefined = await this.load();

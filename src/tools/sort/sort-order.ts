@@ -2,6 +2,7 @@ import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import type { SortCompareRequest } from './sort-compare-request.js';
 import type { SortComparing } from './sort-comparing.js';
 import type { SortInput } from './sort-input.js';
 import type { SortKeyParsing } from './sort-key-parsing.js';
@@ -17,8 +18,6 @@ export class SortOrder implements SortOrdering {
   private readonly comparator: SortComparing;
 
   private readonly keyParser: SortKeyParsing;
-
-  private readonly one: number = ONE;
 
   private readonly results: ResultFactory;
 
@@ -46,14 +45,14 @@ export class SortOrder implements SortOrdering {
     input: Ro<SortInput>,
     keys: Ro<SortKeySpec[]> | undefined,
   ): ToolResult {
-    for (let index: number = this.one; index < rows.length; index += this.one) {
+    for (let index: number = ONE; index < rows.length; index += ONE) {
       if (this.compare(
-        String(rows[index - this.one]),
+        String(rows[index - ONE]),
         String(rows[index]),
         input,
         keys,
       ) > this.zero) {
-        const line: number = index + this.one;
+        const line: number = index + ONE;
         const message: string = input.checkQuiet ?? false ? '' : `sort: disorder at line ${String(line)}\n`;
         return this.results.text(message, {
           checked: false,
@@ -91,11 +90,11 @@ export class SortOrder implements SortOrdering {
   }
 
   /** Sorts records stably with optional deduplication. */
-  public sortedRows(
-    rows: Ro<string[]>,
-    input: Ro<SortInput>,
-    keys: Ro<SortKeySpec[]> | undefined,
-  ): string[] {
+  public readonly sortedRows: SortOrdering['sortedRows'] = (
+    rows,
+    input,
+    keys,
+  ): string[] => {
     const ordered: string[] = [...rows].sort(
       (left: string, right: string): number => this.compare(
         left,
@@ -105,7 +104,7 @@ export class SortOrder implements SortOrdering {
       ),
     );
     return input.unique ?? false ? [...new Set(ordered)] : ordered;
-  }
+  };
 
   private compare(
     left: string,
@@ -114,12 +113,13 @@ export class SortOrder implements SortOrdering {
     keys: Ro<SortKeySpec[]> | undefined,
   ): number {
     const hasKeys: boolean = typeof keys !== 'undefined' && keys.length > this.zero;
-    const primary: number = this.comparePrimary(
-      left,
-      right,
+    const request: SortCompareRequest = {
       input,
       keys,
-    );
+      left,
+      right,
+    };
+    const primary: number = this.comparePrimary(request);
     if (primary !== this.zero) {
       return hasKeys ? primary : this.comparator.applyReverse(primary, input);
     }
@@ -150,12 +150,13 @@ export class SortOrder implements SortOrdering {
     return this.zero;
   }
 
-  private comparePrimary(
-    left: string,
-    right: string,
-    input: Ro<SortInput>,
-    keys: Ro<SortKeySpec[]> | undefined,
-  ): number {
+  private comparePrimary(request: Ro<SortCompareRequest>): number {
+    const {
+      input,
+      keys,
+      left,
+      right,
+    } = request;
     if (typeof keys !== 'undefined' && keys.length > this.zero) {
       return this.compareKeys(
         left,

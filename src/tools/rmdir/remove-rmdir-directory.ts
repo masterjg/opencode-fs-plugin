@@ -8,7 +8,7 @@ import type { RmdirOutcome } from './rmdir-outcome.js';
 import type { RmdirRemover } from './rmdir-remover.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -18,14 +18,8 @@ const EMPTY_OUTCOME: RmdirOutcome = {
 };
 
 /** Runtime-backed rmdir remover with parent-chain and non-empty handling. */
-export class RmdirDirectoryRemover implements RmdirRemover {
+export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemover {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
-
-  private readonly runtime: Ro<Runtime>;
-
-  public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
-  }
 
   private static assertDirectory(requested: string, stats: Ro<Stats>): void {
     if (stats.isSymbolicLink()) {

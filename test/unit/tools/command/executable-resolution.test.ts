@@ -82,10 +82,10 @@ it('resolves executables through command paths without PATH', async (): Promise<
 it('resolves executables through PATH entries and skips empties', async (): Promise<void> => {
   await contextFixture.withContext(async ({ runtime }): Promise<void> => {
     const seen: string[][] = [];
-    const probe = probeOf((command, directories): void => {
+    const record = (command: string, directories: readonly string[]): void => {
       seen.push([command, ...directories]);
-    });
-    await new ResolveExecutable(runtime, probe).resolve('tool', ['/cmd']);
+    };
+    await new ResolveExecutable(runtime, probeOf(record)).resolve('tool', ['/cmd']);
     expect(seen).toEqual([[
       'tool',
       '/cmd',
@@ -96,28 +96,22 @@ it('resolves executables through PATH entries and skips empties', async (): Prom
 });
 
 it('resolves and authorizes valid command directories', async (): Promise<void> => {
-  await contextFixture.withContext(async ({
-    ctx,
-    gate,
-    root,
-    runtime,
-  }): Promise<void> => {
+  await contextFixture.withContext(async (parts): Promise<void> => {
     const resolver = new ResolveWorkingDirectory(new IsAborted());
-    const target = await resolver.resolve(ctx, { command: 'tool' });
-    expect(target.full).toBe(await runtime.fs.realpath(root));
-    expect(gate.requests).toHaveLength(ONE);
+    const target = await resolver.resolve(parts.ctx, { command: 'tool' });
+    expect(target.full).toBe(await parts.runtime.fs.realpath(parts.root));
+    expect(parts.gate.requests).toHaveLength(ONE);
   });
 });
 
 it('rejects file cwd and aborted signals', async (): Promise<void> => {
-  await contextFixture.withContext(async ({
-    ctx,
-    root,
-    runtime,
-  }): Promise<void> => {
-    await runtime.fs.writeFile(path.join(root, 'file'), 'x');
+  await contextFixture.withContext(async (parts): Promise<void> => {
+    await parts.runtime.fs.writeFile(path.join(parts.root, 'file'), 'x');
     const resolver = new ResolveWorkingDirectory(new IsAborted());
-    await expect(resolver.resolve(ctx, { command: 'tool', cwd: 'file' })).rejects.toMatchObject({
+    await expect(resolver.resolve(parts.ctx, {
+      command: 'tool',
+      cwd: 'file',
+    })).rejects.toMatchObject({
       code: 'not-directory',
     });
   });

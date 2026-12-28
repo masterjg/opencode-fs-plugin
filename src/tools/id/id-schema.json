@@ -1,0 +1,35 @@
+{
+  "description": "Print the current uid, gid, and group memberships with names (`-u`, `-g`, `-G`).",
+  "mutates": false,
+  "name": "id",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "only": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Print only uid, gid, or group list (`-u`, `-g`, `-G`)."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "user"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "group"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "groups"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -48,31 +48,16 @@ it('ignores non-empty directories', async (): Promise<void> => {
     });
     expect(writeFixtureSupport.text(ignored)).toBe("rmdir: ignoring non-empty directory 'full'");
     expect(ignored.metadata).toEqual({ removed: [] });
-    await expect(writeFixtureSupport.invoke(
-      new RmdirTool(),
-      fixture,
-      { paths: ['full'] },
-    ))
-      .rejects.toMatchObject({ code: 'not-empty' });
+    await writeFixtureSupport.bind(fixture, new RmdirTool()).rejects({ paths: ['full'] }, 'not-empty');
   });
 });
 
 it('refuses files and symlinks', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
-    await expect(writeFixtureSupport.invoke(
-      new RmdirTool(),
-      fixture,
-      { paths: ['file.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'not-directory' });
+    await writeFixtureSupport.bind(fixture, new RmdirTool()).rejects({ paths: ['file.txt'] }, 'not-directory');
     await fixture.link('link', 'file.txt');
-    await expect(writeFixtureSupport.invoke(
-      new RmdirTool(),
-      fixture,
-      { paths: ['link'] },
-    ))
-      .rejects.toMatchObject({ code: 'not-directory' });
+    await writeFixtureSupport.bind(fixture, new RmdirTool()).rejects({ paths: ['link'] }, 'not-directory');
   });
 });
 
@@ -103,12 +88,7 @@ it('stops parent removal at non-empty or out-of-sandbox parents', async (): Prom
 it('maps rmdir failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('alpha');
-    await expect(writeFixtureSupport.invoke(
-      new RmdirTool(),
-      fixture,
-      { paths: ['alpha'] },
-    ))
-      .rejects.toMatchObject({ code: 'access' });
+    await writeFixtureSupport.bind(fixture, new RmdirTool()).rejects({ paths: ['alpha'] }, 'access');
   }, {
     runtimeOverrides: {
       rmdir: errorSupport.failingFs('EACCES', 'rmdir denied'),
@@ -119,10 +99,10 @@ it('maps rmdir failures', async (): Promise<void> => {
 it('maps parent rmdir failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('alpha/beta');
-    await expect(writeFixtureSupport.invoke(new RmdirTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new RmdirTool()).rejects({
       parents: true,
       paths: ['alpha/beta'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       rmdir: async (target: string): Promise<void> => {
@@ -146,12 +126,12 @@ it('stops when a parent vanishes before removal', async (): Promise<void> => {
     expect(outcome.metadata).toEqual({ removed: ['alpha/beta'] });
   }, {
     runtimeOverrides: {
-      rmdir: async (target: string): Promise<void> => {
+      rmdir: async (entry: string): Promise<void> => {
         await Promise.resolve();
-        if (target.endsWith('alpha')) {
+        if (entry.endsWith('alpha')) {
           throw errorSupport.codedError('ENOENT', 'parent vanished');
         }
-        await fs.rmdir(target);
+        await fs.rmdir(entry);
       },
     },
   });

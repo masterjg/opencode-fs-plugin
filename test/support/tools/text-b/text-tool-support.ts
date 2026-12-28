@@ -2,24 +2,20 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { chunkStream } from '@support/chunk-stream.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { expect } from 'vitest';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
+import type { SandboxFixture } from '@support/sandbox/sandbox-fixture.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import type { TestRuntime } from '@support/test-runtime.js';
+import { toolInvoker } from '@support/tool/tool-invoker.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { ToolSpec } from '@/core/contracts/tool-spec.js';
 
-interface ToolFixture {
-  readonly link: (relative: string, target: string) => Promise<string>;
-  readonly root: string;
-  readonly runtime: Ro<TestRuntime>;
-  readonly sandbox: Ro<Sandbox>;
-  readonly write: (relative: string, content?: string) => Promise<string>;
-}
+type ToolFixture = SandboxFixture;
 
 type ContextVisitor = (
   fixture: Ro<ToolFixture>,
@@ -32,14 +28,28 @@ type ContextOnlyVisitor = (
   permission: Ro<RecordingPermissionGate>,
 ) => void | Promise<void>;
 
-const withContext = async function withContext(visitor: ContextVisitor): Promise<void> {
+const withGateContext = async function withGateContext(
+  visitor: (
+    ctx: Ro<RunContext>,
+    permission: Ro<RecordingPermissionGate>,
+    fixture: Ro<ToolFixture>,
+  ) => void | Promise<void>,
+): Promise<void> {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
-    const permission = new RecordingPermissionGate();
-    const ctx = runContextSupport.create({
-      permission,
+    const { ctx, permission } = runContextSupport.fixture({
       runtime: fixture.runtime,
       sandbox: fixture.sandbox,
     });
+    await visitor(
+      ctx,
+      permission,
+      fixture,
+    );
+  });
+};
+
+const withContext = async function withContext(visitor: ContextVisitor): Promise<void> {
+  await withGateContext(async (ctx, permission, fixture): Promise<void> => {
     await visitor(
       fixture,
       ctx,
@@ -49,13 +59,7 @@ const withContext = async function withContext(visitor: ContextVisitor): Promise
 };
 
 const withContextOnly = async function withContextOnly(visitor: ContextOnlyVisitor): Promise<void> {
-  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
-    const permission = new RecordingPermissionGate();
-    const ctx = runContextSupport.create({
-      permission,
-      runtime: fixture.runtime,
-      sandbox: fixture.sandbox,
-    });
+  await withGateContext(async (ctx, permission): Promise<void> => {
     await visitor(ctx, permission);
   });
 };
@@ -77,17 +81,28 @@ const seedDiffTrees = async function seedDiffTrees(fixture: Ro<ToolFixture>): Pr
   await fixture.write('eqright/x.txt', 'x');
 };
 
-const runTool = async function runTool<I>(
+const rejectsTool = async function rejectsTool<I>(
   tool: Ro<ToolSpec<I>>,
-  ctx: Ro<RunContext>,
-  input: Ro<I>,
-  stdin?: Ro<AsyncIterable<Buffer>>,
-): Promise<ToolResult> {
-  return await tool.run(
+  ...args: readonly [
+    ctx: Ro<RunContext>,
+    input: NoInfer<Ro<I>>,
+    code?: string,
+    stdin?: Ro<AsyncIterable<Buffer>>,
+  ]
+): Promise<void> {
+  const [
     ctx,
     input,
+    code,
+    stdin,
+  ] = args;
+  const expected: string = typeof code === 'undefined' ? 'invalid' : code;
+  await expect(toolInvoker.invoke(
+    tool,
+    { ctx },
+    input,
     typeof stdin === 'undefined' ? {} : { stdin },
-  );
+  )).rejects.toMatchObject({ code: expected });
 };
 
 const stdinText = function stdinText(value: string): AsyncIterable<Buffer> {
@@ -96,10 +111,6 @@ const stdinText = function stdinText(value: string): AsyncIterable<Buffer> {
 
 const streamChunks = function streamChunks(parts: readonly Buf[]): AsyncIterable<Buffer> {
   return chunkStream(parts);
-};
-
-const textOf = function textOf(result: Ro<ToolResult>): string {
-  return result.stdout.toString('utf8');
 };
 
 const makeReader = function makeReader(): BufferedStreamReader {
@@ -122,11 +133,22 @@ const contextFor = function contextFor(
 export const textToolSupport = {
   contextFor,
   makeReader,
-  run: runTool,
+  rejects: rejectsTool,
+  run: async <I>(
+    tool: Ro<ToolSpec<I>>,
+    ctx: Ro<RunContext>,
+    input: NoInfer<Ro<I>>,
+    stdin?: Ro<AsyncIterable<Buffer>>,
+  ): Promise<ToolResult> => await toolInvoker.invoke(
+    tool,
+    { ctx },
+    input,
+    typeof stdin === 'undefined' ? {} : { stdin },
+  ),
   seedDiffTrees,
   stdin: stdinText,
   streamChunks,
-  text: textOf,
+  text: toolInvoker.text,
   withContext,
   withContextOnly,
 };

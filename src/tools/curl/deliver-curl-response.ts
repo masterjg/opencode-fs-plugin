@@ -131,7 +131,7 @@ export class CurlResponseDeliverer implements CurlDeliverer {
   ): Promise<ToolResult> {
     const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(output);
     try {
-      await ctx.permission.assert([{ boundary: path.dirname(target.full), target }]);
+      await ctx.permissionFor('webfetch').assert([{ boundary: path.dirname(target.full), target }]);
     } catch (error: unknown) {
       throw new CurlPermissionFailure(error);
     }

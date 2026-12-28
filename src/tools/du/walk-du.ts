@@ -53,12 +53,12 @@ export class DuWalker implements DuWalkService {
       recursive: true,
       signal: request.signal,
     };
-    const entries: readonly WalkEntry[] = await this.walker.walkAll(request.root, options);
+    const entries: readonly Ro<WalkEntry>[] = await this.walker.walkAll(request.root, options);
     return this.collect(entries, request);
   }
 
   /** Converts walk entries into local rows and a usage total. */
-  private collect(entries: readonly WalkEntry[], request: Ro<DuWalkRequest>): DuUsage {
+  private collect(entries: readonly Ro<WalkEntry>[], request: Ro<DuWalkRequest>): DuUsage {
     const local: DuEntry[] = [];
     let total: number = this.zero;
     for (const entry of entries) {

@@ -1,0 +1,110 @@
+{
+  "description": "Create, list or extract tar archives with common `tar` semantics (`-c`, `-x`, `-t`, `-f`, `-z`, `-C`, `--strip-components`, `--exclude`). Create accepts `input`/`member` stream data and can consume pipe stdin; extraction rejects path escapes.",
+  "mutates": true,
+  "name": "tar",
+  "pipeable": "sink",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "archive": {
+        "kind": "String",
+        "options": {
+          "description": "Archive path (`-f`).",
+          "minLength": 1
+        }
+      },
+      "directory": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Working directory (`-C`)."
+        }
+      },
+      "exclude": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Exclude globs."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "gzip": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Use gzip compression (`-z`). Inferred from .gz/.tgz."
+        }
+      },
+      "input": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Text data to archive when paths are omitted."
+        }
+      },
+      "member": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Archive member name for stream input."
+        }
+      },
+      "mode": {
+        "kind": "Union",
+        "options": {
+          "description": "Tar operation (`-c`, `-x`, `-t`)."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "create"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "list"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "extract"
+          }
+        ]
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Members to create, or paths to list/extract."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "stripComponents": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Strip leading path components (`--strip-components`).",
+          "minimum": 0
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "List processed members (`-v`)."
+        }
+      }
+    }
+  }
+}

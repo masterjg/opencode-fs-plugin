@@ -1,0 +1,56 @@
+{
+  "description": "Compare two sorted files column by column (`-1`, `-2`, `-3`, `--output-delimiter`).",
+  "mutates": false,
+  "name": "comm",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "left": {
+        "kind": "String",
+        "options": {
+          "description": "First sorted file.",
+          "minLength": 1
+        }
+      },
+      "outputDelimiter": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Column separator. Default: tab."
+        }
+      },
+      "right": {
+        "kind": "String",
+        "options": {
+          "description": "Second sorted file.",
+          "minLength": 1
+        }
+      },
+      "suppress1": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Suppress column 1 (`-1`)."
+        }
+      },
+      "suppress2": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Suppress column 2 (`-2`)."
+        }
+      },
+      "suppress3": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Suppress column 3 (`-3`)."
+        }
+      }
+    }
+  }
+}

@@ -14,16 +14,16 @@ export class CommandHandler implements ToolHandler<CommandInput> {
     this.executor = executor;
   }
 
-  public async execute(
+  public readonly execute: ToolHandler<CommandInput>['execute'] = async (
     ctx: Ro<RunContext>,
     input: Ro<CommandInput>,
     io: Ro<IO>,
-  ): Promise<ToolResult> {
+  ): Promise<ToolResult> => {
     const result = await this.executor.execute(
       ctx,
       input,
       io,
     );
     return result;
-  }
+  };
 }

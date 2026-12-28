@@ -1,29 +1,25 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { expect } from 'vitest';
 import type { IO } from '@/core/contracts/io.js';
-import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
+import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
+import type { SandboxFixture } from '@support/sandbox/sandbox-fixture.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import type { ToolResult } from '@/core/contracts/tool-result.js';
+import { toolInvoker } from '@support/tool/tool-invoker.js';
 import type { ToolSpec } from '@/core/contracts/tool-spec.js';
 
-const EMPTY_IO: Ro<IO> = {};
-
-interface BaseFixture {
-  readonly root: string;
-  readonly runtime: Ro<Runtime>;
-  readonly sandbox: Ro<Sandbox>;
-  readonly write: (relative: string, content?: string) => Promise<string>;
-}
+type BaseFixture = SandboxFixture<Runtime>;
 
 interface TextFixture extends BaseFixture {
   readonly ctx: Ro<RunContext>;
-  readonly permission: RecordingPermissionGate;
-  readonly reader: BufferedStreamReader;
+  readonly permission: Ro<RecordingPermissionGate>;
+  readonly reader: Ro<BufferedStreamReader>;
 }
 
 interface TextContextParts {
@@ -42,14 +38,13 @@ interface RuntimeParts {
 
 const makeFixture = (base: Ro<BaseFixture>): TextFixture => {
   const reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
-  const permission = new RecordingPermissionGate();
-  const ctx = runContextSupport.create({
-    permission,
+  const { ctx, permission } = runContextSupport.fixture({
     runtime: base.runtime,
     sandbox: base.sandbox,
   });
   return {
     ctx,
+    link: base.link,
     permission,
     reader,
     root: base.root,
@@ -62,7 +57,7 @@ const makeFixture = (base: Ro<BaseFixture>): TextFixture => {
 const contextWith = (fixture: Ro<TextFixture>, parts: Ro<TextContextParts>): TextFixture => {
   const runtime: Ro<Runtime> = parts.runtime ?? fixture.runtime;
   const sandbox: Ro<Sandbox> = parts.sandbox ?? fixture.sandbox;
-  const permission: RecordingPermissionGate = parts.permission ?? fixture.permission;
+  const permission: Ro<RecordingPermissionGate> = parts.permission ?? fixture.permission;
   const ctx = runContextSupport.create({
     permission,
     runtime,
@@ -78,40 +73,29 @@ const contextWith = (fixture: Ro<TextFixture>, parts: Ro<TextContextParts>): Tex
   };
 };
 
-const runtimeWith = (base: Ro<Runtime>, parts: Ro<RuntimeParts>): Ro<Runtime> => ({
-  clearTimeout: parts.clearTimeout ?? ((handle: Ro<NodeJS.Timeout | undefined>): void => {
-    base.clearTimeout(handle);
-  }),
-  env: base.env,
-  fetch: base.fetch,
-  fs: parts.fs ?? base.fs,
-  homedir: (): string => base.homedir(),
-  now: parts.now ?? ((): number => base.now()),
-  randomBytes: (size: number): Buffer => base.randomBytes(size),
-  setTimeout: parts.setTimeout ?? ((callback: () => void, ms?: number): NodeJS.Timeout => base.setTimeout(
-    callback,
-    ms,
-  )),
-  tmpdir: (): string => base.tmpdir(),
-  umask: (): number => base.umask(),
-});
+const runtimeWith = (base: Ro<Runtime>, parts: Ro<RuntimeParts>): Ro<Runtime> => runtimeOverrideSupport.wrap(
+  base,
+  parts,
+);
 
 const stdin = (fixture: Ro<TextFixture>, value: string): Ro<AsyncIterable<Buffer>> => fixture.reader.singleChunk(
   Buffer.from(value, 'utf8'),
 );
 
-const invoke = async <I>(
+const rejects = async <I>(
   tool: Ro<ToolSpec<I>>,
   fixture: Ro<TextFixture>,
-  input: Ro<I>,
+  input: NoInfer<Ro<I>>,
+  code: string = 'invalid',
   io?: Ro<IO>,
-): Promise<ToolResult> => await tool.run(
-  fixture.ctx,
-  input,
-  io ?? EMPTY_IO,
-);
-
-const text = (result: Ro<ToolResult>): string => result.stdout.toString('utf8');
+): Promise<void> => {
+  await expect(toolInvoker.invoke(
+    tool,
+    fixture,
+    input,
+    io ?? {},
+  )).rejects.toMatchObject({ code });
+};
 
 const withTextFixture = async (
   run: (fixture: Ro<TextFixture>) => void | Promise<void>,
@@ -121,12 +105,24 @@ const withTextFixture = async (
   });
 };
 
+const withHeaderFixture = async (
+  run: (fixture: Ro<TextFixture>) => void | Promise<void>,
+): Promise<void> => {
+  await withTextFixture(async (fixture): Promise<void> => {
+    await fixture.write('a.txt', 'a\n');
+    await fixture.write('b.txt', 'b\n');
+    await run(fixture);
+  });
+};
+
 /** Shared fixtures and tool invocation helpers for text-a tool tests. */
 export const textToolSupport = {
   contextWith,
-  invoke,
+  invoke: toolInvoker.invoke,
+  rejects,
   runtimeWith,
   stdin,
-  text,
+  text: toolInvoker.text,
+  withHeaderFixture,
   withTextFixture,
 };

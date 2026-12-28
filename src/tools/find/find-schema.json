@@ -1,0 +1,292 @@
+{
+  "description": "Find entries with Linux-like predicates: `-name`, `-iname`, `-path`, `-lname`, `-ilname`, `-regex`, `-iregex`, `-type`, `-size`, `-mtime`, `-mmin`, `-maxdepth`, `-mindepth`, `-empty`, `-perm`, `-uid`, `-gid`, `-user`, `-group`, `-links`, `-inum`, `-samefile`, `-fstype`, `-newer`, `-newerXY`, `-printf`, `-L`, `-print0`. `action` can print, delete, or trash matches; the starting directory itself is never removed.",
+  "mutates": true,
+  "name": "find",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "action": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "What to do with matches. Default `print`. `delete`/`trash` are destructive and assert `fs_rm`/`fs_trash`; the starting directory itself is never removed."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "print"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "delete"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "trash"
+          }
+        ]
+      },
+      "empty": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Empty files or directories (`-empty`)."
+        }
+      },
+      "follow": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Follow symlinks (`-L`)."
+        }
+      },
+      "fstype": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Filesystem type, e.g. ext4, tmpfs, nfs (`-fstype`)."
+        }
+      },
+      "gid": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Numeric group gid (`-gid`).",
+          "minimum": 0
+        }
+      },
+      "group": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Group name or gid (`-group`)."
+        }
+      },
+      "ilname": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Case-insensitive symlink target glob (`-ilname`)."
+        }
+      },
+      "iname": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Case-insensitive filename glob (`-iname`)."
+        }
+      },
+      "inum": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Exact inode number (`-inum`).",
+          "minimum": 0
+        }
+      },
+      "iregex": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Case-insensitive full-path regex (`-iregex`)."
+        }
+      },
+      "links": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Hard-link count expression, e.g. +1 (`-links`)."
+        }
+      },
+      "lname": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Symlink target glob (`-lname`)."
+        }
+      },
+      "maxDepth": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum depth (`-maxdepth`).",
+          "minimum": 0
+        }
+      },
+      "minDepth": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Minimum depth (`-mindepth`).",
+          "minimum": 0
+        }
+      },
+      "mmin": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Modification age in minutes (`-mmin`)."
+        }
+      },
+      "mtime": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Modification age in days, e.g. +7 (`-mtime`)."
+        }
+      },
+      "name": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Filename glob (`-name`)."
+        }
+      },
+      "newer": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Only entries newer than this file (`-newer`)."
+        }
+      },
+      "newerXY": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "GNU -newerXY expression as XY:path, e.g. mm:/tmp/ref."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `paths`."
+        }
+      },
+      "pathPattern": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Path glob (`-path`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Starting paths. Default: ['.']."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "perm": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Octal permission mode (`-perm`)."
+        }
+      },
+      "print0": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "NUL-separated output (`-print0`)."
+        }
+      },
+      "printf": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Per-match format string (`-printf`)."
+        }
+      },
+      "recursive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Delete matched directories recursively (`action: delete` only)."
+        }
+      },
+      "regex": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Full-path regular expression (`-regex`)."
+        }
+      },
+      "samefile": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Same device and inode as this path (`-samefile`)."
+        }
+      },
+      "size": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Size expression, e.g. +10k or -1M (`-size`)."
+        }
+      },
+      "sort": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Sort results lexically. Default: true."
+        }
+      },
+      "type": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Entry type (`-type`)."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "f"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "d"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "l"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "p"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "s"
+          }
+        ]
+      },
+      "uid": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Numeric owner uid (`-uid`).",
+          "minimum": 0
+        }
+      },
+      "user": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Owner name or uid (`-user`)."
+        }
+      }
+    }
+  }
+}

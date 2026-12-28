@@ -1,10 +1,7 @@
-import type { BitwiseOperations } from '../../support/bitwise/bitwise-operations.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { ModeClauseApplier } from './mode-clause-applier.js';
-import type { PermissionBitsResolver } from './permission-bits-resolver.js';
-import type { RegexGroups } from '../../support/regex/regex-groups.js';
+import type { PosixModeClauseApplierDependencies } from './posix-mode-clause-applier-dependencies.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { WhoMaskResolver } from './who-mask-resolver.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 const CLAUSE_PATTERN: RegExp = /^(?<who>[ugoa]*)(?<op>[+\-=])(?<permissions>.*)$/u;
@@ -18,28 +15,14 @@ interface ClauseParts {
 
 /** POSIX symbolic clause applier using injected collaborators. */
 export class PosixModeClauseApplier implements ModeClauseApplier {
-  private readonly bitwise: Ro<BitwiseOperations>;
-
   private readonly clausePattern: RegExp = CLAUSE_PATTERN;
 
-  private readonly permissionBits: PermissionBitsResolver;
-
-  private readonly regexGroups: Ro<RegexGroups>;
-
-  private readonly whoMasks: WhoMaskResolver;
+  private readonly dependencies: Ro<PosixModeClauseApplierDependencies>;
 
   private readonly zero: number = ZERO;
 
-  public constructor(
-    bitwise: Ro<BitwiseOperations>,
-    regexGroups: Ro<RegexGroups>,
-    whoMasks: WhoMaskResolver,
-    permissionBits: PermissionBitsResolver,
-  ) {
-    this.bitwise = bitwise;
-    this.permissionBits = permissionBits;
-    this.regexGroups = regexGroups;
-    this.whoMasks = whoMasks;
+  public constructor(dependencies: Ro<PosixModeClauseApplierDependencies>) {
+    this.dependencies = dependencies;
   }
 
   public apply(
@@ -69,13 +52,13 @@ export class PosixModeClauseApplier implements ModeClauseApplier {
     bits: number,
   ): number {
     if (operator === '+') {
-      return this.bitwise.or(result, bits);
+      return this.dependencies.bitwise.or(result, bits);
     }
     if (operator === '-') {
-      return this.bitwise.and(result, this.bitwise.complement(bits, OCTAL_7777));
+      return this.dependencies.bitwise.and(result, this.dependencies.bitwise.complement(bits, OCTAL_7777));
     }
-    return this.bitwise.or(
-      this.bitwise.and(result, this.bitwise.complement(whoMask, OCTAL_7777)),
+    return this.dependencies.bitwise.or(
+      this.dependencies.bitwise.and(result, this.dependencies.bitwise.complement(whoMask, OCTAL_7777)),
       bits,
     );
   }
@@ -87,8 +70,8 @@ export class PosixModeClauseApplier implements ModeClauseApplier {
     mode: string,
     umask: number,
   ): number {
-    const whoMask: number = this.whoMasks.mask(parts.who, umask);
-    const bits: number = this.permissionBits.resolve({
+    const whoMask: number = this.dependencies.whoMasks.mask(parts.who, umask);
+    const bits: number = this.dependencies.permissionBits.resolve({
       current: result,
       isDirectory,
       mode,
@@ -109,19 +92,19 @@ export class PosixModeClauseApplier implements ModeClauseApplier {
     if (match === null) {
       throw new FsError(`Invalid mode: ${mode}`, 'invalid');
     }
-    const groups: Record<string, string> = this.regexGroups.match(match);
+    const groups: Record<string, string> = this.dependencies.regexGroups.match(match);
     return {
-      operator: this.regexGroups.text(
+      operator: this.dependencies.regexGroups.text(
         groups,
         'op',
         '',
       ),
-      permissions: this.regexGroups.text(
+      permissions: this.dependencies.regexGroups.text(
         groups,
         'permissions',
         '',
       ),
-      who: this.regexGroups.text(
+      who: this.dependencies.regexGroups.text(
         groups,
         'who',
         '',

@@ -9,6 +9,7 @@ import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity
 import type { ProcessCredentials } from './process-credentials.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -24,14 +25,12 @@ interface GroupSink {
 }
 
 /** Reads the current identity and supplemental groups from /etc/group. */
-export class SystemIdentityReader implements IdentityReader {
+export class SystemIdentityReader extends RuntimeService implements IdentityReader {
   private readonly credentials: Ro<CredentialReader>;
 
   private readonly groupFile: string;
 
   private readonly identity: Ro<FileIdentityResolver>;
-
-  private readonly runtime: Ro<Runtime>;
 
   public constructor(
     runtime: Ro<Runtime>,
@@ -39,7 +38,7 @@ export class SystemIdentityReader implements IdentityReader {
     credentials: Ro<CredentialReader> = new NodeCredentialReader(),
     groupFile: string = DEFAULT_GROUP_FILE,
   ) {
-    this.runtime = runtime;
+    super(runtime);
     this.identity = identity;
     this.credentials = credentials;
     this.groupFile = groupFile;

@@ -1,0 +1,116 @@
+import { expect, it } from 'vitest';
+import { ONE } from '@/core/support/numbers/one.js';
+import { OpencodePlugin } from '@/plugin/opencode-plugin.js';
+import type { PermissionAssert } from '@/core/permissions/permission-assert.js';
+import type { PermissionAssertInput } from '@/core/permissions/permission-assert-input.js';
+import type { PluginCleanup } from '@/plugin/plugin-cleanup.js';
+import type { PluginEntrypoint } from '@/plugin/plugin-entrypoint.js';
+import { RecordingToolEditor } from '@support/plugin/recording-tool-editor.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { SetupContext } from '@/plugin/setup-context.js';
+import type { ToolEditorHost } from '@/plugin/tool-editor-host.js';
+import type { ToolEditorWriter } from '@/plugin/tool-editor-writer.js';
+import type { ToolTransformHandle } from '@/plugin/tool-transform-handle.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+const permissionInput = (): PermissionAssertInput => ({
+  action: 'fs_read',
+  agent: 'agent',
+  resources: ['/repo/a'],
+  save: ['/repo/b'],
+  sessionID: 'session',
+  source: {
+    id: 'source',
+    messageID: 'message',
+    type: 'tool',
+  },
+});
+
+class RecordingPluginHost {
+  public context: Ro<SetupContext> | undefined;
+
+  public disposed: number = ZERO;
+
+  public readonly handleDisposals: number[] = [];
+
+  public readonly permissionCalls: Ro<PermissionAssertInput>[] = [];
+
+  public readonly writers: RecordingToolEditor[] = [];
+
+  public permission(): PermissionAssert {
+    return {
+      assert: async (request): Promise<void> => {
+        await Promise.resolve();
+        this.permissionCalls.push(request);
+      },
+    };
+  }
+
+  public plugin(): PluginEntrypoint {
+    return {
+      id: 'fake',
+      setup: async (context): Promise<PluginCleanup> => {
+        await Promise.resolve();
+        this.context = context;
+        await context.permission.assert(permissionInput());
+        const handle = await context.tool.transform((editor): void => {
+          editor.namespace({ description: 'Tools', name: 'fs' });
+        });
+        await handle.dispose();
+        return {
+          dispose: async (): Promise<void> => {
+            await Promise.resolve();
+            this.disposed += ONE;
+          },
+        };
+      },
+    };
+  }
+
+  public tool(): ToolEditorHost {
+    return {
+      transform: async (
+        callback: (editor: Ro<ToolEditorWriter>) => void,
+      ): Promise<ToolTransformHandle> => {
+        await Promise.resolve();
+        const writer = new RecordingToolEditor();
+        callback(writer);
+        this.writers.push(writer);
+        return {
+          dispose: async (): Promise<void> => {
+            await Promise.resolve();
+            this.handleDisposals.push(ONE);
+          },
+        };
+      },
+    };
+  }
+}
+
+it('constructs the plugin with its default dependencies', (): void => {
+  const plugin = new OpencodePlugin();
+  expect(plugin.id).toBe('opencode-fs-plugin');
+});
+
+it('maps setup permission and tool hooks through the plugin entrypoint', async (): Promise<void> => {
+  const host = new RecordingPluginHost();
+  const options = {};
+  const context = {
+    location: {
+      directory: '/repo',
+      project: { canonical: '/repo' },
+    },
+    options,
+    permission: host.permission(),
+    tool: host.tool(),
+  };
+  const cleanup = await new OpencodePlugin(host.plugin()).setup(context);
+  expect(host.context?.location.directory).toBe('/repo');
+  expect(host.context?.options).toBe(options);
+  expect(host.permissionCalls).toEqual([permissionInput()]);
+  expect(host.writers[ZERO]?.namespaces).toEqual([{ description: 'Tools', name: 'fs' }]);
+  expect(host.handleDisposals).toEqual([ONE]);
+  expect(host.disposed).toBe(ZERO);
+  await cleanup();
+  expect(host.disposed).toBe(ONE);
+});

@@ -9,6 +9,7 @@ import { NodeKillSignalSender } from '@/tools/kill/send-kill-signal.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { processContextSupport } from '@support/tools/process/process-context-support.js';
 import { processValues } from '@support/tools/process/process-values.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
 it('resolves, validates, and sends kill signals', (): void => {
@@ -68,13 +69,19 @@ it('sends signals and maps failures in the kill handler', async (): Promise<void
 
 it('exposes kill tool metadata and delegates execution', async (): Promise<void> => {
   const tool = new KillTool();
-  expect(tool.name).toBe('kill');
-  expect(tool.mutates).toBe(true);
-  expect(tool.pipeable).toBe(false);
-  expect(tool.description).toContain('Send a signal');
-  expect(tool.schema).toMatchObject({ type: 'object' });
+  toolMetadataSupport.assert(
+    tool,
+    'kill',
+    true,
+    false,
+    'Send a signal',
+  );
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
-    const result = await tool.run(ctx, { dryRun: true, pids: [processValues.pidMain] });
-    expect(result.stdout.toString('utf8')).toContain(String(processValues.pidMain));
+    const outcome = await tool.run(
+      ctx,
+      { dryRun: true, pids: [processValues.pidMain] },
+      {},
+    );
+    expect(outcome.stdout.toString('utf8')).toContain(String(processValues.pidMain));
   });
 });

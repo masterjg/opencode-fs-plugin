@@ -1,4 +1,3 @@
-/* eslint-disable @typescript-eslint/prefer-readonly-parameter-types -- yauzl entry types are mutable */
 import type { ArchiveEntryMaterializing } from '@/tools/shared/archive/archive-entry-materializing.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
@@ -23,8 +22,8 @@ export class ZipEntryStreamMaterializer implements ZipEntryMaterializing {
 
   public async materialize(
     ctx: Ro<RunContext>,
-    zip: ZipContents,
-    item: PlannedZipEntry,
+    zip: Ro<ZipContents>,
+    item: Ro<PlannedZipEntry>,
   ): Promise<void> {
     const data: Buffer | undefined = item.kind === 'file'
       ? await this.reader.collect(await this.opener.open(zip.file, item.entry))

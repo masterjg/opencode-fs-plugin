@@ -20,7 +20,7 @@ export class MatchFindName {
   }
 
   /** Matches filename and full-path patterns for one entry path. */
-  public matches(full: string, patterns: FindPatterns): boolean {
+  public matches(full: string, patterns: Ro<FindPatterns>): boolean {
     const base: string = path.basename(full);
     return this.baseMatches(base, patterns) && this.pathMatches(full, patterns);
   }
@@ -29,7 +29,7 @@ export class MatchFindName {
   public async targetMatches(
     full: string,
     stats: Ro<FileTypeStats>,
-    patterns: FindPatterns,
+    patterns: Ro<FindPatterns>,
   ): Promise<boolean> {
     const matchers: readonly (GlobMatcher | undefined)[] = [
       patterns.lnameMatch,
@@ -48,7 +48,7 @@ export class MatchFindName {
   }
 
   /** Matches basename name and iname globs. */
-  private baseMatches(base: string, patterns: FindPatterns): boolean {
+  private baseMatches(base: string, patterns: Ro<FindPatterns>): boolean {
     return this.optionMatches(patterns.nameMatch, base)
       && this.optionMatches(patterns.inameMatch, base);
   }
@@ -62,14 +62,14 @@ export class MatchFindName {
   }
 
   /** Matches path glob and regular expressions. */
-  private pathMatches(full: string, patterns: FindPatterns): boolean {
+  private pathMatches(full: string, patterns: Ro<FindPatterns>): boolean {
     return this.optionMatches(patterns.pathMatch, full)
       && this.regexMatches(patterns.regex, full)
       && this.regexMatches(patterns.iregex, full);
   }
 
   /** Applies one optional regular expressions to a path. */
-  private regexMatches(regex: RegExp | undefined, value: string): boolean {
+  private regexMatches(regex: Ro<RegExp> | undefined, value: string): boolean {
     if (typeof regex === 'undefined') {
       return this.allowAll;
     }

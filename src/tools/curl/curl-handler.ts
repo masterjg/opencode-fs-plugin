@@ -88,10 +88,10 @@ export class CurlHandler implements ToolHandler<CurlInput> {
   }
 
   private requesterFor(ctx: Ro<RunContext>): CurlRequestPerformer {
-    return new CurlRequester(
-      new CurlRedirectFollower(this.redirects),
-      new CurlHttpStatusChecker(),
-      new CurlResponseDeliverer(ctx.runtime),
-    );
+    return new CurlRequester({
+      deliverer: new CurlResponseDeliverer(ctx.runtime),
+      follower: new CurlRedirectFollower(this.redirects),
+      status: new CurlHttpStatusChecker(),
+    });
   }
 }

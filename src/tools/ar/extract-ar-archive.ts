@@ -1,17 +1,14 @@
 import type { ArArchiveExtracting } from './ar-archive-extracting.js';
-import { ArchiveExtractionRootResolver } from '@/tools/shared/archive/extraction-root.js';
+import { ArchiveExtractionPlanner } from '@/tools/shared/archive/archive-extraction-planner.js';
+import type { ArchiveExtractionPlanning } from '@/tools/shared/archive/archive-extraction-planning.js';
+import type { ArchiveExtractionRequest } from '@/tools/shared/archive/archive-extraction-request.js';
 import type { ArchiveFileWriting } from '@/tools/shared/archive/archive-file-writing.js';
-import type { ArchiveTargetPlanning } from '@/tools/shared/archive/archive-target-planning.js';
 import type { ArMember } from './ar-member.js';
-import type { ExtractionRootResolving } from '@/tools/shared/archive/extraction-root-resolving.js';
-import type { MemberNameNormalizing } from '@/tools/shared/archive/member-name-normalizing.js';
+import type { ExtractionRun } from '@/tools/shared/archive/extraction-run.js';
 import { ModeApplyingArchiveFileWriter } from '@/tools/shared/archive/write-archive-file.js';
-import { PlannedExtractionRunner } from '@/tools/shared/archive/run-archive-extraction.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveMemberNameNormalizer } from '@/tools/shared/archive/safe-member-name.js';
-import { SafeArchiveTargetPlanner } from '@/tools/shared/archive/plan-archive-target.js';
 
 interface PlannedArMember {
   readonly kind: 'file';
@@ -23,34 +20,32 @@ interface PlannedArMember {
 export class ArArchiveExtractor implements ArArchiveExtracting {
   private readonly files: Ro<ArchiveFileWriting> = new ModeApplyingArchiveFileWriter();
 
-  private readonly names: Ro<MemberNameNormalizing> = new SafeArchiveMemberNameNormalizer();
+  private readonly planning: Ro<ArchiveExtractionPlanning> = new ArchiveExtractionPlanner();
 
-  private readonly planner: Ro<ArchiveTargetPlanning> = new SafeArchiveTargetPlanner();
-
-  private readonly roots: Ro<ExtractionRootResolving> = new ArchiveExtractionRootResolver();
-
-  public async extract(
-    ctx: Ro<RunContext>,
-    members: Ro<readonly ArMember[]>,
-    directory?: string,
-  ): Promise<void> {
-    const root: ResolvedTarget = await this.roots.resolve(ctx, directory);
-    const extraction: PlannedExtractionRunner = new PlannedExtractionRunner();
-    await extraction.run(ctx, {
-      nameOf: (item: Ro<PlannedArMember>): string => item.member.name,
-      plan: async (member: Ro<ArMember>): Promise<PlannedArMember> => await this.planMember(
-        ctx,
+  public readonly extract: ArArchiveExtracting['extract'] = async (
+    ctx,
+    members,
+    directory,
+  ): Promise<void> => {
+    const request: ArchiveExtractionRequest<ArMember, PlannedArMember> = {
+      directory,
+      run: (root: ResolvedTarget): ExtractionRun<ArMember, PlannedArMember> => ({
+        nameOf: (item: Ro<PlannedArMember>): string => item.member.name,
+        plan: async (member: Ro<ArMember>): Promise<PlannedArMember> => await this.planMember(
+          ctx,
+          root,
+          member,
+        ),
         root,
-        member,
-      ),
-      root,
-      sources: members,
-      write: async (item: Ro<PlannedArMember>): Promise<void> => await this.writeMember(
-        ctx,
-        item,
-      ),
-    });
-  }
+        sources: members,
+        write: async (item: Ro<PlannedArMember>): Promise<void> => await this.writeMember(
+          ctx,
+          item,
+        ),
+      }),
+    };
+    await this.planning.extract(ctx, request);
+  };
 
   private async planMember(
     ctx: Ro<RunContext>,
@@ -60,10 +55,10 @@ export class ArArchiveExtractor implements ArArchiveExtracting {
     return {
       kind: 'file',
       member,
-      target: await this.planner.plan(
+      target: await this.planning.planner.plan(
         ctx,
         root.full,
-        this.names.normalize(member.name),
+        this.planning.names.normalize(member.name),
         'file',
       ),
     };

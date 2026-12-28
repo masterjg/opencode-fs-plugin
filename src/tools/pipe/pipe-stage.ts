@@ -36,6 +36,13 @@ export class PipeStageExecutor implements StageExecutor {
     this.catalog = catalog;
   }
 
+  private static stageContext(ctx: Ro<RunContext>, tool: Ro<AnyTool>): Ro<RunContext> {
+    return {
+      ...ctx,
+      permission: ctx.permissionFor(`fs_${tool.name}`),
+    };
+  }
+
   public async execute(
     ctx: Ro<RunContext>,
     stage: Ro<StageInput>,
@@ -51,8 +58,9 @@ export class PipeStageExecutor implements StageExecutor {
     const io = typeof data === 'undefined'
       ? { piped: true }
       : { piped: true, stdin: this.reader.singleChunk(data) };
+    const stageContext: Ro<RunContext> = PipeStageExecutor.stageContext(ctx, tool);
     const result: ToolResult = await tool.run(
-      ctx,
+      stageContext,
       parsed,
       io,
     );

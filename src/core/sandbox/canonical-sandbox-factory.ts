@@ -3,20 +3,19 @@ import type { ErrorNormalizer } from '../support/errors/error-normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from '../runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Sandbox } from './sandbox.js';
 import type { SandboxFactory } from './sandbox-factory.js';
 import { SymlinkAwareSandbox } from './symlink-aware-sandbox.js';
 import { ZERO } from '../support/numbers/zero.js';
 
 /** Factory that canonicalizes an existing sandbox root. */
-export class CanonicalSandboxFactory implements SandboxFactory {
+export class CanonicalSandboxFactory extends RuntimeService implements SandboxFactory {
   private readonly errors: ErrorNormalizer;
 
-  private readonly runtime: Ro<Runtime>;
-
   public constructor(runtime: Ro<Runtime>, errors: ErrorNormalizer) {
+    super(runtime);
     this.errors = errors;
-    this.runtime = runtime;
   }
 
   public async create(rawRoot: string): Promise<Sandbox> {

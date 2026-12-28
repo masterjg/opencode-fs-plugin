@@ -1,0 +1,28 @@
+{
+  "description": "Print system uptime in seconds or human-readable form, optionally with load averages.",
+  "mutates": false,
+  "name": "uptime",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "loadAverage": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Append the 1/5/15-minute load averages."
+        }
+      },
+      "pretty": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Human-readable duration instead of seconds (`-p`)."
+        }
+      }
+    }
+  }
+}

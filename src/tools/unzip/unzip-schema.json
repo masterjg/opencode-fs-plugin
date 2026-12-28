@@ -1,0 +1,59 @@
+{
+  "description": "List or extract ZIP archives with common `unzip` semantics (`-l`, `-d`, `-o`, `-n`).",
+  "mutates": true,
+  "name": "unzip",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "archive": {
+        "kind": "String",
+        "options": {
+          "description": "ZIP archive to read.",
+          "minLength": 1
+        }
+      },
+      "directory": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Destination directory (`-d`)."
+        }
+      },
+      "mode": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Operation. Default: extract."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "extract"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "list"
+          }
+        ]
+      },
+      "noOverwrite": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Never overwrite (`-n`)."
+        }
+      },
+      "overwrite": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Overwrite existing files (`-o`)."
+        }
+      }
+    }
+  }
+}

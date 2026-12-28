@@ -6,6 +6,7 @@ import { HeadTool } from '@/tools/head-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { textToolSupport } from '@support/tools/text-a/text-tool-support.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
 const HEADER_A = '==> a.txt <==\na\n';
@@ -16,12 +17,13 @@ const makeSelector = (): HeadRangeSelector => new HeadRangeSelector(
 );
 
 it('exposes head tool metadata and schema', (): void => {
-  const tool = new HeadTool();
-  expect(tool.name).toBe('head');
-  expect(tool.mutates).toBe(false);
-  expect(tool.pipeable).toBe('filter');
-  expect(tool.description).toContain('`head` semantics');
-  expect(tool.schema).toBeDefined();
+  toolMetadataSupport.assert(
+    new HeadTool(),
+    'head',
+    false,
+    'filter',
+    '`head` semantics',
+  );
 });
 
 it('validates head count option combinations', (): void => {
@@ -66,58 +68,52 @@ it('heads bytes and default lines from files', async (): Promise<void> => {
   });
 });
 
-it('heads verbose and quiet multi-file headers', async (): Promise<void> => {
-  await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'a\n');
-    await fixture.write('b.txt', 'b\n');
+it('heads multi-file headers with verbose and quiet flags', async (): Promise<void> => {
+  await textToolSupport.withHeaderFixture(async (fixture): Promise<void> => {
     const tool = new HeadTool();
-    const multi = await textToolSupport.invoke(tool, fixture, {
-      lines: ONE,
-      paths: ['a.txt', 'b.txt'],
-    });
-    expect(textToolSupport.text(multi)).toBe(`${HEADER_A}${HEADER_B}`);
-    const verbose = await textToolSupport.invoke(tool, fixture, {
-      lines: ONE,
-      paths: ['a.txt'],
-      verbose: true,
-    });
-    expect(textToolSupport.text(verbose)).toBe(HEADER_A);
-  });
-});
-
-it('suppresses multi-file headers under quiet', async (): Promise<void> => {
-  await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'a\n');
-    await fixture.write('b.txt', 'b\n');
-    const result = await textToolSupport.invoke(new HeadTool(), fixture, {
-      lines: ONE,
-      paths: ['a.txt', 'b.txt'],
-      quiet: true,
-    });
-    expect(textToolSupport.text(result)).toBe('a\nb\n');
+    const multi = textToolSupport.text(
+      await textToolSupport.invoke(tool, fixture, {
+        lines: ONE,
+        paths: ['a.txt', 'b.txt'],
+      }),
+    );
+    expect(multi).toBe(`${HEADER_A}${HEADER_B}`);
+    const verbose = textToolSupport.text(
+      await textToolSupport.invoke(tool, fixture, {
+        lines: ONE,
+        paths: ['a.txt'],
+        verbose: true,
+      }),
+    );
+    expect(verbose).toBe(HEADER_A);
+    const quiet = textToolSupport.text(
+      await textToolSupport.invoke(tool, fixture, {
+        lines: ONE,
+        paths: ['a.txt', 'b.txt'],
+        quiet: true,
+      }),
+    );
+    expect(quiet).toBe('a\nb\n');
   });
 });
 
 it('rejects invalid head options and missing input', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     const tool = new HeadTool();
-    await expect(textToolSupport.invoke(
+    await textToolSupport.rejects(
       tool,
       fixture,
       { bytes: TWO, lines: ONE },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.invoke(
+    );
+    await textToolSupport.rejects(
       tool,
       fixture,
       { bytes: TWO, skip: ONE },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.invoke(
+    );
+    await textToolSupport.rejects(
       tool,
       fixture,
       { lines: ONE },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
+    );
   });
 });

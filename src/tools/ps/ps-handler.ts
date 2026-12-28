@@ -41,7 +41,18 @@ export class PsHandler implements ToolHandler<PsInput> {
 
   private readonly sorter: Ro<PsRowSorter> = new PsEntrySorter();
 
-  private readonly zero: number = ZERO;
+  /** Joins output lines into newline-terminated text. */
+  private static joinLines(lines: readonly string[]): string {
+    return lines.length > ZERO ? `${lines.join('\n')}\n` : '';
+  }
+
+  /** Clamps process rows to the requested limit. */
+  private static limitRows(rows: readonly ProcessInfo[], limit: number | undefined): ProcessInfo[] {
+    if (typeof limit === 'undefined') {
+      return [...rows];
+    }
+    return rows.slice(ZERO, limit);
+  }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<PsInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
@@ -55,13 +66,15 @@ export class PsHandler implements ToolHandler<PsInput> {
       .filter((row: ProcessInfo): boolean => typeof filters.uid === 'undefined' || row.uid === filters.uid)
       .filter((row: ProcessInfo): boolean => typeof filters.regex === 'undefined' || filters.regex.test(row.command));
     const sorted: ProcessInfo[] = this.sorter.sort(selected, input.sortBy ?? SORT_DEFAULT);
-    const limited: ProcessInfo[] = this.limitRows(sorted, input.limit);
-    const withUsers: PsRow[] = await Promise.all(
-      limited.map(async (row: ProcessInfo): Promise<PsRow> => ({
+    const limited: ProcessInfo[] = PsHandler.limitRows(sorted, input.limit);
+    const withUsers: PsRow[] = await ctx.tasks.map({
+      items: limited,
+      mapper: async (row: Ro<ProcessInfo>): Promise<PsRow> => ({
         ...row,
         user: await users.nameForUid(row.uid),
-      })),
-    );
+      }),
+      signal: ctx.signal,
+    });
     return this.formatRows(withUsers, input);
   }
 
@@ -82,15 +95,8 @@ export class PsHandler implements ToolHandler<PsInput> {
       )}\n`, { processes: rows.length });
     }
     const lines: string[] = this.formatter.format(rows, input.noHeader ?? false);
-    const text: string = lines.length > this.zero ? `${lines.join('\n')}\n` : '';
+    const text: string = PsHandler.joinLines(lines);
     return this.results.text(text, { processes: rows.length });
-  }
-
-  private limitRows(rows: readonly ProcessInfo[], limit: number | undefined): ProcessInfo[] {
-    if (typeof limit === 'undefined') {
-      return [...rows];
-    }
-    return rows.slice(this.zero, limit);
   }
 
   private async selectionOptions(input: Ro<PsInput>, users: Ro<UserLookup>): Promise<PsFilters> {

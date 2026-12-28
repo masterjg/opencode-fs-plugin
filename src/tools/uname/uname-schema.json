@@ -1,0 +1,49 @@
+{
+  "description": "Print system information (`-s`, `-n`, `-r`, `-v`, `-m`); default is all fields.",
+  "mutates": false,
+  "name": "uname",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "kernel": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print the kernel name (`-s`)."
+        }
+      },
+      "machine": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print the machine hardware name (`-m`)."
+        }
+      },
+      "nodename": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print the hostname (`-n`)."
+        }
+      },
+      "release": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print the kernel release (`-r`)."
+        }
+      },
+      "version": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print the kernel version (`-v`)."
+        }
+      }
+    }
+  }
+}

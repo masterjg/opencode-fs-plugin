@@ -17,11 +17,11 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
     this.boundaries = boundaries;
   }
 
-  public async approve(
-    ctx: Ro<RunContext>,
-    network: Ro<NetworkApprovals>,
-    deniedPaths: readonly string[],
-  ): Promise<ApprovedPath[]> {
+  public readonly approve: DeniedPathApprover['approve'] = async (
+    ctx,
+    network,
+    deniedPaths,
+  ): Promise<ApprovedPath[]> => {
     const approved: ApprovedPath[] = [];
     await ctx.tasks.eachSequential(deniedPaths, async (candidate: string): Promise<void> => {
       const entry: ApprovedPath | undefined = await this.approveCandidate(
@@ -34,7 +34,7 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
       }
     });
     return approved;
-  }
+  };
 
   private async approveCandidate(
     ctx: Ro<RunContext>,

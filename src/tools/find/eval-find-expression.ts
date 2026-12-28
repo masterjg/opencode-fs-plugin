@@ -23,7 +23,7 @@ export class EvalFindExpression {
   }
 
   /** Matches same-file, uid, and gid predicates. */
-  public ownerMatches(stats: Ro<Stats>, patterns: FindPatterns): boolean {
+  public ownerMatches(stats: Ro<Stats>, patterns: Ro<FindPatterns>): boolean {
     return this.samefileMatches(stats, patterns.samefile)
       && this.idMatches(patterns.uid, stats.uid)
       && this.idMatches(patterns.gid, stats.gid);

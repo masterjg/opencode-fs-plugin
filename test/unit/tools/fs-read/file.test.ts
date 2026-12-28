@@ -13,7 +13,8 @@ import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const PNG_BYTES = Buffer.from('89504e470d0a1a0a', 'hex');
-const TAR_USTAR_OFFSET = (KIBIBYTE / FOUR) + ONE;
+const FOURTH_KIBIBYTE = KIBIBYTE / FOUR;
+const TAR_USTAR_OFFSET = FOURTH_KIBIBYTE + ONE;
 
 it('exposes file tool metadata and schema', (): void => {
   const tool = new FileTool();
@@ -47,7 +48,11 @@ it('identifies descriptions and mime types', async (): Promise<void> => {
 it('detects tar archives and empty files', async (): Promise<void> => {
   await readToolSupport.withReadToolFixture(async (fixture): Promise<void> => {
     const archive = Buffer.alloc(KIBIBYTE);
-    archive.write('ustar', TAR_USTAR_OFFSET, 'latin1');
+    archive.write(
+      'ustar',
+      TAR_USTAR_OFFSET,
+      'latin1',
+    );
     await fixture.runtime.fs.writeFile(path.join(fixture.root, 'archive.tar'), archive);
     await fixture.write('empty.bin', '');
     const result = await new FileTool().run(fixture.ctx, {
@@ -60,7 +65,7 @@ it('detects tar archives and empty files', async (): Promise<void> => {
 });
 
 it('matches magic and tar signatures through the shared detector', (): void => {
-  const detector = fileTypeDetectorFixtures.detector;
+  const { detector } = fileTypeDetectorFixtures;
   const magic = new MagicFileMatcher(detector);
   const tar = new TarFileMatcher(detector);
   expect(magic.match(PNG_BYTES)).toEqual({
@@ -69,7 +74,11 @@ it('matches magic and tar signatures through the shared detector', (): void => {
   });
   expect(magic.match(Buffer.from('hello'))).toBeUndefined();
   const archive = Buffer.alloc(KIBIBYTE);
-  archive.write('ustar', TAR_USTAR_OFFSET, 'latin1');
+  archive.write(
+    'ustar',
+    TAR_USTAR_OFFSET,
+    'latin1',
+  );
   expect(tar.match(archive)).toEqual({
     description: 'POSIX tar archive',
     mime: 'application/x-tar',
@@ -79,7 +88,11 @@ it('matches magic and tar signatures through the shared detector', (): void => {
 
 it('produces an empty line for an empty path list', async (): Promise<void> => {
   await readToolSupport.withReadToolFixture(async (fixture): Promise<void> => {
-    const result = await new FileTool().run(fixture.ctx, { paths: [] }, {});
+    const result = await new FileTool().run(
+      fixture.ctx,
+      { paths: [] },
+      {},
+    );
     expect(result.stdout.toString('utf8')).toBe('\n');
     expect(result.metadata).toEqual({ files: ZERO });
   });

@@ -1,0 +1,50 @@
+{
+  "description": "Encode files or stdin as base64, or decode base64 (`-d`, `-i`, `-w`). Decoded bytes may be binary.",
+  "mutates": false,
+  "name": "base64",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "decode": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Decode base64 instead of encoding (`-d`)."
+        }
+      },
+      "ignoreGarbage": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Drop non-base64 characters while decoding (`-i`)."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "wrap": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Encoded line width; 0 disables wrapping. Default: 76.",
+          "maximum": 4096,
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

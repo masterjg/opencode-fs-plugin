@@ -34,15 +34,47 @@ const classificationStats = function classificationStats(
   };
 };
 
-it('classifies every ls entry type and mode bit', (): void => {
+it('classifies every ls entry type', (): void => {
   const classifier = new LsNameClassifier();
-  expect(classifier.classify('plain', classificationStats('file', MODE_FILE), false)).toBe('plain');
-  expect(classifier.classify('dir', classificationStats('directory', MODE_FILE), true)).toBe('dir/');
-  expect(classifier.classify('link', classificationStats('symlink', MODE_FILE), true)).toBe('link@');
-  expect(classifier.classify('fifo', classificationStats('fifo', MODE_FILE), true)).toBe('fifo|');
-  expect(classifier.classify('sock', classificationStats('socket', MODE_FILE), true)).toBe('sock=');
-  expect(classifier.classify('run', classificationStats('file', MODE_EXEC), true)).toBe('run*');
-  expect(classifier.classify('plain', classificationStats('file', MODE_FILE), true)).toBe('plain');
+  expect(classifier.classify(
+    'plain',
+    classificationStats('file', MODE_FILE),
+    false,
+  )).toBe('plain');
+  expect(classifier.classify(
+    'dir',
+    classificationStats('directory', MODE_FILE),
+    true,
+  )).toBe('dir/');
+  expect(classifier.classify(
+    'link',
+    classificationStats('symlink', MODE_FILE),
+    true,
+  )).toBe('link@');
+  expect(classifier.classify(
+    'fifo',
+    classificationStats('fifo', MODE_FILE),
+    true,
+  )).toBe('fifo|');
+  expect(classifier.classify(
+    'sock',
+    classificationStats('socket', MODE_FILE),
+    true,
+  )).toBe('sock=');
+});
+
+it('classifies executable and unclassified entries', (): void => {
+  const classifier = new LsNameClassifier();
+  expect(classifier.classify(
+    'run',
+    classificationStats('file', MODE_EXEC),
+    true,
+  )).toBe('run*');
+  expect(classifier.classify(
+    'plain',
+    classificationStats('file', MODE_FILE),
+    true,
+  )).toBe('plain');
 });
 
 it('formats every ls time style', (): void => {
@@ -59,7 +91,11 @@ it('formats every ls time style', (): void => {
 it('formats owner columns and block sizes', async (): Promise<void> => {
   const numbers = new NumericStatConverter();
   const text = new UnicodeTextUtilities(new NamedRegexGroups());
-  const owner = new LsOwnerFormatter(IDENTITY, numbers, text);
+  const owner = new LsOwnerFormatter(
+    IDENTITY,
+    numbers,
+    text,
+  );
   const stats = {
     blocks: BLOCKS,
     gid: ZERO,

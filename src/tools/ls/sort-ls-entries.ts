@@ -1,7 +1,7 @@
 import * as path from 'node:path';
+import { CompareSortValues } from '@/tools/sort/compare-sort-values.js';
 import type { LsEntry } from './ls-entry.js';
 import type { LsOptions } from './ls-options.js';
-import { CompareSortValues } from '@/tools/sort/compare-sort-values.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -14,25 +14,35 @@ export class LsEntrySorter {
 
   private readonly version: CompareSortValues = new CompareSortValues();
 
+  /** Compares entries by file extension. */
+  private static compareByExtension(left: Ro<LsEntry>, right: Ro<LsEntry>): number {
+    return path.extname(left.name).localeCompare(path.extname(right.name));
+  }
+
+  /** Ranks directories before files for grouping. */
+  private static directoryRank(left: Ro<LsEntry>, right: Ro<LsEntry>): number {
+    return Number(right.stats.isDirectory()) - Number(left.stats.isDirectory());
+  }
+
+  /** Reports whether any ordering flag requires sorting. */
+  private static needsSorting(options: Ro<LsOptions>, sortBy: LsSortKey): boolean {
+    return sortBy !== 'none' || (options.versionSort ?? false) || (options.extensionSort ?? false);
+  }
+
   /** Returns entries sorted according to the active ls ordering flags. */
   public sort(entries: readonly Ro<LsEntry>[], options: Ro<LsOptions>): LsEntry[] {
     const sortBy: LsSortKey = options.sortBy ?? 'name';
     const sorted: LsEntry[] = [...entries];
-    if (this.needsSorting(options, sortBy)) {
+    if (LsEntrySorter.needsSorting(options, sortBy)) {
       sorted.sort(this.sortComparator(options, sortBy));
     }
     if (options.reverse ?? false) {
       sorted.reverse();
     }
     if (options.groupDirectoriesFirst ?? false) {
-      sorted.sort((left: Ro<LsEntry>, right: Ro<LsEntry>): number => this.directoryRank(left, right));
+      sorted.sort((left: Ro<LsEntry>, right: Ro<LsEntry>): number => LsEntrySorter.directoryRank(left, right));
     }
     return sorted;
-  }
-
-  /** Compares entries by file extension. */
-  private compareByExtension(left: Ro<LsEntry>, right: Ro<LsEntry>): number {
-    return path.extname(left.name).localeCompare(path.extname(right.name));
   }
 
   /** Compares entries by version, size, time, or name key. */
@@ -54,16 +64,6 @@ export class LsEntrySorter {
     return left.name.localeCompare(right.name);
   }
 
-  /** Ranks directories before files for grouping. */
-  private directoryRank(left: Ro<LsEntry>, right: Ro<LsEntry>): number {
-    return Number(right.stats.isDirectory()) - Number(left.stats.isDirectory());
-  }
-
-  /** Reports whether any ordering flag requires sorting. */
-  private needsSorting(options: Ro<LsOptions>, sortBy: LsSortKey): boolean {
-    return sortBy !== 'none' || (options.versionSort ?? false) || (options.extensionSort ?? false);
-  }
-
   /** Builds the extension-aware sort comparator. */
   private sortComparator(
     options: Ro<LsOptions>,
@@ -71,12 +71,17 @@ export class LsEntrySorter {
   ): (left: Ro<LsEntry>, right: Ro<LsEntry>) => number {
     return (left: Ro<LsEntry>, right: Ro<LsEntry>): number => {
       if (options.extensionSort ?? false) {
-        const extension: number = this.compareByExtension(left, right);
+        const extension: number = LsEntrySorter.compareByExtension(left, right);
         if (extension !== ZERO) {
           return extension;
         }
       }
-      return this.compareByKey(left, right, sortBy, options);
+      return this.compareByKey(
+        left,
+        right,
+        sortBy,
+        options,
+      );
     };
   }
 }

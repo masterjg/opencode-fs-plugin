@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-/** Checks whether any selected boolean-like flags are enabled. */
+/** Checks whether any named flag on an input is enabled. */
 export interface FlagChecker {
-  readonly anyTrue: (flags: Ro<object>, keys: readonly string[]) => boolean;
+  readonly anyTrue: <T extends object>(flags: Ro<T>, keys: readonly (keyof T)[]) => boolean;
 }

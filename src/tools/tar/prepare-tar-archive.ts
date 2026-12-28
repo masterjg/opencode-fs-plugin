@@ -1,4 +1,6 @@
 import type { ArchiveInputResolving } from '@/tools/shared/archive/archive-input-resolving.js';
+import type { ArchivePathGranting } from '@/tools/shared/archive/archive-path-granting.js';
+import { ArchivePathPermissionGranter } from '@/tools/shared/archive/grant-archive-path.js';
 import { ArchiveTargetModeResolver } from '@/tools/shared/archive/resolve-archive-input.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import picomatch from 'picomatch';
@@ -8,8 +10,6 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TarArchivePlan } from './tar-archive-plan.js';
 import type { TarArchivePreparing } from './tar-archive-preparing.js';
 import type { TarInput } from './tar-input.js';
-import type { TarPathGranting } from './tar-path-granting.js';
-import { TarPathPermissionGranter } from './grant-tar-path.js';
 
 const GZIP_ARCHIVE: RegExp = /\.(?:tgz|tar\.gz)$/iu;
 
@@ -19,13 +19,10 @@ export class TarArchivePreparer implements TarArchivePreparing {
 
   private readonly inputs: Ro<ArchiveInputResolving> = new ArchiveTargetModeResolver();
 
-  private readonly permissions: Ro<TarPathGranting> = new TarPathPermissionGranter();
+  private readonly permissions: Ro<ArchivePathGranting> = new ArchivePathPermissionGranter();
 
   public async prepare(ctx: Ro<RunContext>, input: Ro<TarInput>): Promise<TarArchivePlan> {
-    const archive: ResolvedTarget = await this.inputs.resolve(ctx, {
-      archive: input.archive,
-      mode: input.mode,
-    });
+    const archive: ResolvedTarget = await this.inputs.resolve(ctx, input);
     const useGzip: boolean = input.gzip ?? this.gzipArchive.test(input.archive);
     const excludes: ((value: string) => boolean) | undefined
       = typeof input.exclude === 'undefined'

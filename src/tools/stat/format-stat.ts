@@ -12,7 +12,8 @@ import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatFormatParser } from './parse-stat-format.js';
-import { StatMountPointResolver } from './format-stat-mount.js';
+import { StatModeStringFormatter } from '@/core/fs/paths/stat-mode-string-formatter.js';
+import type { StatMountPointResolver } from './format-stat-mount.js';
 import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 import { StatTerseFormatter } from './format-stat-terse.js';
 import { StatTokenBuilder } from './stat-token-builder.js';
@@ -29,7 +30,7 @@ export class StatFormatter {
 
   private readonly modeFormatter: ModeStringFormatter;
 
-  private readonly mounts: StatMountPointResolver;
+  private readonly mounts: Ro<StatMountPointResolver>;
 
   private readonly numbers: StatNumberConverter;
 
@@ -44,7 +45,7 @@ export class StatFormatter {
   private readonly typeNames: FileTypeNameResolver;
 
   /** Creates a formatter from the runtime and shared mount resolver. */
-  public constructor(runtime: Ro<Runtime>, mounts: StatMountPointResolver) {
+  public constructor(runtime: Ro<Runtime>, mounts: Ro<StatMountPointResolver>) {
     const bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
     const numbers: StatNumberConverter = new NumericStatConverter();
     const codec: FileModeCodec = new PosixFileModeCodec(runtime);
@@ -59,7 +60,12 @@ export class StatFormatter {
     this.parser = new StatFormatParser(text, groups);
     this.runtime = runtime;
     this.terse = new StatTerseFormatter(numbers);
-    this.tokenBuilder = new StatTokenBuilder(bitwise, this.modeFormatter, numbers, typeNames);
+    this.tokenBuilder = new StatTokenBuilder(
+      bitwise,
+      this.modeFormatter,
+      numbers,
+      typeNames,
+    );
     this.typeNames = typeNames;
   }
 
@@ -77,7 +83,11 @@ export class StatFormatter {
 
   /** Renders the default multi-line stat report. */
   private async defaultFormat(view: Ro<StatView>): Promise<string> {
-    const { link, requested, stats } = view;
+    const {
+      link,
+      requested,
+      stats,
+    } = view;
     const user: string = await this.identity.lookupUser(this.numbers.toNumber(stats.uid));
     const group: string = await this.identity.lookupGroup(this.numbers.toNumber(stats.gid));
     const name: string = typeof link === 'undefined' ? `'${requested}'` : `'${requested}' -> '${link}'`;
@@ -108,6 +118,11 @@ export class StatFormatter {
     const user: string = await this.identity.lookupUser(this.numbers.toNumber(view.stats.uid));
     const group: string = await this.identity.lookupGroup(this.numbers.toNumber(view.stats.gid));
     const mount: string = await this.mounts.resolve(this.runtime, view.full);
-    return this.tokenBuilder.build(view, user, group, mount);
+    return this.tokenBuilder.build(
+      view,
+      user,
+      group,
+      mount,
+    );
   }
 }

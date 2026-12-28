@@ -54,10 +54,10 @@ it('reports differing files and unified patches', async (): Promise<void> => {
 
 it('reports binary files and brief differences', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
-    await fixture.write('a.txt', 'a\n');
-    await fixture.write('b.txt', 'b\n');
     await fixture.write('bin1.bin', '\0x');
     await fixture.write('bin2.bin', '\0y');
+    await fixture.write('a.txt', 'a\n');
+    await fixture.write('b.txt', 'b\n');
     const tool = new DiffTool();
     const binary = await textToolSupport.run(tool, ctx, {
       left: 'bin1.bin',

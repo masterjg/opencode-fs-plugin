@@ -13,9 +13,9 @@ import { processContextSupport } from '@support/tools/process/process-context-su
 import { processValues } from '@support/tools/process/process-values.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SessionOwner } from '@/tools/job/session-owner.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
-
 const runningStatus = (): JobStatus => ({
   id: 'job_one',
   startedAt: ZERO,
@@ -120,19 +120,13 @@ it('uses the default wait timeout and cancels jobs', async (): Promise<void> => 
   const dispatcher = new JobCommandDispatcher();
   const defaultTimeout = await dispatcher.dispatch(
     fixture.manager,
-    {
-      id: 'job_one',
-      wait: true,
-    },
+    { id: 'job_one', wait: true },
     'session-a',
   );
   expect(defaultTimeout.metadata).toMatchObject({ timedOut: false });
   const cancelled = await dispatcher.dispatch(
     fixture.manager,
-    {
-      cancel: true,
-      id: 'job_one',
-    },
+    { cancel: true, id: 'job_one' },
     'session-a',
   );
   expect(cancelled.metadata).toMatchObject({ ok: true });
@@ -177,17 +171,23 @@ it('rejects invalid job combinations', async (): Promise<void> => {
 
 it('runs job tool commands through the session-scoped handler', async (): Promise<void> => {
   const tool = new JobTool();
-  expect(tool.name).toBe('job');
-  expect(tool.mutates).toBe(true);
-  expect(tool.pipeable).toBe(false);
-  expect(tool.description).toContain('background fs jobs');
-  expect(tool.schema).toMatchObject({ type: 'object' });
+  toolMetadataSupport.assert(
+    tool,
+    'job',
+    true,
+    false,
+    'background fs jobs',
+  );
   const fixture = jobManagerSupport.create({ list: [runningStatus()] });
   const manager: Ro<JobManager> = fixture.manager;
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
-    const result = await tool.run(ctx, { list: true });
-    expect(JSON.parse(result.stdout.toString('utf8'))).toEqual({ jobs: [runningStatus()] });
-    expect(result.metadata).toEqual({ ok: true });
+    const payload = await tool.run(
+      ctx,
+      { list: true },
+      {},
+    );
+    expect(JSON.parse(payload.stdout.toString('utf8'))).toEqual({ jobs: [runningStatus()] });
+    expect(payload.metadata).toEqual({ ok: true });
     expect(fixture.records).toEqual(['list:session-job']);
   }, 'session-job', manager);
 });

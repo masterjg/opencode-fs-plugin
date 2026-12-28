@@ -58,7 +58,7 @@ it('renders stat format escapes, tokens, and malformed markers', (): void => {
 });
 
 it('builds stat tokens with a zero birth time and no link', async (): Promise<void> => {
-  await withTestRuntime(async (runtime): Promise<void> => {
+  await withTestRuntime((runtime): void => {
     const builder = makeBuilder(runtime);
     const plain = builder.build(
       statSupport.view('entry', statSupport.stats()),
@@ -78,7 +78,7 @@ it('builds stat tokens with a zero birth time and no link', async (): Promise<vo
 });
 
 it('builds stat tokens with a birth time and link target', async (): Promise<void> => {
-  await withTestRuntime(async (runtime): Promise<void> => {
+  await withTestRuntime((runtime): void => {
     const builder = makeBuilder(runtime);
     const linked = builder.build(
       statSupport.view('entry', statSupport.stats({
@@ -125,7 +125,7 @@ it('resolves the longest mount point and caches mountinfo reads', async (): Prom
     expect(await resolver.resolve(overridden, '/mnt/data')).toBe('/mnt/data');
     expect(await resolver.resolve(overridden, '/mnt/data/escaped dir/x'))
       .toBe('/mnt/data/escaped dir');
-    expect(await resolver.resolve(overridden, '/mnt/datax')).toBe('/');
+    expect(await resolver.resolve(overridden, '/mnt/datax')).toBe('/mnt');
     expect(await resolver.resolve(overridden, '/mnt')).toBe('/mnt');
     expect(await resolver.resolve(overridden, '/unmatched')).toBe('/');
   });

@@ -3,12 +3,23 @@ import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import picomatch from 'picomatch';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
+type NameMatcher = picomatch.Matcher;
+
+const ABSENT_MATCH = false;
 const DOT = '.';
 const DOT_DOT = '..';
-type NameMatcher = picomatch.Matcher;
+const MATCH_OPTIONS: { readonly dot: boolean } = { dot: true };
 
 /** Filters directory entry names using ls visibility, hide, and ignore rules. */
 export class LsNameFilter {
+  private readonly absentMatch: boolean = ABSENT_MATCH;
+
+  private readonly currentDirectory: string = DOT;
+
+  private readonly matcherOptions: { readonly dot: boolean } = MATCH_OPTIONS;
+
+  private readonly parentDirectory: string = DOT_DOT;
+
   /** Returns visible names after dot visibility and pattern filtering. */
   public filter(names: readonly string[], options: Ro<LsOptions>): string[] {
     const visible: string[] = this.visibleNames(names, options);
@@ -24,26 +35,26 @@ export class LsNameFilter {
     if (typeof patterns === 'undefined') {
       return NO_VALUE;
     }
-    return patterns.map((pattern: string): NameMatcher => picomatch(pattern, { dot: true }));
+    return patterns.map((pattern: string): NameMatcher => picomatch(pattern, this.matcherOptions));
   }
 
   /** Reports whether any pattern matcher accepts the name. */
   private matches(matchers: readonly NameMatcher[] | undefined, name: string): boolean {
-    return matchers?.some((match: NameMatcher): boolean => match(name)) ?? false;
+    return matchers?.some((match: NameMatcher): boolean => match(name)) ?? this.absentMatch;
   }
 
   /** Selects default, almost-all, or all visible directory names. */
   private visibleNames(names: readonly string[], options: Ro<LsOptions>): string[] {
     if (options.all ?? false) {
       return [
-        DOT,
-        DOT_DOT,
+        this.currentDirectory,
+        this.parentDirectory,
         ...names,
       ];
     }
     if (options.almostAll ?? false) {
       return [...names];
     }
-    return names.filter((name: string): boolean => !name.startsWith(DOT));
+    return names.filter((name: string): boolean => !name.startsWith(this.currentDirectory));
   }
 }

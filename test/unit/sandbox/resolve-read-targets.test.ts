@@ -40,13 +40,15 @@ it('resolves read targets in order and asserts permission entries', async (): Pr
 
 it('skips permission assertions when there are no read targets', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
-    const permission = new RecordingPermissionGate();
-    const ctx = runContextSupport.create({
-      permission,
+    const fixtureContext = runContextSupport.fixture({
       runtime: fixture.runtime,
       sandbox: fixture.sandbox,
     });
-    const targets = await new PermissionCheckingReadTargetResolver().resolve(ctx, []);
+    const targets = await new PermissionCheckingReadTargetResolver().resolve(
+      fixtureContext.ctx,
+      [],
+    );
+    const { permission } = fixtureContext;
     expect(targets).toEqual([]);
     expect(permission.requests).toEqual([]);
   });

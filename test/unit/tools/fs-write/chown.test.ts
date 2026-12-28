@@ -32,7 +32,8 @@ it('changes ownership by numeric and named ids', async (): Promise<void> => {
 
 it('resolves numeric names and group-only requests', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await fixture.write('file.txt', 'x');
+    const stored = await fixture.write('file.txt', 'x');
+    expect(stored).toBe(`${fixture.root}/file.txt`);
     const stats = await fixture.stat('file.txt');
     const named = await writeFixtureSupport.invoke(new ChownTool(), fixture, {
       group: String(stats.gid),
@@ -50,9 +51,9 @@ it('resolves numeric names and group-only requests', async (): Promise<void> => 
 it('walks recursive directories skipping symlinks by default', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('tree/sub');
+    await fixture.link('tree/link', 'sub/file.txt');
     await fixture.write('tree/sub/file.txt', 'x');
     await fixture.write('tree/symlink-file.txt', 'y');
-    await fixture.link('tree/link', 'sub/file.txt');
     const ids = await fixture.stat('tree');
     const recursive = await writeFixtureSupport.invoke(new ChownTool(), fixture, {
       gid: ids.gid,
@@ -96,39 +97,36 @@ it('handles no-dereference symlinks and regular files', async (): Promise<void> 
 
 it('rejects invalid ownership combinations and missing paths', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    const tool = writeFixtureSupport.bind(fixture, new ChownTool());
     await fixture.write('file.txt', 'x');
     const stats = await fixture.stat('file.txt');
-    await expect(writeFixtureSupport.invoke(new ChownTool(), fixture, {
+    await tool.rejects({
       paths: ['file.txt'],
       uid: stats.uid,
       user: 'root',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new ChownTool(), fixture, {
+    }, 'invalid');
+    await tool.rejects({
       gid: stats.gid,
       group: 'root',
       paths: ['file.txt'],
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(
-      new ChownTool(),
-      fixture,
-      { paths: ['file.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new ChownTool(), fixture, {
+    }, 'invalid');
+    await tool.rejects({ paths: ['file.txt'] }, 'invalid');
+    await tool.rejects({
       paths: ['missing.txt'],
       uid: stats.uid,
-    })).rejects.toMatchObject({ code: 'not-found' });
+    }, 'not-found');
   });
 });
 
 it('maps ownership and lchown syscall failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    const chown = writeFixtureSupport.bind(fixture, new ChownTool());
     await fixture.write('file.txt', 'x');
     const stats = await fixture.stat('file.txt');
-    await expect(writeFixtureSupport.invoke(new ChownTool(), fixture, {
+    await chown.rejects({
       paths: ['file.txt'],
       uid: stats.uid,
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       chown: errorSupport.failingFs('EACCES', 'chown denied'),
@@ -138,11 +136,11 @@ it('maps ownership and lchown syscall failures', async (): Promise<void> => {
     await fixture.write('file.txt', 'x');
     await fixture.link('link', 'file.txt');
     const stats = await fixture.stat('file.txt');
-    await expect(writeFixtureSupport.invoke(new ChownTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new ChownTool()).rejects({
       noDereference: true,
       paths: ['link'],
       uid: stats.uid,
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: {
       lchown: errorSupport.failingFs('EACCES', 'lchown denied'),

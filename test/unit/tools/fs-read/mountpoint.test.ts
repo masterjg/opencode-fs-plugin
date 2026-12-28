@@ -63,13 +63,11 @@ it('reports multiple paths and honors quiet mode', async (): Promise<void> => {
 
 it('maps missing paths and stat failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await expect(writeFixtureSupport.invoke(new MountpointTool(), fixture, { paths: ['missing'] }))
-      .rejects.toMatchObject({ code: 'not-found' });
+    await writeFixtureSupport.bind(fixture, new MountpointTool()).rejects({ paths: ['missing'] }, 'not-found');
   });
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
-    await expect(writeFixtureSupport.invoke(new MountpointTool(), fixture, { paths: ['file.txt'] }))
-      .rejects.toMatchObject({ code: 'access' });
+    await writeFixtureSupport.bind(fixture, new MountpointTool()).rejects({ paths: ['file.txt'] }, 'access');
   }, {
     runtimeOverrides: {
       stat: errorSupport.failingFs('EACCES', 'stat denied'),

@@ -6,6 +6,7 @@ import { processScenarioSupport } from '@support/tools/process/process-scenario-
 import { processValues } from '@support/tools/process/process-values.js';
 import { procFixtureSupport } from '@support/tools/process/proc-fixture-support.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const pgrepLine = (pid: number): string => `${String(pid)}\n`;
@@ -64,19 +65,19 @@ it('rejects invalid pgrep patterns, ordering, and users', async (): Promise<void
 
 it('exposes pgrep tool metadata and delegates execution', async (): Promise<void> => {
   const tool = new PgrepTool();
-  expect({
-    mutates: tool.mutates,
-    name: tool.name,
-    pipeable: tool.pipeable,
-  }).toEqual({
-    mutates: false,
-    name: 'pgrep',
-    pipeable: false,
-  });
-  expect(tool.description.includes('/proc')).toBe(true);
-  expect(tool.schema.type).toBe('object');
+  toolMetadataSupport.assert(
+    tool,
+    'pgrep',
+    false,
+    false,
+    '/proc',
+  );
   await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
-    const result = await tool.run(ctx, { pattern: 'node' });
+    const result = await tool.run(
+      ctx,
+      { pattern: 'node' },
+      {},
+    );
     expect(result.metadata).toEqual({ matched: ONE });
   });
 });

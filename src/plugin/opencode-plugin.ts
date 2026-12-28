@@ -1,0 +1,141 @@
+import { BackgroundFlagDetector } from '../core/execution/background/is-background-request.js';
+import { BackgroundFlagSchemaDecorator } from '../core/execution/background/with-background-schema.js';
+import { BinaryAwareResultRenderer } from '../core/execution/format/binary-aware-result-renderer.js';
+import { BundledToolCatalog } from '../tools/tool-catalog.js';
+import { CanonicalSandboxFactory } from '../core/sandbox/canonical-sandbox-factory.js';
+import { CatalogToolBatchRegistrar } from './register-tools.js';
+import { DeduplicatedEnvFileSourceResolver } from '../core/environment/deduplicated-env-file-source-resolver.js';
+import { EnvironmentConcurrencyResolver } from '../core/runtime/concurrency/environment-concurrency-resolver.js';
+import { ErrnoErrorNormalizer } from '../core/support/errors/errno-error-normalizer.js';
+import { FsPlugin } from './setup.js';
+import type { FsPluginDependencies } from './fs-plugin-dependencies.js';
+import { NormalizingErrorMapper } from '../core/execution/normalizing-error-mapper.js';
+import type { OptionsContext } from './options-context.js';
+import type { PermissionAssert } from '../core/permissions/permission-assert.js';
+import type { PermissionAssertInput } from '../core/permissions/permission-assert-input.js';
+import type { Plugin } from '@opencode/plugin';
+import type { PluginEntrypoint } from './plugin-entrypoint.js';
+import { ProjectSandboxRootResolver } from './project-sandbox-root-resolver.js';
+import type { Ro } from '../core/support/readonly/ro.js';
+import { RuntimeJobManagerFactory } from '../core/jobs/runtime-job-manager-factory.js';
+import { RuntimeRegistrationContextFactory } from './create-registration-context.js';
+import type { SetupContext } from './setup-context.js';
+import { ShellEnvNameValidator } from '../core/environment/env-vars/shell-env-name-validator.js';
+import { StrictOptionEntryParser } from '../core/environment/strict-option-entry-parser.js';
+import { SystemRuntime } from '../core/runtime/system-runtime.js';
+import type { ToolEditorHost } from './tool-editor-host.js';
+import type { ToolEditorWriter } from './tool-editor-writer.js';
+import type { ToolTransformHandle } from './tool-transform-handle.js';
+import { TrustedCommandPathResolver } from '../core/environment/trusted-command-path-resolver.js';
+import { TypeBoxSchemaBuilder } from '../core/schema/type-box-schema-builder.js';
+import { TypeBoxSchemaParser } from '../core/schema/type-box-schema-parser.js';
+import { ValidatedCommandEnvVarsResolver } from '../core/environment/env-vars/validated-command-env-vars-resolver.js';
+import { ValidatedCommandOptionResolver } from '../core/environment/validated-command-option-resolver.js';
+import { VcsMarkerProjectRootLocator } from '../core/sandbox/vcs-marker-project-root-locator.js';
+
+interface HostSetupContext extends OptionsContext {
+  readonly location: {
+    readonly directory: string;
+    readonly project: { readonly canonical: string };
+  };
+  readonly permission: Ro<PermissionAssert>;
+  readonly tool: Ro<ToolEditorHost>;
+}
+
+const PLUGIN_ID = 'opencode-fs-plugin';
+
+/** OpenCode plugin entrypoint assembling runtime dependencies and tool registration. */
+export class OpencodePlugin implements Plugin.Plugin {
+  public readonly id: string = PLUGIN_ID;
+
+  private readonly plugin: Ro<PluginEntrypoint>;
+
+  public constructor(plugin?: Ro<PluginEntrypoint>) {
+    this.plugin = plugin ?? new FsPlugin(OpencodePlugin.dependencies());
+  }
+
+  private static commandOptions(
+    runtime: Ro<SystemRuntime>,
+    errors: Ro<ErrnoErrorNormalizer>,
+  ): ValidatedCommandOptionResolver {
+    const entries: StrictOptionEntryParser = new StrictOptionEntryParser();
+    return new ValidatedCommandOptionResolver({
+      envFileResolver: new DeduplicatedEnvFileSourceResolver(entries),
+      envVarsResolver: new ValidatedCommandEnvVarsResolver(new ShellEnvNameValidator()),
+      pathResolver: new TrustedCommandPathResolver({
+        entries,
+        errors,
+        runtime,
+      }),
+    });
+  }
+
+  private static dependencies(): FsPluginDependencies {
+    const runtime = new SystemRuntime();
+    const errors = new ErrnoErrorNormalizer();
+    const jobs = new RuntimeJobManagerFactory({ errors, runtime });
+    const builder = new TypeBoxSchemaBuilder();
+    const rootResolver = new ProjectSandboxRootResolver();
+    return {
+      registrationContextFactory: new RuntimeRegistrationContextFactory({
+        commandOptions: OpencodePlugin.commandOptions(runtime, errors),
+        concurrency: new EnvironmentConcurrencyResolver(runtime),
+        jobs,
+        projectRootLocator: new VcsMarkerProjectRootLocator(runtime),
+        runtime,
+      }),
+      rootResolver,
+      sandboxFactory: new CanonicalSandboxFactory(runtime, errors),
+      toolRegistrar: new CatalogToolBatchRegistrar({
+        catalog: new BundledToolCatalog(),
+        decorator: new BackgroundFlagSchemaDecorator(builder),
+        detector: new BackgroundFlagDetector(),
+        errorMapper: new NormalizingErrorMapper(errors),
+        parser: new TypeBoxSchemaParser(),
+        renderer: new BinaryAwareResultRenderer(),
+      }),
+    };
+  }
+
+  private static permissionAssert(permission: Ro<PermissionAssert>): PermissionAssert {
+    return {
+      assert: async (request: Ro<PermissionAssertInput>): Promise<void> => {
+        await permission.assert({
+          action: request.action,
+          agent: request.agent,
+          resources: [...request.resources],
+          save: [...request.save],
+          sessionID: request.sessionID,
+          source: {
+            id: request.source.id,
+            messageID: request.source.messageID,
+            type: 'tool',
+          },
+        });
+      },
+    };
+  }
+
+  private static setupContext(context: Ro<HostSetupContext>): SetupContext {
+    return {
+      location: {
+        directory: context.location.directory,
+        project: { canonical: context.location.project.canonical },
+      },
+      options: context.options,
+      permission: OpencodePlugin.permissionAssert(context.permission),
+      tool: {
+        transform: async (
+          callback: (editor: Ro<ToolEditorWriter>) => void,
+        ): Promise<ToolTransformHandle> => await context.tool.transform((editor): void => {
+          callback(editor);
+        }),
+      },
+    };
+  }
+
+  public async setup(context: Ro<HostSetupContext>): Promise<Plugin.Cleanup> {
+    const cleanup = await this.plugin.setup(OpencodePlugin.setupContext(context));
+    return async (): Promise<void> => await cleanup.dispose();
+  }
+}

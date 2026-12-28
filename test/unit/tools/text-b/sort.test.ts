@@ -3,19 +3,20 @@ import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { SortTool } from '@/tools/sort-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
 it('sorts stdin and NUL-separated records', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new SortTool();
-    const piped = await textToolSupport.run(
+    const sorted = await textToolSupport.run(
       tool,
       ctx,
       {},
       textToolSupport.stdin('b\na\n'),
     );
-    expect(textToolSupport.text(piped)).toBe('a\nb\n');
-    expect(piped.metadata).toEqual({ lines: TWO });
+    expect(textToolSupport.text(sorted)).toBe('a\nb\n');
+    expect(sorted.metadata).toEqual({ lines: TWO });
     const nul = await textToolSupport.run(
       tool,
       ctx,
@@ -43,11 +44,12 @@ it('sorts files by keys and reverses stdin', async (): Promise<void> => {
       textToolSupport.stdin('a\nb\n'),
     );
     expect(textToolSupport.text(reversed)).toBe('b\na\n');
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('sort');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe('filter');
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      tool,
+      'sort',
+      false,
+      'filter',
+    );
   });
 });
 

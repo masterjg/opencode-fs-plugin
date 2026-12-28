@@ -53,7 +53,11 @@ it('formats long listings with size, inode, and human columns', async (): Promis
   await lsSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'x'.repeat(KIBIBYTE));
     const tool = new LsTool();
-    const long = await fixture.run(tool, { long: true, numericIds: true, paths: ['alpha'] });
+    const long = await fixture.run(tool, {
+      long: true,
+      numericIds: true,
+      paths: ['alpha'],
+    });
     expect(lsSupport.text(long)).toContain('1024');
     const human = await fixture.run(tool, {
       human: true,

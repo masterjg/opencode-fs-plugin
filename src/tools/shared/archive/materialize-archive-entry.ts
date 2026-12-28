@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import type { ArchiveDirectoryCreating } from './archive-directory-creating.js';
 import type { ArchiveEntryKind } from './archive-entry-kind.js';
 import type { ArchiveEntryMaterializing } from './archive-entry-materializing.js';
 import type { ArchiveFileWriting } from './archive-file-writing.js';
@@ -6,6 +7,7 @@ import type { FsErrorNormalizing } from './fs-error-normalizing.js';
 import { FsErrorNormalizingRunner } from './with-fs-errors.js';
 import type { MaterializedEntry } from './materialized-entry.js';
 import { ModeApplyingArchiveFileWriter } from './write-archive-file.js';
+import { NormalizingArchiveDirectoryMaker } from './archive-directory-maker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -15,6 +17,8 @@ const SYMLINK = 'symlink';
 
 /** Materializes archive directories, symlinks, and regular files. */
 export class FileSystemArchiveMaterializer implements ArchiveEntryMaterializing {
+  private readonly directories: Ro<ArchiveDirectoryCreating> = new NormalizingArchiveDirectoryMaker();
+
   private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
   private readonly files: Ro<ArchiveFileWriting>;
@@ -36,7 +40,7 @@ export class FileSystemArchiveMaterializer implements ArchiveEntryMaterializing 
     entry: Ro<MaterializedEntry>,
   ): Promise<void> {
     if (entry.kind === this.directoryKind) {
-      await this.makeDirectory(ctx, entry.target.full);
+      await this.directories.make(ctx, entry.target.full);
       return;
     }
     if (entry.kind === this.symlinkKind) {
@@ -55,14 +59,8 @@ export class FileSystemArchiveMaterializer implements ArchiveEntryMaterializing 
     );
   }
 
-  private async makeDirectory(ctx: Ro<RunContext>, full: string): Promise<void> {
-    await this.fs.run(
-      async (): Promise<unknown> => await ctx.runtime.fs.mkdir(full, { recursive: true }),
-    );
-  }
-
   private async writeSymlink(ctx: Ro<RunContext>, full: string, linkname: string): Promise<void> {
-    await this.makeDirectory(ctx, path.dirname(full));
+    await this.directories.make(ctx, path.dirname(full));
     await this.fs.run(
       async (): Promise<unknown> => await ctx.runtime.fs.symlink(linkname, full),
     );

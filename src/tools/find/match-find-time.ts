@@ -8,7 +8,7 @@ import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import { TWENTY_FOUR } from '@/core/support/numbers/twenty-four.js';
 
 const MILLIS_PER_MINUTE: number = SIXTY * THOUSAND;
-const MILLIS_PER_DAY: number = TWENTY_FOUR * MILLIS_PER_MINUTE;
+const MILLIS_PER_DAY: number = TWENTY_FOUR * SIXTY * MILLIS_PER_MINUTE;
 
 type TimeFieldKey = 'atimeMs' | 'birthtimeMs' | 'ctimeMs' | 'mtimeMs';
 
@@ -53,11 +53,11 @@ export class MatchFindTime {
   }
 
   /** Matches `-newer` and `-newerXY` reference timestamps. */
-  public newerMatches(stats: Ro<Stats>, patterns: FindPatterns): boolean {
+  public newerMatches(stats: Ro<Stats>, patterns: Ro<FindPatterns>): boolean {
     if (typeof patterns.newer !== 'undefined' && stats.mtimeMs <= patterns.newer) {
       return false;
     }
-    const newerXY = patterns.newerXY;
+    const { newerXY } = patterns;
     if (typeof newerXY !== 'undefined' && this.timeValue(stats, newerXY.xLetter) <= newerXY.value) {
       return false;
     }

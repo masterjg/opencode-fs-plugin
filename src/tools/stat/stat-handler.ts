@@ -22,12 +22,40 @@ export class StatHandler implements ToolHandler<StatInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /** Reads a symlink target when the stats describe one. */
+  private static async readLink(
+    ctx: Ro<RunContext>,
+    full: string,
+    stats: Ro<Stats>,
+  ): Promise<string | undefined> {
+    if (!stats.isSymbolicLink()) {
+      return NO_VALUE;
+    }
+    try {
+      return await ctx.runtime.fs.readlink(full);
+    } catch {
+      return NO_VALUE;
+    }
+  }
+
+  /** Resolves one requested path with or without symlink following. */
+  private static async resolveTarget(
+    ctx: Ro<RunContext>,
+    input: Ro<StatInput>,
+    requested: string,
+  ): Promise<ResolvedTarget> {
+    if (input.follow ?? false) {
+      return await ctx.sandbox.resolveFollow(requested);
+    }
+    return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
+  }
+
   /** Executes one stat request over its required paths. */
   public async execute(ctx: Ro<RunContext>, input: Ro<StatInput>): Promise<ToolResult> {
     const paths: readonly string[] = this.aliases.requiredPaths(input, 'stat');
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: paths,
-      mapper: async (requested: string): Promise<ResolvedTarget> => await this.resolveTarget(
+      mapper: async (requested: string): Promise<ResolvedTarget> => await StatHandler.resolveTarget(
         ctx,
         input,
         requested,
@@ -35,10 +63,7 @@ export class StatHandler implements ToolHandler<StatInput> {
       signal: ctx.signal,
     });
     await ctx.permission.assert(targets.map(
-      (target: ResolvedTarget): PermissionEntry => ({
-        boundary: target.full,
-        target,
-      }),
+      (target: ResolvedTarget): PermissionEntry => ({ boundary: target.full, target }),
     ));
     const blocks: string[] = await ctx.tasks.map({
       items: targets,
@@ -59,12 +84,20 @@ export class StatHandler implements ToolHandler<StatInput> {
     target: Ro<ResolvedTarget>,
   ): Promise<string> {
     if (input.filesystem ?? false) {
-      return await new StatFilesystemFormatter().format(ctx.runtime, target.requested, target.full);
+      return await new StatFilesystemFormatter().format(
+        ctx.runtime,
+        target.requested,
+        target.full,
+      );
     }
     const stats: Stats = input.follow ?? false
       ? await ctx.sandbox.stat(target.full, target.requested)
       : await ctx.sandbox.lstat(target.full, target.requested);
-    const link: string | undefined = await this.readLink(ctx, target.full, stats);
+    const link: string | undefined = await StatHandler.readLink(
+      ctx,
+      target.full,
+      stats,
+    );
     const formatter: StatFormatter = new StatFormatter(ctx.runtime, this.mounts);
     return await formatter.formatEntry({
       full: target.full,
@@ -73,33 +106,5 @@ export class StatHandler implements ToolHandler<StatInput> {
       requested: target.requested,
       stats,
     });
-  }
-
-  /** Reads a symlink target when the stats describe one. */
-  private async readLink(
-    ctx: Ro<RunContext>,
-    full: string,
-    stats: Ro<Stats>,
-  ): Promise<string | undefined> {
-    if (!stats.isSymbolicLink()) {
-      return NO_VALUE;
-    }
-    try {
-      return await ctx.runtime.fs.readlink(full);
-    } catch {
-      return NO_VALUE;
-    }
-  }
-
-  /** Resolves one requested path with or without symlink following. */
-  private async resolveTarget(
-    ctx: Ro<RunContext>,
-    input: Ro<StatInput>,
-    requested: string,
-  ): Promise<ResolvedTarget> {
-    if (input.follow ?? false) {
-      return await ctx.sandbox.resolveFollow(requested);
-    }
-    return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   }
 }

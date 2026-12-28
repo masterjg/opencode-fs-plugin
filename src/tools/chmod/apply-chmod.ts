@@ -11,10 +11,11 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed chmod mode computation and quiet application. */
-export class ChmodModeApplier implements ChmodApplier {
+export class ChmodModeApplier extends RuntimeService implements ChmodApplier {
   private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
 
   private readonly codec: Ro<FileModeCodec>;
@@ -23,10 +24,8 @@ export class ChmodModeApplier implements ChmodApplier {
 
   private readonly numbers: Ro<NumericStatConverter> = new NumericStatConverter();
 
-  private readonly runtime: Ro<Runtime>;
-
   public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
+    super(runtime);
     this.codec = new PosixFileModeCodec(runtime);
   }
 

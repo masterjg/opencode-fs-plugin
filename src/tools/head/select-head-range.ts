@@ -1,8 +1,10 @@
+import { CommandRangeOptionValidator } from '@/tools/shared/text/command-range-option-validator.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { HeadInput } from './head-input.js';
 import type { HeadRangeSelection } from './head-range-selection.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import type { RangeOptionValidating } from '@/tools/shared/text/range-option-validating.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import { TEN } from '@/core/support/numbers/ten.js';
@@ -13,6 +15,8 @@ export class HeadRangeSelector implements HeadRangeSelection {
   private readonly absent: undefined = NO_VALUE;
 
   private readonly one: number = ONE;
+
+  private readonly options: Ro<RangeOptionValidating> = new CommandRangeOptionValidator('head');
 
   private readonly stream: Ro<StreamReader>;
 
@@ -25,9 +29,7 @@ export class HeadRangeSelector implements HeadRangeSelection {
   }
 
   public assertOptions(input: Ro<HeadInput>): void {
-    if (input.lines !== this.absent && input.bytes !== this.absent) {
-      throw new FsError('head accepts either lines or bytes, not both.', 'invalid');
-    }
+    this.options.assertLinesOrBytes(input.lines, input.bytes);
     if (input.skip !== this.absent && input.bytes !== this.absent) {
       throw new FsError('head skip applies to lines, not bytes.', 'invalid');
     }

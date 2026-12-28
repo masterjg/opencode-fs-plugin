@@ -3,6 +3,7 @@ import { FsError } from '../../support/errors/fs-error.js';
 import { NO_VALUE } from '../../support/absent/no-value.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { THREE } from '../../support/numbers/three.js';
 import { TWO } from '../../support/numbers/two.js';
 import { ZERO } from '../../support/numbers/zero.js';
@@ -23,16 +24,14 @@ const DEFAULT_FILES: IdFilePaths = {
 };
 
 /** Cached POSIX user and group resolver backed by passwd and group files. */
-export class PasswdGroupIdentityResolver implements FileIdentityResolver {
+export class PasswdGroupIdentityResolver extends RuntimeService implements FileIdentityResolver {
   private readonly files: IdFilePaths;
-
-  private readonly runtime: Ro<Runtime>;
 
   private readonly tables: Map<string, IdTable> = new Map<string, IdTable>();
 
   public constructor(runtime: Ro<Runtime>, files: Ro<IdFilePaths> = DEFAULT_FILES) {
+    super(runtime);
     this.files = files;
-    this.runtime = runtime;
   }
 
   public async lookupGroup(gid: number): Promise<string> {

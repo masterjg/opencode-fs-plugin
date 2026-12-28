@@ -19,9 +19,8 @@ interface TrashResult {
 
 /**
  * Applies delete and trash actions to matched find entries.
- * Removals are authorized through the run-context permission gate bound to
- * `fs_find` instead of the legacy `fs_rm`/`fs_trash` switch; trash directory
- * access uses `assertTrusted`.
+ * Removals use the `fs_rm` or `fs_trash` permission gates; trash directory
+ * access uses that action's trusted assertions.
  */
 export class ApplyFindAction {
   private readonly deleteEntry: DeleteFindEntry = new DeleteFindEntry();
@@ -39,7 +38,7 @@ export class ApplyFindAction {
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
     action: Exclude<FindAction, 'print'>,
-    found: readonly FindEntry[],
+    found: readonly Ro<FindEntry>[],
   ): Promise<ToolResult> {
     const unique: FindEntry[] = this.select(found);
     if (unique.length === this.zero) {
@@ -70,10 +69,10 @@ export class ApplyFindAction {
   private async deleteAll(
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
-    entries: readonly FindEntry[],
+    entries: readonly Ro<FindEntry>[],
   ): Promise<string[]> {
     const removed: string[] = [];
-    await ctx.tasks.eachSequential(entries, async (entry: FindEntry): Promise<void> => {
+    await ctx.tasks.eachSequential(entries, async (entry: Ro<FindEntry>): Promise<void> => {
       removed.push(await this.deleteEntry.delete(
         ctx,
         input,
@@ -100,25 +99,27 @@ export class ApplyFindAction {
   }
 
   /** Filters the root directory, orders deepest-first, and deduplicates entries. */
-  private select(found: readonly FindEntry[]): FindEntry[] {
+  private select(found: readonly Ro<FindEntry>[]): FindEntry[] {
     const zero: number = this.zero;
     const targets: FindEntry[] = found
-      .filter((entry: FindEntry): boolean => !(entry.isRoot && entry.stats.isDirectory()))
-      .sort((left: FindEntry, right: FindEntry): number => {
+      .filter((entry: Ro<FindEntry>): boolean => !(entry.isRoot && entry.stats.isDirectory()))
+      .sort((left: Ro<FindEntry>, right: Ro<FindEntry>): number => {
         const depthOrder: number = right.depth - left.depth;
         return depthOrder === zero ? left.full.localeCompare(right.full) : depthOrder;
       });
-    return [...new Map(targets.map((entry: FindEntry): [string, FindEntry] => [entry.full, entry])).values()];
+    return [...new Map(targets.map((entry: Ro<FindEntry>): [string, FindEntry] => [entry.full, entry])).values()];
   }
 
   /** Prepares the trash root and moves every unique entry into it. */
-  private async trashAll(ctx: Ro<RunContext>, entries: readonly FindEntry[]): Promise<TrashResult> {
+  private async trashAll(ctx: Ro<RunContext>, entries: readonly Ro<FindEntry>[]): Promise<TrashResult> {
     const directories: FindTrashPaths = await this.paths.prepare(
       ctx.runtime,
-      async (resources: readonly string[]): Promise<void> => await ctx.permission.assertTrusted(resources),
+      async (resources: readonly string[]): Promise<void> => {
+        await ctx.permissionFor('fs_trash').assertTrusted(resources);
+      },
     );
     const trashed: string[] = [];
-    await ctx.tasks.eachSequential(entries, async (entry: FindEntry): Promise<void> => {
+    await ctx.tasks.eachSequential(entries, async (entry: Ro<FindEntry>): Promise<void> => {
       trashed.push(await this.trashEntry.trash(
         ctx,
         directories,

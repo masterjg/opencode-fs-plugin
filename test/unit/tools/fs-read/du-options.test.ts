@@ -16,7 +16,7 @@ it('defaults absent du options to false', (): void => {
 
 it('preserves explicit du flags and maxDepth', (): void => {
   const resolver = new DuOptionResolver();
-  expect(resolver.resolve({
+  const options = {
     all: true,
     follow: true,
     human: true,
@@ -24,13 +24,6 @@ it('preserves explicit du flags and maxDepth', (): void => {
     oneFileSystem: true,
     summarize: true,
     total: true,
-  })).toEqual({
-    all: true,
-    follow: true,
-    human: true,
-    maxDepth: ZERO,
-    oneFileSystem: true,
-    summarize: true,
-    total: true,
-  });
+  };
+  expect(resolver.resolve(options)).toEqual(options);
 });

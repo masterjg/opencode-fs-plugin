@@ -1,0 +1,53 @@
+{
+  "description": "Print the current date or a parsed date as ISO, Unix seconds, RFC 2822, or JS date text (`-u`, `-d`, `-I`).",
+  "mutates": false,
+  "name": "date",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "format": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "Output style. Default: iso."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "iso"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "unix"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "rfc"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "date"
+          }
+        ]
+      },
+      "utc": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Use UTC (`-u`)."
+        }
+      },
+      "value": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Date string parsed by Date.parse, or @epoch seconds (`-d`)."
+        }
+      }
+    }
+  }
+}

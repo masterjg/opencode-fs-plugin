@@ -22,12 +22,20 @@ export class StatMountPointResolver {
 
   private readonly reader: MountInfoReader = new ProcMountInfoReader();
 
+  /** Reports whether a path is at or below one mount point. */
+  private static matches(full: string, point: string): boolean {
+    if (full === point) {
+      return true;
+    }
+    return full.startsWith(point === ROOT ? ROOT : `${point}/`);
+  }
+
   /** Returns the longest mount point containing the path. */
   public async resolve(runtime: Ro<Runtime>, full: string): Promise<string> {
     const targets: string[] = await this.load(runtime);
     let best: string = ROOT;
     for (const target of targets) {
-      if (this.matches(full, target) && target.length > best.length) {
+      if (StatMountPointResolver.matches(full, target) && target.length > best.length) {
         best = target;
       }
     }
@@ -43,14 +51,6 @@ export class StatMountPointResolver {
     const pending: Promise<string[]> = this.readMountPoints(runtime);
     this.cache.set(runtime, pending);
     return await pending;
-  }
-
-  /** Reports whether a path is at or below one mount point. */
-  private matches(full: string, point: string): boolean {
-    if (full === point) {
-      return true;
-    }
-    return full.startsWith(point === ROOT ? ROOT : `${point}/`);
   }
 
   /** Parses mount targets from mountinfo, tolerating read failures. */

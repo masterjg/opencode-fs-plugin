@@ -1,0 +1,74 @@
+{
+  "description": "Create, list, or extract Unix `ar` archives (GNU short names, mode and mtime preserved on create).",
+  "mutates": true,
+  "name": "ar",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "archive": {
+        "kind": "String",
+        "options": {
+          "description": "Archive path.",
+          "minLength": 1
+        }
+      },
+      "directory": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Extraction directory. Default: current."
+        }
+      },
+      "members": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Only these members."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "mode": {
+        "kind": "Union",
+        "options": {
+          "description": "Operation."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "create"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "list"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "extract"
+          }
+        ]
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to archive (create)."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

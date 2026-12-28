@@ -8,30 +8,19 @@ import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise
 import { MatchFindType } from './match-find-type.js';
 import type { ModeStringFormatter } from '@/core/fs/paths/mode-string-formatter.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { OCTAL_7777 } from '@/core/support/numbers/octal-7777.js';
-import { ONE } from '@/core/support/numbers/one.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import { PosixFileModeCodec } from '@/core/fs/mode/posix-file-mode-codec.js';
+import type { PrintfValues } from './printf-values.js';
+import { RenderFindPrintfTemplate } from './render-find-printf-template.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/stat-mode-string-formatter.js';
 import type { Stats } from 'node:fs';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
-import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
-
-type PrintfTimeField = 'A' | 'C' | 'T';
-type PrintfValues = ReadonlyMap<string, string>;
-
-interface DirectiveResult {
-  readonly index: number;
-  readonly text: string;
-}
 
 interface PrintfStatSources {
   readonly fstype: string;
@@ -41,8 +30,6 @@ interface PrintfStatSources {
 
 /** Renders GNU `-printf` directives and escapes for one find match. */
 export class FormatFindPrintf {
-  private readonly absent: undefined = NO_VALUE;
-
   private readonly bitwise: Ro<BitwiseOperations> = new IntegerBitwiseOperations();
 
   private readonly identity: Ro<FileIdentityResolver>;
@@ -51,9 +38,7 @@ export class FormatFindPrintf {
 
   private readonly runtime: Ro<Runtime>;
 
-  private readonly texts: Ro<TextUtilities>;
-
-  private readonly thousand: number = THOUSAND;
+  private readonly template: Ro<RenderFindPrintfTemplate>;
 
   private readonly typeNames: Ro<FileTypeNameResolver> = new NodeStatTypeNameResolver();
 
@@ -64,93 +49,22 @@ export class FormatFindPrintf {
     this.identity = new PasswdGroupIdentityResolver(runtime);
     this.modeFormatter = new StatModeStringFormatter(new PosixFileModeCodec(runtime), new NumericStatConverter());
     this.runtime = runtime;
-    this.texts = new UnicodeTextUtilities(new NamedRegexGroups());
+    this.template = new RenderFindPrintfTemplate(new UnicodeTextUtilities(new NamedRegexGroups()));
     this.types = new MatchFindType(runtime);
   }
 
   /** Formats one match view with the requested printf template. */
-  public async format(view: FindMatchView, format: string): Promise<string> {
-    const values: PrintfValues = await this.values(view);
-    return this.apply(
+  public async format(view: Ro<FindMatchView>, format: string): Promise<string> {
+    const values: Ro<PrintfValues> = await this.values(view);
+    return this.template.apply(
       view.stats,
       format,
       values,
     );
   }
 
-  /** Walks the template applying escapes and directives. */
-  private apply(
-    stats: Ro<Stats>,
-    format: string,
-    values: PrintfValues,
-  ): string {
-    let output: string = '';
-    let index: number = ZERO;
-    while (index < format.length) {
-      const char: string = format.charAt(index);
-      if (char === '\\') {
-        output += this.escapeChar(format[index + ONE]);
-        index += TWO;
-      } else if (char === '%') {
-        const rendered: DirectiveResult = this.directive(
-          format,
-          index,
-          stats,
-          values,
-        );
-        output += rendered.text;
-        index = rendered.index + ONE;
-      } else {
-        output += char;
-        index += ONE;
-      }
-    }
-    return output;
-  }
-
-  /** Expands one percent directive at the current template index. */
-  private directive(
-    format: string,
-    index: number,
-    stats: Ro<Stats>,
-    values: PrintfValues,
-  ): DirectiveResult {
-    const next: string | undefined = format[index + ONE];
-    if (typeof next === 'undefined') {
-      return { index, text: '%' };
-    }
-    if (next === '%') {
-      return { index: index + ONE, text: '%' };
-    }
-    const time: PrintfTimeField | undefined = this.timeField(next);
-    if (typeof time !== 'undefined' && format[index + TWO] === '@') {
-      return {
-        index: index + TWO,
-        text: this.epochSeconds(stats, time),
-      };
-    }
-    return { index: index + ONE, text: values.get(next) ?? `%${next}` };
-  }
-
-  /** Formats a `%A@`, `%C@`, or `%T@` epoch-seconds directive. */
-  private epochSeconds(stats: Ro<Stats>, field: PrintfTimeField): string {
-    let value: number = stats.mtimeMs;
-    if (field === 'A') {
-      value = stats.atimeMs;
-    } else if (field === 'C') {
-      value = stats.ctimeMs;
-    }
-    return String(Math.floor(value / this.thousand));
-  }
-
-  /** Decodes one backslash escape, including NUL. */
-  private escapeChar(escaped: string | undefined): string {
-    const value: string = escaped ?? '';
-    return value === '0' ? '\0' : this.texts.decodeCharEscape(value);
-  }
-
   /** Reads a symlink target for `%l`, tolerating read failures. */
-  private async linkTarget(view: FindMatchView): Promise<string> {
+  private async linkTarget(view: Ro<FindMatchView>): Promise<string> {
     if (!view.stats.isSymbolicLink()) {
       return '';
     }
@@ -163,7 +77,7 @@ export class FormatFindPrintf {
 
   /** Builds path, depth, and type directive values. */
   private pathValues(
-    view: FindMatchView,
+    view: Ro<FindMatchView>,
     link: string,
     relative: string,
   ): [string, string][] {
@@ -204,16 +118,8 @@ export class FormatFindPrintf {
     ];
   }
 
-  /** Classifies an epoch-time directive letter. */
-  private timeField(field: string): PrintfTimeField | undefined {
-    if (field === 'A' || field === 'C' || field === 'T') {
-      return field;
-    }
-    return this.absent;
-  }
-
   /** Builds the full directive value map for one match view. */
-  private async values(view: FindMatchView): Promise<PrintfValues> {
+  private async values(view: Ro<FindMatchView>): Promise<PrintfValues> {
     const {
       full,
       patterns,

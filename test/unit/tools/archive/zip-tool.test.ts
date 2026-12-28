@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
 import { FIVE } from '@/core/support/numbers/five.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 import { ZipTool } from '@/tools/zip-tool.js';
@@ -9,16 +10,12 @@ const NINE = 9;
 
 it('creates zip archives from paths and levels', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.write('dir/sub/b.txt', 'beta\n');
-    await fixture.link('dir/link', 'sub/b.txt');
-    const created = await fixture.invoke(new ZipTool(), {
-      archive: 'out.zip',
-      paths: ['a.txt', 'dir'],
-    });
+    const zip = archiveToolSupport.bind(fixture, new ZipTool());
+    await archiveToolSupport.seedInputs(fixture, true);
+    const created = await zip.invoke({ archive: 'out.zip', paths: ['a.txt', 'dir'] });
     expect(created.metadata).toMatchObject({ archive: 'out.zip', members: FIVE });
     expect(await fixture.exists('out.zip')).toBe(true);
-    const level = await fixture.invoke(new ZipTool(), {
+    const level = await zip.invoke({
       archive: 'level.zip',
       level: NINE,
       paths: ['a.txt'],
@@ -29,28 +26,27 @@ it('creates zip archives from paths and levels', async (): Promise<void> => {
 
 it('reports missing zip sources', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await expect(fixture.invoke(new ZipTool(), {
-      archive: 'bad.zip',
-      paths: ['missing.txt'],
-    })).rejects.toMatchObject({ code: 'not-found' });
+    const zip = archiveToolSupport.bind(fixture, new ZipTool());
+    await zip.rejects({ archive: 'bad.zip', paths: ['missing.txt'] }, 'not-found');
   });
 });
 
 it('creates zip archives from inline input and member names', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const inline = await fixture.invoke(new ZipTool(), {
+    const zip = archiveToolSupport.bind(fixture, new ZipTool());
+    const inline = await zip.invoke({
       archive: 'inline.zip',
       input: 'inline',
     });
     expect(inline.metadata).toMatchObject({ archive: 'inline.zip', members: ONE });
-    const named = await fixture.invoke(new ZipTool(), {
+    const named = await zip.invoke({
       archive: 'named.zip',
       input: 'named',
       level: ZERO,
       member: 'nested/name.txt',
     });
     expect(named.metadata).toMatchObject({ archive: 'named.zip', members: ONE });
-    const emptyPaths = await fixture.invoke(new ZipTool(), {
+    const emptyPaths = await zip.invoke({
       archive: 'empty.zip',
       input: 'empty',
       paths: [],
@@ -61,12 +57,12 @@ it('creates zip archives from inline input and member names', async (): Promise<
 
 it('rejects invalid zip requests', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await expect(fixture.invoke(new ZipTool(), {
+    const zip = archiveToolSupport.bind(fixture, new ZipTool());
+    await zip.rejects({
       archive: 'bad.zip',
       input: 'x',
       member: '',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(fixture.invoke(new ZipTool(), { archive: 'bad.zip' }))
-      .rejects.toMatchObject({ code: 'invalid' });
+    }, 'invalid');
+    await zip.rejects({ archive: 'bad.zip' }, 'invalid');
   });
 });

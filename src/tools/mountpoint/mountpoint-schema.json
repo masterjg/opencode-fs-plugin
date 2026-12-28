@@ -1,0 +1,34 @@
+{
+  "description": "Report whether paths are mount points by comparing device ids with their parent (`-q`).",
+  "mutates": false,
+  "name": "mountpoint",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "description": "Paths to test.",
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "quiet": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print nothing; use the exit code (`-q`)."
+        }
+      }
+    }
+  }
+}

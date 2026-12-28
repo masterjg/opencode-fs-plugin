@@ -1,0 +1,51 @@
+{
+  "description": "Inspect, wait for, cancel, or list background fs jobs. Jobs are created by passing background: true to any fs tool. wait returns the original tool result when the job completes; a timeout returns the current status.",
+  "mutates": true,
+  "name": "job",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "cancel": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Abort a running job."
+        }
+      },
+      "id": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Background job id."
+        }
+      },
+      "list": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "List all jobs, newest first."
+        }
+      },
+      "timeoutMs": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum wait in milliseconds. Default 600000.",
+          "maximum": 600000,
+          "minimum": 1
+        }
+      },
+      "wait": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Wait for the job to finish."
+        }
+      }
+    }
+  }
+}

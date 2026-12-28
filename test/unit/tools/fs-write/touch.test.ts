@@ -113,18 +113,18 @@ it('updates symlinks without dereference', async (): Promise<void> => {
 it('accepts directories and rejects invalid dates and timestamps', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('dir');
-    await expect(writeFixtureSupport.invoke(new TouchTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new TouchTool()).rejects({
       date: '@bad',
       paths: ['dir'],
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new TouchTool(), fixture, {
+    }, 'invalid');
+    await writeFixtureSupport.bind(fixture, new TouchTool()).rejects({
       paths: ['dir'],
       timestamp: 'not-a-timestamp',
-    })).rejects.toMatchObject({ code: 'invalid' });
-    await expect(writeFixtureSupport.invoke(new TouchTool(), fixture, {
+    }, 'invalid');
+    await writeFixtureSupport.bind(fixture, new TouchTool()).rejects({
       date: 'not-a-date',
       paths: ['dir'],
-    })).rejects.toMatchObject({ code: 'invalid' });
+    }, 'invalid');
     const touchDir = await writeFixtureSupport.invoke(new TouchTool(), fixture, {
       date: `@${String(THREE_HUNDRED_SECONDS)}`,
       paths: ['dir'],
@@ -136,12 +136,7 @@ it('accepts directories and rejects invalid dates and timestamps', async (): Pro
 it('maps utimes failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('data.txt', 'x');
-    await expect(writeFixtureSupport.invoke(
-      new TouchTool(),
-      fixture,
-      { paths: ['data.txt'] },
-    ))
-      .rejects.toMatchObject({ code: 'access' });
+    await writeFixtureSupport.bind(fixture, new TouchTool()).rejects({ paths: ['data.txt'] }, 'access');
   }, {
     runtimeOverrides: { utimes: errorSupport.failingFs('EACCES', 'utimes denied') },
   });
@@ -151,10 +146,10 @@ it('maps lutimes failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('data.txt', 'x');
     await fixture.link('link', 'data.txt');
-    await expect(writeFixtureSupport.invoke(new TouchTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new TouchTool()).rejects({
       noDereference: true,
       paths: ['link'],
-    })).rejects.toMatchObject({ code: 'access' });
+    }, 'access');
   }, {
     runtimeOverrides: { lutimes: errorSupport.failingFs('EACCES', 'lutimes denied') },
   });
@@ -162,9 +157,9 @@ it('maps lutimes failures', async (): Promise<void> => {
 
 it('maps reference lookup failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
-    await expect(writeFixtureSupport.invoke(new TouchTool(), fixture, {
+    await writeFixtureSupport.bind(fixture, new TouchTool()).rejects({
       paths: ['missing'],
       reference: 'also-missing',
-    })).rejects.toMatchObject({ code: 'not-found' });
+    }, 'not-found');
   });
 });

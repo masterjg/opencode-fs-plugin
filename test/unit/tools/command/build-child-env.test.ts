@@ -12,24 +12,21 @@ const TIMEOUT_MS = 1_000;
 it('builds child environments with PATH and merged overlays', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     await Promise.resolve();
-    const plan = {
-      ctx,
-      input: commandFixtures.cagedInput({
-        commandPaths: ['/cmd'],
-        envVars: commandFixtures.env([['CALL', 'call']]),
-        fileEnvVars: commandFixtures.env([['FILE', 'file']]),
-        tempDir: '/tmp/temp',
-        timeoutMs: TIMEOUT_MS,
-      }),
-    };
-    const expected = commandFixtures.env([
+    const input = commandFixtures.cagedInput({
+      commandPaths: ['/cmd'],
+      envVars: commandFixtures.env([['CALL', 'call']]),
+      fileEnvVars: commandFixtures.env([['FILE', 'file']]),
+      tempDir: '/tmp/temp',
+      timeoutMs: TIMEOUT_MS,
+    });
+    const actual = new BuildChildEnv().build({ ctx, input });
+    expect(actual).toEqual(commandFixtures.env([
       ['CALL', 'call'],
       ['FILE', 'file'],
       ['PATH', '/cmd:/bin::/usr'],
       ['PLUGIN', 'plugin'],
       ['TMPDIR', '/tmp/temp'],
-    ]);
-    expect(new BuildChildEnv().build(plan)).toEqual(expected);
+    ]));
   }, {
     commandEnvVars: commandFixtures.env([['PLUGIN', 'plugin']]),
     env: commandFixtures.env([['PATH', '/bin::/usr']]),
@@ -79,13 +76,13 @@ it('reports pre-aborted signals without firing callbacks', async (): Promise<voi
   const early = new AbortController();
   early.abort();
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
-    await Promise.resolve();
-    let aborts = ZERO;
+    let callbacks = ZERO;
     const watch = new CreateAbortWatch(new IsAborted()).watch(ctx, (): void => {
-      aborts += ONE;
+      callbacks += ONE;
     });
+    expect(callbacks).toBe(ZERO);
     expect(watch.aborted()).toBe(true);
-    expect(aborts).toBe(ZERO);
     watch.stop();
+    await Promise.resolve();
   }, { signal: early.signal });
 });

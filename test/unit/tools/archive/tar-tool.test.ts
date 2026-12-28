@@ -1,6 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { TarExcludeFilter } from '@/tools/tar/tar-exclude-filter.js';
@@ -8,50 +9,31 @@ import { TarTool } from '@/tools/tar-tool.js';
 
 it('creates and lists tar trees', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.write('dir/sub/b.txt', 'beta\n');
-    await fixture.link('dir/link', 'sub/b.txt');
-    const created = await fixture.invoke(new TarTool(), {
-      archive: 'out.tar',
-      mode: 'create',
+    const tar = archiveToolSupport.bind(fixture, new TarTool());
+    await archiveToolSupport.seedInputs(fixture, true);
+    const created = await tar.invoke(archiveToolSupport.createInput('out.tar', {
       paths: ['a.txt', 'dir'],
       verbose: true,
-    });
+    }));
     expect(fixture.text(created)).toContain('a.txt');
     expect(created.metadata).toMatchObject({ archive: 'out.tar' });
     expect(created.metadata.members).toContain('dir');
-    const listed = await fixture.invoke(new TarTool(), {
-      archive: 'out.tar',
-      mode: 'list',
-    });
+    const listed = await tar.invoke(archiveToolSupport.listInput('out.tar'));
     expect(fixture.text(listed)).toContain('dir/sub/b.txt');
   });
 });
 
 it('extracts tar trees into new and existing directories', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.write('dir/sub/b.txt', 'beta\n');
-    await fixture.link('dir/link', 'sub/b.txt');
-    await fixture.invoke(new TarTool(), {
-      archive: 'out.tar',
-      mode: 'create',
-      paths: ['a.txt', 'dir'],
-    });
-    await fixture.invoke(new TarTool(), {
-      archive: 'out.tar',
-      directory: 'out',
-      mode: 'extract',
-    });
-    expect(await fixture.read('out/a.txt')).toBe('alpha\n');
-    expect(await fixture.read('out/dir/sub/b.txt')).toBe('beta\n');
-    expect(await fixture.readlink('out/dir/link')).toBe('sub/b.txt');
+    await archiveToolSupport.seedInputs(fixture, true);
+    const tar = archiveToolSupport.bind(fixture, new TarTool());
+    await tar.invoke(archiveToolSupport.createInput('out.tar', { paths: ['a.txt', 'dir'] }));
+    await tar.invoke(archiveToolSupport.extractInput('out.tar', 'tar-out'));
+    expect(await fixture.read('tar-out/a.txt')).toBe('alpha\n');
+    expect(await fixture.read('tar-out/dir/sub/b.txt')).toBe('beta\n');
+    expect(await fixture.readlink('tar-out/dir/link')).toBe('sub/b.txt');
     await fixture.mkdir('existing');
-    await fixture.invoke(new TarTool(), {
-      archive: 'out.tar',
-      directory: 'existing',
-      mode: 'extract',
-    });
+    await tar.invoke(archiveToolSupport.extractInput('out.tar', 'existing'));
     expect(await fixture.read('existing/a.txt')).toBe('alpha\n');
   });
 });

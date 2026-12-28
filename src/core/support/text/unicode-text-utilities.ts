@@ -1,5 +1,6 @@
 import { FsError } from '../errors/fs-error.js';
 import { KIBIBYTE } from '../numbers/kibibyte.js';
+import { NamedRegexMatcher } from '../regex/named-regex-matcher.js';
 import { ONE } from '../numbers/one.js';
 import type { RegexGroups } from '../regex/regex-groups.js';
 import type { Ro } from '../readonly/ro.js';
@@ -105,11 +106,11 @@ export class UnicodeTextUtilities implements TextUtilities {
   }
 
   public parseSizeMatch(value: string, pattern: Ro<RegExp>): Record<string, string> {
-    const match: RegExpExecArray | null = pattern.exec(value);
-    if (match === null) {
-      throw new FsError(`Invalid size: ${value}`, 'invalid');
-    }
-    return this.regexGroups.match(match);
+    return new NamedRegexMatcher(this.regexGroups).match(
+      pattern,
+      value,
+      `Invalid size: ${value}`,
+    );
   }
 
   public splitLines(input: string): string[] {

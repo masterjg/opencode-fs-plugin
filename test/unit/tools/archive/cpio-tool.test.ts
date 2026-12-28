@@ -1,71 +1,47 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
 import { CpioTool } from '@/tools/cpio-tool.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { ONE } from '@/core/support/numbers/one.js';
 
 it('creates and lists cpio trees', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.write('dir/sub.txt', 'beta\n');
-    await fixture.link('dir/link', 'sub.txt');
-    const created = await fixture.invoke(new CpioTool(), {
-      archive: 'out.cpio',
-      mode: 'create',
+    await archiveToolSupport.seedInputs(fixture, false);
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    const input = archiveToolSupport.createInput('out.cpio', {
       paths: ['a.txt', 'dir'],
       verbose: true,
     });
+    const created = await cpio.invoke(input);
     expect(fixture.text(created)).toContain('a.txt');
     expect(created.metadata).toMatchObject({ archive: 'out.cpio', members: FOUR });
-    const listed = await fixture.invoke(new CpioTool(), {
-      archive: 'out.cpio',
-      mode: 'list',
-    });
+    const listed = await cpio.invoke(archiveToolSupport.listInput('out.cpio'));
     expect(fixture.text(listed)).toContain('dir/sub.txt');
   });
 });
 
 it('filters cpio list members', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.write('dir/sub.txt', 'beta\n');
-    await fixture.invoke(new CpioTool(), {
-      archive: 'out.cpio',
-      mode: 'create',
-      paths: ['a.txt', 'dir'],
-    });
-    const filtered = await fixture.invoke(new CpioTool(), {
-      archive: 'out.cpio',
-      members: ['a.txt'],
-      mode: 'list',
-    });
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    await archiveToolSupport.seedInputs(fixture, false);
+    await cpio.invoke(archiveToolSupport.createInput('out.cpio', { paths: ['a.txt', 'dir'] }));
+    const filtered = await cpio.invoke(archiveToolSupport.listInput('out.cpio', { members: ['a.txt'] }));
     expect(fixture.text(filtered)).toBe('a.txt\n');
     expect(filtered.metadata).toMatchObject({ archive: 'out.cpio', members: ONE });
-    const none = await fixture.invoke(new CpioTool(), {
-      archive: 'out.cpio',
-      members: ['missing'],
-      mode: 'list',
-    });
+    const none = await cpio.invoke(archiveToolSupport.listInput('out.cpio', { members: ['missing'] }));
     expect(fixture.text(none)).toBe('\n');
   });
 });
 
 it('extracts cpio trees with links', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await fixture.write('a.txt', 'alpha\n');
-    await fixture.write('dir/sub.txt', 'beta\n');
-    await fixture.link('dir/link', 'sub.txt');
-    await fixture.invoke(new CpioTool(), {
-      archive: 'out.cpio',
-      mode: 'create',
-      paths: ['a.txt', 'dir'],
-    });
-    await fixture.invoke(new CpioTool(), {
-      archive: 'out.cpio',
-      directory: 'out',
-      mode: 'extract',
-    });
+    const archiveInput = archiveToolSupport.createInput('out.cpio', { paths: ['a.txt', 'dir'] });
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    await archiveToolSupport.seedInputs(fixture, false);
+    await cpio.invoke(archiveInput);
+    await cpio.invoke(archiveToolSupport.extractInput('out.cpio', 'out'));
     expect(await fixture.read('out/a.txt')).toBe('alpha\n');
     expect(await fixture.read('out/dir/sub.txt')).toBe('beta\n');
     expect(await fixture.readlink('out/dir/link')).toBe('sub.txt');
@@ -75,12 +51,9 @@ it('extracts cpio trees with links', async (): Promise<void> => {
 it('extracts selected verbose cpio members', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha\n');
-    await fixture.invoke(new CpioTool(), {
-      archive: 'one.cpio',
-      mode: 'create',
-      paths: ['a.txt'],
-    });
-    const selected = await fixture.invoke(new CpioTool(), {
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    await cpio.invoke(archiveToolSupport.createInput('one.cpio', { paths: ['a.txt'] }));
+    const selected = await cpio.invoke({
       archive: 'one.cpio',
       directory: 'one',
       members: ['a.txt'],
@@ -96,7 +69,8 @@ it('extracts selected verbose cpio members', async (): Promise<void> => {
 it('creates cpio archives relative to a base directory', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('base/inner.txt', 'inner\n');
-    const based = await fixture.invoke(new CpioTool(), {
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    const based = await cpio.invoke({
       archive: 'base.cpio',
       directory: 'base',
       mode: 'create',
@@ -108,69 +82,47 @@ it('creates cpio archives relative to a base directory', async (): Promise<void>
 
 it('creates cpio archives from inline input', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const stream = await fixture.invoke(new CpioTool(), {
-      archive: 'stream.cpio',
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    const stream = await cpio.invoke(archiveToolSupport.createInput('stream.cpio', {
       input: 'hello',
       member: 'hello.txt',
-      mode: 'create',
       verbose: true,
-    });
+    }));
     expect(fixture.text(stream)).toBe('hello.txt\n');
-    const listed = await fixture.invoke(new CpioTool(), {
-      archive: 'stream.cpio',
-      mode: 'list',
-    });
+    const listed = await cpio.invoke(archiveToolSupport.listInput('stream.cpio'));
     expect(fixture.text(listed)).toBe('hello.txt\n');
-    const defaulted = await fixture.invoke(new CpioTool(), {
-      archive: 'default.cpio',
+    const defaulted = await cpio.invoke(archiveToolSupport.createInput('default.cpio', {
       input: 'stdin',
-      mode: 'create',
       paths: [],
-    });
+    }));
     expect(defaulted.metadata).toMatchObject({ archive: 'default.cpio', members: ONE });
   });
 });
 
 it('rejects invalid cpio create requests', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await expect(fixture.invoke(new CpioTool(), {
-      archive: 'bad.cpio',
-      input: 'x',
-      member: '../evil',
-      mode: 'create',
-    })).rejects.toMatchObject({ code: 'archive' });
-    await expect(fixture.invoke(new CpioTool(), {
-      archive: 'bad.cpio',
-      mode: 'create',
-    })).rejects.toMatchObject({ code: 'invalid' });
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    await cpio.rejects(
+      archiveToolSupport.createInput('bad.cpio', { input: 'x', member: '../evil' }),
+      'archive',
+    );
+    await cpio.rejects(archiveToolSupport.createInput('bad.cpio'), 'invalid');
   });
 });
 
 it('reports missing, corrupt, and trailing cpio data', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    await expect(fixture.invoke(new CpioTool(), {
-      archive: 'missing.cpio',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'not-found' });
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    await cpio.rejects(archiveToolSupport.listInput('missing.cpio'), 'not-found');
     await fixture.write('garbage.cpio', 'garbage');
-    await expect(fixture.invoke(new CpioTool(), {
-      archive: 'garbage.cpio',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'archive' });
-    const stream = await fixture.invoke(new CpioTool(), {
-      archive: 'stream.cpio',
-      input: 'hello',
-      mode: 'create',
-    });
+    await cpio.rejects(archiveToolSupport.listInput('garbage.cpio'), 'archive');
+    const stream = await cpio.invoke(archiveToolSupport.createInput('stream.cpio', { input: 'hello' }));
     expect(fixture.text(stream)).toBe('');
     const bytes = await fixture.readBytes('stream.cpio');
     await fixture.runtime.fs.writeFile(
       path.join(fixture.root, 'trail.cpio'),
       Buffer.concat([bytes, Buffer.from([ONE])]),
     );
-    await expect(fixture.invoke(new CpioTool(), {
-      archive: 'trail.cpio',
-      mode: 'list',
-    })).rejects.toMatchObject({ code: 'archive' });
+    await cpio.rejects(archiveToolSupport.listInput('trail.cpio'), 'archive');
   });
 });

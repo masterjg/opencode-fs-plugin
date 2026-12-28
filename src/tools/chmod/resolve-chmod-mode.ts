@@ -14,25 +14,22 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Runtime-backed chmod target walker and reference mode reader. */
-export class ChmodModeResolver implements ChmodResolver {
+export class ChmodModeResolver extends RuntimeService implements ChmodResolver {
   private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
-
-  private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly numbers: Ro<NumericStatConverter>;
 
   private readonly walker: Ro<ConcurrentTreeWalker>;
 
+  /** Creates a resolver backed by the supplied runtime. */
   public constructor(runtime: Ro<Runtime>) {
+    super(runtime);
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
-    this.metadata = new RuntimeFileMetadataReader({
-      errors,
-      runtime,
-    });
     this.numbers = new NumericStatConverter();
     this.walker = new ConcurrentTreeWalker(
       runtime,
@@ -45,7 +42,11 @@ export class ChmodModeResolver implements ChmodResolver {
     if (typeof input.reference === 'undefined') {
       return NO_VALUE;
     }
-    const stats: Stats = await this.metadata.referenceStats(
+    const metadata = new RuntimeFileMetadataReader({
+      errors: new ErrnoErrorNormalizer(),
+      runtime: this.runtime,
+    });
+    const stats: Stats = await metadata.referenceStats(
       ctx.sandbox,
       ctx.permission,
       input.reference,

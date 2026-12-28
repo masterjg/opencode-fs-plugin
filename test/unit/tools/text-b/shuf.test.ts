@@ -3,6 +3,7 @@ import { ONE } from '@/core/support/numbers/one.js';
 import { ShuffleShufLines } from '@/tools/shuf/shuffle-shuf-lines.js';
 import { ShufTool } from '@/tools/shuf-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -58,11 +59,12 @@ it('shuffles empty input and exposes tool metadata', async (): Promise<void> => 
     );
     expect(textToolSupport.text(empty)).toBe('');
     expect(empty.metadata).toEqual({ lines: ZERO });
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('shuf');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe('source');
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      tool,
+      'shuf',
+      false,
+      'source',
+    );
   });
 });
 

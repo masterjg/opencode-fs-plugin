@@ -1,0 +1,133 @@
+{
+  "description": "Make an HTTP(S) request and either return the body or stream it to a file (`output`). Uses structured options, not curl CLI flags. Supports methods, headers, a text or JSON body, redirects, timeouts, `maxBytes`, and `checksum` verification. Usable as a `pipe` source.",
+  "mutates": true,
+  "name": "curl",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "body": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Raw request body text."
+        }
+      },
+      "checksum": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Expected checksum as `<md5|sha1|sha256|sha512>:<hex>`; bare hex means sha256."
+        }
+      },
+      "failOnError": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Treat HTTP 4xx/5xx as an error. Default: true."
+        }
+      },
+      "followRedirects": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Follow 3xx redirects. Default: true."
+        }
+      },
+      "headers": {
+        "kind": "Record",
+        "pattern": "^(.*)$",
+        "value": {
+          "kind": "String"
+        },
+        "optional": true,
+        "options": {
+          "description": "Request headers."
+        }
+      },
+      "json": {
+        "kind": "Unknown",
+        "optional": true,
+        "options": {
+          "description": "JSON request body; sets content-type: application/json."
+        }
+      },
+      "maxBytes": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum response body bytes. Default: unlimited.",
+          "minimum": 1
+        }
+      },
+      "maxRedirects": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum redirects. Default: 10.",
+          "maximum": 20,
+          "minimum": 0
+        }
+      },
+      "method": {
+        "kind": "Union",
+        "optional": true,
+        "options": {
+          "description": "HTTP method. Default: GET."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "GET"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "POST"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "PUT"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "PATCH"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "DELETE"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "HEAD"
+          }
+        ]
+      },
+      "output": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Download the response body here, streamed to a temp file then renamed."
+        }
+      },
+      "timeoutMs": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Total request timeout. Default: 30000.",
+          "maximum": 600000,
+          "minimum": 100
+        }
+      },
+      "url": {
+        "kind": "String",
+        "options": {
+          "description": "Absolute http:// or https:// URL.",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

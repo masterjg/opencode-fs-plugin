@@ -1,6 +1,8 @@
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import type { CommandContextOptions } from './command-context-options.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import type { PermissionGate } from '@/core/permissions/permission-gate.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -8,32 +10,86 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 
-interface RunContextParts {
+interface FixtureParts {
   readonly concurrency?: number;
-  readonly jobs?: DisposableJobManager;
-  readonly permission?: RecordingPermissionGate;
   readonly runtime: Ro<Runtime>;
   readonly sandbox: Ro<Sandbox>;
   readonly signal?: Ro<AbortSignal>;
 }
 
+interface RunContextParts extends CommandContextOptions {
+  readonly jobs?: DisposableJobManager;
+  readonly permission?: PermissionGate;
+  readonly runtime: Ro<Runtime>;
+  readonly sandbox: Ro<Sandbox>;
+  readonly signal?: Ro<AbortSignal>;
+}
+
+const pick = <T>(value: T | undefined, fallback: T): T => value ?? fallback;
+
 const create = (parts: Ro<RunContextParts>): RunContext => {
-  const concurrency: number = parts.concurrency ?? ONE;
+  const concurrency: number = pick(parts.concurrency, ONE);
+  const permission: PermissionGate = pick(parts.permission, new RecordingPermissionGate());
   return {
-    commandEnvFiles: [],
-    commandEnvVars: {},
-    commandPaths: [],
+    commandEnvFiles: pick(parts.commandEnvFiles, []),
+    commandEnvVars: pick(parts.commandEnvVars, {}),
+    commandPaths: pick(parts.commandPaths, []),
     concurrency,
-    jobs: parts.jobs ?? new DisposableJobManager(),
-    permission: parts.permission ?? new RecordingPermissionGate(),
+    jobs: pick(parts.jobs, new DisposableJobManager()),
+    permission,
+    permissionFor: (): PermissionGate => permission,
     permissionGates: new RecordingGateFactory(),
     runtime: parts.runtime,
     sandbox: parts.sandbox,
-    signal: parts.signal ?? new AbortController().signal,
+    signal: pick(parts.signal, new AbortController().signal),
     tasks: new BoundedConcurrencyController(concurrency),
     tmpdir: parts.runtime.tmpdir(),
   };
 };
 
+interface AbortableContextParts {
+  readonly runtime: Ro<Runtime>;
+  readonly sandbox: Ro<Sandbox>;
+}
+
+const aborted = (parts: Ro<AbortableContextParts>): RunContext => {
+  const controller = new AbortController();
+  controller.abort();
+  return create({
+    runtime: parts.runtime,
+    sandbox: parts.sandbox,
+    signal: controller.signal,
+  });
+};
+
+const fixture = (
+  parts: Ro<FixtureParts>,
+): { readonly ctx: RunContext; readonly permission: RecordingPermissionGate } => {
+  const permission: RecordingPermissionGate = new RecordingPermissionGate();
+  return {
+    ctx: create({
+      permission,
+      runtime: parts.runtime,
+      sandbox: parts.sandbox,
+      ...typeof parts.concurrency === 'undefined' ? {} : { concurrency: parts.concurrency },
+      ...typeof parts.signal === 'undefined' ? {} : { signal: parts.signal },
+    }),
+    permission,
+  };
+};
+
+const fixtureWithRuntime = (
+  base: Readonly<{ readonly runtime: Ro<Runtime>; readonly sandbox: Ro<Sandbox> }>,
+  runtime: Ro<Runtime>,
+): { readonly ctx: RunContext; readonly permission: RecordingPermissionGate } => fixture({
+  runtime,
+  sandbox: base.sandbox,
+});
+
 /** Shared run-context fixtures for tool tests. */
-export const runContextSupport = { create };
+export const runContextSupport = {
+  aborted,
+  create,
+  fixture,
+  fixtureWithRuntime,
+};

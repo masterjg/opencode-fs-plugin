@@ -1,21 +1,25 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { FindInput } from './find-input.js';
+import type { FindTargetResolving } from './find-target-resolving.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { SafeFindTargetResolver } from './resolve-find-target.js';
 import type { Stats } from 'node:fs';
 
 const BOUNDARY_KIND = 'file';
 
 /** Deletes one resolved find match with find-action ordering and checks. */
 export class DeleteFindEntry {
-  private readonly boundaryKind: string = BOUNDARY_KIND;
+  private readonly boundaryKind: 'file' = BOUNDARY_KIND;
 
   private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
+
+  private readonly targets: Ro<FindTargetResolving> = new SafeFindTargetResolver();
 
   /** Removes one matched entry and returns its requested path. */
   public async delete(
@@ -23,10 +27,13 @@ export class DeleteFindEntry {
     input: Ro<FindInput>,
     requested: string,
   ): Promise<string> {
-    const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
-    ctx.sandbox.assertSafeToDelete(target.full);
+    const target: ResolvedTarget = await this.targets.resolve(ctx, requested);
     const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
-    await ctx.permission.assert([this.permissionEntry(ctx, target, stats)]);
+    await ctx.permissionFor('fs_rm').assert([this.permissionEntry(
+      ctx,
+      target,
+      stats,
+    )]);
     await this.remove(
       ctx.runtime,
       input,

@@ -1,0 +1,41 @@
+{
+  "description": "Merge input files line by line with a delimiter cycle (`-d`, `-s`).",
+  "mutates": false,
+  "name": "paste",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "delimiters": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Delimiter cycle. Default: tab."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "serial": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Paste one file at a time (`-s`)."
+        }
+      }
+    }
+  }
+}

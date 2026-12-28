@@ -30,8 +30,6 @@ export class DfHandler implements ToolHandler<DfInput> {
 
   private readonly runner: FsCallRunner;
 
-  private readonly zero: number = ZERO;
-
   /** Creates the df formatter and error-mapping runner. */
   public constructor() {
     const errors = new ErrnoErrorNormalizer();
@@ -46,11 +44,19 @@ export class DfHandler implements ToolHandler<DfInput> {
     const rows: string[] = [this.formatter.header(input)];
     const formatted: string[] = await ctx.tasks.map({
       items: targets,
-      mapper: async (target: Ro<InputTarget>): Promise<string> => await this.row(ctx, target, input),
+      mapper: async (target: Ro<InputTarget>): Promise<string> => await this.row(
+        ctx,
+        target,
+        input,
+      ),
       signal: ctx.signal,
     });
     rows.push(...formatted);
-    return this.results.text(`${rows.join('\n')}\n`, { paths }, ZERO);
+    return this.results.text(
+      `${rows.join('\n')}\n`,
+      { paths },
+      ZERO,
+    );
   }
 
   /** Reads statfs for one target and formats its row. */
@@ -59,6 +65,10 @@ export class DfHandler implements ToolHandler<DfInput> {
       async (): Promise<StatsFs> => await ctx.runtime.fs.statfs(target.full),
       ACCESS_FALLBACK,
     );
-    return this.formatter.row(target.requested, stats, input);
+    return this.formatter.row(
+      target.requested,
+      stats,
+      input,
+    );
   }
 }

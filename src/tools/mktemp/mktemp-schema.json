@@ -1,0 +1,42 @@
+{
+  "description": "Create a unique temporary file or directory with Linux `mktemp` semantics (`-d`, `-p`, `-t`). The default directory is the OS temp directory.",
+  "mutates": true,
+  "name": "mktemp",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "directory": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Create a directory instead of a file (`-d`)."
+        }
+      },
+      "suffix": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Suffix to append."
+        }
+      },
+      "template": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Template containing at least 3 X characters. Default: tmp.XXXXXXXXXX."
+        }
+      },
+      "tmpdir": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Directory for the temporary path (`-p`)."
+        }
+      }
+    }
+  }
+}

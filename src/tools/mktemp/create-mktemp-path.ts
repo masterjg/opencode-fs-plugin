@@ -45,7 +45,11 @@ export class MktempPathCreator {
       await this.runtime.fs.mkdir(candidate, { mode: OCTAL_700 });
       return;
     }
-    const handle: FileHandle = await this.runtime.fs.open(candidate, WRITE_EXCLUSIVE, OCTAL_600);
+    const handle: FileHandle = await this.runtime.fs.open(
+      candidate,
+      WRITE_EXCLUSIVE,
+      OCTAL_600,
+    );
     await handle.close();
   }
 

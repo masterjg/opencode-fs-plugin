@@ -1,0 +1,211 @@
+{
+  "description": "Search file contents with Linux `grep` semantics (`-i`, `-v`, `-n`, `-H`, `-h`, `-l`, `-L`, `-c`, `-o`, `-w`, `-x`, `-F`, `-r`, `-A/-B/-C`, `--include`, `--exclude`).",
+  "mutates": false,
+  "name": "grep",
+  "pipeable": "filter",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "after": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Lines after (`-A`).",
+          "minimum": 0
+        }
+      },
+      "before": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Lines before (`-B`).",
+          "minimum": 0
+        }
+      },
+      "context": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Lines of context (`-C`).",
+          "minimum": 0
+        }
+      },
+      "count": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print match counts (`-c`)."
+        }
+      },
+      "exclude": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Skip matching globs (`--exclude`)."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "extended": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Extended regular expressions (`-E`)."
+        }
+      },
+      "filesWithMatches": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Only print matching filenames (`-l`)."
+        }
+      },
+      "filesWithoutMatch": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Only print non-matching filenames (`-L`)."
+        }
+      },
+      "fixed": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Treat the pattern as literal text (`-F`)."
+        }
+      },
+      "ignoreCase": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Case-insensitive search (`-i`)."
+        }
+      },
+      "include": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Only search matching globs (`--include`)."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "invert": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Select non-matching lines (`-v`)."
+        }
+      },
+      "limit": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Alias for `maxCount`.",
+          "minimum": 1
+        }
+      },
+      "line": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Match whole lines (`-x`)."
+        }
+      },
+      "lineNumbers": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print line numbers (`-n`)."
+        }
+      },
+      "maxCount": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Maximum matches per file (`-m`).",
+          "minimum": 1
+        }
+      },
+      "noFilename": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Never print filenames (`-h`)."
+        }
+      },
+      "noMessages": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Suppress error messages (`-s`)."
+        }
+      },
+      "onlyMatching": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Print only the matching parts (`-o`)."
+        }
+      },
+      "path": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Alias for a single element of `paths`."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files or directories. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "pattern": {
+        "kind": "String",
+        "options": {
+          "description": "Search pattern."
+        }
+      },
+      "recursive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Search directories recursively (`-r`)."
+        }
+      },
+      "withFilename": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Prefix matches with filenames (`-H`)."
+        }
+      },
+      "word": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Match whole words (`-w`)."
+        }
+      }
+    }
+  }
+}

@@ -5,16 +5,9 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
+import type { SandboxFixture } from './sandbox-fixture.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
-
-interface SandboxFixture {
-  readonly link: (relative: string, target: string) => Promise<string>;
-  readonly root: string;
-  readonly runtime: Ro<TestRuntime>;
-  readonly sandbox: Sandbox;
-  readonly write: (relative: string, content?: string) => Promise<string>;
-}
 
 interface OutsideSandboxFixture extends SandboxFixture {
   readonly outsideDir: string;
@@ -84,6 +77,17 @@ const makeWriter = function makeWriter(
     relative,
     content,
   );
+};
+
+const makeMkdir = function makeMkdir(
+  runtime: Ro<Runtime>,
+  dir: string,
+): (relative: string) => Promise<string> {
+  return async (relative: string): Promise<string> => {
+    const target: string = path.join(dir, relative);
+    await runtime.fs.mkdir(target, { recursive: true });
+    return target;
+  };
 };
 
 const makeLink = function makeLink(
@@ -163,6 +167,7 @@ const withSandboxFactory = async function withSandboxFactory(
 export const sandboxSupport = {
   entryNames,
   makeLink,
+  makeMkdir,
   makeWriter,
   withRootRuntime,
   withSandbox,

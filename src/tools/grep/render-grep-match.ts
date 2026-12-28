@@ -1,15 +1,16 @@
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
+import type { ToolExitCode } from '@/core/contracts/tool-exit-code.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Renders aggregated grep lines into a newline-terminated tool result. */
 export class RenderGrepMatch {
-  private readonly one: number = ONE;
+  private readonly one: ToolExitCode = ONE;
 
   private readonly results: ResultFactory;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: ToolExitCode = ZERO;
 
   /** Creates a renderer backed by the supplied result factory. */
   public constructor(results: ResultFactory) {

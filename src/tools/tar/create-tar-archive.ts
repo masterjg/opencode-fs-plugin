@@ -1,14 +1,12 @@
 import * as tar from 'tar-stream';
-import { ArchiveInputByteReader } from '@/tools/shared/archive/require-tool-input.js';
-import type { ArchiveInputReading } from '@/tools/shared/archive/archive-input-reading.js';
+import type { ArchiveInlineMember } from '@/tools/shared/archive/archive-inline-member.js';
 import type { ArchiveResultBuilding } from '@/tools/shared/archive/archive-result.js';
 import type { ArchiveSourcePermissionChecking } from '@/tools/shared/archive/archive-source-permission-checking.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { InlineArchiveMemberReader } from '@/tools/shared/archive/read-inline-member.js';
+import type { InlineMemberReading } from '@/tools/shared/archive/inline-member-reading.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { MemberPathResolving } from '@/tools/shared/archive/member-path-resolving.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveMemberPathResolver } from '@/tools/shared/archive/safe-member-path.js';
 import { SourceArchivePermissionChecker } from '@/tools/shared/archive/assert-archive-source-permissions.js';
 import type { SourceMember } from '@/tools/shared/archive/source-member.js';
 import type { TarArchiveCreating } from './tar-archive-creating.js';
@@ -18,8 +16,6 @@ import type { TarArchivePlan } from './tar-archive-plan.js';
 import type { TarInput } from './tar-input.js';
 import { TarMemberAppender } from './append-tar-members.js';
 import type { TarMemberAppending } from './tar-member-appending.js';
-import type { TarPathGranting } from './tar-path-granting.js';
-import { TarPathPermissionGranter } from './grant-tar-path.js';
 import { TarSourceCollector } from './collect-tar-sources.js';
 import type { TarStreamHeaderCreating } from './tar-stream-header-creating.js';
 import { TarStreamHeaderFactory } from './stream-tar-header.js';
@@ -27,23 +23,21 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { WorkspaceArchiveResultBuilder } from '@/tools/shared/archive/archive-result-builder.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
-const DEFAULT_MEMBER = 'stdin';
+interface StreamCreationRequest {
+  readonly input: Ro<TarInput>;
+  readonly io: Ro<IO>;
+  readonly plan: Ro<TarArchivePlan>;
+}
 
 /** Creates tar archives from paths, inline text, or stdin bytes. */
 export class TarArchiveCreator implements TarArchiveCreating {
   private readonly appender: Ro<TarMemberAppending> = new TarMemberAppender();
 
-  private readonly defaultMember: string = DEFAULT_MEMBER;
-
   private readonly finalizer: Ro<TarArchiveFinalizing> = new TarArchiveFinalizer();
 
   private readonly headers: Ro<TarStreamHeaderCreating> = new TarStreamHeaderFactory();
 
-  private readonly inputs: Ro<ArchiveInputReading> = new ArchiveInputByteReader();
-
-  private readonly paths: Ro<MemberPathResolving> = new SafeArchiveMemberPathResolver();
-
-  private readonly permissions: Ro<TarPathGranting> = new TarPathPermissionGranter();
+  private readonly members: Ro<InlineMemberReading> = new InlineArchiveMemberReader();
 
   private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
 
@@ -58,20 +52,19 @@ export class TarArchiveCreator implements TarArchiveCreating {
     return (await ctx.sandbox.resolveFollow(input.directory)).full;
   }
 
-  public async create(
-    ctx: Ro<RunContext>,
-    input: Ro<TarInput>,
-    io: Ro<IO>,
-    plan: Ro<TarArchivePlan>,
-  ): Promise<ToolResult> {
+  public readonly create: TarArchiveCreating['create'] = async (
+    ctx,
+    input,
+    io,
+    plan,
+  ): Promise<ToolResult> => {
     const paths: readonly string[] | undefined = input.paths;
     if (typeof paths === 'undefined' || paths.length === this.zero) {
-      return await this.createFromStream(
-        ctx,
+      return await this.createFromStream(ctx, {
         input,
         io,
         plan,
-      );
+      });
     }
     return await this.createFromPaths(
       ctx,
@@ -79,7 +72,7 @@ export class TarArchiveCreator implements TarArchiveCreating {
       paths,
       plan,
     );
-  }
+  };
 
   private async createFromPaths(
     ctx: Ro<RunContext>,
@@ -109,19 +102,22 @@ export class TarArchiveCreator implements TarArchiveCreating {
 
   private async createFromStream(
     ctx: Ro<RunContext>,
-    input: Ro<TarInput>,
-    io: Ro<IO>,
-    plan: Ro<TarArchivePlan>,
+    request: Ro<StreamCreationRequest>,
   ): Promise<ToolResult> {
-    const data: Buffer = await this.inputs.read(input, io);
-    const name: string | undefined = this.paths.resolve(input.member ?? this.defaultMember);
-    if (typeof name === 'undefined') {
-      throw new FsError('member must not be empty.', 'invalid');
-    }
-    await this.permissions.grant(ctx, plan.archive);
+    const {
+      input,
+      io,
+      plan,
+    } = request;
+    const member: ArchiveInlineMember = await this.members.read(ctx, {
+      archive: plan.archive,
+      input: input.input,
+      io,
+      member: input.member,
+    });
     const pack: tar.Pack = tar.pack();
-    const header: tar.Header = this.headers.create(name, data.length);
-    pack.entry(header, data);
+    const header: tar.Header = this.headers.create(member.name, member.data.length);
+    pack.entry(header, member.data);
     await this.finalizer.finalize(
       ctx,
       plan,

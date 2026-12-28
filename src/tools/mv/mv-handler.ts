@@ -6,6 +6,7 @@ import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js'
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
+import { MetadataCopyPlanValidator } from '@/tools/shared/copy/metadata-copy-plan-validator.js';
 import { MvCopyFallback } from './copy-mv-fallback.js';
 import type { MvInput } from './mv-input.js';
 import type { MvJob } from './mv-job.js';
@@ -54,11 +55,14 @@ export class MvHandler implements ToolHandler<MvInput> {
         }),
         new MvCopyFallback(runtime),
       ),
-      planner: new MvPlanBuilder(
+      planner: new MvPlanBuilder({
         metadata,
-        new NumericStatConverter(),
-        new LexicalSubpathChecker(),
-      ),
+        subpaths: new LexicalSubpathChecker(),
+        support: new MetadataCopyPlanValidator({
+          metadata,
+          numbers: new NumericStatConverter(),
+        }),
+      }),
     };
   }
 

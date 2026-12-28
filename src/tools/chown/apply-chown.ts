@@ -96,12 +96,12 @@ export class ChownApplier implements ChownService {
       input,
     );
     await ctx.permission.assert(ChownApplier.permissionEntries(ctx, entries));
-    await this.ownership.apply(
+    await this.ownership.apply({
       ctx,
       entries,
+      noDereference: input.noDereference ?? false,
       ownership,
-      input.noDereference ?? false,
-    );
+    });
     return {
       changed: entries.length,
       gid: ownership.gid ?? null,

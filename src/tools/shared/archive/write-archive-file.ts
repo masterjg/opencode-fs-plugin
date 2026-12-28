@@ -8,18 +8,22 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from './write-archive-output.js';
 
+interface ArchiveFileWriterDependencies {
+  readonly output: Ro<ArchiveOutputWriting>;
+  readonly runner: Ro<FsErrorNormalizing>;
+}
+
 /** Writes extracted files after creating parent directories and applying safe modes. */
 export class ModeApplyingArchiveFileWriter implements ArchiveFileWriting {
-  private readonly fs: Ro<FsErrorNormalizing>;
-
-  private readonly output: Ro<ArchiveOutputWriting>;
+  private readonly dependencies: Ro<ArchiveFileWriterDependencies>;
 
   public constructor(
-    output: Ro<ArchiveOutputWriting> = new SafeArchiveOutputWriter(),
-    runner: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner(),
+    dependencies: Ro<ArchiveFileWriterDependencies> = {
+      output: new SafeArchiveOutputWriter(),
+      runner: new FsErrorNormalizingRunner(),
+    },
   ) {
-    this.output = output;
-    this.fs = runner;
+    this.dependencies = dependencies;
   }
 
   public async write(
@@ -28,13 +32,13 @@ export class ModeApplyingArchiveFileWriter implements ArchiveFileWriting {
     data: Buf,
     mode: number,
   ): Promise<void> {
-    await this.fs.run(
+    await this.dependencies.runner.run(
       async (): Promise<unknown> => await ctx.runtime.fs.mkdir(
         path.dirname(full),
         { recursive: true },
       ),
     );
-    await this.output.writeWithMode(
+    await this.dependencies.output.writeWithMode(
       ctx,
       full,
       data,

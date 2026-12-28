@@ -70,9 +70,10 @@ it('resolves stdin bytes from pipeline input', async (): Promise<void> => {
 });
 
 it('resolves stdin bytes from explicit input text', async (): Promise<void> => {
-  const resolver = new ResolveInputData(new BufferedStreamReader(new ErrnoErrorNormalizer()));
-  const input = await resolver.resolve({ command: 'tool', stdin: 'input' }, {});
-  expect(input?.toString()).toBe('input');
+  const resolved = await new ResolveInputData(
+    new BufferedStreamReader(new ErrnoErrorNormalizer()),
+  ).resolve({ command: 'tool', stdin: 'input' }, {});
+  expect(resolved?.toString()).toBe('input');
 });
 
 it('returns no input data when nothing is supplied', async (): Promise<void> => {

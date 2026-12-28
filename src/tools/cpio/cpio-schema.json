@@ -1,0 +1,95 @@
+{
+  "description": "Create, list, or extract newc cpio archives (`-o`, `-t`, `-i`); supports stdin create and traversal-safe extraction.",
+  "mutates": true,
+  "name": "cpio",
+  "pipeable": "sink",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "archive": {
+        "kind": "String",
+        "options": {
+          "description": "Archive path (`-F`).",
+          "minLength": 1
+        }
+      },
+      "directory": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Base directory for member names or extraction."
+        }
+      },
+      "input": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Text data to archive when paths are omitted."
+        }
+      },
+      "member": {
+        "kind": "String",
+        "optional": true,
+        "options": {
+          "description": "Archive member name for stream input."
+        }
+      },
+      "members": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Only these members."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "mode": {
+        "kind": "Union",
+        "options": {
+          "description": "Operation (`-o`, `-t`, `-i`)."
+        },
+        "anyOf": [
+          {
+            "kind": "Literal",
+            "constValue": "create"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "list"
+          },
+          {
+            "kind": "Literal",
+            "constValue": "extract"
+          }
+        ]
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Members to create."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "List processed members (`-v`)."
+        }
+      }
+    }
+  }
+}

@@ -47,15 +47,23 @@ export class GrepHandler implements ToolHandler<GrepInput> {
     input: Ro<GrepInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
-    const paths: readonly string[] = this.aliases.pathsFrom(input) ?? [];
-    const targets: GrepTarget[] = await this.collector.collect(ctx, input, paths);
+    const paths: readonly string[] = this.requestedPaths(input);
+    const targets: GrepTarget[] = await this.collector.collect(
+      ctx,
+      input,
+      paths,
+    );
     if (paths.length > this.zero && targets.length === this.zero) {
       return this.renderer.empty();
     }
     if (targets.length === this.zero) {
       return await this.searchStdin(input, io);
     }
-    return await this.searchFiles(ctx, input, targets);
+    return await this.searchFiles(
+      ctx,
+      input,
+      targets,
+    );
   }
 
   /** Reads one file buffer, hiding read failures under noMessages. */
@@ -68,6 +76,11 @@ export class GrepHandler implements ToolHandler<GrepInput> {
       }
       throw error;
     }
+  }
+
+  /** Resolves requested paths with an empty fallback. */
+  private requestedPaths(input: Ro<GrepInput>): readonly string[] {
+    return this.aliases.pathsFrom(input) ?? [];
   }
 
   /** Searches every collected target in bounded parallel order. */
@@ -95,15 +108,27 @@ export class GrepHandler implements ToolHandler<GrepInput> {
       lines.push(...result.lines);
       matched ||= result.matched;
     }
-    return this.renderer.render(lines, targets.length, matched);
+    return this.renderer.render(
+      lines,
+      targets.length,
+      matched,
+    );
   }
 
   /** Searches buffered standard input under the standard input label. */
   private async searchStdin(input: Ro<GrepInput>, io: Ro<IO>): Promise<ToolResult> {
     const options: GrepOptions = this.optionsBuilder.build(input, false);
     const data: Buf = await this.reader.collect(this.reader.inputStream([], io.stdin));
-    const found: GrepMatch = this.searcher.search('(standard input)', data, options);
-    return this.renderer.render(found.lines, this.zero, found.matched);
+    const found: GrepMatch = this.searcher.search(
+      '(standard input)',
+      data,
+      options,
+    );
+    return this.renderer.render(
+      found.lines,
+      this.zero,
+      found.matched,
+    );
   }
 
   /** Searches one target's buffer under the requested spelling. */
@@ -116,7 +141,11 @@ export class GrepHandler implements ToolHandler<GrepInput> {
     if (typeof data === 'undefined') {
       return NO_VALUE;
     }
-    return this.searcher.search(target.requested, data, options);
+    return this.searcher.search(
+      target.requested,
+      data,
+      options,
+    );
   }
 
   /** Decides whether output prefixes rows with the target filename. */

@@ -3,6 +3,7 @@ import { ExtractStrings } from '@/tools/strings/extract-strings.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { StringsTool } from '@/tools/strings-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -37,10 +38,11 @@ it('extracts strings from files and exposes tool metadata', async (): Promise<vo
     });
     expect(textToolSupport.text(files)).toBe('xy\nabcdef\n');
     expect(files.metadata).toEqual({ files: TWO });
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('strings');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe('source');
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      tool,
+      'strings',
+      false,
+      'source',
+    );
   });
 });

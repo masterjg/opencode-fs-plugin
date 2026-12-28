@@ -1,0 +1,75 @@
+{
+  "description": "Compare files or directories with common `diff` semantics (`-u`, `-q`, `-r`, `-w`, `-i`, `-U`, `--exclude`). Differences return exit code 1.",
+  "mutates": false,
+  "name": "diff",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "brief": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Only report whether files differ (`-q`)."
+        }
+      },
+      "exclude": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Exclude globs for directories."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "ignoreCase": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Ignore case (`-i`)."
+        }
+      },
+      "ignoreWhitespace": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Ignore whitespace changes (`-w`)."
+        }
+      },
+      "left": {
+        "kind": "String",
+        "options": {
+          "minLength": 1
+        }
+      },
+      "recursive": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Compare directories recursively (`-r`)."
+        }
+      },
+      "right": {
+        "kind": "String",
+        "options": {
+          "minLength": 1
+        }
+      },
+      "unified": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Context lines (`-U`). Default: 3.",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

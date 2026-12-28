@@ -7,6 +7,7 @@ import { PipeTool } from '@/tools/pipe-tool.js';
 import { PipeToolRegistry } from '@/tools/pipe/pipe-registry.js';
 import { processContextSupport } from '@support/tools/process/process-context-support.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -15,13 +16,19 @@ const HANDLER = new PipeHandler(CATALOG);
 
 it('exposes pipe tool metadata and runs an empty stage list', async (): Promise<void> => {
   const tool = new PipeTool();
-  expect(tool.name).toBe('pipe');
-  expect(tool.mutates).toBe(true);
-  expect(tool.pipeable).toBe(false);
-  expect(tool.description).toContain('Linux-style pipeline');
-  expect(tool.schema).toMatchObject({ type: 'object' });
+  toolMetadataSupport.assert(
+    tool,
+    'pipe',
+    true,
+    false,
+    'Linux-style pipeline',
+  );
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
-    const result = await tool.run(ctx, { input: 'hi', stages: [] });
+    const result = await tool.run(
+      ctx,
+      { input: 'hi', stages: [] },
+      {},
+    );
     expect(result.stdout.toString('utf8')).toBe('hi');
     expect(result.metadata).toEqual({ output: null, stages: [] });
   });

@@ -27,16 +27,32 @@ it('classifies boundaries and builds diff results', async (): Promise<void> => {
   });
 });
 
-it('detects binary data, normalizes text, and builds unified patches', (): void => {
+it('detects binary data and normalizes text', (): void => {
   const differ = new ComputeTextDiff();
   expect(differ.looksBinary(Buffer.from([ZERO]), Buffer.from('a'))).toBe(true);
   expect(differ.looksBinary(Buffer.from('a'), Buffer.from([ZERO]))).toBe(true);
   expect(differ.looksBinary(Buffer.from('a'), Buffer.from('b'))).toBe(false);
-  expect(differ.normalize('A B', {})).toBe('A B');
-  expect(differ.normalize('A B', { ignoreCase: true })).toBe('a b');
-  expect(differ.normalize('A B', { ignoreWhitespace: true })).toBe('AB');
-  expect(differ.normalize('A B', { ignoreCase: true, ignoreWhitespace: true })).toBe('ab');
-  const patch = differ.patch(
+  expect(differ.normalize('A B', { left: '', right: '' })).toBe('A B');
+  expect(differ.normalize('A B', {
+    ignoreCase: true,
+    left: '',
+    right: '',
+  })).toBe('a b');
+  expect(differ.normalize('A B', {
+    ignoreWhitespace: true,
+    left: '',
+    right: '',
+  })).toBe('AB');
+  expect(differ.normalize('A B', {
+    ignoreCase: true,
+    ignoreWhitespace: true,
+    left: '',
+    right: '',
+  })).toBe('ab');
+});
+
+it('builds unified patches', (): void => {
+  const patch = new ComputeTextDiff().patch(
     'left',
     'right',
     'old\n',

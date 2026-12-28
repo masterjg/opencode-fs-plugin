@@ -6,6 +6,9 @@ import type { MkdirOutcome } from './mkdir-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
+import type { Stats } from 'node:fs';
 
 interface PathState {
   readonly exists: boolean;
@@ -13,13 +16,17 @@ interface PathState {
 }
 
 /** Runtime-backed mkdir creator with existing-target checks. */
-export class MkdirDirectoryCreator implements MkdirCreator {
-  private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
+export class MkdirDirectoryCreator extends RuntimeService implements MkdirCreator {
+  private readonly errors: Ro<ErrnoErrorNormalizer>;
 
-  private readonly runtime: Ro<Runtime>;
+  private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
+  /** Creates a creator backed by the supplied runtime. */
   public constructor(runtime: Ro<Runtime>) {
-    this.runtime = runtime;
+    super(runtime);
+    const errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
+    this.errors = errors;
+    this.metadata = new RuntimeFileMetadataReader({ errors, runtime });
   }
 
   private static existing(requested: string, input: Ro<MkdirInput>): MkdirOutcome {
@@ -71,19 +78,10 @@ export class MkdirDirectoryCreator implements MkdirCreator {
   }
 
   private async pathState(full: string): Promise<PathState> {
-    try {
-      return {
-        exists: true,
-        isDirectory: (await this.runtime.fs.lstat(full)).isDirectory(),
-      };
-    } catch (error: unknown) {
-      if (!this.errors.isMissing(error)) {
-        throw this.errors.from(error, 'access');
-      }
-      return {
-        exists: false,
-        isDirectory: false,
-      };
-    }
+    const stats: Stats | undefined = await this.metadata.optionalLstat(full);
+    return {
+      exists: typeof stats !== 'undefined',
+      isDirectory: stats?.isDirectory() ?? false,
+    };
   }
 }

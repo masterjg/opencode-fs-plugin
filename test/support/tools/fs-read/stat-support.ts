@@ -1,6 +1,7 @@
 import { lsSupport } from './ls-support.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
 import type { StatFileStats } from '@/tools/stat/stat-file-stats.js';
 import type { StatInput } from '@/tools/stat/stat-input.js';
 import type { StatView } from '@/tools/stat/stat-view.js';
@@ -34,7 +35,7 @@ const DEFAULTS: StatFileStats = {
 };
 
 /** Builds synthetic stat fields with optional overrides. */
-const stats = function stats(overrides: Partial<StatFileStats> = {}): StatFileStats {
+const stats = function stats(overrides: Ro<Partial<StatFileStats>> = {}): StatFileStats {
   const result: StatFileStats = { ...DEFAULTS };
   Object.assign(result, overrides);
   return result;
@@ -43,8 +44,8 @@ const stats = function stats(overrides: Partial<StatFileStats> = {}): StatFileSt
 /** Builds a synthetic stat formatting view. */
 const view = function view(
   requested: string,
-  values: StatFileStats,
-  input: StatInput = {},
+  values: Ro<StatFileStats>,
+  input: Ro<StatInput> = {},
   link: string | undefined = NO_VALUE,
 ): StatView {
   return {

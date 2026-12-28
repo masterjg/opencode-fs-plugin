@@ -91,7 +91,7 @@ const makeFakePolicy = (
 const makeFakeCageConstructor = (
   calls: Ro<FakeCalls>,
   cageError: string | undefined,
-): ProcageModule['cage'] => function fakeCageConstructor(): CagedCage {
+): ProcageModule['cage'] => (): CagedCage => {
   calls.addCage();
   if (typeof cageError !== 'undefined') {
     throw new Error(cageError);
@@ -128,6 +128,7 @@ const fakeProcage = (options: Ro<FakeProcageOptions> = {}): {
 };
 
 /** Shared fake procage cage, run, and module fixtures. */
+
 export const procageFixtures = {
   cageFactory,
   fakeCage,

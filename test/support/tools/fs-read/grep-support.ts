@@ -1,13 +1,11 @@
-import type { IO } from '@/core/contracts/io.js';
 import { readToolSupport } from '@support/tools/fs-read/read-tool-support.js';
-import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
+import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import type { ToolResult } from '@/core/contracts/tool-result.js';
-import type { ToolSpec } from '@/core/contracts/tool-spec.js';
+import { toolInvoker } from '@support/tool/tool-invoker.js';
 
 /** Grep test fixture with explicit permission capture and runtime overrides. */
 interface GrepSupportFixture {
@@ -23,17 +21,17 @@ interface GrepSupportOptions {
   readonly runtimeOverrides?: Readonly<Record<string, unknown>>;
 }
 
-/** Invokes a tool through the fixture context and optional stdin. */
-const invoke = async function invoke<I>(
-  tool: Ro<ToolSpec<I>>,
+/** Writes a table of relative file paths and contents into a fixture. */
+const writeFiles = async (
   fixture: Ro<GrepSupportFixture>,
-  input: Ro<I>,
-  io: Ro<IO> = {},
-): Promise<ToolResult> => await tool.run(fixture.ctx, input, io);
-
-/** Decodes a tool result buffer as UTF-8 text. */
-const text = function text(result: Ro<ToolResult>): string {
-  return result.stdout.toString('utf8');
+  files: readonly (readonly [string, string])[],
+): Promise<void> => {
+  await Promise.all(files.map(
+    async (entry: readonly [string, string]): Promise<string> => {
+      const [relative, content] = entry;
+      return await fixture.write(relative, content);
+    },
+  ));
 };
 
 /** Creates a grep fixture with capture permission gate and optional overrides. */
@@ -42,16 +40,11 @@ const withGrepFixture = async function withGrepFixture(
   options: Ro<GrepSupportOptions> = {},
 ): Promise<void> {
   await readToolSupport.withReadToolFixture(async (base): Promise<void> => {
-    const overrides: Readonly<Record<string, unknown>> | undefined = options.runtimeOverrides;
-    const runtime: Ro<Runtime> = typeof overrides === 'undefined'
-      ? base.runtime
-      : runtimeOverrideSupport.overrideRuntime(base.runtime, overrides);
-    const permission = new RecordingPermissionGate();
-    const ctx: RunContext = runContextSupport.create({
-      permission,
-      runtime,
-      sandbox: base.sandbox,
-    });
+    const runtime: Ro<Runtime> = runtimeOverrideSupport.withOverrides(
+      base.runtime,
+      options.runtimeOverrides,
+    );
+    const { ctx, permission } = runContextSupport.fixtureWithRuntime(base, runtime);
     await run({
       ctx,
       link: base.link,
@@ -64,7 +57,8 @@ const withGrepFixture = async function withGrepFixture(
 
 /** Shared fixture and invocation helpers for fs-read tool tests. */
 export const grepSupport = {
-  invoke,
-  text,
+  invoke: toolInvoker.invoke,
+  text: toolInvoker.text,
   withGrepFixture,
+  writeFiles,
 };

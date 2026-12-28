@@ -51,7 +51,7 @@ export class FindHandler implements ToolHandler<FindInput> {
     const action: FindAction = input.action ?? 'print';
     this.assertCombination(input, action);
     const paths: readonly string[] = this.aliases.pathsFrom(input) ?? ['.'];
-    const options: FindOptions = await this.resolveOptions(ctx, input);
+    const options: Ro<FindOptions> = await this.resolveOptions(ctx, input);
     const found: FindEntry[] = await this.scanRoots(
       ctx,
       options,
@@ -102,7 +102,7 @@ export class FindHandler implements ToolHandler<FindInput> {
 
   /** Compiles patterns and resolves file and owner references for one call. */
   private async resolveOptions(ctx: Ro<RunContext>, input: Ro<FindInput>): Promise<FindOptions> {
-    const patterns: FindPatterns = this.patterns.build(input);
+    const patterns: Ro<FindPatterns> = this.patterns.build(input);
     const metadata: RuntimeFileMetadataReader = new RuntimeFileMetadataReader({
       errors: this.errors,
       runtime: ctx.runtime,
@@ -129,7 +129,7 @@ export class FindHandler implements ToolHandler<FindInput> {
   /** Scans every starting path sequentially and collects matching entries. */
   private async scanRoots(
     ctx: Ro<RunContext>,
-    options: FindOptions,
+    options: Ro<FindOptions>,
     paths: readonly string[],
   ): Promise<FindEntry[]> {
     const checker: FindEntryChecker = new CheckFindEntry(ctx.runtime);

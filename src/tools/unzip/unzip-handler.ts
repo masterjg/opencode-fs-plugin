@@ -1,5 +1,7 @@
 import { ArchiveExtractionRootResolver } from '@/tools/shared/archive/extraction-root.js';
 import type { ArchiveFileReading } from '@/tools/shared/archive/archive-file-reading.js';
+import type { ArchivePathGranting } from '@/tools/shared/archive/archive-path-granting.js';
+import { ArchivePathPermissionGranter } from '@/tools/shared/archive/grant-archive-path.js';
 import type { ArchiveResultBuilding } from '@/tools/shared/archive/archive-result.js';
 import { BufferZipOpener } from '@/tools/shared/zip/open-zip.js';
 import type { ExtractionRootResolving } from '@/tools/shared/archive/extraction-root-resolving.js';
@@ -19,8 +21,6 @@ import type { ZipContents } from '@/tools/shared/zip/zip-contents.js';
 import { ZipEntryPlanner } from '@/tools/shared/zip/plan-zip-entries.js';
 import { ZipMemberLister } from './list-zip-members.js';
 import type { ZipMemberListing } from './zip-member-listing.js';
-import type { ZipPathGranting } from '@/tools/shared/zip/zip-path-granting.js';
-import { ZipPathPermissionGranter } from '@/tools/shared/zip/grant-zip-path.js';
 
 /** Handler implementing the `unzip` tool. */
 export class UnzipHandler implements ToolHandler<UnzipInput> {
@@ -28,7 +28,7 @@ export class UnzipHandler implements ToolHandler<UnzipInput> {
 
   private readonly files: Ro<ArchiveFileReading> = new RuntimeArchiveFileReader();
 
-  private readonly grants: Ro<ZipPathGranting> = new ZipPathPermissionGranter();
+  private readonly grants: Ro<ArchivePathGranting> = new ArchivePathPermissionGranter();
 
   private readonly lister: Ro<ZipMemberListing> = new ZipMemberLister();
 
@@ -44,7 +44,7 @@ export class UnzipHandler implements ToolHandler<UnzipInput> {
     const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
     await this.grants.grant(ctx, archive);
     const buffer: Buffer = await this.files.read(ctx, archive.full);
-    const zip: ZipContents = await this.opener.open(buffer);
+    const zip: Ro<ZipContents> = await this.opener.open(buffer);
     const rootTarget: ResolvedTarget = await this.roots.resolve(ctx, input.directory);
     if (input.mode === 'list') {
       return this.lister.list(

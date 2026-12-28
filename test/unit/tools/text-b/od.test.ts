@@ -3,6 +3,7 @@ import { FormatOdDump } from '@/tools/od/format-od-dump.js';
 import { OdTool } from '@/tools/od-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -74,10 +75,10 @@ it('dumps files with offsets, lengths, and clamped slices', async (): Promise<vo
 });
 
 it('exposes od tool metadata', (): void => {
-  const tool = new OdTool();
-  expect(tool.description).toBeTypeOf('string');
-  expect(tool.name).toBe('od');
-  expect(tool.mutates).toBe(false);
-  expect(tool.pipeable).toBe('source');
-  expect(tool.schema.type).toBe('object');
+  toolMetadataSupport.assert(
+    new OdTool(),
+    'od',
+    false,
+    'source',
+  );
 });

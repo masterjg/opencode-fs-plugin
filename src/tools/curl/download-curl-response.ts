@@ -12,6 +12,7 @@ import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import type { StreamWriter } from '@/core/runtime/stream/stream-writer.js';
 
@@ -21,19 +22,17 @@ interface DownloadFailureSink {
 }
 
 /** Downloads response bodies through a temp file and atomic rename. */
-export class CurlFileDownloader implements CurlDownloader {
+export class CurlFileDownloader extends RuntimeService implements CurlDownloader {
   private readonly bodyReader: Ro<CurlBodyReader>;
 
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly mapper: Ro<NormalizingErrorMapper> = new NormalizingErrorMapper(this.errors);
 
-  private readonly runtime: Ro<Runtime>;
-
   private readonly writer: Ro<StreamWriter>;
 
   public constructor(runtime: Ro<Runtime>, bodyReader: Ro<CurlBodyReader>) {
-    this.runtime = runtime;
+    super(runtime);
     this.bodyReader = bodyReader;
     this.writer = new FileStreamWriter(runtime, this.errors);
   }

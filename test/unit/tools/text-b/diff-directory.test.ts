@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { DiffTool } from '@/tools/diff-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
+import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('compares recursive directories with excludes and patches', async (): Promise<void> => {
@@ -58,10 +59,11 @@ it('handles non-recursive directories and directory mismatch', async (): Promise
     });
     expect(textToolSupport.text(mismatch))
       .toBe('File left is a directory while file left/diff.txt is not\n');
-    expect(tool.description).toBeTypeOf('string');
-    expect(tool.name).toBe('diff');
-    expect(tool.mutates).toBe(false);
-    expect(tool.pipeable).toBe(false);
-    expect(tool.schema.type).toBe('object');
+    toolMetadataSupport.assert(
+      tool,
+      'diff',
+      false,
+      false,
+    );
   });
 });

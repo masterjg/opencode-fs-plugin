@@ -1,0 +1,42 @@
+{
+  "description": "Shuffle lines or NUL-separated records from files or stdin (`-n`, `-z`).",
+  "mutates": false,
+  "name": "shuf",
+  "pipeable": "source",
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "headCount": {
+        "kind": "Integer",
+        "optional": true,
+        "options": {
+          "description": "Print only this many lines (`-n`).",
+          "minimum": 1
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "optional": true,
+        "options": {
+          "description": "Files to read. Omit to read stdin."
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "zeroTerminated": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "NUL-separated records (`-z`)."
+        }
+      }
+    }
+  }
+}

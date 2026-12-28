@@ -1,0 +1,48 @@
+{
+  "description": "Remove one or more empty directories with Linux `rmdir` semantics (`-p`, `-v`, `--ignore-fail-on-non-empty`). Symlinks and non-empty directories are refused.",
+  "mutates": true,
+  "name": "rmdir",
+  "pipeable": false,
+  "schema": {
+    "kind": "Object",
+    "options": {
+      "additionalProperties": false
+    },
+    "properties": {
+      "ignoreNonEmpty": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Ignore non-empty directories like `--ignore-fail-on-non-empty`."
+        }
+      },
+      "parents": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Remove now-empty parent directories like `rmdir -p`."
+        }
+      },
+      "paths": {
+        "kind": "Array",
+        "options": {
+          "description": "Empty directories to remove, like `rmdir DIR...`.",
+          "minItems": 1
+        },
+        "items": {
+          "kind": "String",
+          "options": {
+            "minLength": 1
+          }
+        }
+      },
+      "verbose": {
+        "kind": "Boolean",
+        "optional": true,
+        "options": {
+          "description": "Report each removed directory like `rmdir -v`."
+        }
+      }
+    }
+  }
+}
