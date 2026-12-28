@@ -74,6 +74,17 @@ it('appends final pipe output and propagates permission checks', async (): Promi
   });
 });
 
+it('runs default registry tools through a pipe', async (): Promise<void> => {
+  await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
+    const handler = new PipeHandler();
+    const result = await handler.execute(ctx, {
+      input: 'abc\n',
+      stages: [{ tool: 'rev' }],
+    });
+    expect(result.stdout.toString('utf8')).toBe('cba\n');
+  });
+});
+
 it('fails when a pipe has no output data', async (): Promise<void> => {
   const handler = new PipeHandler();
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {

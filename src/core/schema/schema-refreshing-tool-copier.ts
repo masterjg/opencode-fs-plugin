@@ -1,7 +1,9 @@
 import type { AnyTool } from '../contracts/any-tool.js';
-
+import type { IO } from '../contracts/io.js';
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { RunContext } from '../contracts/run-context.js';
+import type { ToolResult } from '../contracts/tool-result.js';
 
 /** Copies tool specifications while replacing schemas with mutable deep copies. */
 export class SchemaRefreshingToolCopier {
@@ -13,7 +15,19 @@ export class SchemaRefreshingToolCopier {
 
   public copy(tool: Ro<AnyTool>): AnyTool {
     return {
-      ...tool,
+      description: tool.description,
+      mutates: tool.mutates,
+      name: tool.name,
+      pipeable: tool.pipeable,
+      run: async (
+        ctx: Ro<RunContext>,
+        input: Ro<never>,
+        io: Ro<IO>,
+      ): Promise<ToolResult> => await tool.run(
+        ctx,
+        input,
+        io,
+      ),
       schema: this.copier.copy(tool.schema),
     };
   }
