@@ -1,13 +1,13 @@
 import * as path from 'node:path';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { LinkTargetChecking } from './link-target-checking.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NULL_BYTE = '\0';
 const PARENT_SEGMENT = '..';
 
 /** Rejects empty, absolute, NUL-containing, or traversing symlink targets. */
-export class RelativeLinkTargetChecker implements LinkTargetChecking {
+export class RelativeLinkTargetChecker {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
   private readonly zero: number = ZERO;

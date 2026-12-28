@@ -1,7 +1,7 @@
 import { EIGHT } from '../support/numbers/eight.js';
 import { FOUR } from '../support/numbers/four.js';
 import type { JobLimits } from './job-limits.js';
-import type { JobLimitsResolver } from './job-limits-resolver.js';
+
 import type { JobManagerOptions } from './job-manager-options.js';
 import { KIBIBYTE } from '../support/numbers/kibibyte.js';
 import type { Ro } from '../support/readonly/ro.js';
@@ -16,7 +16,7 @@ const DEFAULT_RETAINED_LIMIT = SIXTEEN * FOUR;
 const DEFAULT_TTL_MS = SIXTY * SIXTY * THOUSAND;
 
 /** Resolves job limits from options with bounded default settings. */
-export class ConfiguredJobLimitsResolver implements JobLimitsResolver {
+export class ConfiguredJobLimitsResolver {
   private readonly defaultLimit: number = DEFAULT_LIMIT;
 
   private readonly defaultMaxResultBytes: number = DEFAULT_MAX_RESULT_BYTES;

@@ -3,7 +3,6 @@ import type { FindNewerXY } from './find-newer-xy.js';
 /** Compiled find predicates and reference facts shared by matchers. */
 export interface FindPatterns {
   readonly fstype?: string | undefined;
-  readonly fstypeCache: Map<string, string>;
   readonly gid?: number | null | undefined;
   readonly ilnameMatch?: ((value: string) => boolean) | undefined;
   readonly inameMatch?: ((value: string) => boolean) | undefined;

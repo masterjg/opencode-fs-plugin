@@ -1,14 +1,14 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TailBufferSlicing } from './tail-buffer-slicing.js';
+
 import type { TailRange } from './tail-range.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NEWLINE = '\n';
 
 /** Slices trailing tail bytes or lines from a decoded buffer. */
-export class TailBufferSlicer implements TailBufferSlicing {
+export class TailBufferSlicer {
   private readonly newline: string = NEWLINE;
 
   private readonly one: number = ONE;

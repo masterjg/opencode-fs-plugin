@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { ApplySedCommand } from './apply-sed-command.js';
-import type { BitwiseOperations } from '@/core/support/bitwise/bitwise-operations.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
@@ -11,8 +11,7 @@ import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { OCTAL_7777 } from '@/core/support/numbers/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SedApplying } from './sed-applying.js';
-import type { SedFileRewriter } from './sed-file-rewriter.js';
+
 import type { SedRewriteRequest } from './sed-rewrite-request.js';
 import type { SedSubstitution } from './sed-substitution.js';
 import { SIX } from '@/core/support/numbers/six.js';
@@ -20,10 +19,10 @@ import { SIX } from '@/core/support/numbers/six.js';
 const TEMP_PREFIX = '.opencode-sed-';
 
 /** Rewrites resolved files in place with parsed sed substitutions. */
-export class RewriteSedFiles implements SedFileRewriter {
-  private readonly applier: SedApplying = new ApplySedCommand();
+export class RewriteSedFiles {
+  private readonly applier: ApplySedCommand = new ApplySedCommand();
 
-  private readonly bitwise: BitwiseOperations = new IntegerBitwiseOperations();
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 

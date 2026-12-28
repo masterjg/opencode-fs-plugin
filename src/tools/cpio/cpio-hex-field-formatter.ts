@@ -1,4 +1,4 @@
-import type { CpioFieldFormatting } from './cpio-field-formatting.js';
+
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
@@ -7,7 +7,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 const HEX_FFFFFFFF = 0xffffffff;
 
 /** Formats cpio fields as eight-digit uppercase-free hexadecimal text. */
-export class CpioHexFieldFormatter implements CpioFieldFormatting {
+export class CpioHexFieldFormatter {
   private readonly maximum: number = HEX_FFFFFFFF;
 
   private readonly minimum: number = ZERO;

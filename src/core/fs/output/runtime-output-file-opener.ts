@@ -1,11 +1,11 @@
 import type { FileHandle } from 'node:fs/promises';
+import type { FsCallRunner } from '../paths/fs-call-runner.js';
 import { constants as fsConstants } from 'node:fs';
-import type { OutputFileOpener } from './output-file-opener.js';
-import type { OutputFileOpenerDependencies } from './output-file-opener-dependencies.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { Runtime } from '../../runtime/runtime.js';
 
 /** Runtime-backed output opener using no-follow create flags. */
-export class RuntimeOutputFileOpener implements OutputFileOpener {
+export class RuntimeOutputFileOpener {
   private readonly dependencies: Ro<OutputFileOpenerDependencies>;
 
   public constructor(dependencies: Ro<OutputFileOpenerDependencies>) {
@@ -25,4 +25,10 @@ export class RuntimeOutputFileOpener implements OutputFileOpener {
       ),
     );
   }
+}
+
+/** Collaborators required by the runtime output-file opener. */
+interface OutputFileOpenerDependencies {
+  readonly calls: Ro<FsCallRunner>;
+  readonly runtime: Ro<Runtime>;
 }

@@ -1,24 +1,24 @@
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
-import type { FileTypeNameResolver } from '@/core/fs/paths/file-type-name-resolver.js';
+
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
-import type { ModeStringFormatter } from '@/core/fs/paths/mode-string-formatter.js';
+
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import { PosixFileModeCodec } from '@/core/fs/mode/posix-file-mode-codec.js';
-import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatFormatParser } from './stat-format-parser.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/stat-mode-string-formatter.js';
 import type { StatMountPointResolver } from './stat-mount-point-resolver.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
+
 import { StatTerseFormatter } from './stat-terse-formatter.js';
 import { StatTokenBuilder } from './stat-token-builder.js';
 import type { StatView } from './stat-view.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -28,11 +28,11 @@ export class StatFormatter {
 
   private readonly modeCodec: FileModeCodec;
 
-  private readonly modeFormatter: ModeStringFormatter;
+  private readonly modeFormatter: StatModeStringFormatter;
 
   private readonly mounts: Ro<StatMountPointResolver>;
 
-  private readonly numbers: StatNumberConverter;
+  private readonly numbers: NumericStatConverter;
 
   private readonly parser: StatFormatParser;
 
@@ -42,16 +42,16 @@ export class StatFormatter {
 
   private readonly tokenBuilder: StatTokenBuilder;
 
-  private readonly typeNames: FileTypeNameResolver;
+  private readonly typeNames: NodeStatTypeNameResolver;
 
   /** Creates a formatter from the runtime and shared mount resolver. */
   public constructor(runtime: Ro<Runtime>, mounts: Ro<StatMountPointResolver>) {
     const bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
-    const numbers: StatNumberConverter = new NumericStatConverter();
+    const numbers: NumericStatConverter = new NumericStatConverter();
     const codec: FileModeCodec = new PosixFileModeCodec(runtime);
-    const groups: RegexGroups = new NamedRegexGroups();
-    const text: TextUtilities = new UnicodeTextUtilities(groups);
-    const typeNames: FileTypeNameResolver = new NodeStatTypeNameResolver();
+    const groups: NamedRegexGroups = new NamedRegexGroups();
+    const text: UnicodeTextUtilities = new UnicodeTextUtilities(groups);
+    const typeNames: NodeStatTypeNameResolver = new NodeStatTypeNameResolver();
     this.identity = new PasswdGroupIdentityResolver(runtime);
     this.modeCodec = codec;
     this.modeFormatter = new StatModeStringFormatter(codec, numbers);

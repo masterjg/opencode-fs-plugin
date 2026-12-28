@@ -5,7 +5,7 @@ import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { NodeBufferGuard } from '@/core/support/readonly/node-buffer-guard.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
-import type { PipeFinalWriter } from '@/tools/pipe/pipe-final-writer.js';
+
 import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -18,7 +18,7 @@ import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-det
 const OCTAL_666 = 0o666;
 
 /** Writes pipe output files using safe no-follow output services. */
-export class PipeOutputWriter implements PipeFinalWriter {
+export class PipeOutputWriter {
   private readonly errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
 
   public async write(

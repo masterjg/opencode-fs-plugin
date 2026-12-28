@@ -1,6 +1,5 @@
-import type { BitwiseOperations } from '../../support/bitwise/bitwise-operations.js';
-import type { Ro } from '../../support/readonly/ro.js';
-import type { WhoMaskResolver } from './who-mask-resolver.js';
+import type { IntegerBitwiseOperations } from '../../support/bitwise/integer-bitwise-operations.js';
+
 import { ZERO } from '../../support/numbers/zero.js';
 
 const OCTAL_007 = 0o007;
@@ -16,8 +15,8 @@ const WHO_BITS: ReadonlyMap<string, number> = new Map<string, number>([
 ]);
 
 /** POSIX who-selector resolver backed by injected bitwise operations. */
-export class PosixWhoMaskResolver implements WhoMaskResolver {
-  private readonly bitwise: Ro<BitwiseOperations>;
+export class PosixWhoMaskResolver {
+  private readonly bitwise: IntegerBitwiseOperations;
 
   private readonly fullMask: number = OCTAL_777;
 
@@ -25,7 +24,7 @@ export class PosixWhoMaskResolver implements WhoMaskResolver {
 
   private readonly zero: number = ZERO;
 
-  public constructor(bitwise: Ro<BitwiseOperations>) {
+  public constructor(bitwise: IntegerBitwiseOperations) {
     this.bitwise = bitwise;
   }
 

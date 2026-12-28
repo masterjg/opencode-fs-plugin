@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
+import type { DiffDirectoryEntry } from './diff-directory-entry.js';
 import type { DiffEntry } from './diff-entry.js';
 import type { DiffInput } from './diff-input.js';
 import type { DiffPair } from './diff-pair.js';
-import type { DirectoryEntryFinder } from './directory-entry-finder.js';
-import type { DirectoryTreeCollector } from './directory-tree-collector.js';
+
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -22,12 +22,12 @@ interface PairStats {
 }
 
 /** Recursively collects diff entries for a directory pair. */
-export class DiffDirectoryTree implements DirectoryTreeCollector {
-  private readonly entries: DirectoryEntryFinder;
+export class DiffDirectoryTree {
+  private readonly entries: DiffDirectoryEntry;
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
-  public constructor(entries: Ro<DirectoryEntryFinder>) {
+  public constructor(entries: DiffDirectoryEntry) {
     this.entries = entries;
   }
 

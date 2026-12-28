@@ -8,9 +8,9 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Handler implementing the `command` tool. */
 export class CommandHandler implements ToolHandler<CommandInput> {
-  private readonly executor: Ro<CommandExecutor>;
+  private readonly executor: CommandExecutor;
 
-  public constructor(executor: Ro<CommandExecutor>) {
+  public constructor(executor: CommandExecutor) {
     this.executor = executor;
   }
 

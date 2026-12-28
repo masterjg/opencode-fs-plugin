@@ -1,22 +1,22 @@
 import * as path from 'node:path';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CurlBodyReader } from './curl-body-reader.js';
+
 import type { CurlChecksum } from './curl-checksum.js';
 import type { CurlCollectedBody } from './curl-collected-body.js';
-import type { CurlDeliverer } from './curl-deliverer.js';
+
 import type { CurlDeliveryRequest } from './curl-delivery-request.js';
 import type { CurlDownloaded } from './curl-downloaded.js';
-import type { CurlDownloader } from './curl-downloader.js';
+
 import { CurlFileDownloader } from './curl-file-downloader.js';
 import { CurlPermissionFailure } from './curl-permission-failure.js';
 import { CurlResponseBodyReader } from './curl-response-body-reader.js';
 import type { CurlResponseMetadata } from './curl-response-metadata.js';
 import { CurlResultFormatter } from './curl-result-formatter.js';
-import type { CurlResultShaper } from './curl-result-shaper.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
+
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -30,14 +30,14 @@ const SHA256 = 'sha256';
 const SHA512 = 'sha512';
 
 /** Delivers a final response as buffered stdout or a downloaded file. */
-export class CurlResponseDeliverer implements CurlDeliverer {
-  private readonly bodyReader: Ro<CurlBodyReader>;
+export class CurlResponseDeliverer {
+  private readonly bodyReader: CurlResponseBodyReader;
 
-  private readonly downloader: Ro<CurlDownloader>;
+  private readonly downloader: CurlFileDownloader;
 
-  private readonly formatter: Ro<CurlResultShaper> = new CurlResultFormatter();
+  private readonly formatter: CurlResultFormatter = new CurlResultFormatter();
 
-  private readonly groups: Ro<RegexGroups> = new NamedRegexGroups();
+  private readonly groups: NamedRegexGroups = new NamedRegexGroups();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 

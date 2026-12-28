@@ -4,15 +4,22 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 
 ## Architecture (required)
 
-- **Interfaces first.** Define the interface before its implementation. Every
-  production class implements an interface.
+- **Contracts first.** Define high-level interfaces, contracts, and data shapes
+  before implementations. Introduce an interface for multiple implementations,
+  an external/host/library boundary, an injected service port with meaningful
+  substitution value, or a shared domain boundary across modules. Internal
+  algorithm helpers stay concrete classes; do not add per-class ritual
+  interfaces.
+- **No exported dependency bags.** Do not create or export `*Dependencies`
+  interfaces. Pass explicit constructor parameters or keep a local,
+  non-exported parameter shape beside the implementation.
 - **One export per file.** Every `.ts` file in `src/` and `test/support/`
   exports exactly one symbol. `.test.ts` files export nothing. Interface,
   type, and literal-constant modules are allowed; bundling multiple exports in
   one file is not.
 - **No free-function services in `src/`.** Production behavior lives on
-  interface-backed classes. Do not export standalone functions or
-  function-valued constants from `src/`; keep private helpers inside the class.
+  instance classes. Do not export standalone functions or function-valued
+  constants from `src/`; keep private helpers inside the class.
 - **Name implementations by behavior or policy.** Do not use `Default*`,
   `*Impl`, or `I*` prefixes. Use names such as `PosixFileModeCodec`,
   `MagicFileTypeDetector`, `SymlinkAwareSandbox`, or
@@ -22,10 +29,10 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
   behavior (`ArchiveMemberExtracting`, `MountPointDetecting`), not the
   concrete tool using them. Put format-independent contracts in `src/core/`
   and keep a tool/format prefix only when that format is intrinsic to the
-  contract.
+  contract. Data contracts use noun phrases.
 - **Inject collaborators.** Pass dependencies through constructors as
-  `Ro<T>` interfaces. Compose small focused classes instead of duplicating
-  logic or reaching for global state.
+  `Ro<T>` for interfaces and readonly data. Compose small focused classes
+  instead of duplicating logic or reaching for global state.
 - **Tool folder contract.** Every `src/tools/<tool>/` has `<tool>-input.ts`,
   `<tool>-schema.ts`, `<tool>-schema.json`, and `<tool>-handler.ts`. Input
   types keep readonly fields and extend the matching `src/core/input/`
@@ -55,8 +62,8 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 ## Layout
 
 - `src/core/contracts/` — shared interfaces and value types.
-- `src/core/support/` — small interface-backed services: errors, numbers,
-  readonly helpers, bitwise, regex, text, truthiness.
+- `src/core/support/` — small services: errors, numbers, readonly helpers,
+  bitwise, regex, text, truthiness.
 - `src/core/runtime/` — system runtime, async scope, streams, concurrency.
 - `src/core/fs/` — filesystem services: mode codec, identity, traversal, file
   type detection, paths, copy, output, path tools, mountinfo.
@@ -88,8 +95,9 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
   arrow/function expression in `src`, `test`, and config files.
 - Follow the ESLint rules in `.config/eslint.ts`: the active `all` presets,
   max complexity 7, max function length 30 lines, no magic numbers, and no
-  suppressions. Keep `jscpd` at zero clones; factor repeated code instead of
-  lowering thresholds.
+  suppressions. `prefer-readonly-parameter-types` treats methods as
+  readonly; data fields and inputs remain readonly. Keep `jscpd` at zero
+  clones; factor repeated code instead of lowering thresholds.
 
 ## Validation
 

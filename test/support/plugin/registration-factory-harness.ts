@@ -12,9 +12,6 @@ import type { RegistrationContext } from '@/core/contracts/registration-context.
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeRegistrationContextFactory } from '@/plugin/runtime-registration-context-factory.js';
-import type {
-  RuntimeRegistrationContextFactoryDependencies,
-} from '@/plugin/runtime-registration-context-factory-dependencies.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import { TWO } from '@/core/support/numbers/two.js';
@@ -57,10 +54,13 @@ export class RegistrationFactoryHarness {
     context: Ro<SetupContext>,
     sandbox: Ro<Sandbox>,
   ): Promise<RegistrationContext> {
-    return await new RuntimeRegistrationContextFactory(this.dependencies()).create(
-      context,
-      sandbox,
-    );
+    return await new RuntimeRegistrationContextFactory(
+      this.commandOptions(),
+      this.concurrencyResolver(),
+      this.jobFactory(),
+      this.projectRootLocator(),
+      this.services.runtime,
+    ).create(context, sandbox);
   }
 
   public permission(): PermissionAssert {
@@ -101,16 +101,6 @@ export class RegistrationFactoryHarness {
         this.concurrency.push(value);
         return TWO;
       },
-    };
-  }
-
-  private dependencies(): RuntimeRegistrationContextFactoryDependencies {
-    return {
-      commandOptions: this.commandOptions(),
-      concurrency: this.concurrencyResolver(),
-      jobs: this.jobFactory(),
-      projectRootLocator: this.projectRootLocator(),
-      runtime: this.services.runtime,
     };
   }
 

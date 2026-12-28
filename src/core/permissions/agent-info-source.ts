@@ -5,5 +5,5 @@ export interface AgentInfoSource {
       readonly agentID: string;
       readonly location?: Readonly<{ readonly directory?: string }>;
     }>,
-  ) => Promise<unknown>;
+  ) => Promise<Readonly<Record<string, unknown>> | null | undefined>;
 }

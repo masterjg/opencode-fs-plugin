@@ -1,8 +1,7 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { RangeOptionValidating } from './range-option-validating.js';
 
 /** Validates mutually exclusive range options with a command-specific message. */
-export class CommandRangeOptionValidator implements RangeOptionValidating {
+export class CommandRangeOptionValidator {
   private readonly command: string;
 
   public constructor(command: string) {

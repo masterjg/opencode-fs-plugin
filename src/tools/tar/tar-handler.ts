@@ -2,32 +2,32 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TarArchiveCreating } from './tar-archive-creating.js';
+
 import { TarArchiveCreator } from './tar-archive-creator.js';
-import type { TarArchiveExtracting } from './tar-archive-extracting.js';
+
 import { TarArchiveExtractor } from './tar-archive-extractor.js';
 import type { TarArchivePlan } from './tar-archive-plan.js';
 import { TarArchivePreparer } from './tar-archive-preparer.js';
-import type { TarArchivePreparing } from './tar-archive-preparing.js';
+
 import { TarArchiveReader } from './tar-archive-reader.js';
-import type { TarArchiveReading } from './tar-archive-reading.js';
+
 import type { TarInput } from './tar-input.js';
 import { TarMemberLister } from './tar-member-lister.js';
-import type { TarMemberListing } from './tar-member-listing.js';
+
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Handler implementing the `tar` tool. */
 export class TarHandler implements ToolHandler<TarInput> {
-  private readonly creator: Ro<TarArchiveCreating> = new TarArchiveCreator();
+  private readonly creator: TarArchiveCreator = new TarArchiveCreator();
 
-  private readonly extractor: Ro<TarArchiveExtracting> = new TarArchiveExtractor();
+  private readonly extractor: TarArchiveExtractor = new TarArchiveExtractor();
 
-  private readonly lister: Ro<TarMemberListing> = new TarMemberLister();
+  private readonly lister: TarMemberLister = new TarMemberLister();
 
-  private readonly preparer: Ro<TarArchivePreparing> = new TarArchivePreparer();
+  private readonly preparer: TarArchivePreparer = new TarArchivePreparer();
 
-  private readonly reader: Ro<TarArchiveReading> = new TarArchiveReader();
+  private readonly reader: TarArchiveReader = new TarArchiveReader();
 
   public async execute(
     ctx: Ro<RunContext>,

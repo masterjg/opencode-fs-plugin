@@ -1,14 +1,14 @@
-import type { ArchiveResultBuilding } from './archive-result-building.js';
+
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Builds archive results with optional newline-separated member listing. */
-export class WorkspaceArchiveResultBuilder implements ArchiveResultBuilding {
-  private readonly results: Ro<ResultFactory>;
+export class WorkspaceArchiveResultBuilder {
+  private readonly results: BufferResultFactory;
 
-  public constructor(results: Ro<ResultFactory> = new BufferResultFactory()) {
+  public constructor(results: BufferResultFactory = new BufferResultFactory()) {
     this.results = results;
   }
 

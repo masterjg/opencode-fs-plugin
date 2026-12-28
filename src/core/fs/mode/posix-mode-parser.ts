@@ -1,19 +1,19 @@
-import type { BitwiseOperations } from '../../support/bitwise/bitwise-operations.js';
 import { EIGHT } from '../../support/numbers/eight.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { ModeClauseApplier } from './mode-clause-applier.js';
-import type { ModeParser } from './mode-parser.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { IntegerBitwiseOperations } from '../../support/bitwise/integer-bitwise-operations.js';
+import type { PosixModeClauseApplier } from './posix-mode-clause-applier.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+
 import { ZERO } from '../../support/numbers/zero.js';
 
 const OCTAL_7777 = 0o7777;
 const OCTAL_PATTERN: RegExp = /^[0-7]{3,4}$/u;
 
 /** POSIX octal and symbolic mode parser backed by injected collaborators. */
-export class PosixModeParser implements ModeParser {
-  private readonly bitwise: Ro<BitwiseOperations>;
+export class PosixModeParser {
+  private readonly bitwise: Ro<IntegerBitwiseOperations>;
 
-  private readonly clauses: ModeClauseApplier;
+  private readonly clauses: Ro<PosixModeClauseApplier>;
 
   private readonly modeMask: number = OCTAL_7777;
 
@@ -23,7 +23,7 @@ export class PosixModeParser implements ModeParser {
 
   private readonly zero: number = ZERO;
 
-  public constructor(bitwise: Ro<BitwiseOperations>, clauses: ModeClauseApplier) {
+  public constructor(bitwise: Ro<IntegerBitwiseOperations>, clauses: Ro<PosixModeClauseApplier>) {
     this.bitwise = bitwise;
     this.clauses = clauses;
   }

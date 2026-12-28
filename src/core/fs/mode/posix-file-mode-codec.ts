@@ -1,9 +1,9 @@
-import type { BitwiseOperations } from '../../support/bitwise/bitwise-operations.js';
+
 import { EIGHT } from '../../support/numbers/eight.js';
 import type { FileModeCodec } from './file-mode-codec.js';
 import { FOUR } from '../../support/numbers/four.js';
 import { IntegerBitwiseOperations } from '../../support/bitwise/integer-bitwise-operations.js';
-import type { ModeParser } from './mode-parser.js';
+
 import { NamedRegexGroups } from '../../support/regex/named-regex-groups.js';
 import { OCTAL_022 } from '../../support/numbers/octal-022.js';
 import { PosixModeClauseApplier } from './posix-mode-clause-applier.js';
@@ -45,13 +45,13 @@ const TYPE_CHARS: ReadonlyMap<number, string> = new Map<number, string>([
 
 /** POSIX mode formatter, parser, and umask-safe mode transformer. */
 export class PosixFileModeCodec extends RuntimeService implements FileModeCodec {
-  private readonly bitwise: Ro<BitwiseOperations>;
+  private readonly bitwise: IntegerBitwiseOperations;
 
   private readonly defaultUmask: number = OCTAL_022;
 
   private readonly modeMask: number = OCTAL_7777;
 
-  private readonly parser: ModeParser;
+  private readonly parser: PosixModeParser;
 
   private readonly radix: number = EIGHT;
 

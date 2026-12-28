@@ -23,7 +23,6 @@ import {
   Union as unionSchema,
   Unknown as unknownSchema,
 } from '@sinclair/typebox';
-import type { SchemaBuilder } from './schema-builder.js';
 
 const typeBoxBuilders = {
   array: arraySchema,
@@ -39,7 +38,7 @@ const typeBoxBuilders = {
 };
 
 /** TypeBox-backed schema builder for tool input contracts. */
-export class TypeBoxSchemaBuilder implements SchemaBuilder {
+export class TypeBoxSchemaBuilder {
   private readonly builders = typeBoxBuilders;
 
   public array<Node extends TSchema>(

@@ -1,4 +1,4 @@
-import type { ChmodApplier } from './chmod-applier.js';
+
 import type { ChmodInput } from './chmod-input.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
@@ -15,14 +15,14 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed chmod mode computation and quiet application. */
-export class ChmodModeApplier extends RuntimeService implements ChmodApplier {
-  private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
+export class ChmodModeApplier extends RuntimeService {
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly codec: Ro<FileModeCodec>;
 
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
-  private readonly numbers: Ro<NumericStatConverter> = new NumericStatConverter();
+  private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);

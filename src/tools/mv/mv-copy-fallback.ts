@@ -1,5 +1,5 @@
 import type { CopyLimiter } from '@/core/fs/copy/copy-limiter.js';
-import type { CrossDeviceFallback } from './cross-device-fallback.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { MvInput } from './mv-input.js';
@@ -16,7 +16,7 @@ import { TreeCopyAssembler } from '@/core/fs/copy/tree-copy-assembler.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Cross-device mv fallback using copy-then-remove with skip guards. */
-export class MvCopyFallback extends RuntimeService implements CrossDeviceFallback {
+export class MvCopyFallback extends RuntimeService {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly tree: Ro<TreeCopier>;

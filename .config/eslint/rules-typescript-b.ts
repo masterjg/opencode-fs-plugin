@@ -148,4 +148,8 @@ export const TYPESCRIPT_RULES_B: readonly RuleRow[] = [
     '@typescript-eslint/unified-signatures',
     ['error', { ignoreDifferentlyNamedParameters: true, ignoreOverloadsWithDifferentJSDoc: true }],
   ],
+  [
+    '@typescript-eslint/prefer-readonly-parameter-types',
+    ['error', { treatMethodsAsReadonly: true }],
+  ],
 ];

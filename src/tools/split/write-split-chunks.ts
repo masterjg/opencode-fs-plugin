@@ -1,20 +1,20 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { OutputWriter } from '@/core/fs/output/output-writer.js';
-import type { OutputWriterFactory } from '@/core/fs/output/output-writer-factory.js';
+
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
-import type { SplitChunkWriter } from './split-chunk-writer.js';
+
 import type { SplitWriteRequest } from './split-write-request.js';
 
 const OCTAL_666 = 0o666;
 
 /** Writes split chunks to sandbox-resolved output paths in parallel. */
-export class WriteSplitChunks implements SplitChunkWriter {
-  private readonly factory: Ro<OutputWriterFactory> = new SafeOutputWriterFactory();
+export class WriteSplitChunks {
+  private readonly factory: SafeOutputWriterFactory = new SafeOutputWriterFactory();
 
   private readonly mode: number = OCTAL_666;
 

@@ -1,13 +1,15 @@
 import type { CopyLimiter } from './copy-limiter.js';
+import type { FsCallRunner } from '../paths/fs-call-runner.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { MetadataPreserver } from './metadata-preserver.js';
-import type { ModeTimeMetadataPreserverDependencies } from './mode-time-metadata-preserver-dependencies.js';
+import type { IntegerBitwiseOperations } from '../../support/bitwise/integer-bitwise-operations.js';
+import type { NumericStatConverter } from '../paths/numeric-stat-converter.js';
 import { OCTAL_7777 } from '../../support/numbers/octal-7777.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { Runtime } from '../../runtime/runtime.js';
 import type { Stats } from 'node:fs';
 
 /** Preserves file mode, access time, and modification time from source stats. */
-export class ModeTimeMetadataPreserver implements MetadataPreserver {
+export class ModeTimeMetadataPreserver {
   private readonly dependencies: Ro<ModeTimeMetadataPreserverDependencies>;
 
   public constructor(dependencies: Ro<ModeTimeMetadataPreserverDependencies>) {
@@ -51,4 +53,12 @@ export class ModeTimeMetadataPreserver implements MetadataPreserver {
       );
     });
   }
+}
+
+/** Collaborators required by the metadata preserver. */
+interface ModeTimeMetadataPreserverDependencies {
+  readonly bitwise: Ro<IntegerBitwiseOperations>;
+  readonly calls: Ro<FsCallRunner>;
+  readonly numbers: Ro<NumericStatConverter>;
+  readonly runtime: Ro<Runtime>;
 }

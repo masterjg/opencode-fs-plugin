@@ -3,12 +3,12 @@ import { CurlHttpStatusChecker } from './curl-http-status-checker.js';
 import type { CurlInput } from './curl-input.js';
 import { CurlPermissionFailure } from './curl-permission-failure.js';
 import { CurlRedirectFollower } from './curl-redirect-follower.js';
-import type { CurlRedirectPolicy } from './curl-redirect-policy.js';
+
 import { CurlRedirectResolver } from './curl-redirect-resolver.js';
 import type { CurlRequest } from './curl-request.js';
 import { CurlRequestBuilder } from './curl-request-builder.js';
 import { CurlRequester } from './curl-requester.js';
-import type { CurlRequestPerformer } from './curl-request-performer.js';
+
 import { CurlResponseDeliverer } from './curl-response-deliverer.js';
 import type { FsErrorMapper } from '../../core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -26,9 +26,9 @@ interface TimeoutGuard {
 
 /** Executes the `curl` tool with timeout, redirects, and delivery. */
 export class CurlHandler implements ToolHandler<CurlInput> {
-  private readonly builder: Ro<CurlRequestBuilder> = new CurlRequestBuilder();
+  private readonly builder: CurlRequestBuilder = new CurlRequestBuilder();
 
-  private readonly redirects: Ro<CurlRedirectPolicy> = new CurlRedirectResolver();
+  private readonly redirects: CurlRedirectResolver = new CurlRedirectResolver();
 
   private static failureFor(error: unknown, errors: Ro<FsErrorMapper>): unknown {
     if (error instanceof CurlPermissionFailure) {
@@ -87,7 +87,7 @@ export class CurlHandler implements ToolHandler<CurlInput> {
     }
   }
 
-  private requesterFor(ctx: Ro<RunContext>): CurlRequestPerformer {
+  private requesterFor(ctx: Ro<RunContext>): CurlRequester {
     return new CurlRequester({
       deliverer: new CurlResponseDeliverer(ctx.runtime),
       follower: new CurlRedirectFollower(this.redirects),

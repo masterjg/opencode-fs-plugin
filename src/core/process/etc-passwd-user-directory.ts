@@ -1,7 +1,6 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import type { UserLookup } from '@/core/process/user-lookup.js';
 
 const PASSWD_PATH = '/etc/passwd';
 const NUMERIC_PATTERN: RegExp = /^\d+$/u;
@@ -15,7 +14,7 @@ interface UserTable {
 }
 
 /** Runtime-backed /etc/passwd user directory with lazy cached loading. */
-export class EtcPasswdUserDirectory extends RuntimeService implements UserLookup {
+export class EtcPasswdUserDirectory extends RuntimeService {
   private readonly idField: number = ID_FIELD;
 
   private readonly minimumFields: number = MINIMUM_FIELDS;

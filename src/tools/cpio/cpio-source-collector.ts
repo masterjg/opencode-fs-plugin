@@ -1,12 +1,11 @@
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveRequest } from '@/core/archive/archive-request.js';
-import type { ArchiveRequestResolving } from '@/core/archive/archive-request-resolving.js';
-import type { ArchiveSourceNaming } from '@/core/archive/archive-source-naming.js';
+
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/concurrent-archive-member-walker.js';
 import type { CpioInput } from './cpio-input.js';
-import type { CpioMemberBuilding } from './cpio-member-building.js';
+
 import { CpioMemberFactory } from './cpio-member-factory.js';
-import type { CpioSourceCollecting } from './cpio-source-collecting.js';
+
 import type { CpioSourceEntry } from './cpio-source-entry.js';
 import type { IO } from '@/core/contracts/io.js';
 import { RelativeArchiveSourceNamer } from '@/core/archive/relative-archive-source-namer.js';
@@ -19,12 +18,12 @@ import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Collects cpio members from stdin or requested filesystem paths. */
-export class CpioSourceCollector implements CpioSourceCollecting {
-  private readonly members: Ro<CpioMemberBuilding> = new CpioMemberFactory();
+export class CpioSourceCollector {
+  private readonly members: CpioMemberFactory = new CpioMemberFactory();
 
-  private readonly requests: Ro<ArchiveRequestResolving> = new SandboxArchiveRequestResolver();
+  private readonly requests: SandboxArchiveRequestResolver = new SandboxArchiveRequestResolver();
 
-  private readonly sourceNames: Ro<ArchiveSourceNaming> = new RelativeArchiveSourceNamer();
+  private readonly sourceNames: RelativeArchiveSourceNamer = new RelativeArchiveSourceNamer();
 
   private readonly zero: number = ZERO;
 

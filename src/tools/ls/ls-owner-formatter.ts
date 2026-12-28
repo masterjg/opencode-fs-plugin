@@ -1,18 +1,18 @@
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { LsOptions } from './ls-options.js';
+import type { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 import type { Stats } from 'node:fs';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
 import { TWO } from '@/core/support/numbers/two.js';
+import type { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 
 const BLOCK_BYTES = 512;
 type OwnerStats = Pick<Stats, 'blocks' | 'gid' | 'uid'>;
 
 interface OwnerFormatterServices {
   readonly identity: Ro<FileIdentityResolver>;
-  readonly numbers: Ro<StatNumberConverter>;
-  readonly text: Ro<TextUtilities>;
+  readonly numbers: NumericStatConverter;
+  readonly text: Ro<UnicodeTextUtilities>;
 }
 
 /** Formats ls owner, group, and block-size columns. */
@@ -22,8 +22,8 @@ export class LsOwnerFormatter {
   /** Creates an owner formatter from identity and text services. */
   public constructor(
     identity: Ro<FileIdentityResolver>,
-    numbers: Ro<StatNumberConverter>,
-    text: Ro<TextUtilities>,
+    numbers: NumericStatConverter,
+    text: Ro<UnicodeTextUtilities>,
   ) {
     this.services = LsOwnerFormatter.composeServices(
       identity,
@@ -35,8 +35,8 @@ export class LsOwnerFormatter {
   /** Bundles constructor collaborators into one service record. */
   private static composeServices(
     identity: Ro<FileIdentityResolver>,
-    numbers: Ro<StatNumberConverter>,
-    text: Ro<TextUtilities>,
+    numbers: NumericStatConverter,
+    text: Ro<UnicodeTextUtilities>,
   ): OwnerFormatterServices {
     return {
       identity,

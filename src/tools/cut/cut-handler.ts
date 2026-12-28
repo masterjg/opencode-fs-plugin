@@ -4,8 +4,8 @@ import { CutLineSelector } from './cut-line-selector.js';
 import type { CutMode } from './cut-mode.js';
 import type { CutRange } from './cut-range.js';
 import { CutRangeParser } from './cut-range-parser.js';
-import type { CutRangeParsing } from './cut-range-parsing.js';
-import type { CutRangeSelecting } from './cut-range-selecting.js';
+
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
@@ -13,7 +13,6 @@ import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TextLine } from '@/core/text/text-line.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -26,11 +25,11 @@ interface CutSelection {
 
 /** Executes cut calls over files or stdin with field, char, or byte modes. */
 export class CutHandler extends TextToolHandler<CutInput> implements ToolHandler<CutInput> {
-  private readonly parser: CutRangeParsing = new CutRangeParser(new NamedRegexGroups());
+  private readonly parser: CutRangeParser = new CutRangeParser(new NamedRegexGroups());
 
-  private readonly results: TextResultBuilder = new NewlineResultBuilder(new BufferResultFactory());
+  private readonly results: FactoryResultBuilder = new NewlineResultBuilder(new BufferResultFactory());
 
-  private readonly selector: CutRangeSelecting = new CutLineSelector(
+  private readonly selector: CutLineSelector = new CutLineSelector(
     new UnicodeTextUtilities(new NamedRegexGroups()),
   );
 

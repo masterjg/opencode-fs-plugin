@@ -1,17 +1,18 @@
+import type { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
-import type { CpPathResolverDependencies } from './cp-path-resolver-dependencies.js';
 import type { CpSource } from './cp-source.js';
-import type { CpSourcesResolver } from './cp-sources-resolver.js';
+import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import type { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Sandbox-backed cp source resolver with symlink referent capture. */
-export class CpPathResolver implements CpSourcesResolver {
+export class CpPathResolver {
   private readonly dependencies: Ro<CpPathResolverDependencies>;
 
   public constructor(dependencies: Ro<CpPathResolverDependencies>) {
@@ -66,4 +67,11 @@ export class CpPathResolver implements CpSourcesResolver {
       requested,
     };
   }
+}
+
+/** Collaborators used by the cp source resolver. */
+interface CpPathResolverDependencies {
+  readonly aliases: Ro<AliasInputResolver>;
+  readonly metadata: Ro<FileMetadataReader>;
+  readonly numbers: Ro<NumericStatConverter>;
 }

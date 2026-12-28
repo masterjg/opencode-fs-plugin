@@ -1,27 +1,35 @@
-import type { ArchiveSourcePermissionChecking } from '@/core/archive/archive-source-permission-checking.js';
+import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
 import { SIX } from '@/core/support/numbers/six.js';
+
 import { SourceArchivePermissionChecker } from '@/core/archive/source-archive-permission-checker.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZipArchiveCompleter } from './zip-archive-completer.js';
-import type { ZipArchiveCompleting } from './zip-archive-completing.js';
+import type { ZipCreationInput } from '@/core/archive/zip/zip-creation-input.js';
+
 import { ZipFile } from 'yazl';
 import { ZipMemberAppender } from './zip-member-appender.js';
-import type { ZipMemberAppending } from './zip-member-appending.js';
-import type { ZipPathArchiveCreation } from './zip-path-archive-creation.js';
+
 import type { ZipWriter } from './zip-writer.js';
 
 /** Creates ZIP archives from collected filesystem members with permission checks. */
-export class ZipPathArchiveCreator implements ZipPathArchiveCreation {
-  private readonly appender: Ro<ZipMemberAppending> = new ZipMemberAppender();
+export class ZipPathArchiveCreator {
+  private readonly appender: ZipMemberAppender = new ZipMemberAppender();
 
-  private readonly completer: Ro<ZipArchiveCompleting> = new ZipArchiveCompleter();
+  private readonly completer: ZipArchiveCompleter = new ZipArchiveCompleter();
 
   private readonly defaultLevel: number = SIX;
 
-  private readonly permissions: Ro<ArchiveSourcePermissionChecking> = new SourceArchivePermissionChecker();
+  private readonly permissions: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
 
-  public readonly create: ZipPathArchiveCreation['create'] = async (
+  public readonly create: (
+    ctx: Ro<RunContext>,
+    input: Ro<ZipCreationInput>,
+    members: Ro<readonly SourceMember[]>,
+    archive: Ro<ResolvedTarget>,
+  ) => Promise<ToolResult> = async (
     ctx,
     input,
     members,

@@ -1,9 +1,8 @@
-import type { BackgroundRequestDetector } from './background-request-detector.js';
 
 const BACKGROUND_KEY = 'background';
 
 /** Detects a true background flag on an object payload. */
-export class BackgroundFlagDetector implements BackgroundRequestDetector {
+export class BackgroundFlagDetector {
   private readonly backgroundKey: string = BACKGROUND_KEY;
 
   public isBackground(value: unknown): boolean {

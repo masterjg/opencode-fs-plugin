@@ -1,14 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { FoldInput } from './fold-input.js';
+
 import { FoldLineWrapper } from './fold-line-wrapper.js';
-import type { FoldLineWrapping } from './fold-line-wrapping.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import type { LineTextInput } from '@/core/text/line-text-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TextLine } from '@/core/text/text-line.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -18,9 +18,9 @@ const NEWLINE = '\n';
 
 /** Executes fold calls by wrapping decoded input lines. */
 export class FoldHandler extends TextToolHandler<FoldInput> implements ToolHandler<FoldInput> {
-  private readonly results: TextResultBuilder = new JoinedResultBuilder(new BufferResultFactory());
+  private readonly results: FactoryResultBuilder = new JoinedResultBuilder(new BufferResultFactory());
 
-  private readonly wrapper: FoldLineWrapping = new FoldLineWrapper();
+  private readonly wrapper: FoldLineWrapper = new FoldLineWrapper();
 
   public async execute(
     ctx: Ro<RunContext>,

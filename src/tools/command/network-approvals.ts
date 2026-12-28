@@ -1,10 +1,42 @@
 import type { ApprovedPath } from './approved-path.js';
+import type { PermissionGate } from '@/core/permissions/permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Network host and external path approvals tracked for one command call. */
-export interface NetworkApprovals {
-  readonly approve: (entries: readonly Ro<ApprovedPath>[]) => void;
-  readonly approved: readonly Ro<ApprovedPath>[];
-  readonly assert: (resource: string) => Promise<void>;
-  readonly resources: readonly string[];
+export class NetworkApprovals {
+  private readonly approvedEntries: ApprovedPath[] = [];
+
+  private readonly gate: Ro<PermissionGate>;
+
+  private readonly resourcesList: string[] = [];
+
+  public constructor(gate: Ro<PermissionGate>, entries: readonly Ro<ApprovedPath>[] = []) {
+    this.gate = gate;
+    this.approve(entries);
+  }
+
+  public get approved(): readonly Ro<ApprovedPath>[] {
+    return this.approvedEntries.map((entry: ApprovedPath): ApprovedPath => ({ full: entry.full }));
+  }
+
+  public get resources(): readonly string[] {
+    return [...this.resourcesList];
+  }
+
+  public approve(entries: readonly Ro<ApprovedPath>[]): void {
+    for (const entry of entries) {
+      if (!this.approvedEntries.some(
+        (existing: ApprovedPath): boolean => existing.full === entry.full,
+      )) {
+        this.approvedEntries.push({ full: entry.full });
+      }
+    }
+  }
+
+  public async assert(resource: string): Promise<void> {
+    await this.gate.assertTrusted([resource]);
+    if (!this.resourcesList.includes(resource)) {
+      this.resourcesList.push(resource);
+    }
+  }
 }

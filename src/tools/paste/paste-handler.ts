@@ -1,18 +1,17 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinPasteLines } from './join-paste-lines.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+
 import type { PasteInput } from './paste-input.js';
-import type { PasteJoiner } from './paste-joiner.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
@@ -24,11 +23,11 @@ const DEFAULT_DELIMITER = '\t';
 export class PasteHandler extends TextToolHandler<PasteInput> implements ToolHandler<PasteInput> {
   private readonly delimiter: string = DEFAULT_DELIMITER;
 
-  private readonly joiner: PasteJoiner = new JoinPasteLines();
+  private readonly joiner: JoinPasteLines = new JoinPasteLines();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly textUtilities: TextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
+  private readonly textUtilities: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
 
   /** Executes one paste request and returns joined rows. */
   public async execute(
@@ -50,7 +49,7 @@ export class PasteHandler extends TextToolHandler<PasteInput> implements ToolHan
       delimiters,
       input.serial ?? false,
     );
-    const builder: TextResultBuilder = new BlockResultBuilder(this.results);
+    const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(rows, { rows: rows.length });
   }
 

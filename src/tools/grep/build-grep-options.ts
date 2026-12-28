@@ -1,6 +1,6 @@
 import type { GrepInput } from './grep-input.js';
 import type { GrepOptions } from './grep-options.js';
-import type { PatternCompiling } from '../../core/support/regex/pattern-compiling.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ValidatedPatternCompiler } from './validated-pattern-compiler.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -21,7 +21,7 @@ interface GrepBounds {
 
 /** Compiles grep patterns and derives shared resolved search options. */
 export class BuildGrepOptions {
-  private readonly compiler: Ro<PatternCompiling> = new ValidatedPatternCompiler();
+  private readonly compiler: ValidatedPatternCompiler = new ValidatedPatternCompiler();
 
   private readonly empty: string = EMPTY;
 

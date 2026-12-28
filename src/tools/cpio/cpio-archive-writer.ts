@@ -1,32 +1,34 @@
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
-import type { ArchiveOutputWriting } from '@/core/archive/archive-output-writing.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CpioArchiveCreating } from './cpio-archive-creating.js';
-import type { CpioEncoding } from './cpio-encoding.js';
-import type { CpioSourceCollecting } from './cpio-source-collecting.js';
+import type { CpioInput } from './cpio-input.js';
 import { CpioSourceCollector } from './cpio-source-collector.js';
+import type { IO } from '@/core/contracts/io.js';
+
 import { NewcCpioEncoder } from './newc-cpio-encoder.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
+import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+
+import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from '@/core/archive/safe-archive-output-writer.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Encodes collected cpio entries and writes the archive output. */
-export class CpioArchiveWriter implements CpioArchiveCreating {
-  private readonly encoder: Ro<CpioEncoding> = new NewcCpioEncoder();
+export class CpioArchiveWriter {
+  private readonly encoder: NewcCpioEncoder = new NewcCpioEncoder();
 
-  private readonly outputs: Ro<ArchiveOutputWriting> = new SafeArchiveOutputWriter();
+  private readonly outputs: SafeArchiveOutputWriter = new SafeArchiveOutputWriter();
 
-  private readonly results: Ro<ResultFactory> = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly sources: Ro<CpioSourceCollecting> = new CpioSourceCollector();
+  private readonly sources: CpioSourceCollector = new CpioSourceCollector();
 
-  public readonly create: CpioArchiveCreating['create'] = async (
-    ctx,
-    input,
-    io,
-    archive,
-  ): Promise<ToolResult> => {
+  public async create(
+    ctx: Ro<RunContext>,
+    input: Ro<CpioInput>,
+    io: Ro<IO>,
+    archive: Ro<ResolvedTarget>,
+  ): Promise<ToolResult> {
     const entries: ArchiveMember[] = await this.sources.collect(
       ctx,
       input,
@@ -43,5 +45,5 @@ export class CpioArchiveWriter implements CpioArchiveCreating {
       archive: input.archive,
       members: names.length,
     });
-  };
+  }
 }

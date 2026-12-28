@@ -1,6 +1,6 @@
-import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
+import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+import type { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const EMPTY = '';
@@ -9,12 +9,12 @@ const PERCENT = '%';
 
 /** Renders printf-style stat format strings with escapes and percent tokens. */
 export class StatFormatParser {
-  private readonly groups: Ro<RegexGroups>;
+  private readonly groups: Ro<NamedRegexGroups>;
 
-  private readonly text: Ro<TextUtilities>;
+  private readonly text: Ro<UnicodeTextUtilities>;
 
   /** Creates a parser from text and regex-group helpers. */
-  public constructor(text: Ro<TextUtilities>, groups: Ro<RegexGroups>) {
+  public constructor(text: Ro<UnicodeTextUtilities>, groups: Ro<NamedRegexGroups>) {
     this.groups = groups;
     this.text = text;
   }

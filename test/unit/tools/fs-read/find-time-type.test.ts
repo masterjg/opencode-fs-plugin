@@ -47,11 +47,7 @@ it('matches filesystem type predicates', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const file = findSupport.path(fixture, 'tree/a.txt');
     const stats = await fixture.lstat('tree/a.txt');
-    const fsType = await new MatchFindType(fixture.runtime).filesystemType(
-      file,
-      new Map<string, string>(),
-      stats.dev,
-    );
+    const fsType = await new MatchFindType(fixture.runtime).filesystemType(file, stats.dev);
     const matched = await findSupport.invoke(fixture, { fstype: fsType, paths: ['tree/a.txt'] });
     expect(matched.metadata).toEqual({ found: ONE });
     const mismatch = await findSupport.invoke(fixture, {

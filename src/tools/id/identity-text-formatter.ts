@@ -1,4 +1,4 @@
-import type { IdentityFormatter } from './identity-formatter.js';
+
 import type { IdentityGroup } from './identity-group.js';
 import type { IdentityState } from './identity-state.js';
 import type { IdInput } from './id-input.js';
@@ -9,7 +9,7 @@ const NEWLINE = '\n';
 const USER_ONLY = 'user';
 
 /** Formats identity states into GNU `id`-compatible output. */
-export class IdentityTextFormatter implements IdentityFormatter {
+export class IdentityTextFormatter {
   private readonly groupOnly: string = GROUP_ONLY;
 
   private readonly newline: string = NEWLINE;

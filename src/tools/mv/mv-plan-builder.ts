@@ -1,9 +1,10 @@
 import * as path from 'node:path';
+import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import type { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
+import type { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
 import type { MvJob } from './mv-job.js';
 import type { MvPlan } from './mv-plan.js';
-import type { MvPlanBuilderDependencies } from './mv-plan-builder-dependencies.js';
-import type { MvPlanner } from './mv-planner.js';
 import type { MvSource } from './mv-source.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
@@ -13,7 +14,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
 /** Metadata-backed mv source collector and destination job planner. */
-export class MvPlanBuilder implements MvPlanner {
+export class MvPlanBuilder {
   private readonly dependencies: Ro<MvPlanBuilderDependencies>;
 
   public constructor(dependencies: Ro<MvPlanBuilderDependencies>) {
@@ -100,4 +101,11 @@ export class MvPlanBuilder implements MvPlanner {
       await this.assertNotReferent(job);
     });
   }
+}
+
+/** Collaborators used by the mv plan builder. */
+interface MvPlanBuilderDependencies {
+  readonly metadata: Ro<FileMetadataReader>;
+  readonly subpaths: Ro<LexicalSubpathChecker>;
+  readonly support: Ro<MetadataCopyPlanValidator>;
 }

@@ -45,7 +45,7 @@ const readWithLocation = async (): Promise<{
   const calls: string[] = [];
   const sources = {
     agent: {
-      get: async (input: Ro<Record<string, unknown>>): Promise<unknown> => {
+      get: async (input: Ro<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>>> => {
         await Promise.resolve();
         calls.push(`agent:${JSON.stringify(input)}`);
         return { data: { permissions: MIXED_RULES } };
@@ -53,7 +53,7 @@ const readWithLocation = async (): Promise<{
     },
     location: { directory: '/workspace' },
     session: {
-      get: async (input: Ro<Record<string, unknown>>): Promise<unknown> => {
+      get: async (input: Ro<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>>> => {
         await Promise.resolve();
         calls.push(`session:${JSON.stringify(input)}`);
         return { permissions: SESSION_RULES };
@@ -71,7 +71,7 @@ const readWithoutLocation = async (): Promise<{
 }> => {
   const inputs: Ro<Record<string, unknown>>[] = [];
   const agent = {
-    get: async (input: Ro<Record<string, unknown>>): Promise<unknown> => {
+    get: async (input: Ro<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>>> => {
       await Promise.resolve();
       inputs.push(input);
       return { data: FIVE, permissions: SESSION_RULES };
@@ -96,13 +96,13 @@ const readMalformed = async (): Promise<{
     session: { get: ONE },
   };
   const nullResult = {
-    get: async (): Promise<unknown> => {
+    get: async (): Promise<null> => {
       await Promise.resolve();
       return null;
     },
   };
   const rejecting = {
-    get: async (): Promise<unknown> => await Promise.reject(new Error('unavailable')),
+    get: async (): Promise<never> => await Promise.reject(new Error('unavailable')),
   };
   const malformedRules: PermissionRules = await new HostPermissionRulesReader(malformed).read(CONTEXT);
   const nullRules: PermissionRules = await new HostPermissionRulesReader({ agent: nullResult }).read(CONTEXT);

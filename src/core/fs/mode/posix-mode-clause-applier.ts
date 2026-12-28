@@ -1,6 +1,8 @@
 import { FsError } from '../../support/errors/fs-error.js';
-import type { ModeClauseApplier } from './mode-clause-applier.js';
-import type { PosixModeClauseApplierDependencies } from './posix-mode-clause-applier-dependencies.js';
+import type { IntegerBitwiseOperations } from '../../support/bitwise/integer-bitwise-operations.js';
+import type { NamedRegexGroups } from '../../support/regex/named-regex-groups.js';
+import type { PosixPermissionBitsResolver } from './posix-permission-bits-resolver.js';
+import type { PosixWhoMaskResolver } from './posix-who-mask-resolver.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
@@ -14,7 +16,7 @@ interface ClauseParts {
 }
 
 /** POSIX symbolic clause applier using injected collaborators. */
-export class PosixModeClauseApplier implements ModeClauseApplier {
+export class PosixModeClauseApplier {
   private readonly clausePattern: RegExp = CLAUSE_PATTERN;
 
   private readonly dependencies: Ro<PosixModeClauseApplierDependencies>;
@@ -111,4 +113,12 @@ export class PosixModeClauseApplier implements ModeClauseApplier {
       ),
     };
   }
+}
+
+/** Collaborators used by the POSIX symbolic mode clause applier. */
+interface PosixModeClauseApplierDependencies {
+  readonly bitwise: Ro<IntegerBitwiseOperations>;
+  readonly permissionBits: Ro<PosixPermissionBitsResolver>;
+  readonly regexGroups: Ro<NamedRegexGroups>;
+  readonly whoMasks: Ro<PosixWhoMaskResolver>;
 }

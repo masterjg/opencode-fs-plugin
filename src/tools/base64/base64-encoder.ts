@@ -1,17 +1,16 @@
-import type { Base64Encoding } from './base64-encoding.js';
-import type { Base64Wrapping } from './base64-wrapping.js';
+
+import type { Base64LineWrapper } from './base64-line-wrapper.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Encodes base64 input data and reports byte metadata. */
-export class Base64Encoder implements Base64Encoding {
-  private readonly results: Ro<ResultFactory>;
+export class Base64Encoder {
+  private readonly results: BufferResultFactory;
 
-  private readonly wrapper: Ro<Base64Wrapping>;
+  private readonly wrapper: Base64LineWrapper;
 
-  public constructor(results: Ro<ResultFactory>, wrapper: Ro<Base64Wrapping>) {
+  public constructor(results: BufferResultFactory, wrapper: Base64LineWrapper) {
     this.results = results;
     this.wrapper = wrapper;
   }

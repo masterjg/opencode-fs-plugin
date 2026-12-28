@@ -2,23 +2,23 @@ import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
+import type { RemovalOutcome } from '@/core/fs/paths/removal-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { RmdirInput } from './rmdir-input.js';
-import type { RmdirOutcome } from './rmdir-outcome.js';
-import type { RmdirRemover } from './rmdir-remover.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
-const EMPTY_OUTCOME: RmdirOutcome = {
+const EMPTY_OUTCOME: RemovalOutcome = {
   removed: [],
   warnings: [],
 };
 
 /** Runtime-backed rmdir remover with parent-chain and non-empty handling. */
-export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemover {
+export class RmdirDirectoryRemover extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private static assertDirectory(requested: string, stats: Ro<Stats>): void {
@@ -42,7 +42,7 @@ export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemove
     ctx: Ro<RunContext>,
     input: Ro<RmdirInput>,
     requested: string,
-  ): Promise<RmdirOutcome> {
+  ): Promise<RemovalOutcome> {
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
     ctx.sandbox.assertSafeToDelete(target.full);
     await ctx.permission.assert([RmdirDirectoryRemover.permissionEntry(ctx, target)]);
@@ -65,7 +65,7 @@ export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemove
     requested: string,
     full: string,
     input: Ro<RmdirInput>,
-  ): Promise<RmdirOutcome> {
+  ): Promise<RemovalOutcome> {
     try {
       await this.runtime.fs.rmdir(full);
     } catch (error: unknown) {
@@ -99,7 +99,7 @@ export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemove
     ctx: Ro<RunContext>,
     input: Ro<RmdirInput>,
     current: string,
-  ): Promise<RmdirOutcome> {
+  ): Promise<RemovalOutcome> {
     const { sandbox } = ctx;
     if (!sandbox.isWithin(current) || current === sandbox.root) {
       return EMPTY_OUTCOME;
@@ -110,7 +110,7 @@ export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemove
       return EMPTY_OUTCOME;
     }
     const label: string = sandbox.resource(current);
-    const rest: RmdirOutcome = await this.removeParentStep(
+    const rest: RemovalOutcome = await this.removeParentStep(
       ctx,
       input,
       path.dirname(current),
@@ -128,8 +128,8 @@ export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemove
     input: Ro<RmdirInput>,
     requested: string,
     target: Ro<ResolvedTarget>,
-  ): Promise<RmdirOutcome> {
-    const outcome: RmdirOutcome = await this.removeDirectory(
+  ): Promise<RemovalOutcome> {
+    const outcome: RemovalOutcome = await this.removeDirectory(
       requested,
       target.full,
       input,
@@ -137,7 +137,7 @@ export class RmdirDirectoryRemover extends RuntimeService implements RmdirRemove
     if (outcome.removed.length === ZERO || !(input.parents ?? false)) {
       return outcome;
     }
-    const parents: RmdirOutcome = await this.removeParentStep(
+    const parents: RemovalOutcome = await this.removeParentStep(
       ctx,
       input,
       path.dirname(target.full),

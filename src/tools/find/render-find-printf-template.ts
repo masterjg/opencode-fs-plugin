@@ -1,12 +1,12 @@
-import type { FindPrintfTemplate } from './find-printf-template.js';
+
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { PrintfValues } from './printf-values.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import { TWO } from '@/core/support/numbers/two.js';
+import type { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 type PrintfTimeField = 'A' | 'C' | 'T';
@@ -17,17 +17,17 @@ interface DirectiveResult {
 }
 
 /** Expands GNU find printf templates against resolved directive values. */
-export class RenderFindPrintfTemplate implements FindPrintfTemplate {
+export class RenderFindPrintfTemplate {
   private readonly absent: undefined = NO_VALUE;
 
-  private readonly texts: Ro<TextUtilities>;
+  private readonly texts: Ro<UnicodeTextUtilities>;
 
   private readonly thousand: number = THOUSAND;
 
   private readonly zero: number = ZERO;
 
   /** Creates a template renderer from text utilities. */
-  public constructor(texts: Ro<TextUtilities>) {
+  public constructor(texts: Ro<UnicodeTextUtilities>) {
     this.texts = texts;
   }
 

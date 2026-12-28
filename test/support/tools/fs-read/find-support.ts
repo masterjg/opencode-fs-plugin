@@ -151,11 +151,7 @@ const filesystemProbe = async function filesystemProbe(
 }> {
   const stats: Stats = await alphaStats(fixture, 'x');
   const type = new MatchFindType(fixture.runtime);
-  const value: string = await type.filesystemType(
-    'alpha',
-    new Map<string, string>(),
-    stats.dev,
-  );
+  const value: string = await type.filesystemType('alpha', stats.dev);
   return {
     stats,
     type,

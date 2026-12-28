@@ -1,7 +1,5 @@
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
-import type { CpioEncoding } from './cpio-encoding.js';
-import type { CpioHeaderEncoding } from './cpio-header-encoding.js';
-import type { CpioPadding } from './cpio-padding.js';
+
 import { FourByteCpioPadding } from './four-byte-cpio-padding.js';
 import { NewcCpioHeaderEncoder } from './newc-cpio-header-encoder.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -13,14 +11,14 @@ const HEADER_LENGTH = 110;
 const TRAILER_NAME = 'TRAILER!!!\0';
 
 /** Encodes cpio members and a trailer into a GNU-padded newc archive. */
-export class NewcCpioEncoder implements CpioEncoding {
+export class NewcCpioEncoder {
   private readonly headerLength: number = HEADER_LENGTH;
 
-  private readonly headers: Ro<CpioHeaderEncoding>;
+  private readonly headers: NewcCpioHeaderEncoder;
 
   private readonly one: number = ONE;
 
-  private readonly padding: Ro<CpioPadding> = new FourByteCpioPadding();
+  private readonly padding: FourByteCpioPadding = new FourByteCpioPadding();
 
   private readonly thousand: number = THOUSAND;
 
@@ -28,7 +26,7 @@ export class NewcCpioEncoder implements CpioEncoding {
 
   private readonly zero: number = ZERO;
 
-  public constructor(headers: Ro<CpioHeaderEncoding> = new NewcCpioHeaderEncoder()) {
+  public constructor(headers: NewcCpioHeaderEncoder = new NewcCpioHeaderEncoder()) {
     this.headers = headers;
   }
 

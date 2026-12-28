@@ -4,6 +4,7 @@ import { BackgroundFlagDetector } from '@/core/execution/background/background-f
 import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/background-flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/format/binary-aware-result-renderer.js';
 import { CatalogToolBatchRegistrar } from '@/plugin/catalog-tool-batch-registrar.js';
+import type { Disposable } from '@/core/contracts/disposable.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { executionSupport } from '@support/execution/execution-support.js';
@@ -18,7 +19,6 @@ import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
 import { schema } from '@support/schema/schema.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { ToolEditorWriter } from '@/plugin/tool-editor-writer.js';
-import type { ToolTransformHandle } from '@/plugin/tool-transform-handle.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -37,12 +37,12 @@ const makeRegistrar = (): CatalogToolBatchRegistrar => {
 
 const makeContext = (
   editor: Ro<ToolEditorWriter>,
-  handle: ToolTransformHandle,
+  handle: Disposable,
 ): SetupContext => pluginSupport.setupContext({
   tool: {
     transform: async (
       callback: (current: Ro<ToolEditorWriter>) => void,
-    ): Promise<ToolTransformHandle> => {
+    ): Promise<Disposable> => {
       await Promise.resolve();
       callback(editor);
       return handle;
@@ -90,7 +90,7 @@ const assertInvocation = async (
 it('registers the namespace and catalog tools through the host transform', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     const editor = new RecordingToolEditor();
-    const handle: ToolTransformHandle = {
+    const handle: Disposable = {
       dispose: async (): Promise<void> => await Promise.resolve(),
     };
     const gates = new RecordingGateFactory();

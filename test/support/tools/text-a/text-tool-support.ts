@@ -19,7 +19,7 @@ type BaseFixture = SandboxFixture<Runtime>;
 interface TextFixture extends BaseFixture {
   readonly ctx: Ro<RunContext>;
   readonly permission: Ro<RecordingPermissionGate>;
-  readonly reader: Ro<BufferedStreamReader>;
+  readonly reader: BufferedStreamReader;
 }
 
 interface TextContextParts {
@@ -54,7 +54,7 @@ const makeFixture = (base: Ro<BaseFixture>): TextFixture => {
   };
 };
 
-const contextWith = (fixture: Ro<TextFixture>, parts: Ro<TextContextParts>): TextFixture => {
+const contextWith = (fixture: Readonly<TextFixture>, parts: Ro<TextContextParts>): TextFixture => {
   const runtime: Ro<Runtime> = parts.runtime ?? fixture.runtime;
   const sandbox: Ro<Sandbox> = parts.sandbox ?? fixture.sandbox;
   const permission: Ro<RecordingPermissionGate> = parts.permission ?? fixture.permission;
@@ -78,13 +78,13 @@ const runtimeWith = (base: Ro<Runtime>, parts: Ro<RuntimeParts>): Ro<Runtime> =>
   parts,
 );
 
-const stdin = (fixture: Ro<TextFixture>, value: string): Ro<AsyncIterable<Buffer>> => fixture.reader.singleChunk(
+const stdin = (fixture: Readonly<TextFixture>, value: string): Ro<AsyncIterable<Buffer>> => fixture.reader.singleChunk(
   Buffer.from(value, 'utf8'),
 );
 
 const rejects = async <I>(
   tool: Ro<ToolSpec<I>>,
-  fixture: Ro<TextFixture>,
+  fixture: Readonly<TextFixture>,
   input: NoInfer<Ro<I>>,
   code: string = 'invalid',
   io?: Ro<IO>,
@@ -98,7 +98,7 @@ const rejects = async <I>(
 };
 
 const withTextFixture = async (
-  run: (fixture: Ro<TextFixture>) => void | Promise<void>,
+  run: (fixture: Readonly<TextFixture>) => void | Promise<void>,
 ): Promise<void> => {
   await sandboxSupport.withSandbox(async (base: Ro<BaseFixture>): Promise<void> => {
     await run(makeFixture(base));

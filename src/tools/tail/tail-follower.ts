@@ -5,8 +5,8 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Stats } from 'node:fs';
-import type { TailBufferSlicing } from './tail-buffer-slicing.js';
-import type { TailFollowing } from './tail-following.js';
+import type { TailBufferSlicer } from './tail-buffer-slicer.js';
+
 import type { TailFollowOptions } from './tail-follow-options.js';
 import type { TailFollowRun } from './tail-follow-run.js';
 import type { TailFollowState } from './tail-follow-state.js';
@@ -22,12 +22,12 @@ const MIN_INTERVAL_MS = 50;
 const MIN_TIMEOUT_MS = 100;
 
 /** Follows appended file data using bounded polling and a byte cap. */
-export class TailFollower implements TailFollowing {
-  private readonly buffer: Ro<TailBufferSlicing>;
+export class TailFollower {
+  private readonly buffer: TailBufferSlicer;
 
   private readonly zero: number = ZERO;
 
-  public constructor(buffer: Ro<TailBufferSlicing>) {
+  public constructor(buffer: TailBufferSlicer) {
     this.buffer = buffer;
   }
 

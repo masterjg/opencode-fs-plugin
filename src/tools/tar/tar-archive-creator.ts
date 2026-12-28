@@ -1,23 +1,22 @@
 import * as tar from 'tar-stream';
 import type { ArchiveInlineMember } from '@/core/archive/archive-inline-member.js';
-import type { ArchiveResultBuilding } from '@/core/archive/archive-result-building.js';
-import type { ArchiveSourcePermissionChecking } from '@/core/archive/archive-source-permission-checking.js';
+
 import { InlineArchiveMemberReader } from '@/core/archive/inline-archive-member-reader.js';
-import type { InlineMemberReading } from '@/core/archive/inline-member-reading.js';
+
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SourceArchivePermissionChecker } from '@/core/archive/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/source-member.js';
-import type { TarArchiveCreating } from './tar-archive-creating.js';
+
 import { TarArchiveFinalizer } from './tar-archive-finalizer.js';
-import type { TarArchiveFinalizing } from './tar-archive-finalizing.js';
+
 import type { TarArchivePlan } from './tar-archive-plan.js';
 import type { TarInput } from './tar-input.js';
 import { TarMemberAppender } from './tar-member-appender.js';
-import type { TarMemberAppending } from './tar-member-appending.js';
+
 import { TarSourceCollector } from './tar-source-collector.js';
-import type { TarStreamHeaderCreating } from './tar-stream-header-creating.js';
+
 import { TarStreamHeaderFactory } from './tar-stream-header-factory.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/workspace-archive-result-builder.js';
@@ -30,18 +29,18 @@ interface StreamCreationRequest {
 }
 
 /** Creates tar archives from paths, inline text, or stdin bytes. */
-export class TarArchiveCreator implements TarArchiveCreating {
-  private readonly appender: Ro<TarMemberAppending> = new TarMemberAppender();
+export class TarArchiveCreator {
+  private readonly appender: TarMemberAppender = new TarMemberAppender();
 
-  private readonly finalizer: Ro<TarArchiveFinalizing> = new TarArchiveFinalizer();
+  private readonly finalizer: TarArchiveFinalizer = new TarArchiveFinalizer();
 
-  private readonly headers: Ro<TarStreamHeaderCreating> = new TarStreamHeaderFactory();
+  private readonly headers: TarStreamHeaderFactory = new TarStreamHeaderFactory();
 
-  private readonly members: Ro<InlineMemberReading> = new InlineArchiveMemberReader();
+  private readonly members: InlineArchiveMemberReader = new InlineArchiveMemberReader();
 
-  private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
+  private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
-  private readonly sources: Ro<ArchiveSourcePermissionChecking> = new SourceArchivePermissionChecker();
+  private readonly sources: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
 
   private readonly zero: number = ZERO;
 
@@ -52,7 +51,12 @@ export class TarArchiveCreator implements TarArchiveCreating {
     return (await ctx.sandbox.resolveFollow(input.directory)).full;
   }
 
-  public readonly create: TarArchiveCreating['create'] = async (
+  public readonly create: (
+    ctx: Ro<RunContext>,
+    input: Ro<TarInput>,
+    io: Ro<IO>,
+    plan: Ro<TarArchivePlan>,
+  ) => Promise<ToolResult> = async (
     ctx,
     input,
     io,

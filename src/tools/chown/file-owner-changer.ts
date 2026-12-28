@@ -1,13 +1,13 @@
 import type { ChownEntry } from './chown-entry.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
-import type { OwnerChanger } from './owner-changer.js';
+
 import type { Ownership } from './ownership.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed chown syscall wrapper that preserves unaffected ids. */
-export class FileOwnerChanger extends RuntimeService implements OwnerChanger {
+export class FileOwnerChanger extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
   public async change(

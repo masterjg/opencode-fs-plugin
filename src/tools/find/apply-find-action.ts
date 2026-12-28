@@ -1,18 +1,16 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DeleteFindEntry } from './delete-find-entry.js';
 import type { FindAction } from './find-action.js';
-import type { FindActionApplying } from './find-action-applying.js';
+
 import type { FindEntry } from './find-entry.js';
-import type { FindEntryDeleting } from './find-entry-deleting.js';
-import type { FindEntryTrashing } from './find-entry-trashing.js';
+
 import type { FindInput } from './find-input.js';
-import type { FindTrashPathProvider } from './find-trash-path-provider.js';
-import type { FindTrashPaths } from './find-trash-paths.js';
-import { ResolveFindTrashPath } from './resolve-find-trash-path.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
-import { TrashFindEntry } from './trash-find-entry.js';
+import type { TrashBatch } from '@/core/fs/trash/trash-batch.js';
+import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface TrashResult {
@@ -25,16 +23,24 @@ interface TrashResult {
  * Removals use the `fs_rm` or `fs_trash` gates through `permissionFor`;
  * trash directory access uses that action's trusted assertions.
  */
-export class ApplyFindAction implements FindActionApplying {
-  private readonly deleteEntry: Ro<FindEntryDeleting> = new DeleteFindEntry();
-
-  private readonly paths: FindTrashPathProvider = new ResolveFindTrashPath();
+export class ApplyFindAction {
+  private readonly deleteEntry: DeleteFindEntry = new DeleteFindEntry();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly trashEntry: Ro<FindEntryTrashing> = new TrashFindEntry();
-
   private readonly zero: number = ZERO;
+
+  /** Prepares the trash root and moves every unique entry into it. */
+  private static async trashAll(ctx: Ro<RunContext>, entries: readonly Ro<FindEntry>[]): Promise<TrashResult> {
+    const batch: TrashBatch = await new XdgHomeTrash(ctx.runtime).trashAll(
+      ctx,
+      entries.map((entry: Ro<FindEntry>): string => entry.full),
+    );
+    return {
+      root: batch.directories.root,
+      trashed: [...batch.trashed],
+    };
+  }
 
   /** Executes the selected action and returns removed or trashed metadata. */
   public async execute(
@@ -59,7 +65,7 @@ export class ApplyFindAction implements FindActionApplying {
         removed,
       });
     }
-    const result: TrashResult = await this.trashAll(ctx, unique);
+    const result: TrashResult = await ApplyFindAction.trashAll(ctx, unique);
     return this.results.text('', {
       action,
       found: found.length,
@@ -111,27 +117,5 @@ export class ApplyFindAction implements FindActionApplying {
         return depthOrder === zero ? left.full.localeCompare(right.full) : depthOrder;
       });
     return [...new Map(targets.map((entry: Ro<FindEntry>): [string, FindEntry] => [entry.full, entry])).values()];
-  }
-
-  /** Prepares the trash root and moves every unique entry into it. */
-  private async trashAll(ctx: Ro<RunContext>, entries: readonly Ro<FindEntry>[]): Promise<TrashResult> {
-    const directories: FindTrashPaths = await this.paths.prepare(
-      ctx.runtime,
-      async (resources: readonly string[]): Promise<void> => {
-        await ctx.permissionFor('fs_trash').assertTrusted(resources);
-      },
-    );
-    const trashed: string[] = [];
-    await ctx.tasks.eachSequential(entries, async (entry: Ro<FindEntry>): Promise<void> => {
-      trashed.push(await this.trashEntry.trash(
-        ctx,
-        directories,
-        entry.full,
-      ));
-    });
-    return {
-      root: directories.root,
-      trashed,
-    };
   }
 }

@@ -2,13 +2,13 @@ import * as crypto from 'node:crypto';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { ShufDelimiter } from './shuf-delimiter.js';
-import type { ShufShuffling } from './shuf-shuffling.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NEGATIVE_ONE = -ONE;
 
 /** Splits shuf records and shuffles them using random swaps. */
-export class ShuffleShufLines implements ShufShuffling {
+export class ShuffleShufLines {
   private readonly negativeOne: number = NEGATIVE_ONE;
 
   private readonly one: number = ONE;

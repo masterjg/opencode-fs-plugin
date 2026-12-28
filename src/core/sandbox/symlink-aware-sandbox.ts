@@ -10,10 +10,9 @@ import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from '../runtime/runtime.js';
 import type { Sandbox } from './sandbox.js';
 import type { SandboxContext } from './sandbox-context.js';
-import type { SandboxMetadataReader } from './sandbox-metadata-reader.js';
-import type { SandboxPathOperations } from './sandbox-path-operations.js';
+
 import type { SandboxResolveOptions } from './sandbox-resolve-options.js';
-import type { SandboxTargetResolver } from './sandbox-target-resolver.js';
+
 import { SymlinkAwareTargetResolver } from './symlink-aware-target-resolver.js';
 
 const CRITICAL_PATHS: ReadonlySet<string> = new Set(
@@ -30,11 +29,11 @@ export class SymlinkAwareSandbox implements Sandbox {
 
   private readonly context: Ro<SandboxContext>;
 
-  private readonly metadataReader: SandboxMetadataReader;
+  private readonly metadataReader: ErrorMappingMetadataReader;
 
-  private readonly pathOps: SandboxPathOperations;
+  private readonly pathOps: LexicalSandboxPathOperations;
 
-  private readonly targetResolver: SandboxTargetResolver;
+  private readonly targetResolver: SymlinkAwareTargetResolver;
 
   public constructor(
     runtime: Ro<Runtime>,

@@ -1,30 +1,30 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import type { RemovalOutcome } from '@/core/fs/paths/removal-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
+import type { RmDirectoryRemover } from './rm-directory-remover.js';
+
 import type { RmInput } from './rm-input.js';
-import type { RmOutcome } from './rm-outcome.js';
-import type { RmPathRemover } from './rm-path-remover.js';
-import type { RmRemovalStrategy } from './rm-removal-strategy.js';
+import type { RmPathResolver } from './rm-path-resolver.js';
 import type { RmTarget } from './rm-target.js';
-import type { RmTargetResolver } from './rm-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
-const EMPTY_OUTCOME: RmOutcome = {
+const EMPTY_OUTCOME: RemovalOutcome = {
   removed: [],
   warnings: [],
 };
 
 /** Single-path rm remover combining resolution, permission, and strategy. */
-export class SingleRmRemover implements RmPathRemover {
+export class SingleRmRemover {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
-  private readonly resolver: Ro<RmTargetResolver>;
+  private readonly resolver: RmPathResolver;
 
-  private readonly strategy: Ro<RmRemovalStrategy>;
+  private readonly strategy: RmDirectoryRemover;
 
-  public constructor(resolver: Ro<RmTargetResolver>, strategy: Ro<RmRemovalStrategy>) {
+  public constructor(resolver: RmPathResolver, strategy: RmDirectoryRemover) {
     this.resolver = resolver;
     this.strategy = strategy;
   }
@@ -54,7 +54,7 @@ export class SingleRmRemover implements RmPathRemover {
     ctx: Ro<RunContext>,
     input: Ro<RmInput>,
     requested: string,
-  ): Promise<RmOutcome> {
+  ): Promise<RemovalOutcome> {
     const target = await this.resolveTarget(
       ctx,
       input,
@@ -75,7 +75,7 @@ export class SingleRmRemover implements RmPathRemover {
     );
   }
 
-  private failure(input: Ro<RmInput>, error: unknown): RmOutcome {
+  private failure(input: Ro<RmInput>, error: unknown): RemovalOutcome {
     if ((input.force ?? false) && this.errors.isMissing(error)) {
       return EMPTY_OUTCOME;
     }
@@ -89,7 +89,7 @@ export class SingleRmRemover implements RmPathRemover {
     input: Ro<RmInput>,
     task: Ro<RmTarget>,
     requested: string,
-  ): Promise<RmOutcome> {
+  ): Promise<RemovalOutcome> {
     try {
       await this.strategy.delete(task, input);
     } catch (error: unknown) {

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { BuildFindPatterns } from '@/tools/find/build-find-patterns.js';
 import { findReferenceSupport } from '@support/tools/fs-read/find-reference-support.js';
 import { findSupport } from '@support/tools/fs-read/find-support.js';
-import { ResolveFindTrashPath } from '@/tools/find/resolve-find-trash-path.js';
+import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 
 it('propagates unexpected identity lookup failures through references', async (): Promise<void> => {
   await findSupport.withFixture(async (fixture): Promise<void> => {
@@ -25,8 +25,8 @@ it('propagates unexpected identity lookup failures through references', async ()
 });
 
 it('falls back to HOME and runtime homedir for trash paths', async (): Promise<void> => {
-  const resolver = new ResolveFindTrashPath();
   await findSupport.withFixture((fixture): void => {
+    const resolver = new XdgHomeTrash(fixture.runtime);
     const home = path.join(path.dirname(fixture.root), 'home');
     const expected = path.join(
       home,
@@ -34,19 +34,20 @@ it('falls back to HOME and runtime homedir for trash paths', async (): Promise<v
       'share',
       'Trash',
     );
-    expect(resolver.resolveRoot(fixture.runtime)).toBe(expected);
+    expect(resolver.resolve().root).toBe(expected);
   }, {
     env: (base: string): Readonly<Record<string, string | undefined>> => Object.fromEntries([
       ['HOME', path.join(path.dirname(base), 'home')],
     ]),
   });
   await findSupport.withFixture((fixture): void => {
+    const resolver = new XdgHomeTrash(fixture.runtime);
     const trashPath = path.join(
       fixture.runtime.homedir(),
       '.local',
       'share',
       'Trash',
     );
-    expect(resolver.resolveRoot(fixture.runtime)).toBe(trashPath);
+    expect(resolver.resolve().root).toBe(trashPath);
   }, { env: (): Readonly<Record<string, string | undefined>> => ({}) });
 });

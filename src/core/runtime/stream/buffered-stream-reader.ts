@@ -3,13 +3,13 @@ import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { ONE } from '../../support/numbers/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { StreamReader } from './stream-reader.js';
+
 import { TEN } from '../../support/numbers/ten.js';
 import type { TextLineChunk } from './text-line-chunk.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 /** Stream reader that collects, splits, and concatenates async buffer sources. */
-export class BufferedStreamReader implements StreamReader {
+export class BufferedStreamReader {
   private readonly errors: ErrorNormalizer;
 
   private readonly newline: string = String.fromCharCode(TEN);

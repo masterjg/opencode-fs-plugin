@@ -11,6 +11,7 @@ import { processContextSupport } from '@support/tools/process/process-context-su
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SequentialPipeStagesRunner } from '@/tools/pipe/sequential-pipe-stages-runner.js';
 import { THREE } from '@/core/support/numbers/three.js';
+import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 it('registers and resolves pipe tools', (): void => {
@@ -24,7 +25,7 @@ it('registers and resolves pipe tools', (): void => {
   expect(empty.resolve('plain')).toBeUndefined();
   const disabled = pipeFixtureSupport.makeTool(
     'disabled',
-    async (): Promise<ReturnType<BufferResultFactory['text']>> => await Promise.resolve(
+    async (): Promise<ToolResult> => await Promise.resolve(
       new BufferResultFactory().text('none'),
     ),
     false,

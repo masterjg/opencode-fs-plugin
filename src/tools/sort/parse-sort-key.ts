@@ -1,9 +1,8 @@
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NamedRegexMatcher } from '@/core/support/regex/named-regex-matcher.js';
-import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
-import type { RegexMatchExtracting } from '@/core/support/regex/regex-match-extracting.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SortKeyParsing } from './sort-key-parsing.js';
+
 import type { SortKeySpec } from './sort-key-spec.js';
 
 const KEY_PATTERN: RegExp = new RegExp(
@@ -18,12 +17,12 @@ const KEY_PATTERN: RegExp = new RegExp(
 type SortKeyRange = Pick<SortKeySpec, 'endChar' | 'endField' | 'startChar' | 'startField'>;
 
 /** Parses GNU -k sort key expressions. */
-export class ParseSortKey implements SortKeyParsing {
+export class ParseSortKey {
   private readonly keyPattern: RegExp = KEY_PATTERN;
 
-  private readonly matcher: Ro<RegexMatchExtracting> = new NamedRegexMatcher();
+  private readonly matcher: NamedRegexMatcher = new NamedRegexMatcher();
 
-  private readonly regexGroups: RegexGroups = new NamedRegexGroups();
+  private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();
 
   /** Parses one GNU -k key expression. */
   public parse(value: string): SortKeySpec {

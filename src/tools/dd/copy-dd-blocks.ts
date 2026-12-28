@@ -1,11 +1,10 @@
 import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { CopyDdData } from './copy-dd-data.js';
-import type { DdBlockCopier } from './dd-block-copier.js';
-import type { DdBudgetCalculator } from './dd-budget-calculator.js';
+
 import type { DdCopyBudget } from './dd-copy-budget.js';
 import type { DdCopyResult } from './dd-copy-result.js';
-import type { DdDataCopying } from './dd-data-copying.js';
+
 import type { DdInput } from './dd-input.js';
 import type { DdPaths } from './dd-paths.js';
 import type { DdRun } from './dd-run.js';
@@ -15,7 +14,7 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { OutputWriter } from '@/core/fs/output/output-writer.js';
-import type { OutputWriterFactory } from '@/core/fs/output/output-writer-factory.js';
+
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { ParseDdCount } from './parse-dd-count.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -26,16 +25,16 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 const DEFAULT_BLOCK_SIZE = 512;
 
 /** Copies dd source data according to block budgets and seeks. */
-export class CopyDdBlocks implements DdBlockCopier {
+export class CopyDdBlocks {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
-  private readonly budgetCalculator: DdBudgetCalculator = new ParseDdCount();
+  private readonly budgetCalculator: ParseDdCount = new ParseDdCount();
 
-  private readonly data: DdDataCopying = new CopyDdData();
+  private readonly data: CopyDdData = new CopyDdData();
 
   private readonly defaultBlockSize: number = DEFAULT_BLOCK_SIZE;
 
-  private readonly factory: OutputWriterFactory = new SafeOutputWriterFactory();
+  private readonly factory: SafeOutputWriterFactory = new SafeOutputWriterFactory();
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 

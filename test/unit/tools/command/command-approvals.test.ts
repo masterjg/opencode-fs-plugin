@@ -3,15 +3,29 @@ import { expect, it } from 'vitest';
 import { ApproveDeniedPaths } from '@/tools/command/approve-denied-paths.js';
 import { commandFixtures } from '@support/tools/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/command/context-fixture.js';
+import { DiscoverExternalPaths } from '@/tools/command/discover-external-paths.js';
+import type { ExecOutcome } from '@/tools/command/exec-outcome.js';
 import { ExistingBoundary } from '@/tools/command/existing-boundary.js';
 import type { ExistingBoundaryResolving } from '@/tools/command/existing-boundary-resolving.js';
+import type { NetworkApprovals } from '@/tools/command/network-approvals.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { ONE } from '@/core/support/numbers/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { UnapprovedPaths } from '@/tools/command/unapproved-paths.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
+
+const findUnapproved = (
+  ctx: Ro<RunContext>,
+  network: Ro<NetworkApprovals>,
+  outcome: Ro<ExecOutcome>,
+): string[] => new UnapprovedPaths(new DiscoverExternalPaths()).find(
+  ctx,
+  network,
+  outcome,
+);
 
 const targetOf = (full: string, requested: string): ResolvedTarget => ({
   full,
@@ -128,41 +142,33 @@ it('skips boundaries that are already approved', async (): Promise<void> => {
   });
 });
 
-it('filters out already approved external paths', async (): Promise<void> => {
+it('filters approved paths and ignores non-write or internal violations', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     await Promise.resolve();
-    const finder = new UnapprovedPaths({
-      discover: (): string[] => ['/a', '/b'],
-    });
     const network = commandFixtures.approvals([{ full: '/a' }]);
-    expect(finder.find(
+    const first = commandFixtures.outcome({
+      violations: [
+        commandFixtures.violation({ target: '/a' }),
+        commandFixtures.violation({ target: '/b' }),
+      ],
+    });
+    expect(findUnapproved(
       ctx,
       network,
-      commandFixtures.outcome(),
+      first,
     )).toEqual(['/b']);
     expect(network.approved).toEqual([{ full: '/a' }]);
-  });
-});
-
-it('passes violation lists to external path discovery', async (): Promise<void> => {
-  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
-    await Promise.resolve();
-    const seen: (readonly unknown[])[] = [];
-    const finder = new UnapprovedPaths({
-      discover: (innerCtx, outcome): string[] => {
-        expect(innerCtx).toBe(ctx);
-        seen.push(outcome.violations);
-        return [];
-      },
+    const second = commandFixtures.outcome({
+      violations: [
+        commandFixtures.violation({ operation: 'net-connect', target: '/ignored' }),
+        commandFixtures.violation({ target: path.join(ctx.sandbox.root, 'inside') }),
+        commandFixtures.violation({ target: '/outside' }),
+      ],
     });
-    const result = commandFixtures.outcome({
-      violations: [commandFixtures.violation()],
-    });
-    expect(finder.find(
+    expect(findUnapproved(
       ctx,
       commandFixtures.approvals(),
-      result,
-    )).toEqual([]);
-    expect(seen).toHaveLength(ONE);
+      second,
+    )).toEqual(['/outside']);
   });
 });

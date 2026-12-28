@@ -2,10 +2,10 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { ComputeTextDiff } from './compute-text-diff.js';
 import { DiffDirectory } from './diff-directory.js';
 import { DiffDirectoryEntry } from './diff-directory-entry.js';
-import type { DiffFormatter } from './diff-formatter.js';
+
 import type { DiffInput } from './diff-input.js';
 import type { DiffTargets } from './diff-targets.js';
-import type { DirectoryDiffer } from './directory-differ.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import { FormatDiff } from './format-diff.js';
@@ -13,7 +13,7 @@ import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextDiffer } from './text-differ.js';
+
 import { THREE } from '@/core/support/numbers/three.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -28,11 +28,11 @@ interface FileDiffRequest {
 export class DiffHandler implements ToolHandler<DiffInput> {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
-  private readonly differ: TextDiffer = new ComputeTextDiff();
+  private readonly differ: ComputeTextDiff = new ComputeTextDiff();
 
-  private readonly directory: DirectoryDiffer;
+  private readonly directory: DiffDirectory;
 
-  private readonly formatter: DiffFormatter = new FormatDiff();
+  private readonly formatter: FormatDiff = new FormatDiff();
 
   public constructor() {
     this.directory = new DiffDirectory(

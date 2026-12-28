@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { MemberPathResolving } from './member-path-resolving.js';
+
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -9,7 +9,7 @@ const SLASH = '/';
 const PARENT_SEGMENT = '..';
 
 /** Resolves archive member names to safe relative paths with optional stripping. */
-export class SafeArchiveMemberPathResolver implements MemberPathResolving {
+export class SafeArchiveMemberPathResolver {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
   private readonly zero: number = ZERO;

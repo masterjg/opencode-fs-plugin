@@ -6,9 +6,9 @@ import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import { NodeBufferGuard } from '@/core/support/readonly/node-buffer-guard.js';
-import type { OutputFileOpener } from '@/core/fs/output/output-file-opener.js';
+
 import type { OutputWriter } from '@/core/fs/output/output-writer.js';
-import type { OutputWriterFactory } from './output-writer-factory.js';
+
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -16,14 +16,13 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-opener.js';
 import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
-import type { StreamDataWriter } from '@/core/fs/output/stream-data-writer.js';
 
 /** Builds safe output writers from runtime and error-normalizer services. */
-export class SafeOutputWriterFactory implements OutputWriterFactory {
+export class SafeOutputWriterFactory {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
   /** Builds the data writer chain for one output writer. */
-  private static dataWriter(chunks: Ro<ChunkWriter>, signalChecker: Ro<AbortSignalChecking>): StreamDataWriter {
+  private static dataWriter(chunks: Ro<ChunkWriter>, signalChecker: Ro<AbortSignalChecking>): BufferOrStreamDataWriter {
     const completeWriter = new RecursiveCompleteBufferWriter({
       chunks,
       signalChecker,
@@ -35,7 +34,7 @@ export class SafeOutputWriterFactory implements OutputWriterFactory {
   }
 
   /** Builds the runtime-backed output file opener. */
-  private static opener(calls: Ro<FsCallRunner>, runtime: Ro<Runtime>): OutputFileOpener {
+  private static opener(calls: Ro<FsCallRunner>, runtime: Ro<Runtime>): RuntimeOutputFileOpener {
     return new RuntimeOutputFileOpener({
       calls,
       runtime,

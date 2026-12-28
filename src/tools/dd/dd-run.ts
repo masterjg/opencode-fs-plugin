@@ -4,7 +4,7 @@ import type { DdCopyBudget } from './dd-copy-budget.js';
 export interface DdRun {
   readonly block: number;
   readonly budget: DdCopyBudget;
-  readonly chunks: Buffer[];
+  readonly chunks: readonly Buffer[];
   readonly copied: number;
   readonly outputPath?: string;
 }

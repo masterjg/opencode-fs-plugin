@@ -1,6 +1,4 @@
-import type { ArchiveFileReading } from './archive-file-reading.js';
-import type { ArchivePathSeparatorNormalizing } from './archive-path-separator-normalizing.js';
-import type { FsErrorNormalizing } from './fs-error-normalizing.js';
+
 import { FsErrorNormalizingRunner } from './fs-error-normalizing-runner.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { OCTAL_7777 } from '@/core/support/numbers/octal-7777.js';
@@ -8,18 +6,18 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from './runtime-archive-file-reader.js';
 import { SlashPathSeparatorNormalizer } from './slash-path-separator-normalizer.js';
-import type { SourceMemberReading } from './source-member-reading.js';
+
 import type { Stats } from 'node:fs';
 
 /** Reads archive source members through shared naming, mode, and I/O services. */
-export class NormalizedSourceMemberReader implements SourceMemberReading {
-  private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
+export class NormalizedSourceMemberReader {
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
-  private readonly files: Ro<ArchiveFileReading> = new RuntimeArchiveFileReader();
+  private readonly files: RuntimeArchiveFileReader = new RuntimeArchiveFileReader();
 
-  private readonly fs: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner();
+  private readonly fs: FsErrorNormalizingRunner = new FsErrorNormalizingRunner();
 
-  private readonly namer: Ro<ArchivePathSeparatorNormalizing> = new SlashPathSeparatorNormalizer();
+  private readonly namer: SlashPathSeparatorNormalizer = new SlashPathSeparatorNormalizer();
 
   public async data(ctx: Ro<RunContext>, full: string): Promise<Buffer> {
     return await this.files.read(ctx, full);

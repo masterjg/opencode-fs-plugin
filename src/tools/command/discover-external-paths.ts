@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { ExecOutcome } from './exec-outcome.js';
-import type { ExternalPathDiscovery } from './external-path-discovery.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
@@ -9,7 +9,7 @@ const FILE_WRITE_PREFIX = 'file-write-';
 const TRAILING_STARS: RegExp = /\/\*+$/u;
 
 /** Discovers deduplicated external write violation paths outside the sandbox. */
-export class DiscoverExternalPaths implements ExternalPathDiscovery {
+export class DiscoverExternalPaths {
   private readonly separator: string = path.sep;
 
   private static collectTargets(outcome: Ro<ExecOutcome>): string[] {

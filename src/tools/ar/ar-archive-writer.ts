@@ -1,13 +1,11 @@
 import * as path from 'node:path';
-import type { ArArchiveCreating } from './ar-archive-creating.js';
+
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
-import type { ArchiveOutputWriting } from '@/core/archive/archive-output-writing.js';
-import type { ArchiveResultBuilding } from '@/core/archive/archive-result-building.js';
-import type { ArHeaderFormatting } from './ar-header-formatting.js';
+
 import type { ArInput } from './ar-input.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { FsErrorNormalizing } from '@/core/archive/fs-error-normalizing.js';
+
 import { FsErrorNormalizingRunner } from '@/core/archive/fs-error-normalizing-runner.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
@@ -30,14 +28,14 @@ const MAGIC = '!<arch>\n';
 const PADDING_BYTE = '\n';
 
 /** Creates Unix ar archives with GNU short names, modes, and mtimes. */
-export class ArArchiveWriter implements ArArchiveCreating {
+export class ArArchiveWriter {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
-  private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
-  private readonly files: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner();
+  private readonly files: FsErrorNormalizingRunner = new FsErrorNormalizingRunner();
 
-  private readonly formatter: Ro<ArHeaderFormatting> = new ShortNameArHeaderFormatter();
+  private readonly formatter: ShortNameArHeaderFormatter = new ShortNameArHeaderFormatter();
 
   private readonly magic: Buffer = Buffer.from(MAGIC, 'ascii');
 
@@ -51,9 +49,9 @@ export class ArArchiveWriter implements ArArchiveCreating {
 
   private readonly one: number = ONE;
 
-  private readonly outputs: Ro<ArchiveOutputWriting> = new SafeArchiveOutputWriter();
+  private readonly outputs: SafeArchiveOutputWriter = new SafeArchiveOutputWriter();
 
-  private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
+  private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
   private readonly thousand: number = THOUSAND;
 

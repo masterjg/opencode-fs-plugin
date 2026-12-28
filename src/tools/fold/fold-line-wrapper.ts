@@ -1,4 +1,4 @@
-import type { FoldLineWrapping } from './fold-line-wrapping.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -6,7 +6,7 @@ const LEADING_SPACES = /^ +/u;
 const SPACE = ' ';
 
 /** Wraps fold lines at a fixed width and optionally breaks at spaces. */
-export class FoldLineWrapper implements FoldLineWrapping {
+export class FoldLineWrapper {
   private readonly leadingSpaces: RegExp = LEADING_SPACES;
 
   private readonly one: number = ONE;

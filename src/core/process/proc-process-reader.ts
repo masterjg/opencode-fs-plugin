@@ -1,17 +1,17 @@
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-import type { ProcessReader } from '@/core/process/process-reader.js';
-import type { ProcStatParser } from '@/core/process/proc-stat-parser.js';
+
+import type { ProcStatLineParser } from '@/core/process/proc-stat-line-parser.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed /proc process reader with tolerant missing-file handling. */
-export class ProcProcessReader extends RuntimeService implements ProcessReader {
-  private readonly parser: Ro<ProcStatParser>;
+export class ProcProcessReader extends RuntimeService {
+  private readonly parser: ProcStatLineParser;
 
-  public constructor(runtime: Ro<Runtime>, parser: Ro<ProcStatParser>) {
+  public constructor(runtime: Ro<Runtime>, parser: ProcStatLineParser) {
     super(runtime);
     this.parser = parser;
   }

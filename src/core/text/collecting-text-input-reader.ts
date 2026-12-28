@@ -1,8 +1,8 @@
+import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import type { CollectedTextInput } from './collected-text-input.js';
 import type { OpenedTextInput } from './opened-text-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import type { TextInputCollector } from './text-input-collector.js';
 import type { TextInputOpener } from './text-input-opener.js';
 
@@ -10,9 +10,9 @@ import type { TextInputOpener } from './text-input-opener.js';
 export class CollectingTextInputReader implements TextInputCollector {
   protected readonly opener: TextInputOpener;
 
-  protected readonly reader: StreamReader;
+  protected readonly reader: BufferedStreamReader;
 
-  public constructor(opener: TextInputOpener, reader: StreamReader) {
+  public constructor(opener: TextInputOpener, reader: BufferedStreamReader) {
     this.opener = opener;
     this.reader = reader;
   }

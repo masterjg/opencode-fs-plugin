@@ -1,14 +1,13 @@
 import type { AnyTool } from '../contracts/any-tool.js';
-import type { AnyToolCopying } from './any-tool-copying.js';
+
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { SchemaParameterCopier } from './schema-parameter-copier.js';
 
 /** Copies tool specifications while replacing schemas with mutable deep copies. */
-export class SchemaRefreshingToolCopier implements AnyToolCopying {
-  private readonly copier: Ro<SchemaParameterCopier>;
+export class SchemaRefreshingToolCopier {
+  private readonly copier: MutableSchemaParameterCopier;
 
-  public constructor(copier: Ro<SchemaParameterCopier> = new MutableSchemaParameterCopier()) {
+  public constructor(copier: MutableSchemaParameterCopier = new MutableSchemaParameterCopier()) {
     this.copier = copier;
   }
 

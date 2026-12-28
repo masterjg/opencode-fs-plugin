@@ -1,16 +1,15 @@
 import { expect, it } from 'vitest';
+import type { Disposable } from '@/core/contracts/disposable.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { OpencodePlugin } from '@/plugin/opencode-plugin.js';
 import type { PermissionAssert } from '@/core/permissions/permission-assert.js';
 import type { PermissionAssertInput } from '@/core/permissions/permission-assert-input.js';
-import type { PluginCleanup } from '@/plugin/plugin-cleanup.js';
 import type { PluginEntrypoint } from '@/plugin/plugin-entrypoint.js';
 import { RecordingToolEditor } from '@support/plugin/recording-tool-editor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { ToolEditorHost } from '@/plugin/tool-editor-host.js';
 import type { ToolEditorWriter } from '@/plugin/tool-editor-writer.js';
-import type { ToolTransformHandle } from '@/plugin/tool-transform-handle.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const permissionInput = (): PermissionAssertInput => ({
@@ -49,7 +48,7 @@ class RecordingPluginHost {
   public plugin(): PluginEntrypoint {
     return {
       id: 'fake',
-      setup: async (context): Promise<PluginCleanup> => {
+      setup: async (context): Promise<Disposable> => {
         await Promise.resolve();
         this.context = context;
         await context.permission.assert(permissionInput());
@@ -71,7 +70,7 @@ class RecordingPluginHost {
     return {
       transform: async (
         callback: (editor: Ro<ToolEditorWriter>) => void,
-      ): Promise<ToolTransformHandle> => {
+      ): Promise<Disposable> => {
         await Promise.resolve();
         const writer = new RecordingToolEditor();
         callback(writer);

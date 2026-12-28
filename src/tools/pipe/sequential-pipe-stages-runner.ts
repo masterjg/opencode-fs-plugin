@@ -1,23 +1,23 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { PipeCatalog } from '@/core/execution/pipe-catalog.js';
 import type { PipelineState } from '@/tools/pipe/pipeline-state.js';
-import type { PipeStageExecuting } from '@/tools/pipe/pipe-stage-executing.js';
 import { PipeStageExecutor } from '@/tools/pipe/pipe-stage-executor.js';
+
 import type { PipeStageInput } from '@/tools/pipe/pipe-stage-input.js';
 import type { PipeStageOutcome } from '@/tools/pipe/pipe-stage-outcome.js';
-import type { PipeStageRunner } from '@/tools/pipe/pipe-stage-runner.js';
+import type { PipeToolRegistry } from '@/tools/pipe/pipe-tool-registry.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Runs all pipe stages in order, accumulating summaries. */
-export class SequentialPipeStagesRunner implements PipeStageRunner {
-  private readonly executor: PipeStageExecuting;
+export class SequentialPipeStagesRunner {
+  private readonly executor: PipeStageExecutor;
 
   private readonly zero: number = ZERO;
 
-  public constructor(catalog: Ro<PipeCatalog>) {
+  public constructor(catalog: PipeToolRegistry) {
     this.executor = new PipeStageExecutor(catalog);
   }
 

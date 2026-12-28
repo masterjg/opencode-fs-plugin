@@ -1,11 +1,14 @@
+import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
+import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import type { FindInput } from './find-input.js';
 import type { FindNewerXY } from './find-newer-xy.js';
 import type { FindPatterns } from './find-patterns.js';
-import type { FindReferenceResolver } from './find-reference-resolver.js';
 import type { FindTimeLetter } from './find-time-letter.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import type { MatchFindTime } from './match-find-time.js';
+import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import type { ParseFindReferenceDependencies } from './parse-find-reference-dependencies.js';
+import type { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
@@ -14,7 +17,7 @@ const NEWER_XY_PATTERN: RegExp = /^(?<x>[a-zA-Z])(?<y>[a-zA-Z]):(?<reference>.+)
 const NEWER_XY_ERROR = 'newerXY must look like mm:/path.';
 
 /** Resolves `-newer`, `-newerXY`, `-samefile`, and owner references. */
-export class ParseFindReference implements FindReferenceResolver {
+export class ParseFindReference {
   private readonly dependencies: Ro<ParseFindReferenceDependencies>;
 
   /** Creates a reference resolver with injected collaborators. */
@@ -141,4 +144,13 @@ export class ParseFindReference implements FindReferenceResolver {
       ino: this.dependencies.numbers.toNumber(stats.ino),
     };
   }
+}
+
+/** Collaborators required by the find reference resolver. */
+interface ParseFindReferenceDependencies {
+  readonly identity: Ro<FileIdentityResolver>;
+  readonly metadata: Ro<FileMetadataReader>;
+  readonly numbers: Ro<NumericStatConverter>;
+  readonly regexGroups: Ro<NamedRegexGroups>;
+  readonly times: Ro<MatchFindTime>;
 }

@@ -11,15 +11,13 @@ import { PsEntrySorter } from '@/tools/ps/ps-entry-sorter.js';
 import type { PsInput } from '@/tools/ps/ps-input.js';
 import type { PsRow } from '@/tools/ps/ps-row.js';
 import { PsRowFormatter } from '@/tools/ps/ps-row-formatter.js';
-import type { PsRowSorter } from '@/tools/ps/ps-row-sorter.js';
-import type { PsTableFormatter } from '@/tools/ps/ps-table-formatter.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { TWO } from '@/core/support/numbers/two.js';
-import type { UserLookup } from '@/core/process/user-lookup.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const SORT_DEFAULT = 'pid';
@@ -35,11 +33,11 @@ interface PsFilters {
 export class PsHandler implements ToolHandler<PsInput> {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
-  private readonly formatter: Ro<PsTableFormatter> = new PsRowFormatter();
+  private readonly formatter: PsRowFormatter = new PsRowFormatter();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly sorter: Ro<PsRowSorter> = new PsEntrySorter();
+  private readonly sorter: PsEntrySorter = new PsEntrySorter();
 
   /** Joins output lines into newline-terminated text. */
   private static joinLines(lines: readonly string[]): string {
@@ -56,7 +54,7 @@ export class PsHandler implements ToolHandler<PsInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<PsInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
-    const users: UserLookup = new EtcPasswdUserDirectory(ctx.runtime);
+    const users: Ro<EtcPasswdUserDirectory> = new EtcPasswdUserDirectory(ctx.runtime);
     const filters: PsFilters = await this.selectionOptions(input, users);
     const reader = new ProcProcessReader(ctx.runtime, new ProcStatLineParser());
     const lister = new ProcProcessLister(ctx.runtime, reader);
@@ -99,7 +97,7 @@ export class PsHandler implements ToolHandler<PsInput> {
     return this.results.text(text, { processes: rows.length });
   }
 
-  private async selectionOptions(input: Ro<PsInput>, users: Ro<UserLookup>): Promise<PsFilters> {
+  private async selectionOptions(input: Ro<PsInput>, users: Ro<EtcPasswdUserDirectory>): Promise<PsFilters> {
     const pids: ReadonlySet<number> | undefined = typeof input.pids === 'undefined'
       ? NO_VALUE
       : new Set(input.pids);

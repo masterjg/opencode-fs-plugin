@@ -3,12 +3,12 @@ import { BackgroundFlagDetector } from '@/core/execution/background/background-f
 import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/background-flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/format/binary-aware-result-renderer.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
-import { DefinitionToolSpecBuilder } from '@/core/execution/definition-tool-spec-builder.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InvokerFixture } from './invoker-fixture.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
 import type { JobManager } from '@/core/jobs/job-manager.js';
+import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { PermissionGateFactory } from '@/core/permissions/permission-gate-factory.js';
@@ -45,27 +45,25 @@ const buildDemoTool = (
   builder: Ro<TypeBoxSchemaBuilder>,
   outcome: 'ok' | 'outside',
   log: Ro<RecordingInvocationLog>,
-): ToolSpec<DemoInput> => new DefinitionToolSpecBuilder().build<DemoInput>({
+): ToolSpec<DemoInput> => ({
   description: 'Demo tool.',
-  handler: {
-    execute: async (ctx: Ro<RunContext>, input: Ro<DemoInput>): Promise<ToolResult> => {
-      await Promise.resolve();
-      log.add({ input: { ...input }, tmpdir: ctx.tmpdir });
-      if (outcome === 'outside') {
-        throw new FsError('outside failure', 'outside');
-      }
-      return {
-        metadata: { echoed: true },
-        stdout: Buffer.from(input.value ?? 'ok'),
-      };
-    },
-  },
   mutates: false,
   name,
   pipeable: false,
-  schema: builder.object({
+  run: async (ctx: Ro<RunContext>, input: Ro<DemoInput>): Promise<ToolResult> => {
+    await Promise.resolve();
+    log.add({ input: { ...input }, tmpdir: ctx.tmpdir });
+    if (outcome === 'outside') {
+      throw new FsError('outside failure', 'outside');
+    }
+    return {
+      metadata: { echoed: true },
+      stdout: Buffer.from(input.value ?? 'ok'),
+    };
+  },
+  schema: new MutableSchemaParameterCopier().copy(builder.object({
     value: builder.optional(builder.string()),
-  }, { additionalProperties: false }),
+  }, { additionalProperties: false })),
 });
 
 const createRegistration = (

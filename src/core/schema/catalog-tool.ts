@@ -1,12 +1,12 @@
+import type { CatalogSchema } from './catalog-schema.js';
 import type { IO } from '@/core/contracts/io.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SchemaParameterCopier } from '@/core/schema/schema-parameter-copier.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
-import type { ToolSchemaProvider } from './tool-schema-provider.js';
 import type { ToolSpec } from '@/core/contracts/tool-spec.js';
 import type { TSchema } from '@sinclair/typebox';
 
@@ -22,11 +22,11 @@ export class CatalogTool<I> implements ToolSpec<I> {
 
   public readonly schema: TSchema;
 
-  private readonly copier: Ro<SchemaParameterCopier> = new MutableSchemaParameterCopier();
+  private readonly copier: MutableSchemaParameterCopier = new MutableSchemaParameterCopier();
 
   private readonly handler: Ro<ToolHandler<I>>;
 
-  public constructor(schema: Ro<ToolSchemaProvider>, handler: Ro<ToolHandler<I>>) {
+  public constructor(schema: Ro<CatalogSchema>, handler: Ro<ToolHandler<I>>) {
     this.description = schema.description;
     this.mutates = schema.mutates;
     this.name = schema.name;

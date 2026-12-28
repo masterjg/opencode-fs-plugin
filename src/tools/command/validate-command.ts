@@ -1,7 +1,6 @@
-import type { CommandEnvVarsResolver } from '@/core/environment/env-vars/command-env-vars-resolver.js';
+
 import type { CommandInput } from './command-input.js';
-import type { CommandValidator } from './command-validator.js';
-import type { ExecNameValidator } from './exec-name-validator.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IsSafeExecName } from './is-safe-exec-name.js';
 import type { PreparedCagedCommand } from './prepared-caged-command.js';
@@ -12,10 +11,12 @@ import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/val
 const NUL_BYTE = '\0';
 
 /** Validates command name, argument NUL bytes, and per-call env overlay. */
-export class ValidateCommand implements CommandValidator {
-  private readonly env: Ro<CommandEnvVarsResolver> = new ValidatedCommandEnvVarsResolver(new ShellEnvNameValidator());
+export class ValidateCommand {
+  private readonly env: ValidatedCommandEnvVarsResolver = new ValidatedCommandEnvVarsResolver(
+    new ShellEnvNameValidator(),
+  );
 
-  private readonly safe: Ro<ExecNameValidator> = new IsSafeExecName();
+  private readonly safe: IsSafeExecName = new IsSafeExecName();
 
   public validate(input: Ro<CommandInput>): Pick<PreparedCagedCommand, 'args' | 'command' | 'envVars'> {
     const command: string = input.command.trim();

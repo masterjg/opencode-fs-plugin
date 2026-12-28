@@ -1,16 +1,17 @@
 import { constants as fsConstants, type Stats } from 'node:fs';
-import type { FileCopier } from './file-copier.js';
+import type { CopyDestinationServices } from './copy-destination-services.js';
+import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import type { FileJob } from './file-job.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { GuardedFileCopierDependencies } from './guarded-file-copier-dependencies.js';
 import { ONE } from '../../support/numbers/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 const EXCLUSIVE_COPY_FLAGS: number = fsConstants.COPYFILE_EXCL;
 
 /** Copies regular files with no-clobber, symlink, identity, and preserve guards. */
-export class GuardedFileCopier implements FileCopier {
+export class GuardedFileCopier {
   private readonly dependencies: Ro<GuardedFileCopierDependencies>;
 
   private readonly exclusiveFlags: number = EXCLUSIVE_COPY_FLAGS;
@@ -78,4 +79,10 @@ export class GuardedFileCopier implements FileCopier {
     job.options.onSkip?.();
     return ZERO;
   }
+}
+
+/** Collaborators required by the guarded file copier. */
+interface GuardedFileCopierDependencies extends CopyDestinationServices {
+  readonly ensureParent: Ro<RuntimeParentDirectoryEnsurer>;
+  readonly errors: Ro<ErrorNormalizer>;
 }

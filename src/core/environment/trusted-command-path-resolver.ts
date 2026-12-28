@@ -1,10 +1,12 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
 import type { CommandPathResolver } from './command-path-resolver.js';
-import type { CommandPathResolverDependencies } from './command-path-resolver-dependencies.js';
+import type { ErrorNormalizer } from '../support/errors/error-normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { Runtime } from '../runtime/runtime.js';
 import type { Stats } from 'node:fs';
+import type { StrictOptionEntryParser } from './strict-option-entry-parser.js';
 import { ZERO } from '../support/numbers/zero.js';
 
 interface CommandPathFailure {
@@ -126,4 +128,11 @@ export class TrustedCommandPathResolver implements CommandPathResolver {
       return { error: this.normalizeError(error), ok: false };
     }
   }
+}
+
+/** Collaborators required by the trusted command-path resolver. */
+interface CommandPathResolverDependencies {
+  readonly entries: Ro<StrictOptionEntryParser>;
+  readonly errors: Ro<ErrorNormalizer>;
+  readonly runtime: Ro<Runtime>;
 }

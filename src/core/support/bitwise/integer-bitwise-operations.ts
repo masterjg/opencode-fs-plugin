@@ -1,4 +1,4 @@
-import type { BitwiseOperations } from './bitwise-operations.js';
+
 import { ONE } from '../numbers/one.js';
 import type { Ro } from '../readonly/ro.js';
 import { TWO } from '../numbers/two.js';
@@ -13,7 +13,7 @@ interface BitwiseFold {
 }
 
 /** Integer bitwise operations without JavaScript bitwise syntax. */
-export class IntegerBitwiseOperations implements BitwiseOperations {
+export class IntegerBitwiseOperations {
   private readonly one: number = ONE;
 
   private readonly two: number = TWO;

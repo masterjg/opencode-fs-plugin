@@ -2,13 +2,13 @@ import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveMemberExtracting } from '../../core/archive/archive-member-extracting.js';
 import { ArchiveModeHandler } from '@/core/archive/archive-mode-handler.js';
 import type { CpioArchive } from './cpio-archive.js';
-import type { CpioArchiveCreating } from './cpio-archive-creating.js';
+
 import { CpioArchiveExtractor } from './cpio-archive-extractor.js';
 import { CpioArchiveWriter } from './cpio-archive-writer.js';
-import type { CpioDecoding } from './cpio-decoding.js';
+
 import type { CpioInput } from './cpio-input.js';
 import { CpioMemberLister } from './cpio-member-lister.js';
-import type { CpioMemberListing } from './cpio-member-listing.js';
+
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NewcCpioDecoder } from './newc-cpio-decoder.js';
@@ -27,13 +27,13 @@ interface ExtractResultRequest {
 export class CpioHandler extends ArchiveModeHandler implements ToolHandler<CpioInput> {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
-  private readonly creator: Ro<CpioArchiveCreating> = new CpioArchiveWriter();
+  private readonly creator: CpioArchiveWriter = new CpioArchiveWriter();
 
-  private readonly decoder: Ro<CpioDecoding> = new NewcCpioDecoder();
+  private readonly decoder: NewcCpioDecoder = new NewcCpioDecoder();
 
   private readonly extractor: Ro<ArchiveMemberExtracting> = new CpioArchiveExtractor();
 
-  private readonly lister: Ro<CpioMemberListing> = new CpioMemberLister();
+  private readonly lister: CpioMemberLister = new CpioMemberLister();
 
   public async execute(
     ctx: Ro<RunContext>,

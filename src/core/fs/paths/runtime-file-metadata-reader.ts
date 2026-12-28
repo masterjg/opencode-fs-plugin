@@ -1,11 +1,12 @@
 import type { CodedError } from '../../support/errors/coded-error.js';
+import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import type { FileMetadataReader } from './file-metadata-reader.js';
-import type { FileMetadataReaderDependencies } from './file-metadata-reader-dependencies.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { FsErrorCode } from '../../support/errors/fs-error-code.js';
 import { NO_VALUE } from '../../support/absent/no-value.js';
 import type { PermissionGate } from '../../permissions/permission-gate.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { Runtime } from '../../runtime/runtime.js';
 import type { Sandbox } from '../../sandbox/sandbox.js';
 import type { Stats } from 'node:fs';
 
@@ -95,4 +96,10 @@ export class RuntimeFileMetadataReader implements FileMetadataReader {
       throw this.dependencies.errors.from(error, 'access');
     }
   }
+}
+
+/** Collaborators required by the runtime file-metadata reader. */
+interface FileMetadataReaderDependencies {
+  readonly errors: Ro<ErrorNormalizer>;
+  readonly runtime: Ro<Runtime>;
 }

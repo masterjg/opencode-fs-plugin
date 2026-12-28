@@ -4,15 +4,22 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import { SEVEN } from '@/core/support/numbers/seven.js';
 import type { TextLine } from '@/core/text/text-line.js';
 import { TWO } from '@/core/support/numbers/two.js';
-import type { UniqDeduper } from './uniq-deduper.js';
+
 import type { UniqInput } from './uniq-input.js';
-import type { UniqLineState } from './uniq-line-state.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const FIELD_SEPARATOR: RegExp = /\s+/u;
 
+/** Mutable row state while deduplicating adjacent uniq lines. */
+interface UniqLineState {
+  count: number;
+  first: string;
+  readonly input: Ro<UniqInput>;
+  previous?: string;
+}
+
 /** Collects adjacent duplicate lines with uniq option semantics. */
-export class DedupeUniqLines implements UniqDeduper {
+export class DedupeUniqLines {
   private readonly fieldSeparator: RegExp = FIELD_SEPARATOR;
 
   private readonly one: number = ONE;

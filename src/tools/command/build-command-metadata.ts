@@ -1,6 +1,6 @@
 import type { ApprovedPath } from './approved-path.js';
 import type { CommandMetadata } from './command-metadata.js';
-import type { CommandMetadataBuilder } from './command-metadata-builder.js';
+
 import type { CommandReport } from './command-report.js';
 import type { ExecOutcome } from './exec-outcome.js';
 import type { NetworkMode } from './network-mode.js';
@@ -9,7 +9,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 const PROXY_MODE: NetworkMode = 'proxy';
 
 /** Builds structured command result metadata from one report. */
-export class BuildCommandMetadata implements CommandMetadataBuilder {
+export class BuildCommandMetadata {
   private readonly proxyMode: NetworkMode = PROXY_MODE;
 
   public build(

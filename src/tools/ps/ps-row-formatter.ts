@@ -1,7 +1,7 @@
 import { FOUR } from '@/core/support/numbers/four.js';
 import type { PsColumnSpec } from '@/tools/ps/ps-column-spec.js';
 import type { PsRow } from '@/tools/ps/ps-row.js';
-import type { PsTableFormatter } from '@/tools/ps/ps-table-formatter.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import { TEN } from '@/core/support/numbers/ten.js';
@@ -11,7 +11,7 @@ const ALIGN_LEFT = 'left';
 const ALIGN_RIGHT = 'right';
 
 /** Formats process rows and headers into aligned table lines. */
-export class PsRowFormatter implements PsTableFormatter {
+export class PsRowFormatter {
   private readonly alignRight: string = ALIGN_RIGHT;
 
   private readonly columns: readonly PsColumnSpec[] = [

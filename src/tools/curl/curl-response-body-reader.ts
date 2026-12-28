@@ -1,8 +1,8 @@
 import { Buffer } from 'node:buffer';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import type { CurlBodyDigester } from './curl-body-digester.js';
+
 import type { CurlBodyDigests } from './curl-body-digests.js';
-import type { CurlBodyReader } from './curl-body-reader.js';
+
 import type { CurlBodyReadRequest } from './curl-body-read-request.js';
 import type { CurlBodyState } from './curl-body-state.js';
 import { CurlChecksumBodyHasher } from './curl-checksum-body-hasher.js';
@@ -11,17 +11,17 @@ import type { CurlDigestingStream } from './curl-digesting-stream.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Collects or streams response chunks with hashing and byte limits. */
-export class CurlResponseBodyReader implements CurlBodyReader {
-  private readonly reader: Ro<StreamReader>;
+export class CurlResponseBodyReader {
+  private readonly reader: BufferedStreamReader;
 
   private readonly zero: number = ZERO;
 
   public constructor(
-    reader: Ro<StreamReader> = new BufferedStreamReader(new ErrnoErrorNormalizer()),
+    reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer()),
   ) {
     this.reader = reader;
   }
@@ -76,7 +76,7 @@ export class CurlResponseBodyReader implements CurlBodyReader {
 
   private state(request: Ro<CurlBodyReadRequest>): CurlBodyState {
     let bytes: number = this.zero;
-    const digester: Ro<CurlBodyDigester> = new CurlChecksumBodyHasher(request.checksum);
+    const digester: CurlChecksumBodyHasher = new CurlChecksumBodyHasher(request.checksum);
     return {
       add: (count: number): void => {
         bytes += count;

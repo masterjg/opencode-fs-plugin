@@ -2,9 +2,9 @@ import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { LinkCreationRequest } from './link-creation-request.js';
-import type { LinkCreator } from './link-creator.js';
+
+import type { LinkPathResolver } from './link-path-resolver.js';
 import type { LinkSource } from './link-source.js';
-import type { LinkTargetResolver } from './link-target-resolver.js';
 import type { LnInput } from './ln-input.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -14,12 +14,12 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed hard and symbolic link installer. */
-export class LinkInstaller extends RuntimeService implements LinkCreator {
+export class LinkInstaller extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
-  private readonly resolver: Ro<LinkTargetResolver>;
+  private readonly resolver: LinkPathResolver;
 
-  public constructor(runtime: Ro<Runtime>, resolver: Ro<LinkTargetResolver>) {
+  public constructor(runtime: Ro<Runtime>, resolver: LinkPathResolver) {
     super(runtime);
     this.resolver = resolver;
   }

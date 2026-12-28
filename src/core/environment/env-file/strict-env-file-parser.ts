@@ -1,12 +1,12 @@
 import type { EnvFileParser } from './env-file-parser.js';
-import type { EnvFileParserDependencies } from './env-file-parser-dependencies.js';
-import type { EnvNameValidator } from '../env-vars/env-name-validator.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { NO_VALUE } from '../../support/absent/no-value.js';
 import { ONE } from '../../support/numbers/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { ShellEnvNameValidator } from '../env-vars/shell-env-name-validator.js';
 import { SIX } from '../../support/numbers/six.js';
 import { TWO } from '../../support/numbers/two.js';
+import type { ValidatedCommandEnvVarsResolver } from '../env-vars/validated-command-env-vars-resolver.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 interface LineReference {
@@ -112,7 +112,7 @@ export class StrictEnvFileParser implements EnvFileParser {
   private static splitAssignment(
     at: Ro<LineReference>,
     body: string,
-    validator: Ro<EnvNameValidator>,
+    validator: Ro<ShellEnvNameValidator>,
   ): [string, string] {
     const equals: number = body.indexOf('=');
     if (equals < ZERO) {
@@ -172,4 +172,10 @@ export class StrictEnvFileParser implements EnvFileParser {
     }
     return this.parseAssignment(at, StrictEnvFileParser.stripExport(at, trimmed));
   }
+}
+
+/** Collaborators required by the strict env-file parser. */
+interface EnvFileParserDependencies {
+  readonly commandEnvVars: Ro<ValidatedCommandEnvVarsResolver>;
+  readonly nameValidator: Ro<ShellEnvNameValidator>;
 }

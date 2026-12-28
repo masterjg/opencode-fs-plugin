@@ -1,19 +1,18 @@
 import * as path from 'node:path';
 import type { ArchiveRequest } from '@/core/archive/archive-request.js';
-import type { ArchiveRequestResolving } from '@/core/archive/archive-request-resolving.js';
+
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxArchiveRequestResolver } from '@/core/archive/sandbox-archive-request-resolver.js';
 import type { SourceMember } from '@/core/archive/source-member.js';
-import type { ZipSourceCollecting } from './zip-source-collecting.js';
 
 /** Collects requested zip inputs by basename and recursive directory walk. */
-export class ZipSourceCollector implements ZipSourceCollecting {
+export class ZipSourceCollector {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
-  private readonly requests: Ro<ArchiveRequestResolving> = new SandboxArchiveRequestResolver();
+  private readonly requests: SandboxArchiveRequestResolver = new SandboxArchiveRequestResolver();
 
   public async collect(
     ctx: Ro<RunContext>,

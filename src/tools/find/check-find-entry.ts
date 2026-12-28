@@ -1,14 +1,11 @@
-import type { BitwiseOperations } from '@/core/support/bitwise/bitwise-operations.js';
+
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { EvalFindExpression } from './eval-find-expression.js';
-import type { FindEntryChecker } from './find-entry-checker.js';
-import type { FindExpressionEvaluating } from './find-expression-evaluating.js';
+
 import type { FindInput } from './find-input.js';
-import type { FindNameMatching } from './find-name-matching.js';
+
 import type { FindOptions } from './find-options.js';
-import type { FindSizeMatching } from './find-size-matching.js';
-import type { FindTimeMatching } from './find-time-matching.js';
-import type { FindTypeMatching } from './find-type-matching.js';
+
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { MatchFindName } from './match-find-name.js';
 import { MatchFindSize } from './match-find-size.js';
@@ -19,7 +16,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SignedNumberMatcher } from './signed-number-matcher.js';
-import type { SignedNumberMatching } from './signed-number-matching.js';
+
 import type { Stats } from 'node:fs';
 
 const UNCONSTRAINED = true;
@@ -33,20 +30,20 @@ interface MatchCheckRequest {
 }
 
 /** Combines find predicates into one entry decision. */
-export class CheckFindEntry implements FindEntryChecker {
-  private readonly bitwise: Ro<BitwiseOperations> = new IntegerBitwiseOperations();
+export class CheckFindEntry {
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
-  private readonly expressions: Ro<FindExpressionEvaluating> = new EvalFindExpression();
+  private readonly expressions: EvalFindExpression = new EvalFindExpression();
 
-  private readonly links: Ro<SignedNumberMatching> = new SignedNumberMatcher();
+  private readonly links: SignedNumberMatcher = new SignedNumberMatcher();
 
-  private readonly names: Ro<FindNameMatching>;
+  private readonly names: MatchFindName;
 
-  private readonly sizes: Ro<FindSizeMatching> = new MatchFindSize();
+  private readonly sizes: MatchFindSize = new MatchFindSize();
 
-  private readonly time: Ro<FindTimeMatching>;
+  private readonly time: MatchFindTime;
 
-  private readonly types: Ro<FindTypeMatching>;
+  private readonly types: MatchFindType;
 
   private readonly unconstrained: boolean = UNCONSTRAINED;
 

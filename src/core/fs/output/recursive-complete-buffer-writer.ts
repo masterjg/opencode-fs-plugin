@@ -1,12 +1,12 @@
+import type { AbortSignalChecking } from '../../runtime/abort/abort-signal-checking.js';
 import type { Buf } from '../../support/readonly/buf.js';
-import type { CompleteBufferWriter } from './complete-buffer-writer.js';
+import type { ChunkWriter } from './chunk-writer.js';
 import type { FileHandle } from 'node:fs/promises';
-import type { RecursiveCompleteBufferWriterDependencies } from './recursive-complete-buffer-writer-dependencies.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 /** Writes buffers completely by looping over partial chunk writes. */
-export class RecursiveCompleteBufferWriter implements CompleteBufferWriter {
+export class RecursiveCompleteBufferWriter {
   private readonly dependencies: Ro<RecursiveCompleteBufferWriterDependencies>;
 
   public constructor(dependencies: Ro<RecursiveCompleteBufferWriterDependencies>) {
@@ -56,4 +56,10 @@ export class RecursiveCompleteBufferWriter implements CompleteBufferWriter {
       );
     }
   }
+}
+
+/** Collaborators required by the recursive complete-buffer writer. */
+interface RecursiveCompleteBufferWriterDependencies {
+  readonly chunks: Ro<ChunkWriter>;
+  readonly signalChecker: Ro<AbortSignalChecking>;
 }

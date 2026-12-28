@@ -1,5 +1,5 @@
 import type { DateOptions } from './date-options.js';
-import type { DateValueFormatter } from './date-value-formatter.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIXTY } from '@/core/support/numbers/sixty.js';
@@ -13,7 +13,7 @@ const RFC_FORMAT = 'rfc';
 const UNIX_FORMAT = 'unix';
 
 /** Formats a Date using the selected output style and timezone. */
-export class DateTextFormatter implements DateValueFormatter {
+export class DateTextFormatter {
   private readonly offsetFor: (date: Ro<Date>) => number;
 
   public constructor(offsetFor: (date: Ro<Date>) => number = (date: Ro<Date>): number => date.getTimezoneOffset()) {

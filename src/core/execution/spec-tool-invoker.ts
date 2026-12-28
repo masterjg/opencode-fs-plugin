@@ -2,12 +2,14 @@ import type { AnyTool } from '../contracts/any-tool.js';
 import type { BackgroundRequest } from './background-request.js';
 import type { BackgroundResult } from './background-result.js';
 import type { CodedError } from '../support/errors/coded-error.js';
+import type { InvocationServices } from './invocation-services.js';
+import type { JobBackgroundRunner } from './background/job-background-runner.js';
 import type { PermissionContext } from '../permissions/permission-context.js';
 import type { PermissionGate } from '../permissions/permission-gate.js';
+import type { RegistrationContext } from '../contracts/registration-context.js';
 import type { RenderedResult } from '../contracts/rendered-result.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { RunContext } from '../contracts/run-context.js';
-import type { SpecToolInvokerDependencies } from './spec-tool-invoker-dependencies.js';
 import type { ToolExecutionContext } from '../contracts/tool-execution-context.js';
 import type { ToolInvoker } from '../contracts/tool-invoker.js';
 import type { ToolResult } from '../contracts/tool-result.js';
@@ -131,4 +133,10 @@ export class SpecToolInvoker implements ToolInvoker {
     );
     return this.dependencies.renderer.render(result);
   }
+}
+
+/** Collaborators required by the specification tool invoker. */
+interface SpecToolInvokerDependencies extends InvocationServices {
+  readonly background: Ro<JobBackgroundRunner>;
+  readonly registration: Ro<RegistrationContext>;
 }

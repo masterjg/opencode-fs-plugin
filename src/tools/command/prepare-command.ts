@@ -3,11 +3,11 @@ import { BoundedEnvFileBytesReader } from '@/core/environment/env-file/bounded-e
 import { BoundedEnvFileTextReader } from '@/core/environment/env-file/bounded-env-file-text-reader.js';
 import type { CommandInput } from './command-input.js';
 import type { CommandPreparer } from './command-preparer.js';
-import type { CommandValidator } from './command-validator.js';
-import { CreateNetworkApprovals } from './create-network-approvals.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { IsAborted } from './is-aborted.js';
-import type { NetworkApprovalFactory } from './network-approval-factory.js';
+import { NetworkApprovals } from './network-approvals.js';
+
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
 import type { PreparedCagedCommand } from './prepared-caged-command.js';
 import { ProbeExecutable } from './probe-executable.js';
@@ -29,17 +29,14 @@ import { ValidateCommand } from './validate-command.js';
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
 import { WildcardExternalActionMatcher } from '@/core/permissions/wildcard-external-action-matcher.js';
 import { WildcardRootPatternExtractor } from '@/core/permissions/wildcard-root-pattern-extractor.js';
-import type { WorkingDirectoryResolver } from './working-directory-resolver.js';
 
 /** Validates and prepares command inputs for execution. */
 export class PrepareCommand implements CommandPreparer {
-  private readonly network: Ro<NetworkApprovalFactory> = new CreateNetworkApprovals();
-
   private readonly rootPatterns = new WildcardRootPatternExtractor();
 
-  private readonly validator: Ro<CommandValidator> = new ValidateCommand();
+  private readonly validator: ValidateCommand = new ValidateCommand();
 
-  private readonly working: Ro<WorkingDirectoryResolver> = new ResolveWorkingDirectory(new IsAborted());
+  private readonly working: ResolveWorkingDirectory = new ResolveWorkingDirectory(new IsAborted());
 
   private static envLoader(runtime: Ro<Runtime>): RuntimeEnvFileLoader {
     const errors = new ErrnoErrorNormalizer();
@@ -67,7 +64,7 @@ export class PrepareCommand implements CommandPreparer {
     ).resolve(parts.command, ctx.commandPaths);
     const externalRoots: readonly string[] = await this.externalRoots(ctx);
     const tempDir: string = await ctx.runtime.fs.mkdtemp(path.join(ctx.tmpdir, 'fs-exec-'));
-    const network = this.network.create(ctx);
+    const network = new NetworkApprovals(ctx.permissionFor('fs_command_network'));
     return {
       args: parts.args,
       command: parts.command,

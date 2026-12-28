@@ -1,8 +1,8 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import type { CopyOptions } from './copy-options.js';
-import type { CopyPolicy } from './copy-policy.js';
-import type { CopyPolicyDependencies } from './copy-policy-dependencies.js';
 import { FsError } from '../../support/errors/fs-error.js';
+import type { LimitedOptionalLstatReader } from './limited-optional-lstat-reader.js';
+import type { NumericStatConverter } from '../paths/numeric-stat-converter.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { SkipRequest } from './skip-request.js';
 
@@ -11,7 +11,7 @@ const DEFAULT_DISABLED: boolean = false;
 const SYMLINK_REFUSAL: string = 'Refusing to write through symbolic link:';
 
 /** Copy policy enforcing symlink, identity, no-clobber, and update rules. */
-export class SafeCopyPolicy implements CopyPolicy {
+export class SafeCopyPolicy {
   private readonly dependencies: Ro<CopyPolicyDependencies>;
 
   private readonly dereferenceDefault: boolean = DEFAULT_DEREFERENCE;
@@ -78,4 +78,10 @@ export class SafeCopyPolicy implements CopyPolicy {
     options.onSkip?.();
     return true;
   }
+}
+
+/** Collaborators required by the safe copy target policy. */
+interface CopyPolicyDependencies {
+  readonly numbers: Ro<NumericStatConverter>;
+  readonly optionalLstat: Ro<LimitedOptionalLstatReader>;
 }

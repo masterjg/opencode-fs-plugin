@@ -1,11 +1,11 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { StringExtractor } from './string-extractor.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NEWLINE = '\n';
 
 /** Extracts printable ASCII runs of at least the requested length. */
-export class ExtractStrings implements StringExtractor {
+export class ExtractStrings {
   private readonly newline: string = NEWLINE;
 
   private readonly zero: number = ZERO;

@@ -1,4 +1,4 @@
-import type { FileTypeNameResolver } from './file-type-name-resolver.js';
+
 import type { FileTypeStats } from './file-type-stats.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
@@ -7,7 +7,7 @@ const CHARACTER_NAME = 'character special file';
 const UNKNOWN_NAME = 'unknown';
 
 /** Node stat predicate resolver producing GNU-style type names. */
-export class NodeStatTypeNameResolver implements FileTypeNameResolver {
+export class NodeStatTypeNameResolver {
   private readonly blockName: string = BLOCK_NAME;
 
   private readonly characterName: string = CHARACTER_NAME;

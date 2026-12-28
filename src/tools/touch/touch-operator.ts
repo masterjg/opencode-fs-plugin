@@ -2,12 +2,12 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
 import type { Stats } from 'node:fs';
-import type { TouchFileApplier } from './touch-file-applier.js';
+
 import type { TouchInput } from './touch-input.js';
 import type { TouchTimes } from './touch-times.js';
 
 /** Runtime-backed touch path preparation and timestamp application. */
-export class TouchOperator extends RuntimePathOperator implements TouchFileApplier {
+export class TouchOperator extends RuntimePathOperator {
   private static enabled(value: boolean | undefined): boolean {
     return value ?? false;
   }

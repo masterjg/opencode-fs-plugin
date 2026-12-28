@@ -1,20 +1,18 @@
 import * as path from 'node:path';
-import type { ArchiveFileWriting } from './archive-file-writing.js';
-import type { ArchiveOutputWriting } from './archive-output-writing.js';
+
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { FsErrorNormalizing } from './fs-error-normalizing.js';
 import { FsErrorNormalizingRunner } from './fs-error-normalizing-runner.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from './safe-archive-output-writer.js';
 
 interface ArchiveFileWriterDependencies {
-  readonly output: Ro<ArchiveOutputWriting>;
-  readonly runner: Ro<FsErrorNormalizing>;
+  readonly output: Ro<SafeArchiveOutputWriter>;
+  readonly runner: Ro<FsErrorNormalizingRunner>;
 }
 
 /** Writes extracted files after creating parent directories and applying safe modes. */
-export class ModeApplyingArchiveFileWriter implements ArchiveFileWriting {
+export class ModeApplyingArchiveFileWriter {
   private readonly dependencies: Ro<ArchiveFileWriterDependencies>;
 
   public constructor(

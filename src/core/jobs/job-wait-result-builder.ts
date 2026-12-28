@@ -1,14 +1,13 @@
 import type { JobRecord } from './job-record.js';
+import type { JobRecordSnapshotter } from './job-record-snapshotter.js';
 import type { JobWait } from './job-wait.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { StatusSnapshotter } from './status-snapshotter.js';
-import type { WaitResultBuilder } from './wait-result-builder.js';
 
 /** Builds job wait outcomes with optional results and snapshots. */
-export class JobWaitResultBuilder implements WaitResultBuilder {
-  private readonly snapshotter: Ro<StatusSnapshotter>;
+export class JobWaitResultBuilder {
+  private readonly snapshotter: JobRecordSnapshotter;
 
-  public constructor(snapshotter: Ro<StatusSnapshotter>) {
+  public constructor(snapshotter: JobRecordSnapshotter) {
     this.snapshotter = snapshotter;
   }
 

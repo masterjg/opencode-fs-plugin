@@ -1,16 +1,16 @@
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
-import type { TruncateSizeResolver } from './truncate-size-resolver.js';
+import type { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NEGATIVE_ONE: number = -ONE;
 
 /** Parses absolute and relative truncate size strings. */
-export class TruncateSizeParser implements TruncateSizeResolver {
-  private readonly text: Ro<TextUtilities>;
+export class TruncateSizeParser {
+  private readonly text: Ro<UnicodeTextUtilities>;
 
-  public constructor(text: Ro<TextUtilities>) {
+  public constructor(text: Ro<UnicodeTextUtilities>) {
     this.text = text;
   }
 

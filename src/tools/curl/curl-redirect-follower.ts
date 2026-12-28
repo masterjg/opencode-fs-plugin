@@ -1,8 +1,8 @@
 import type { CurlHttpJob } from './curl-http-job.js';
-import type { CurlHttpRequester } from './curl-http-requester.js';
+
 import type { CurlHttpResult } from './curl-http-result.js';
 import { CurlPermissionFailure } from './curl-permission-failure.js';
-import type { CurlRedirectPolicy } from './curl-redirect-policy.js';
+import type { CurlRedirectResolver } from './curl-redirect-resolver.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -29,10 +29,10 @@ interface RedirectStep {
 }
 
 /** Follows HTTP redirects manually with per-hop permission checks. */
-export class CurlRedirectFollower implements CurlHttpRequester {
-  private readonly policy: Ro<CurlRedirectPolicy>;
+export class CurlRedirectFollower {
+  private readonly policy: CurlRedirectResolver;
 
-  public constructor(policy: Ro<CurlRedirectPolicy>) {
+  public constructor(policy: CurlRedirectResolver) {
     this.policy = policy;
   }
 

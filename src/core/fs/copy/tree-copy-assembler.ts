@@ -17,7 +17,6 @@ import { RuntimeSourceStatsReader } from './runtime-source-stats-reader.js';
 import { SafeCopyPolicy } from './safe-copy-policy.js';
 import { SymlinkTargetCopier } from './symlink-target-copier.js';
 import type { TreeCopier } from './tree-copier.js';
-import type { TreeCopyFactory } from './tree-copy-factory.js';
 
 interface CopyStorage {
   readonly calls: ErrorMappingFsCallRunner;
@@ -36,19 +35,19 @@ interface EntryCopiers {
 }
 
 /** Assembles recursive tree copiers from core copy collaborators. */
-export class TreeCopyAssembler implements TreeCopyFactory {
+export class TreeCopyAssembler {
   private readonly builders: {
-    readonly copiers: (runtime: Ro<Runtime>, storage: Ro<CopyStorage>) => EntryCopiers;
+    readonly copiers: (runtime: Ro<Runtime>, storage: Readonly<CopyStorage>) => EntryCopiers;
     readonly storage: (runtime: Ro<Runtime>) => CopyStorage;
   } = {
     copiers: (
       runtime: Ro<Runtime>,
-      storage: Ro<CopyStorage>,
+      storage: Readonly<CopyStorage>,
     ): EntryCopiers => TreeCopyAssembler.buildCopiers(runtime, storage),
     storage: (runtime: Ro<Runtime>): CopyStorage => TreeCopyAssembler.buildStorage(runtime),
   };
 
-  private static buildCopiers(runtime: Ro<Runtime>, storage: Ro<CopyStorage>): EntryCopiers {
+  private static buildCopiers(runtime: Ro<Runtime>, storage: Readonly<CopyStorage>): EntryCopiers {
     return {
       directoryCopier: new BoundedDirectoryCopier({
         calls: storage.calls,

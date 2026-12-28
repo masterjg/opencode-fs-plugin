@@ -1,11 +1,11 @@
 import type { CopyLimiter } from './copy-limiter.js';
 import type { FileMetadataReader } from '../paths/file-metadata-reader.js';
-import type { OptionalLstatReader } from './optional-lstat-reader.js';
+
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 
 /** Optional lstat reader that runs each lookup through a copy limiter. */
-export class LimitedOptionalLstatReader implements OptionalLstatReader {
+export class LimitedOptionalLstatReader {
   private readonly metadata: Ro<FileMetadataReader>;
 
   public constructor(metadata: Ro<FileMetadataReader>) {

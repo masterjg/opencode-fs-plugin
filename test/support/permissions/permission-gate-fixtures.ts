@@ -3,7 +3,7 @@ import { HostPermissionGate } from '@/core/permissions/host-permission-gate.js';
 import { HostPermissionGateFactory } from '@/core/permissions/host-permission-gate-factory.js';
 import type { PermissionAssertInput } from '@/core/permissions/permission-assert-input.js';
 import { permissionGateDefaults } from './permission-gate-defaults.js';
-import type { PermissionGateServices } from '@/core/permissions/permission-gate-services.js';
+import { PermissionGateServices } from '@/core/permissions/permission-gate-services.js';
 import type { PermissionRulesReader } from '@/core/permissions/permission-rules-reader.js';
 import { RecordingPermissionAssert } from './recording-permission-assert.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -21,7 +21,7 @@ interface RequestSummary {
 
 interface ServiceBundle {
   readonly requests: readonly PermissionAssertInput[];
-  readonly services: Ro<PermissionGateServices>;
+  readonly services: PermissionGateServices;
 }
 
 interface GateHarness {
@@ -51,12 +51,12 @@ const makeServices = (
   rulesReader?: Ro<PermissionRulesReader>,
 ): ServiceBundle => {
   const recorder = new RecordingPermissionAssert();
-  const services: Ro<PermissionGateServices> = {
-    assertPermission: recorder,
-    projectRootLocator: new VcsMarkerProjectRootLocator(runtime),
-    ...typeof rulesReader === 'undefined' ? {} : { rulesReader },
-    sandboxResource: (full: string): string => sandbox.resource(full),
-  };
+  const services = new PermissionGateServices(
+    recorder,
+    new VcsMarkerProjectRootLocator(runtime),
+    (full: string): string => sandbox.resource(full),
+    rulesReader,
+  );
   return { requests: recorder.requests, services };
 };
 

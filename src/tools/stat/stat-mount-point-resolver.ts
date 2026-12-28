@@ -1,7 +1,6 @@
 import { FOUR } from '@/core/support/numbers/four.js';
 import { MountInfoLineParser } from '@/core/fs/mountinfo/mount-info-line-parser.js';
-import type { MountInfoParser } from '@/core/fs/mountinfo/mount-info-parser.js';
-import type { MountInfoReader } from '@/core/fs/mountinfo/mount-info-reader.js';
+
 import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -18,9 +17,9 @@ export class StatMountPointResolver {
     Promise<string[]>
   >();
 
-  private readonly parser: MountInfoParser = new MountInfoLineParser();
+  private readonly parser: MountInfoLineParser = new MountInfoLineParser();
 
-  private readonly reader: MountInfoReader = new ProcMountInfoReader();
+  private readonly reader: ProcMountInfoReader = new ProcMountInfoReader();
 
   /** Reports whether a path is at or below one mount point. */
   private static matches(full: string, point: string): boolean {

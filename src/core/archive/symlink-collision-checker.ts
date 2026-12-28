@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { ArchiveEntryKind } from './archive-entry-kind.js';
 import type { ArchivePlan } from './archive-plan.js';
-import type { ArchiveSymlinkPlanChecking } from './archive-symlink-plan-checking.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -9,7 +9,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 const SYMLINK: ArchiveEntryKind = 'symlink';
 
 /** Rejects extraction plans with symlink collisions or symlink descendants. */
-export class SymlinkCollisionChecker implements ArchiveSymlinkPlanChecking {
+export class SymlinkCollisionChecker {
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
   private readonly zero: number = ZERO;

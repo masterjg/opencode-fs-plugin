@@ -1,4 +1,5 @@
 import * as os from 'node:os';
+
 import type { CredentialReader } from './credential-reader.js';
 import type { ProcessCredentials } from './process-credentials.js';
 

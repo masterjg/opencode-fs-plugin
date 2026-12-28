@@ -1,13 +1,12 @@
 import type { PermissionRule } from './permission-rule.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { RootOverlapResolver } from './root-overlap-resolver.js';
-import type { RuleInvalidationChecker } from './rule-invalidation-checker.js';
+import type { RuleRootOverlapResolver } from './rule-root-overlap-resolver.js';
 
 /** Invalidates allowed roots when a later non-allow rule overlaps them. */
-export class OverlapRuleInvalidationChecker implements RuleInvalidationChecker {
-  private readonly overlapResolver: RootOverlapResolver;
+export class OverlapRuleInvalidationChecker {
+  private readonly overlapResolver: RuleRootOverlapResolver;
 
-  public constructor(overlapResolver: RootOverlapResolver) {
+  public constructor(overlapResolver: RuleRootOverlapResolver) {
     this.overlapResolver = overlapResolver;
   }
 

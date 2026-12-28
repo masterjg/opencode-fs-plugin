@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { LinkSource } from './link-source.js';
-import type { LinkTargetResolver } from './link-target-resolver.js';
+
 import type { LnInput } from './ln-input.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -13,7 +13,7 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed link destination and source resolver. */
-export class LinkPathResolver implements LinkTargetResolver {
+export class LinkPathResolver {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly nodePath: typeof path = path;

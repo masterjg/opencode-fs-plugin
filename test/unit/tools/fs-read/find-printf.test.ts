@@ -34,11 +34,7 @@ it('formats stat, owner, and filesystem directives', async (): Promise<void> => 
     runtime,
     stats,
   }): Promise<void> => {
-    const fstype = await new MatchFindType(runtime).filesystemType(
-      full,
-      new Map<string, string>(),
-      stats.dev,
-    );
+    const fstype = await new MatchFindType(runtime).filesystemType(full, stats.dev);
     const item = findPrintfSupport.view(
       stats,
       full,

@@ -3,21 +3,21 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { GzipTransformRunning } from './gzip-transform-running.js';
+
 import type { IO } from '@/core/contracts/io.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SingleTransformExecutor } from './single-transform-executor.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TransformMode } from './transform-mode.js';
 import type { TransformRequest } from './transform-request.js';
 import { TransformTargetPlanner } from './transform-target-planner.js';
-import type { TransformTargetPlanning } from './transform-target-planning.js';
+
 import type { TransformTask } from './transform-task.js';
-import type { TransformTaskExecuting } from './transform-task-executing.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface FileResults {
@@ -26,16 +26,16 @@ interface FileResults {
 }
 
 /** Runs gzip-style transforms for files or stdin with permission checks. */
-export class GzipTransformRunner implements GzipTransformRunning {
-  private readonly executor: Ro<TransformTaskExecuting> = new SingleTransformExecutor();
+export class GzipTransformRunner {
+  private readonly executor: SingleTransformExecutor = new SingleTransformExecutor();
 
   private readonly nodePath: typeof path = path;
 
-  private readonly planner: Ro<TransformTargetPlanning> = new TransformTargetPlanner();
+  private readonly planner: TransformTargetPlanner = new TransformTargetPlanner();
 
-  private readonly reader: Ro<StreamReader> = new BufferedStreamReader(new ErrnoErrorNormalizer());
+  private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
-  private readonly results: Ro<ResultFactory> = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly zero: number = ZERO;
 

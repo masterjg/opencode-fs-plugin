@@ -1,4 +1,4 @@
-import type { ArchiveExtractionRunning } from './archive-extraction-running.js';
+
 import type { ArchivePlan } from './archive-plan.js';
 import { ArchivePlanPermissionChecker } from './archive-plan-permission-checker.js';
 import { DeepestDirectoryPlanSelector } from './deepest-directory-plan-selector.js';
@@ -12,7 +12,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { SymlinkCollisionChecker } from './symlink-collision-checker.js';
 
 /** Runs planned archive extraction with bulk permission checks and mode fixups. */
-export class PlannedExtractionRunner implements ArchiveExtractionRunning {
+export class PlannedExtractionRunner {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly directories: DeepestDirectoryPlanSelector = new DeepestDirectoryPlanSelector();

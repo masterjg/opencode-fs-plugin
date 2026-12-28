@@ -8,7 +8,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { TextInputEnvironment } from './text-input-environment.js';
 import type { TextLine } from './text-line.js';
-import type { TextLineMapper } from './text-line-mapper.js';
+
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
@@ -21,7 +21,7 @@ interface TextToolRequest {
 export abstract class TextToolHandler<I> implements ToolHandler<I> {
   protected readonly inputs: TextInputEnvironment = new TextInputEnvironment();
 
-  protected readonly mapper: TextLineMapper = new CollectingTextLineMapper();
+  protected readonly mapper: CollectingTextLineMapper = new CollectingTextLineMapper();
 
   /** Collects complete text input from files or stdin. */
   protected async collect(

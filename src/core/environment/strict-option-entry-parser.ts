@@ -1,11 +1,11 @@
 import { FsError } from '../support/errors/fs-error.js';
-import type { OptionEntryParser } from './option-entry-parser.js';
+
 import { ZERO } from '../support/numbers/zero.js';
 
 const NUL_BYTE = '\0';
 
 /** Strict option-array and non-empty entry validator. */
-export class StrictOptionEntryParser implements OptionEntryParser {
+export class StrictOptionEntryParser {
   private readonly empty: readonly unknown[] = [];
 
   private readonly nulByte: string = NUL_BYTE;

@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import type { ExistingAncestor } from './existing-ancestor.js';
-import type { ExistingAncestorResolver } from './existing-ancestor-resolver.js';
+
 import type { Ro } from '../support/readonly/ro.js';
 import type { SandboxContext } from './sandbox-context.js';
 
 /** Existing-ancestor resolver using realpath over the injected sandbox runtime. */
-export class RealpathExistingAncestorResolver implements ExistingAncestorResolver {
+export class RealpathExistingAncestorResolver {
   public async resolve(
     context: Ro<SandboxContext>,
     absolutePath: string,

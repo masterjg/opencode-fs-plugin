@@ -1,19 +1,19 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CommInput } from './comm-input.js';
-import type { CommLineMerger } from './comm-line-merger.js';
+
 import type { CommRows } from './comm-rows.js';
 import { CompareCommLines } from './compare-comm-lines.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
@@ -22,11 +22,11 @@ import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities
 export class CommHandler implements ToolHandler<CommInput> {
   private readonly calls: FsCallRunner;
 
-  private readonly merger: CommLineMerger = new CompareCommLines();
+  private readonly merger: CompareCommLines = new CompareCommLines();
 
-  private readonly results: ResultFactory;
+  private readonly results: BufferResultFactory;
 
-  private readonly textUtilities: TextUtilities;
+  private readonly textUtilities: UnicodeTextUtilities;
 
   /** Creates a handler backed by error, result, and text services. */
   public constructor() {
@@ -56,7 +56,7 @@ export class CommHandler implements ToolHandler<CommInput> {
       input.right,
     );
     const output: string[] = this.merger.merge(rows, input);
-    const builder: TextResultBuilder = new BlockResultBuilder(this.results);
+    const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(output, { lines: output.length });
   }
 

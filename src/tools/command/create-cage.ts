@@ -1,14 +1,14 @@
+import type { BuildPolicy } from './build-policy.js';
 import type { CagedCage } from './caged-cage.js';
 import type { CagedPlan } from './caged-plan.js';
 import type { CageFactory } from './cage-factory.js';
-import type { CageOptionsBuilder } from './cage-options-builder.js';
+import type { CageOptionsFor } from './cage-options-for.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { ProcageApiSource } from './procage-api-source.js';
 import type { ProcagePolicy } from './procage-policy.js';
-import type { ProcagePolicyBuilding } from './procage-policy-building.js';
 import type { ProcagePolicyDocument } from './procage-policy-document.js';
 import type { ProxyGapDetector } from './proxy-gap-detector.js';
 import { ProxyUnsupportedError } from './proxy-unsupported-error.js';
@@ -19,16 +19,16 @@ export class CreateCage implements CageFactory {
   private readonly collaborators: {
     readonly gapReason: Ro<ProxyGapDetector>;
     readonly loader: Ro<ProcageApiSource>;
-    readonly options: Ro<CageOptionsBuilder>;
-    readonly policyBuilder: Ro<ProcagePolicyBuilding>;
+    readonly options: CageOptionsFor;
+    readonly policyBuilder: BuildPolicy;
   };
 
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
   public constructor(
     loader: Ro<ProcageApiSource>,
-    policyBuilder: Ro<ProcagePolicyBuilding>,
-    options: Ro<CageOptionsBuilder>,
+    policyBuilder: BuildPolicy,
+    options: CageOptionsFor,
     gapReason: Ro<ProxyGapDetector>,
   ) {
     const collaborators = {

@@ -2,9 +2,9 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { NlInput } from './nl-input.js';
 import { NlLineFormatter } from './nl-line-formatter.js';
-import type { NlLineFormatting } from './nl-line-formatting.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TextLine } from '@/core/text/text-line.js';
@@ -14,11 +14,11 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Executes nl calls by numbering decoded input lines. */
 export class NlHandler extends TextToolHandler<NlInput> implements ToolHandler<NlInput> {
-  private readonly formatter: NlLineFormatting = new NlLineFormatter();
+  private readonly formatter: NlLineFormatter = new NlLineFormatter();
 
   private readonly one: number = ONE;
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   public async execute(
     ctx: Ro<RunContext>,

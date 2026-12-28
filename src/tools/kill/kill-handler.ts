@@ -1,15 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { KillInput } from '@/tools/kill/kill-input.js';
 import { KillSignalResolver } from '@/tools/kill/kill-signal-resolver.js';
-import type { KillTargetPolicy } from '@/tools/kill/kill-target-policy.js';
+
 import { KillTargetValidator } from '@/tools/kill/kill-target-validator.js';
 import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
 import type { ResolvedSignal } from '@/core/process/resolved-signal.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SignalResolving } from '@/core/process/signal-resolving.js';
-import type { SignalSending } from '@/core/process/signal-sending.js';
+
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
@@ -19,13 +18,13 @@ const EMPTY_TEXT = '';
 export class KillHandler implements ToolHandler<KillInput> {
   private readonly emptyText: string = EMPTY_TEXT;
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly sender: SignalSending = new NodeSignalSender();
+  private readonly sender: NodeSignalSender = new NodeSignalSender();
 
-  private readonly signals: SignalResolving = new KillSignalResolver();
+  private readonly signals: KillSignalResolver = new KillSignalResolver();
 
-  private readonly targets: KillTargetPolicy = new KillTargetValidator();
+  private readonly targets: KillTargetValidator = new KillTargetValidator();
 
   public async execute(ctx: Ro<RunContext>, input: Ro<KillInput>): Promise<ToolResult> {
     this.targets.validate(input.pids);

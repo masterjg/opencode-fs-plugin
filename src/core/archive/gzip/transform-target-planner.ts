@@ -3,11 +3,11 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TransformMode } from './transform-mode.js';
-import type { TransformTargetPlanning } from './transform-target-planning.js';
+
 import type { TransformTask } from './transform-task.js';
 
 /** Resolves transform task sources and write destinations inside the sandbox. */
-export class TransformTargetPlanner implements TransformTargetPlanning {
+export class TransformTargetPlanner {
   private readonly absent: undefined = NO_VALUE;
 
   public async plan(

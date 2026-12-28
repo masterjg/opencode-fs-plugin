@@ -1,7 +1,7 @@
-import type { BitwiseOperations } from '../../support/bitwise/bitwise-operations.js';
 import type { ClauseBits } from './clause-bits.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { PermissionBitsResolver } from './permission-bits-resolver.js';
+import type { IntegerBitwiseOperations } from '../../support/bitwise/integer-bitwise-operations.js';
+
 import type { Ro } from '../../support/readonly/ro.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
@@ -19,14 +19,14 @@ const PERMISSION_BITS: ReadonlyMap<string, number> = new Map<string, number>([
 ]);
 
 /** POSIX permission-letter resolver with special execute, setid, and sticky bits. */
-export class PosixPermissionBitsResolver implements PermissionBitsResolver {
-  private readonly bitwise: Ro<BitwiseOperations>;
+export class PosixPermissionBitsResolver {
+  private readonly bitwise: IntegerBitwiseOperations;
 
   private readonly permissionBits: ReadonlyMap<string, number> = PERMISSION_BITS;
 
   private readonly zero: number = ZERO;
 
-  public constructor(bitwise: Ro<BitwiseOperations>) {
+  public constructor(bitwise: IntegerBitwiseOperations) {
     this.bitwise = bitwise;
   }
 

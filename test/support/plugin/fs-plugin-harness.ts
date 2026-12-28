@@ -1,7 +1,6 @@
+import type { Disposable } from '@/core/contracts/disposable.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { FsPlugin } from '@/plugin/fs-plugin.js';
-import type { FsPluginDependencies } from '@/plugin/fs-plugin-dependencies.js';
-import type { PluginCleanup } from '@/plugin/plugin-cleanup.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
@@ -14,7 +13,6 @@ import type { SandboxFactory } from '@/core/sandbox/sandbox-factory.js';
 import type { SandboxRootResolver } from '@/plugin/sandbox-root-resolver.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { ToolBatchRegistrar } from '@/plugin/tool-batch-registrar.js';
-import type { ToolTransformHandle } from '@/plugin/tool-transform-handle.js';
 
 interface FactoryCall {
   readonly context: Ro<SetupContext>;
@@ -65,10 +63,15 @@ export class FsPluginHarness {
       runtime,
       sandbox,
     });
-    this.plugin = new FsPlugin(this.dependencies());
+    this.plugin = new FsPlugin(
+      this.rootResolver(),
+      this.sandboxFactory(),
+      this.contextFactory(),
+      this.toolRegistrar(),
+    );
   }
 
-  public async setup(): Promise<PluginCleanup> {
+  public async setup(): Promise<Disposable> {
     return await this.plugin.setup(this.context);
   }
 
@@ -85,16 +88,7 @@ export class FsPluginHarness {
     };
   }
 
-  private dependencies(): FsPluginDependencies {
-    return {
-      registrationContextFactory: this.contextFactory(),
-      rootResolver: this.rootResolver(),
-      sandboxFactory: this.sandboxFactory(),
-      toolRegistrar: this.toolRegistrar(),
-    };
-  }
-
-  private handle(): ToolTransformHandle {
+  private handle(): Disposable {
     return {
       dispose: async (): Promise<void> => {
         await Promise.resolve();
@@ -126,7 +120,7 @@ export class FsPluginHarness {
       register: async (
         context: Ro<SetupContext>,
         registration: Ro<RegistrationContext>,
-      ): Promise<ToolTransformHandle> => {
+      ): Promise<Disposable> => {
         await Promise.resolve();
         this.registerCalls.push({ context, registration });
         return this.handle();

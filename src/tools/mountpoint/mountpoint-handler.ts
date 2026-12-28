@@ -1,14 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
-import type { MountPointDetecting } from '@/core/fs/mount-point-detecting.js';
+
 import { MountPointDetector } from '@/core/fs/mount-point-detector.js';
 import type { MountpointInput } from '@/tools/mountpoint/mountpoint-input.js';
 import type { MountpointStatus } from '@/tools/mountpoint/mountpoint-status.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -17,11 +17,11 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes mountpoint checks and reports mount status with quiet support. */
 export class MountpointHandler implements ToolHandler<MountpointInput> {
-  private readonly checker: MountPointDetecting;
+  private readonly checker: MountPointDetector;
 
   private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   /** Creates the mount point checker with mapped stat errors. */
   public constructor() {

@@ -1,23 +1,23 @@
-import type { CommandEnvVarsResolver } from './command-env-vars-resolver.js';
-import type { EnvNameValidator } from './env-name-validator.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { Ro } from '../../support/readonly/ro.js';
+
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { ShellEnvNameValidator } from './shell-env-name-validator.js';
 
 const DEFAULT_LABEL = 'commandEnvVars';
 const MANAGED_NAMES: ReadonlySet<string> = new Set(['PATH', 'TMPDIR']);
 const NUL_BYTE = '\0';
 
 /** Command environment resolver enforcing names, managed keys, and string values. */
-export class ValidatedCommandEnvVarsResolver implements CommandEnvVarsResolver {
+export class ValidatedCommandEnvVarsResolver {
   private readonly defaultLabel: string = DEFAULT_LABEL;
 
   private readonly managedNames: ReadonlySet<string> = MANAGED_NAMES;
 
-  private readonly nameValidator: Ro<EnvNameValidator>;
+  private readonly nameValidator: Ro<ShellEnvNameValidator>;
 
   private readonly nulByte: string = NUL_BYTE;
 
-  public constructor(nameValidator: Ro<EnvNameValidator>) {
+  public constructor(nameValidator: Ro<ShellEnvNameValidator>) {
     this.nameValidator = nameValidator;
   }
 

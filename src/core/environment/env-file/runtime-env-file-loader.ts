@@ -1,11 +1,13 @@
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { EnvFileLoader } from './env-file-loader.js';
-import type { EnvFileLoaderDependencies } from './env-file-loader-dependencies.js';
+import type { EnvFileParser } from './env-file-parser.js';
 import type { EnvFileSource } from './env-file-source.js';
+import type { EnvFileTextReader } from './env-file-text-reader.js';
+import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { Runtime } from '../../runtime/runtime.js';
 
 const OPEN_FLAGS: number = fsConstants.O_RDONLY
   + fsConstants.O_NOFOLLOW
@@ -16,7 +18,7 @@ type EnvFileResult =
   | { readonly error: FsError; readonly ok: false };
 
 /** Loads and parses configured env files through injected access services. */
-export class RuntimeEnvFileLoader implements EnvFileLoader {
+export class RuntimeEnvFileLoader {
   private readonly dependencies: Ro<EnvFileLoaderDependencies>;
 
   public constructor(dependencies: Ro<EnvFileLoaderDependencies>) {
@@ -98,4 +100,12 @@ export class RuntimeEnvFileLoader implements EnvFileLoader {
       );
     }
   }
+}
+
+/** Collaborators required by the runtime env-file loader. */
+interface EnvFileLoaderDependencies {
+  readonly errors: Ro<ErrorNormalizer>;
+  readonly parser: Ro<EnvFileParser>;
+  readonly runtime: Ro<Runtime>;
+  readonly textReader: Ro<EnvFileTextReader>;
 }

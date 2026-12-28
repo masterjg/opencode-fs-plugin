@@ -1,11 +1,11 @@
 import { ONE } from '../../support/numbers/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { WalkEntry } from './walk-entry.js';
-import type { WalkEntryMerger } from './walk-entry-merger.js';
+
 import { ZERO } from '../../support/numbers/zero.js';
 
 /** Ordered merger for resolved entries and recursive subtrees. */
-export class OrderedWalkEntryMerger implements WalkEntryMerger {
+export class OrderedWalkEntryMerger {
   private readonly one: number = ONE;
 
   private readonly zero: number = ZERO;

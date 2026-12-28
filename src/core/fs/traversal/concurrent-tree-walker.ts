@@ -15,7 +15,7 @@ import type { Runtime } from '../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { TreeWalker } from './tree-walker.js';
 import type { WalkEntry } from './walk-entry.js';
-import type { WalkEntryMerger } from './walk-entry-merger.js';
+
 import type { WalkOptions } from './walk-options.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
@@ -34,7 +34,7 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
 
   private readonly errors: ErrorNormalizer;
 
-  private readonly merger: WalkEntryMerger;
+  private readonly merger: OrderedWalkEntryMerger;
 
   public constructor(runtime: Ro<Runtime>, errors: ErrorNormalizer, concurrency: ConcurrencyResolver) {
     super(runtime);

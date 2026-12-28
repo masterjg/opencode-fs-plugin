@@ -2,7 +2,7 @@ import { FsError } from '../support/errors/fs-error.js';
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
 import { ONE } from '../support/numbers/one.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { SchemaParameterCopier } from './schema-parameter-copier.js';
+
 import type { SchemaParser } from '../contracts/schema-parser.js';
 import type { TSchema } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
@@ -15,7 +15,7 @@ const { Check: checkSchema, Errors: schemaErrors } = Value;
 export class TypeBoxSchemaParser implements SchemaParser {
   private readonly check: typeof checkSchema = checkSchema;
 
-  private readonly copier: Ro<SchemaParameterCopier> = new MutableSchemaParameterCopier();
+  private readonly copier: MutableSchemaParameterCopier = new MutableSchemaParameterCopier();
 
   public parse<T>(
     schema: Ro<TSchema & { readonly parsedType?: T }>,

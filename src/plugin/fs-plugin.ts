@@ -1,11 +1,13 @@
-import type { FsPluginDependencies } from './fs-plugin-dependencies.js';
-import type { PluginCleanup } from './plugin-cleanup.js';
+import type { Disposable } from '@/core/contracts/disposable.js';
 import type { PluginEntrypoint } from './plugin-entrypoint.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
+import type { RegistrationContextFactory } from './registration-context-factory.js';
 import type { Ro } from '../core/support/readonly/ro.js';
 import type { Sandbox } from '../core/sandbox/sandbox.js';
+import type { SandboxFactory } from '../core/sandbox/sandbox-factory.js';
+import type { SandboxRootResolver } from './sandbox-root-resolver.js';
 import type { SetupContext } from './setup-context.js';
-import type { ToolTransformHandle } from './tool-transform-handle.js';
+import type { ToolBatchRegistrar } from './tool-batch-registrar.js';
 
 const PLUGIN_ID = 'opencode-fs-plugin';
 
@@ -13,18 +15,33 @@ const PLUGIN_ID = 'opencode-fs-plugin';
 export class FsPlugin implements PluginEntrypoint {
   public readonly id: string = PLUGIN_ID;
 
-  private readonly dependencies: Ro<FsPluginDependencies>;
+  private readonly services: {
+    readonly registrationContextFactory: Ro<RegistrationContextFactory>;
+    readonly rootResolver: Ro<SandboxRootResolver>;
+    readonly sandboxFactory: Ro<SandboxFactory>;
+    readonly toolRegistrar: Ro<ToolBatchRegistrar>;
+  };
 
-  public constructor(dependencies: Ro<FsPluginDependencies>) {
-    this.dependencies = dependencies;
+  public constructor(
+    rootResolver: Ro<SandboxRootResolver>,
+    sandboxFactory: Ro<SandboxFactory>,
+    registrationContextFactory: Ro<RegistrationContextFactory>,
+    toolRegistrar: Ro<ToolBatchRegistrar>,
+  ) {
+    this.services = {
+      registrationContextFactory,
+      rootResolver,
+      sandboxFactory,
+      toolRegistrar,
+    };
   }
 
-  public async setup(context: Ro<SetupContext>): Promise<PluginCleanup> {
-    const root: string = this.dependencies.rootResolver.resolve(context);
-    const sandbox: Sandbox = await this.dependencies.sandboxFactory.create(root);
-    const registration: RegistrationContext = await this.dependencies
-      .registrationContextFactory.create(context, sandbox);
-    const handle: ToolTransformHandle = await this.dependencies.toolRegistrar.register(
+  public async setup(context: Ro<SetupContext>): Promise<Disposable> {
+    const root: string = this.services.rootResolver.resolve(context);
+    const sandbox: Sandbox = await this.services.sandboxFactory.create(root);
+    const registration: RegistrationContext = await this
+      .services.registrationContextFactory.create(context, sandbox);
+    const handle: Disposable = await this.services.toolRegistrar.register(
       context,
       registration,
     );

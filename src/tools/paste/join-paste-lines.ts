@@ -1,10 +1,10 @@
 import { ONE } from '@/core/support/numbers/one.js';
-import type { PasteJoiner } from './paste-joiner.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Joins input tables line by line or serially with a delimiter cycle. */
-export class JoinPasteLines implements PasteJoiner {
+export class JoinPasteLines {
   private readonly one: number = ONE;
 
   private readonly zero: number = ZERO;

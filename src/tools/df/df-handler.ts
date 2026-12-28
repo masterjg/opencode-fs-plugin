@@ -2,14 +2,14 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { DfInput } from '@/tools/df/df-input.js';
 import { DfRowFormatter } from '@/tools/df/df-row-formatter.js';
 import { DfSizeFormatter } from '@/tools/df/df-size-formatter.js';
-import type { DfTableFormatter } from '@/tools/df/df-table-formatter.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { StatsFs } from 'node:fs';
@@ -22,11 +22,11 @@ const DEFAULT_PATH = '.';
 
 /** Executes df requests by resolving targets, reading statfs, and formatting rows. */
 export class DfHandler implements ToolHandler<DfInput> {
-  private readonly formatter: DfTableFormatter;
+  private readonly formatter: DfRowFormatter;
 
   private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly runner: FsCallRunner;
 

@@ -6,13 +6,12 @@ import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js'
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 
 /** Formats stat -f filesystem status blocks. */
 export class StatFilesystemFormatter {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
-  private readonly numbers: StatNumberConverter = new NumericStatConverter();
+  private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
   /** Formats one filesystem status block. */
   public async format(runtime: Ro<Runtime>, requested: string, full: string): Promise<string> {

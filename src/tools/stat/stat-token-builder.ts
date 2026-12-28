@@ -1,12 +1,12 @@
-import type { BitwiseOperations } from '@/core/support/bitwise/bitwise-operations.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
-import type { FileTypeNameResolver } from '@/core/fs/paths/file-type-name-resolver.js';
-import type { ModeStringFormatter } from '@/core/fs/paths/mode-string-formatter.js';
+import type { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
+import type { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
+import type { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { OCTAL_7777 } from '@/core/support/numbers/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
 import type { StatFileStats } from './stat-file-stats.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
+import type { StatModeStringFormatter } from '@/core/fs/paths/stat-mode-string-formatter.js';
 import type { StatView } from './stat-view.js';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -15,10 +15,10 @@ const BYTE_COUNT = 256;
 type Token = readonly [string, string];
 
 interface StatTokenServices {
-  readonly bitwise: Ro<BitwiseOperations>;
-  readonly modeFormatter: Ro<ModeStringFormatter>;
-  readonly numbers: Ro<StatNumberConverter>;
-  readonly typeNames: Ro<FileTypeNameResolver>;
+  readonly bitwise: IntegerBitwiseOperations;
+  readonly modeFormatter: StatModeStringFormatter;
+  readonly numbers: NumericStatConverter;
+  readonly typeNames: NodeStatTypeNameResolver;
 }
 
 /** Builds the printf token value map for one stat target. */
@@ -27,10 +27,10 @@ export class StatTokenBuilder {
 
   /** Creates a token builder from formatting services. */
   public constructor(
-    bitwise: Ro<BitwiseOperations>,
-    modeFormatter: Ro<ModeStringFormatter>,
-    numbers: Ro<StatNumberConverter>,
-    typeNames: Ro<FileTypeNameResolver>,
+    bitwise: IntegerBitwiseOperations,
+    modeFormatter: StatModeStringFormatter,
+    numbers: NumericStatConverter,
+    typeNames: NodeStatTypeNameResolver,
   ) {
     this.services = {
       bitwise,

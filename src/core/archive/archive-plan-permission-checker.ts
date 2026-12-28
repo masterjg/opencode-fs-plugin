@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { ArchiveEntryKind } from './archive-entry-kind.js';
 import type { ArchivePlan } from './archive-plan.js';
-import type { ArchivePlanChecking } from './archive-plan-checking.js';
+
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { PermissionGate } from '@/core/permissions/permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -9,7 +9,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 const DIRECTORY: ArchiveEntryKind = 'directory';
 
 /** Asserts archive plans with directory boundaries for directories and parents otherwise. */
-export class ArchivePlanPermissionChecker implements ArchivePlanChecking {
+export class ArchivePlanPermissionChecker {
   private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
   public async check(

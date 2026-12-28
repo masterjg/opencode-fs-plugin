@@ -5,10 +5,10 @@ import { BundledToolCatalog } from '../core/catalog/bundled-tool-catalog.js';
 import { CanonicalSandboxFactory } from '../core/sandbox/canonical-sandbox-factory.js';
 import { CatalogToolBatchRegistrar } from './catalog-tool-batch-registrar.js';
 import { DeduplicatedEnvFileSourceResolver } from '../core/environment/deduplicated-env-file-source-resolver.js';
+import type { Disposable } from '@/core/contracts/disposable.js';
 import { EnvironmentConcurrencyResolver } from '../core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '../core/support/errors/errno-error-normalizer.js';
 import { FsPlugin } from './fs-plugin.js';
-import type { FsPluginDependencies } from './fs-plugin-dependencies.js';
 import { NormalizingErrorMapper } from '../core/execution/normalizing-error-mapper.js';
 import type { OptionsContext } from './options-context.js';
 import type { PermissionAssert } from '../core/permissions/permission-assert.js';
@@ -25,7 +25,6 @@ import { StrictOptionEntryParser } from '../core/environment/strict-option-entry
 import { SystemRuntime } from '../core/runtime/system-runtime.js';
 import type { ToolEditorHost } from './tool-editor-host.js';
 import type { ToolEditorWriter } from './tool-editor-writer.js';
-import type { ToolTransformHandle } from './tool-transform-handle.js';
 import { TrustedCommandPathResolver } from '../core/environment/trusted-command-path-resolver.js';
 import { TypeBoxSchemaBuilder } from '../core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '../core/schema/type-box-schema-parser.js';
@@ -51,7 +50,7 @@ export class OpencodePlugin implements Plugin.Plugin {
   private readonly plugin: Ro<PluginEntrypoint>;
 
   public constructor(plugin?: Ro<PluginEntrypoint>) {
-    this.plugin = plugin ?? new FsPlugin(OpencodePlugin.dependencies());
+    this.plugin = plugin ?? OpencodePlugin.createPlugin();
   }
 
   private static commandOptions(
@@ -70,23 +69,23 @@ export class OpencodePlugin implements Plugin.Plugin {
     });
   }
 
-  private static dependencies(): FsPluginDependencies {
+  private static createPlugin(): FsPlugin {
     const runtime = new SystemRuntime();
     const errors = new ErrnoErrorNormalizer();
     const jobs = new RuntimeJobManagerFactory({ errors, runtime });
     const builder = new TypeBoxSchemaBuilder();
     const rootResolver = new ProjectSandboxRootResolver();
-    return {
-      registrationContextFactory: new RuntimeRegistrationContextFactory({
-        commandOptions: OpencodePlugin.commandOptions(runtime, errors),
-        concurrency: new EnvironmentConcurrencyResolver(runtime),
-        jobs,
-        projectRootLocator: new VcsMarkerProjectRootLocator(runtime),
-        runtime,
-      }),
+    return new FsPlugin(
       rootResolver,
-      sandboxFactory: new CanonicalSandboxFactory(runtime, errors),
-      toolRegistrar: new CatalogToolBatchRegistrar({
+      new CanonicalSandboxFactory(runtime, errors),
+      new RuntimeRegistrationContextFactory(
+        OpencodePlugin.commandOptions(runtime, errors),
+        new EnvironmentConcurrencyResolver(runtime),
+        jobs,
+        new VcsMarkerProjectRootLocator(runtime),
+        runtime,
+      ),
+      new CatalogToolBatchRegistrar({
         catalog: new BundledToolCatalog(),
         decorator: new BackgroundFlagSchemaDecorator(builder),
         detector: new BackgroundFlagDetector(),
@@ -94,7 +93,7 @@ export class OpencodePlugin implements Plugin.Plugin {
         parser: new TypeBoxSchemaParser(),
         renderer: new BinaryAwareResultRenderer(),
       }),
-    };
+    );
   }
 
   private static permissionAssert(permission: Ro<PermissionAssert>): PermissionAssert {
@@ -127,7 +126,7 @@ export class OpencodePlugin implements Plugin.Plugin {
       tool: {
         transform: async (
           callback: (editor: Ro<ToolEditorWriter>) => void,
-        ): Promise<ToolTransformHandle> => await context.tool.transform((editor): void => {
+        ): Promise<Disposable> => await context.tool.transform((editor): void => {
           callback(editor);
         }),
       },

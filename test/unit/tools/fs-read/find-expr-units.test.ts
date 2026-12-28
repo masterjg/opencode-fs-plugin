@@ -35,12 +35,10 @@ it('evaluates newer references with deterministic clocks', async (): Promise<voi
   await findSupport.withFixture(async (fixture): Promise<void> => {
     const stats = await findSupport.alphaStats(fixture);
     const time = new MatchFindTime((): number => stats.mtimeMs);
-    const cache: Map<string, string> = new Map();
-    expect(time.newerMatches(stats, { fstypeCache: cache })).toBe(true);
-    expect(time.newerMatches(stats, { fstypeCache: cache, newer: stats.mtimeMs })).toBe(false);
-    expect(time.newerMatches(stats, { fstypeCache: cache, newer: stats.mtimeMs - ONE })).toBe(true);
+    expect(time.newerMatches(stats, {})).toBe(true);
+    expect(time.newerMatches(stats, { newer: stats.mtimeMs })).toBe(false);
+    expect(time.newerMatches(stats, { newer: stats.mtimeMs - ONE })).toBe(true);
     expect(time.newerMatches(stats, {
-      fstypeCache: cache,
       newerXY: {
         value: stats.mtimeMs,
         xLetter: 'm',
@@ -48,7 +46,6 @@ it('evaluates newer references with deterministic clocks', async (): Promise<voi
       },
     })).toBe(false);
     expect(time.newerMatches(stats, {
-      fstypeCache: cache,
       newerXY: {
         value: stats.mtimeMs - ONE,
         xLetter: 'm',
@@ -62,7 +59,7 @@ it('rejects same-file matches on a different device', async (): Promise<void> =>
   await findSupport.withFixture(async (workspace): Promise<void> => {
     const stats = await findSupport.alphaStats(workspace);
     const expressions = new EvalFindExpression();
-    const base = { fstypeCache: new Map<string, string>() };
+    const base = {};
     const skewed = new Proxy(stats, {
       get(target: Ro<Stats>, property): unknown {
         if (property === 'dev') {

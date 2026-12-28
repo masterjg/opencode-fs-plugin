@@ -1,8 +1,8 @@
-import type { NamedMemberSelecting } from './named-member-selecting.js';
+
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 
 /** Filters archive members by an optional requested name list. */
-export class NameFilterSelector implements NamedMemberSelecting {
+export class NameFilterSelector {
   private readonly absent: undefined = NO_VALUE;
 
   public select<T extends { readonly name: string }>(

@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import type { CopyPlanValidating } from '@/core/fs/copy/copy-plan-validating.js';
 import type { CpDestination } from './cp-destination.js';
 import type { CpEntry } from './cp-entry.js';
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
 import type { CpPlan } from './cp-plan.js';
-import type { CpPlanner } from './cp-planner.js';
 import type { CpSource } from './cp-source.js';
+
+import type { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -14,7 +14,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 const DISABLED: boolean = false;
 
 /** Metadata-backed cp destination and copy job planner. */
-export class CpPlanBuilder implements CpPlanner {
+export class CpPlanBuilder {
   private readonly archiveFlags: CpFlags = {
     dereference: false,
     preserve: true,
@@ -23,9 +23,9 @@ export class CpPlanBuilder implements CpPlanner {
 
   private readonly disabled: boolean = DISABLED;
 
-  private readonly support: Ro<CopyPlanValidating>;
+  private readonly support: MetadataCopyPlanValidator;
 
-  public constructor(support: Ro<CopyPlanValidating>) {
+  public constructor(support: MetadataCopyPlanValidator) {
     this.support = support;
   }
 

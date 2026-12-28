@@ -1,5 +1,5 @@
 import type { CommColumn } from './comm-column.js';
-import type { CommLineMerger } from './comm-line-merger.js';
+
 import type { CommOptions } from './comm-options.js';
 import type { CommRows } from './comm-rows.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
@@ -18,7 +18,7 @@ interface CommStep {
 }
 
 /** Compares two sorted rows and renders suppressed comm columns. */
-export class CompareCommLines implements CommLineMerger {
+export class CompareCommLines {
   private readonly defaultDelimiter: string = DEFAULT_DELIMITER;
 
   private static columnSuppressed(options: Ro<CommOptions>, column: CommColumn): boolean {

@@ -3,9 +3,9 @@ import { NormalizedSourceMemberReader } from '@/core/archive/normalized-source-m
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/source-member.js';
-import type { SourceMemberReading } from '@/core/archive/source-member-reading.js';
+
 import type { Stats } from 'node:fs';
-import type { TarMemberAppending } from './tar-member-appending.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface MemberHeaderFields {
@@ -20,8 +20,8 @@ interface MemberHeaderFields {
 }
 
 /** Appends files, directories, and symlinks as tar pack entries. */
-export class TarMemberAppender implements TarMemberAppending {
-  private readonly sources: Ro<SourceMemberReading> = new NormalizedSourceMemberReader();
+export class TarMemberAppender {
+  private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
   private readonly zero: number = ZERO;
 

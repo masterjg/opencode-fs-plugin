@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { FileTypeStats } from '@/core/fs/paths/file-type-stats.js';
-import type { FindNameMatching } from './find-name-matching.js';
+
 import type { FindPatterns } from './find-patterns.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -10,7 +10,7 @@ const ALLOW_ALL = true;
 type GlobMatcher = (value: string) => boolean;
 
 /** Matches entry basenames, full paths, regexes, and symlink targets. */
-export class MatchFindName implements FindNameMatching {
+export class MatchFindName {
   private readonly allowAll: boolean = ALLOW_ALL;
 
   private readonly runtime: Ro<Runtime>;

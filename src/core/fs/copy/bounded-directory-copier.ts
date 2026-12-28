@@ -1,16 +1,17 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { BoundedDirectoryCopierDependencies } from './bounded-directory-copier-dependencies.js';
+import type { CopyDestinationServices } from './copy-destination-services.js';
 import type { CopyDirectoryRequest } from './copy-directory-request.js';
-import type { DirectoryCopier } from './directory-copier.js';
+import type { FsCallRunner } from '../paths/fs-call-runner.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { ONE } from '../../support/numbers/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '../../support/numbers/zero.js';
 
 /** Copies directories recursively with bounded parallel child copies. */
-export class BoundedDirectoryCopier implements DirectoryCopier {
+export class BoundedDirectoryCopier {
   private readonly dependencies: Ro<BoundedDirectoryCopierDependencies>;
 
   private readonly zero: number = ZERO;
@@ -69,4 +70,10 @@ export class BoundedDirectoryCopier implements DirectoryCopier {
       async (): Promise<string[]> => await this.dependencies.runtime.fs.readdir(src),
     );
   }
+}
+
+/** Collaborators required by the bounded directory copier. */
+interface BoundedDirectoryCopierDependencies extends CopyDestinationServices {
+  readonly calls: Ro<FsCallRunner>;
+  readonly ensurer: Ro<RuntimeParentDirectoryEnsurer>;
 }

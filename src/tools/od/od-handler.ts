@@ -1,12 +1,12 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
+
 import { FormatOdDump } from './format-od-dump.js';
-import type { OdDumper } from './od-dumper.js';
+
 import type { OdInput } from './od-input.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -14,9 +14,9 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes od requests by reading bytes and formatting dump lines. */
 export class OdHandler extends TextToolHandler<OdInput> implements ToolHandler<OdInput> {
-  private readonly dumper: OdDumper = new FormatOdDump();
+  private readonly dumper: FormatOdDump = new FormatOdDump();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly sixteen: number = SIXTEEN;
 
@@ -39,7 +39,7 @@ export class OdHandler extends TextToolHandler<OdInput> implements ToolHandler<O
       offset,
       input.width ?? this.sixteen,
     );
-    const builder: TextResultBuilder = new BlockResultBuilder(this.results);
+    const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(lines, { bytes: slice.length });
   };
 }

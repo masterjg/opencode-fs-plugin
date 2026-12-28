@@ -1,13 +1,14 @@
-import type { AtomicJobStoreDependencies } from './atomic-job-store-dependencies.js';
+import type { FsCallRunner } from '../fs/paths/fs-call-runner.js';
 import type { JobStatus } from './job-status.js';
-import type { JobStore } from './job-store.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { Runtime } from '../runtime/runtime.js';
 import { SIX } from '../support/numbers/six.js';
+import type { SymlinkSafeJobDirectoryPreparer } from './symlink-safe-job-directory-preparer.js';
 
 const OCTAL_600 = 0o600;
 
 /** Atomic job status store writing private temporary files before rename. */
-export class AtomicJobStore implements JobStore {
+export class AtomicJobStore {
   public readonly directory: string;
 
   private readonly dependencies: Ro<AtomicJobStoreDependencies>;
@@ -47,4 +48,12 @@ export class AtomicJobStore implements JobStore {
       await this.dependencies.runtime.fs.rename(temp, status.statusPath);
     });
   }
+}
+
+/** Collaborators required by the atomic job status store. */
+interface AtomicJobStoreDependencies {
+  readonly calls: Ro<FsCallRunner>;
+  readonly directory: string;
+  readonly preparer: Ro<SymlinkSafeJobDirectoryPreparer>;
+  readonly runtime: Ro<Runtime>;
 }

@@ -2,13 +2,13 @@ import * as path from 'node:path';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
-import type { MountPointDetecting } from '@/core/fs/mount-point-detecting.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Stats } from 'node:fs';
 
 /** Detects mount points by comparing a path device id with its parent. */
-export class MountPointDetector implements MountPointDetecting {
+export class MountPointDetector {
   private readonly nodePath: typeof path = path;
 
   private readonly runner: FsCallRunner;

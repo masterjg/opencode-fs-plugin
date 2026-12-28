@@ -4,7 +4,7 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { LineStreamTextInputReader } from './line-stream-text-input-reader.js';
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import { SandboxTextInputOpener } from './sandbox-text-input-opener.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import type { TextInputCollector } from './text-input-collector.js';
 import type { TextLineInputReader } from './text-line-input-reader.js';
 
@@ -16,11 +16,11 @@ export class TextInputEnvironment {
 
   public readonly resolver: PermissionCheckingReadTargetResolver;
 
-  public readonly stream: StreamReader;
+  public readonly stream: BufferedStreamReader;
 
   /** Builds one buffered stream reader and its line and collected readers. */
   public constructor() {
-    const stream: StreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+    const stream: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
     const resolver: PermissionCheckingReadTargetResolver = new PermissionCheckingReadTargetResolver();
     const opener = new SandboxTextInputOpener(resolver, stream);
     this.collector = new CollectingTextInputReader(opener, stream);

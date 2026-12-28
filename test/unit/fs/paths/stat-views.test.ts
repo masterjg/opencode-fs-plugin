@@ -1,6 +1,4 @@
 import { expect, it } from 'vitest';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ErrnoExistsErrorMatcher } from '@/core/fs/paths/errno-exists-error-matcher.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
 import { modeSupport } from '@support/fs/mode-support.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
@@ -14,7 +12,6 @@ import { TWO } from '@/core/support/numbers/two.js';
 const typeNames = new NodeStatTypeNameResolver();
 const numbers = new NumericStatConverter();
 const relativeDates = new RelativeDateFormatter();
-const existsMatcher = new ErrnoExistsErrorMatcher(new ErrnoErrorNormalizer());
 const subpaths = new LexicalSubpathChecker();
 const MODE_FILE = 0o100644;
 const MODE_DIR = 0o40755;
@@ -49,13 +46,6 @@ it('formats stat modes through the mode codec', async (): Promise<void> => {
     expect(modeFormatter.format({ mode: MODE_FILE })).toBe('-rw-r--r--');
     expect(modeFormatter.format({ mode: MODE_DIR })).toBe('drwxr-xr-x');
   });
-});
-
-it('matches existing-destination errors', (): void => {
-  expect(existsMatcher.matches(Object.assign(new Error('exists'), { code: 'EEXIST' }))).toBe(true);
-  expect(existsMatcher.matches(Object.assign(new Error('missing'), { code: 'ENOENT' })))
-    .toBe(false);
-  expect(existsMatcher.matches(new Error('plain'))).toBe(false);
 });
 
 it('checks lexical subpath containment', (): void => {

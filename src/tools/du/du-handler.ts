@@ -1,11 +1,11 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { DfSizeFormatter } from '@/tools/df/df-size-formatter.js';
-import type { DfSizeFormatting } from '@/tools/df/df-size-formatting.js';
+
 import type { DuEntry } from '@/tools/du/du-entry.js';
 import type { DuInput } from '@/tools/du/du-input.js';
 import type { DuMeasurement } from '@/tools/du/du-measurement.js';
-import type { DuMeasurer } from '@/tools/du/du-measurer.js';
+
 import { DuOptionResolver } from '@/tools/du/du-option-resolver.js';
 import type { DuOptions } from '@/tools/du/du-options.js';
 import { DuWalker } from '@/tools/du/du-walker.js';
@@ -15,7 +15,7 @@ import type { InputTarget } from '@/core/sandbox/input-target.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RootDuMeasurer } from '@/tools/du/root-du-measurer.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -27,18 +27,18 @@ const DEFAULT_PATH = '.';
 
 /** Executes du requests by measuring roots and formatting usage rows. */
 export class DuHandler implements ToolHandler<DuInput> {
-  private readonly formats: DfSizeFormatting = new DfSizeFormatter();
+  private readonly formats: DfSizeFormatter = new DfSizeFormatter();
 
   private readonly optionResolver: DuOptionResolver = new DuOptionResolver();
 
   private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly zero: number = ZERO;
 
   /** Builds a root measurer backed by the concurrent tree walker. */
-  private static measurer(ctx: Ro<RunContext>): DuMeasurer {
+  private static measurer(ctx: Ro<RunContext>): RootDuMeasurer {
     const numbers = new NumericStatConverter();
     const walker = new DuWalker(
       new ConcurrentTreeWalker(
@@ -55,7 +55,7 @@ export class DuHandler implements ToolHandler<DuInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<DuInput>): Promise<ToolResult> {
     const options: DuOptions = this.optionResolver.resolve(input);
     const targets: InputTarget[] = await this.resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
-    const measurer: DuMeasurer = DuHandler.measurer(ctx);
+    const measurer: RootDuMeasurer = DuHandler.measurer(ctx);
     const measurements: DuMeasurement[] = await ctx.tasks.map({
       items: targets,
       mapper: async (target: Ro<InputTarget>): Promise<DuMeasurement> => await measurer.measure(

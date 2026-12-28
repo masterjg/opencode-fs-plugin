@@ -1,4 +1,4 @@
-import type { DateFormatter } from '@/core/fs/paths/date-formatter.js';
+
 import { FIVE } from '@/core/support/numbers/five.js';
 import type { LsOptions } from './ls-options.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -14,7 +14,7 @@ const ISO_MILLIS_END = ISO_TIME_START + TWELVE;
 
 /** Formats ls long-listing timestamps using the selected GNU time style. */
 export class LsTimeFormatter {
-  private readonly relative: DateFormatter = new RelativeDateFormatter();
+  private readonly relative: RelativeDateFormatter = new RelativeDateFormatter();
 
   /** Formats one timestamp using the active ls time style. */
   public format(date: Ro<Date>, options: Ro<LsOptions>): string {

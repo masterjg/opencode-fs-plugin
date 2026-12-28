@@ -1,21 +1,23 @@
 import * as path from 'node:path';
 import type { CopyLimiter } from '@/core/fs/copy/copy-limiter.js';
 import type { CpEntry } from './cp-entry.js';
-import type { CpExecution } from './cp-execution.js';
 import type { CpExecutionRequest } from './cp-execution-request.js';
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
 import type { CpPlan } from './cp-plan.js';
-import type { CpPlanExecutorDependencies } from './cp-plan-executor-dependencies.js';
 import type { CpSource } from './cp-source.js';
+import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import type { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
+import type { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
+import type { TreeCopier } from '@/core/fs/copy/tree-copier.js';
 
 /** Cp plan safety validator, permission requester, and copy executor. */
-export class CpPlanExecutor implements CpExecution {
+export class CpPlanExecutor {
   private readonly dependencies: Ro<CpPlanExecutorDependencies>;
 
   public constructor(dependencies: Ro<CpPlanExecutorDependencies>) {
@@ -127,4 +129,12 @@ export class CpPlanExecutor implements CpExecution {
       signal: ctx.signal,
     });
   }
+}
+
+/** Collaborators used by the cp plan executor. */
+interface CpPlanExecutorDependencies {
+  readonly copier: Ro<TreeCopier>;
+  readonly metadata: Ro<FileMetadataReader>;
+  readonly subpaths: Ro<LexicalSubpathChecker>;
+  readonly support: Ro<MetadataCopyPlanValidator>;
 }

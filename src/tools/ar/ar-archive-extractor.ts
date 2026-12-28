@@ -1,6 +1,6 @@
-import type { ArchiveExtractionPipeline } from '@/core/archive/archive-extraction-pipeline.js';
+
 import type { ArchiveExtractionRequest } from '@/core/archive/archive-extraction-request.js';
-import type { ArchiveFileWriting } from '@/core/archive/archive-file-writing.js';
+
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveMemberExtracting } from '../../core/archive/archive-member-extracting.js';
 import type { ExtractionRun } from '@/core/archive/extraction-run.js';
@@ -18,9 +18,9 @@ interface PlannedArMember {
 
 /** Extracts ar members as regular files through planned permission checks. */
 export class ArArchiveExtractor implements ArchiveMemberExtracting {
-  private readonly files: Ro<ArchiveFileWriting> = new ModeApplyingArchiveFileWriter();
+  private readonly files: ModeApplyingArchiveFileWriter = new ModeApplyingArchiveFileWriter();
 
-  private readonly planning: Ro<ArchiveExtractionPipeline> = new SafeArchiveExtractionPipeline();
+  private readonly planning: SafeArchiveExtractionPipeline = new SafeArchiveExtractionPipeline();
 
   public readonly extract: ArchiveMemberExtracting['extract'] = async (
     ctx,

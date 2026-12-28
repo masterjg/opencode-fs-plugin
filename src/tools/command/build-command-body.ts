@@ -1,16 +1,16 @@
+import type { BlockedHint } from './blocked-hint.js';
+
 import type { CommandBody } from './command-body.js';
-import type { CommandBodyBuilder } from './command-body-builder.js';
 import type { CommandMetadata } from './command-metadata.js';
 import type { ExecOutcome } from './exec-outcome.js';
-import type { NetworkHintBuilder } from './network-hint-builder.js';
 import type { NetworkMode } from './network-mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds the direct-call JSON body and optional sandbox hint. */
-export class BuildCommandBody implements CommandBodyBuilder {
-  private readonly hints: Ro<NetworkHintBuilder>;
+export class BuildCommandBody {
+  private readonly hints: BlockedHint;
 
-  public constructor(hints: Ro<NetworkHintBuilder>) {
+  public constructor(hints: BlockedHint) {
     this.hints = hints;
   }
 

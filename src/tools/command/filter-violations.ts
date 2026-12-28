@@ -1,13 +1,12 @@
 import type { CommandViolation } from './command-violation.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ViolationListFilter } from './violation-list-filter.js';
 
 const ABSOLUTE_PREFIX = '/';
 const NETWORK_OPERATION = 'network-outbound';
 const INET_TARGET: RegExp = /AF_INET|AF_INET6/u;
 
 /** Keeps path and network violations relevant to command reporting. */
-export class FilterViolations implements ViolationListFilter {
+export class FilterViolations {
   private readonly absolutePrefix: string = ABSOLUTE_PREFIX;
 
   private readonly inetTarget: RegExp = INET_TARGET;

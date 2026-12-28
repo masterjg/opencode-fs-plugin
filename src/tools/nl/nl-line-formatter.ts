@@ -1,5 +1,5 @@
 import type { NlInput } from './nl-input.js';
-import type { NlLineFormatting } from './nl-line-formatting.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import type { TextLine } from '@/core/text/text-line.js';
@@ -10,7 +10,7 @@ const DEFAULT_SEPARATOR = '\t';
 const NEWLINE = '\n';
 
 /** Formats nl lines with right-aligned numbers or blank padding. */
-export class NlLineFormatter implements NlLineFormatting {
+export class NlLineFormatter {
   private readonly blank: string = BLANK;
 
   private readonly defaultSeparator: string = DEFAULT_SEPARATOR;

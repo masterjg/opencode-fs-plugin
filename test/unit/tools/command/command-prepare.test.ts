@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/command/context-fixture.js';
-import { CreateNetworkApprovals } from '@/tools/command/create-network-approvals.js';
+import { NetworkApprovals } from '@/tools/command/network-approvals.js';
 import { PrepareCommand } from '@/tools/command/prepare-command.js';
 import type { PreparedCagedCommand } from '@/tools/command/prepared-caged-command.js';
 import { TWO } from '@/core/support/numbers/two.js';
@@ -12,7 +12,7 @@ const SYSTEM_PATH = commandFixtures.env([['PATH', '/usr/bin:/bin']]);
 
 it('tracks network assertions and external path approvals', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx, gate }): Promise<void> => {
-    const approvals = new CreateNetworkApprovals().create(ctx);
+    const approvals = new NetworkApprovals(ctx.permissionFor('fs_command_network'));
     expect(approvals.resources).toEqual([]);
     expect(approvals.approved).toEqual([]);
     await approvals.assert('host-a');

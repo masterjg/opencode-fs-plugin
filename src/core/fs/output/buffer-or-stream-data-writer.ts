@@ -1,11 +1,11 @@
-import type { BufferOrStreamDataWriterDependencies } from './buffer-or-stream-data-writer-dependencies.js';
 import type { FileHandle } from 'node:fs/promises';
 import { NO_VALUE } from '../../support/absent/no-value.js';
+import type { NodeBufferGuard } from '../../support/readonly/node-buffer-guard.js';
+import type { RecursiveCompleteBufferWriter } from './recursive-complete-buffer-writer.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { StreamDataWriter } from './stream-data-writer.js';
 
 /** Data writer dispatching buffers and async iterables to full-buffer writes. */
-export class BufferOrStreamDataWriter implements StreamDataWriter {
+export class BufferOrStreamDataWriter {
   private readonly dependencies: Ro<BufferOrStreamDataWriterDependencies>;
 
   public constructor(dependencies: Ro<BufferOrStreamDataWriterDependencies>) {
@@ -35,4 +35,10 @@ export class BufferOrStreamDataWriter implements StreamDataWriter {
       );
     }
   }
+}
+
+/** Collaborators required by the buffer-or-stream data writer. */
+interface BufferOrStreamDataWriterDependencies {
+  readonly bufferGuard: Ro<NodeBufferGuard>;
+  readonly writer: Ro<RecursiveCompleteBufferWriter>;
 }

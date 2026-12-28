@@ -7,22 +7,22 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
-import type { TruncateApplier } from './truncate-applier.js';
+
 import type { TruncateInput } from './truncate-input.js';
 import { TruncateSizeParser } from './truncate-size-parser.js';
-import type { TruncateSizeResolver } from './truncate-size-resolver.js';
+
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const OPEN_FLAGS: number = fsConstants.O_WRONLY + fsConstants.O_NOFOLLOW;
 
 /** Runtime-backed truncate path resolver, sizer, and file operation. */
-export class TruncateFileOperator extends RuntimePathOperator implements TruncateApplier {
+export class TruncateFileOperator extends RuntimePathOperator {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
-  private readonly numbers: Ro<NumericStatConverter>;
+  private readonly numbers: NumericStatConverter;
 
-  private readonly parser: Ro<TruncateSizeResolver>;
+  private readonly parser: TruncateSizeParser;
 
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);

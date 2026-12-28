@@ -1,7 +1,7 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { CpioFieldParsing } from './cpio-field-parsing.js';
+
 import type { CpioFieldRecord } from './cpio-field-record.js';
-import type { CpioFieldRecordParsing } from './cpio-field-record-parsing.js';
+
 import type { CpioHeaderFields } from './cpio-header-fields.js';
 import type { CpioRadix } from './cpio-radix.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
@@ -12,7 +12,6 @@ import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { NumberCpioFieldParser } from './number-cpio-field-parser.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
 import { SEVEN } from '@/core/support/numbers/seven.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
@@ -34,14 +33,14 @@ const OCTAL_170000 = 0o170000;
 const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;
 
 /** Parses cpio numeric field records and chooses hexadecimal or octal radix. */
-export class CpioFieldRecordParser implements CpioFieldRecordParsing {
-  private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
+export class CpioFieldRecordParser {
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly eight: typeof EIGHT = EIGHT;
 
   private readonly eleven: number = ELEVEN;
 
-  private readonly fields: Ro<CpioFieldParsing> = new NumberCpioFieldParser();
+  private readonly fields: NumberCpioFieldParser = new NumberCpioFieldParser();
 
   private readonly fieldWidth: number = FIELD_WIDTH;
 

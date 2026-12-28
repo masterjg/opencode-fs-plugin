@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import type { CurlBodyDigests } from './curl-body-digests.js';
-import type { CurlBodyReader } from './curl-body-reader.js';
 import type { CurlDigestingStream } from './curl-digesting-stream.js';
 import type { CurlDownloaded } from './curl-downloaded.js';
-import type { CurlDownloader } from './curl-downloader.js';
 import type { CurlDownloadRequest } from './curl-download-request.js';
+
+import type { CurlResponseBodyReader } from './curl-response-body-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -14,7 +14,6 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SIX } from '@/core/support/numbers/six.js';
-import type { StreamWriter } from '@/core/runtime/stream/stream-writer.js';
 
 interface DownloadFailureSink {
   readonly fail: (error: Ro<FsError>) => void;
@@ -22,16 +21,16 @@ interface DownloadFailureSink {
 }
 
 /** Downloads response bodies through a temp file and atomic rename. */
-export class CurlFileDownloader extends RuntimeService implements CurlDownloader {
-  private readonly bodyReader: Ro<CurlBodyReader>;
+export class CurlFileDownloader extends RuntimeService {
+  private readonly bodyReader: CurlResponseBodyReader;
 
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly mapper: Ro<NormalizingErrorMapper> = new NormalizingErrorMapper(this.errors);
 
-  private readonly writer: Ro<StreamWriter>;
+  private readonly writer: FileStreamWriter;
 
-  public constructor(runtime: Ro<Runtime>, bodyReader: Ro<CurlBodyReader>) {
+  public constructor(runtime: Ro<Runtime>, bodyReader: CurlResponseBodyReader) {
     super(runtime);
     this.bodyReader = bodyReader;
     this.writer = new FileStreamWriter(runtime, this.errors);

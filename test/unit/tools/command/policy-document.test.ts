@@ -15,19 +15,19 @@ import { ProxyUnsupportedError } from '@/tools/command/proxy-unsupported-error.j
 const ruleAdder = new AddRules(new AddRule());
 
 it('adds deduplicated access rules', (): void => {
-  const doc: ProcagePolicyDocument = commandFixtures.policyDocument();
+  let doc: ProcagePolicyDocument = commandFixtures.policyDocument();
   const adder = new AddRule();
-  adder.add(
+  doc = adder.add(
     doc,
     'read',
     '/outside/dir/',
   );
-  adder.add(
+  doc = adder.add(
     doc,
     'read',
     '/outside/dir',
   );
-  adder.add(
+  doc = adder.add(
     doc,
     'exec',
     '/outside/dir',
@@ -45,13 +45,13 @@ it('adds deduplicated access rules', (): void => {
 });
 
 it('adds rule lists and command roots', (): void => {
-  const doc: ProcagePolicyDocument = commandFixtures.policyDocument();
-  ruleAdder.add(
+  let doc: ProcagePolicyDocument = commandFixtures.policyDocument();
+  doc = ruleAdder.add(
     doc,
     'write',
     ['/one', '/two'],
   );
-  new AddCommandRoots(ruleAdder).add(doc, ['/cmd']);
+  doc = new AddCommandRoots(ruleAdder).add(doc, ['/cmd']);
   expect(doc.fs).toEqual(expect.arrayContaining([
     {
       access: 'write',
@@ -73,8 +73,8 @@ it('adds rule lists and command roots', (): void => {
 });
 
 it('adds external roots with read, write, and exec access', (): void => {
-  const doc: ProcagePolicyDocument = commandFixtures.policyDocument();
-  new AddExternalRoots(ruleAdder).add(doc, ['/ext']);
+  let doc: ProcagePolicyDocument = commandFixtures.policyDocument();
+  doc = new AddExternalRoots(ruleAdder).add(doc, ['/ext']);
   expect(doc.fs).toEqual([
     {
       access: 'read',

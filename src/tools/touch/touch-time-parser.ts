@@ -8,7 +8,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import type { TouchInput } from './touch-input.js';
-import type { TouchTimeResolver } from './touch-time-resolver.js';
+
 import type { TouchTimes } from './touch-times.js';
 
 const HUNDRED: number = 100;
@@ -25,7 +25,7 @@ const TIMESTAMP_PATTERN: RegExp = new RegExp(
 );
 
 /** Parses touch date and GNU timestamp spellings and references. */
-export class TouchTimeParser extends RuntimeService implements TouchTimeResolver {
+export class TouchTimeParser extends RuntimeService {
   private readonly metadata: Ro<FileMetadataReader>;
 
   private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();

@@ -1,23 +1,23 @@
-import type { CrossDeviceFallback } from './cross-device-fallback.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
+import type { MvCopyFallback } from './mv-copy-fallback.js';
 import type { MvInput } from './mv-input.js';
 import type { MvJob } from './mv-job.js';
-import type { MvMover } from './mv-mover.js';
-import type { ParentDirectoryEnsurer } from '@/core/fs/copy/parent-directory-ensurer.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import type { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/runtime-parent-directory-ensurer.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed mv path mover with no-clobber/update checks and fallback. */
-export class MvPathMover extends RuntimeService implements MvMover {
-  private readonly ensureParent: Ro<ParentDirectoryEnsurer>;
+export class MvPathMover extends RuntimeService {
+  private readonly ensureParent: RuntimeParentDirectoryEnsurer;
 
   private readonly errors: Ro<ErrorNormalizer>;
 
-  private readonly fallback: Ro<CrossDeviceFallback>;
+  private readonly fallback: MvCopyFallback;
 
   private readonly metadata: Ro<FileMetadataReader>;
 
@@ -25,8 +25,8 @@ export class MvPathMover extends RuntimeService implements MvMover {
     runtime: Ro<Runtime>,
     metadata: Ro<FileMetadataReader>,
     errors: Ro<ErrorNormalizer>,
-    ensureParent: Ro<ParentDirectoryEnsurer>,
-    fallback: Ro<CrossDeviceFallback>,
+    ensureParent: RuntimeParentDirectoryEnsurer,
+    fallback: MvCopyFallback,
   ) {
     super(runtime);
     this.ensureParent = ensureParent;

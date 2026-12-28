@@ -1,9 +1,9 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
-import type { WcCountComputer } from './wc-count-computer.js';
+
 import type { WcCounts } from './wc-counts.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -11,12 +11,12 @@ const NEWLINE = '\n';
 const WORD_SEPARATOR: RegExp = /\s+/u;
 
 /** Computes line, word, byte, character, and max-line counts. */
-export class CountWc implements WcCountComputer {
+export class CountWc {
   private readonly newline: string = NEWLINE;
 
   private readonly one: number = ONE;
 
-  private readonly textUtilities: TextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
+  private readonly textUtilities: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
 
   private readonly wordSeparator: RegExp = WORD_SEPARATOR;
 

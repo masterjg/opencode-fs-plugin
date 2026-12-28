@@ -3,8 +3,7 @@ import type { DateInput } from './date-input.js';
 import { DateInputParser } from './date-input-parser.js';
 import type { DateOptions } from './date-options.js';
 import { DateTextFormatter } from './date-text-formatter.js';
-import type { DateValueFormatter } from './date-value-formatter.js';
-import type { DateValueParser } from './date-value-parser.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -14,15 +13,15 @@ const DEFAULT_FORMAT = 'iso';
 
 /** Executes the `date` tool using the runtime clock and formatter. */
 export class DateHandler implements ToolHandler<DateInput> {
-  private readonly formatter: Ro<DateValueFormatter>;
+  private readonly formatter: DateTextFormatter;
 
-  private readonly parser: Ro<DateValueParser>;
+  private readonly parser: DateInputParser;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   public constructor(
-    parser: Ro<DateValueParser> = new DateInputParser(),
-    formatter: Ro<DateValueFormatter> = new DateTextFormatter(),
+    parser: DateInputParser = new DateInputParser(),
+    formatter: DateTextFormatter = new DateTextFormatter(),
   ) {
     this.parser = parser;
     this.formatter = formatter;

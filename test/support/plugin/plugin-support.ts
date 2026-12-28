@@ -1,7 +1,7 @@
 import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
-import { DefinitionToolSpecBuilder } from '@/core/execution/definition-tool-spec-builder.js';
+import type { Disposable } from '@/core/contracts/disposable.js';
 import type { JobManager } from '@/core/jobs/job-manager.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -15,7 +15,6 @@ import type { SessionInfoSource } from '@/core/permissions/session-info-source.j
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { ToolEditorHost } from '@/plugin/tool-editor-host.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
-import type { ToolTransformHandle } from '@/plugin/tool-transform-handle.js';
 import type { TSchema } from '@sinclair/typebox';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -47,7 +46,7 @@ const defaultPermission: PermissionAssert = {
 };
 
 const unusedToolHost: ToolEditorHost = {
-  transform: async (): Promise<ToolTransformHandle> => {
+  transform: async (): Promise<Disposable> => {
     await Promise.resolve();
     throw new Error('tool transform is unused');
   },
@@ -108,16 +107,14 @@ const demoTool = (name: string, toolSchema: Ro<TSchema>): AnyTool => {
     metadata: {},
     stdout: Buffer.alloc(ZERO),
   };
-  return new DefinitionToolSpecBuilder().build<never>({
+  return {
     description: `${name} tool.`,
-    handler: {
-      execute: async (): Promise<ToolResult> => await Promise.resolve(result),
-    },
     mutates: false,
     name,
     pipeable: false,
+    run: async (): Promise<ToolResult> => await Promise.resolve(result),
     schema: new MutableSchemaParameterCopier().copy(toolSchema),
-  });
+  };
 };
 
 /** Shared plugin setup, registration, and context fixtures. */

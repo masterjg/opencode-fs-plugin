@@ -1,13 +1,13 @@
-import type { RevLineReversal } from './rev-line-reversal.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TextLine } from '@/core/text/text-line.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+import type { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 
 /** Reverses Unicode code points of each line and restores its newline. */
-export class RevLineReverser implements RevLineReversal {
-  private readonly text: Ro<TextUtilities>;
+export class RevLineReverser {
+  private readonly text: Ro<UnicodeTextUtilities>;
 
-  public constructor(text: Ro<TextUtilities>) {
+  public constructor(text: Ro<UnicodeTextUtilities>) {
     this.text = text;
   }
 

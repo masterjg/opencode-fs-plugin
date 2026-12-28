@@ -1,17 +1,16 @@
 import type * as yauzl from 'yauzl';
-import type { ArchiveResultBuilding } from '@/core/archive/archive-result-building.js';
+
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/workspace-archive-result-builder.js';
-import type { ZipMemberListing } from './zip-member-listing.js';
 
 /** Lists ZIP archive member names with abort checks. */
-export class ZipMemberLister implements ZipMemberListing {
+export class ZipMemberLister {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
-  private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
+  private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
   public list(
     ctx: Ro<RunContext>,

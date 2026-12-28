@@ -4,17 +4,17 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
+
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
 import { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
 import { MvCopyFallback } from './mv-copy-fallback.js';
 import type { MvInput } from './mv-input.js';
 import type { MvJob } from './mv-job.js';
-import type { MvMover } from './mv-mover.js';
+
 import { MvPathMover } from './mv-path-mover.js';
 import type { MvPlan } from './mv-plan.js';
 import { MvPlanBuilder } from './mv-plan-builder.js';
-import type { MvPlanner } from './mv-planner.js';
+
 import type { MvSource } from './mv-source.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -27,13 +27,13 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface MvServices {
-  readonly mover: MvMover;
-  readonly planner: MvPlanner;
+  readonly mover: MvPathMover;
+  readonly planner: MvPlanBuilder;
 }
 
 /** Handler implementing the `mv` tool. */
 export class MvHandler implements ToolHandler<MvInput> {
-  private readonly aliases: InputAliasResolving = new AliasInputResolver();
+  private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 

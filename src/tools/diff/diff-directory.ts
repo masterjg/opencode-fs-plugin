@@ -1,36 +1,36 @@
+import type { ComputeTextDiff } from './compute-text-diff.js';
+import type { DiffDirectoryEntry } from './diff-directory-entry.js';
 import { DiffDirectoryTree } from './diff-directory-tree.js';
 import type { DiffEntry } from './diff-entry.js';
-import type { DiffFormatter } from './diff-formatter.js';
 import type { DiffInput } from './diff-input.js';
 import type { DiffPair } from './diff-pair.js';
+
 import type { DiffTargets } from './diff-targets.js';
-import type { DirectoryDiffer } from './directory-differ.js';
-import type { DirectoryEntryFinder } from './directory-entry-finder.js';
-import type { DirectoryTreeCollector } from './directory-tree-collector.js';
+
+import type { FormatDiff } from './format-diff.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextDiffer } from './text-differ.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Compares two directory operands into a diff tool result. */
-export class DiffDirectory implements DirectoryDiffer {
-  private readonly differ: TextDiffer;
+export class DiffDirectory {
+  private readonly differ: Ro<ComputeTextDiff>;
 
-  private readonly entries: DirectoryEntryFinder;
+  private readonly entries: DiffDirectoryEntry;
 
-  private readonly formatter: DiffFormatter;
+  private readonly formatter: FormatDiff;
 
-  private readonly tree: DirectoryTreeCollector;
+  private readonly tree: DiffDirectoryTree;
 
   private readonly zero: number = ZERO;
 
   public constructor(
-    entries: Ro<DirectoryEntryFinder>,
-    formatter: Ro<DiffFormatter>,
-    differ: Ro<TextDiffer>,
+    entries: DiffDirectoryEntry,
+    formatter: FormatDiff,
+    differ: Ro<ComputeTextDiff>,
   ) {
     this.differ = differ;
     this.entries = entries;

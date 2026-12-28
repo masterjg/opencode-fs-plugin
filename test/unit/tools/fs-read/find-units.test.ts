@@ -104,23 +104,21 @@ it('classifies entry type characters', async (): Promise<void> => {
 it('resolves and caches known filesystem types', async (): Promise<void> => {
   await findSupport.withFixture(async (fixture): Promise<void> => {
     const { stats, type } = await findSupport.filesystemProbe(fixture);
-    const cache: Map<string, string> = new Map();
     expect(await type.matchesFilesystem(
       'alpha',
       stats,
-      { fstypeCache: cache },
+      {},
     )).toBe(true);
     expect(await type.matchesFilesystem(
       'alpha',
       stats,
-      { fstype: 'tmpfs', fstypeCache: cache },
+      { fstype: 'tmpfs' },
     )).toBe(true);
     expect(await type.matchesFilesystem(
       'alpha',
       stats,
-      { fstype: 'ext4', fstypeCache: cache },
+      { fstype: 'ext4' },
     )).toBe(false);
-    expect(cache.get(String(stats.dev))).toBe('tmpfs');
   }, {
     runtimeOverrides: { statfs: async (): Promise<unknown> => await Promise.resolve(FAKE_STATS_FS) },
   });
@@ -155,7 +153,7 @@ it('evaluates same-file predicates', async (): Promise<void> => {
   await findSupport.withFixture(async (fixture): Promise<void> => {
     const stats = await findSupport.alphaStats(fixture);
     const expressions = new EvalFindExpression();
-    const base = { fstypeCache: new Map<string, string>() };
+    const base = {};
     expect(expressions.ownerMatches(stats, base)).toBe(true);
     expect(expressions.ownerMatches(stats, {
       ...base,

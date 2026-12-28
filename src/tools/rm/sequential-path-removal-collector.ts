@@ -1,10 +1,9 @@
-import type { PathRemovalCollecting } from './path-removal-collecting.js';
-import type { RemovalOutcome } from './removal-outcome.js';
+import type { RemovalOutcome } from '@/core/fs/paths/removal-outcome.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Collects removed paths and warnings across sequential removals. */
-export class SequentialPathRemovalCollector implements PathRemovalCollecting {
+export class SequentialPathRemovalCollector {
   private readonly empty: readonly string[] = [];
 
   /** Removes each requested path in order and aggregates the outcomes. */
@@ -21,5 +20,27 @@ export class SequentialPathRemovalCollector implements PathRemovalCollecting {
       warnings.push(...outcome.warnings);
     });
     return { removed, warnings };
+  }
+
+  /** Removes each requested path through one remover and aggregates the outcomes. */
+  public async collectRemoving<TInput>(
+    context: Ro<RunContext>,
+    paths: readonly string[],
+    input: Ro<TInput>,
+    remover: Readonly<{
+      readonly removeOne: (
+        ctx: Ro<RunContext>,
+        requestInput: Ro<TInput>,
+        requested: string,
+      ) => Promise<RemovalOutcome>;
+    }>,
+  ): Promise<RemovalOutcome> {
+    return await this.collect(context, paths, async (
+      requested: string,
+    ): Promise<RemovalOutcome> => await remover.removeOne(
+      context,
+      input,
+      requested,
+    ));
   }
 }

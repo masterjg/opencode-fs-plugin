@@ -1,7 +1,7 @@
 import { Base64Decoder } from './base64-decoder.js';
-import type { Base64Decoding } from './base64-decoding.js';
+
 import { Base64Encoder } from './base64-encoder.js';
-import type { Base64Encoding } from './base64-encoding.js';
+
 import type { Base64Input } from './base64-input.js';
 import { Base64LineWrapper } from './base64-line-wrapper.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
@@ -14,9 +14,9 @@ const DEFAULT_WRAP = 76;
 
 /** Executes base64 calls by encoding or decoding file and stdin input. */
 export class Base64Handler extends TextToolHandler<Base64Input> implements ToolHandler<Base64Input> {
-  private readonly decoder: Base64Decoding = new Base64Decoder(new BufferResultFactory());
+  private readonly decoder: Base64Decoder = new Base64Decoder(new BufferResultFactory());
 
-  private readonly encoder: Base64Encoding = new Base64Encoder(
+  private readonly encoder: Base64Encoder = new Base64Encoder(
     new BufferResultFactory(),
     new Base64LineWrapper(),
   );

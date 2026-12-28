@@ -1,12 +1,12 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SedApplying } from './sed-applying.js';
+
 import type { SedSubstitution } from './sed-substitution.js';
 
 const NEWLINE = '\n';
 const GLOBAL_FLAG = 'g';
 
 /** Applies parsed sed substitutions to text lines. */
-export class ApplySedCommand implements SedApplying {
+export class ApplySedCommand {
   private readonly globalFlag: string = GLOBAL_FLAG;
 
   private readonly newline: string = NEWLINE;

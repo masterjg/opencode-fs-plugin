@@ -1,13 +1,13 @@
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import type { PsInput } from '@/tools/ps/ps-input.js';
-import type { PsRowSorter } from '@/tools/ps/ps-row-sorter.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const SORT_RSS = 'rss';
 const SORT_START = 'start';
 
 /** Clones and sorts process rows by pid, rss, or start time. */
-export class PsEntrySorter implements PsRowSorter {
+export class PsEntrySorter {
   private readonly sortRss: string = SORT_RSS;
 
   private readonly sortStart: string = SORT_START;

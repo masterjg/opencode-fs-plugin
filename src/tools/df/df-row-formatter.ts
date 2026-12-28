@@ -1,6 +1,6 @@
 import type { DfInput } from '@/tools/df/df-input.js';
-import type { DfSizeFormatting } from '@/tools/df/df-size-formatting.js';
-import type { DfTableFormatter } from '@/tools/df/df-table-formatter.js';
+import type { DfSizeFormatter } from '@/tools/df/df-size-formatter.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
 import type { StatsFs } from 'node:fs';
@@ -10,17 +10,17 @@ const HUNDRED = 100;
 const TYPE_PREFIX = 'Type ';
 
 /** Formats df headers and inode or space usage rows. */
-export class DfRowFormatter implements DfTableFormatter {
+export class DfRowFormatter {
   private readonly hundred: number = HUNDRED;
 
-  private readonly sizeFormatter: DfSizeFormatting;
+  private readonly sizeFormatter: Ro<DfSizeFormatter>;
 
   private readonly typePrefix: string = TYPE_PREFIX;
 
   private readonly zero: number = ZERO;
 
   /** Creates a formatter with the shared size formatter. */
-  public constructor(sizeFormatter: DfSizeFormatting) {
+  public constructor(sizeFormatter: Ro<DfSizeFormatter>) {
     this.sizeFormatter = sizeFormatter;
   }
 

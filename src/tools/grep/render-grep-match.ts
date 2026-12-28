@@ -1,5 +1,5 @@
+import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { ToolExitCode } from '@/core/contracts/tool-exit-code.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -8,12 +8,12 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 export class RenderGrepMatch {
   private readonly one: ToolExitCode = ONE;
 
-  private readonly results: ResultFactory;
+  private readonly results: BufferResultFactory;
 
   private readonly zero: ToolExitCode = ZERO;
 
   /** Creates a renderer backed by the supplied result factory. */
-  public constructor(results: ResultFactory) {
+  public constructor(results: BufferResultFactory) {
     this.results = results;
   }
 

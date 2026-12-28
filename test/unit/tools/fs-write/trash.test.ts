@@ -2,8 +2,8 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
-import { TrashPathResolver } from '@/tools/trash/trash-path-resolver.js';
 import { trashSupport } from '@support/tools/fs-write/trash-support.js';
+import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 
 it('moves files and directories into the XDG trash with trashinfo records', async (): Promise<void> => {
   await trashSupport.withFixture(async (fixture): Promise<void> => {
@@ -90,7 +90,7 @@ it('falls back to HOME for the trash root', async (): Promise<void> => {
 
 it('falls back to runtime homedir for the trash root', async (): Promise<void> => {
   await trashSupport.withFixture((fixture): void => {
-    const resolved = new TrashPathResolver().resolve(fixture.runtime);
+    const resolved = new XdgHomeTrash(fixture.runtime).resolve();
     expect(resolved.root).toBe(path.join(
       fixture.runtime.homedir(),
       '.local',

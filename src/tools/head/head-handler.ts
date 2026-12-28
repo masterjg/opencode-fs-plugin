@@ -1,15 +1,15 @@
+import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+
 import type { HeadInput } from './head-input.js';
-import type { HeadRangeSelection } from './head-range-selection.js';
 import { HeadRangeSelector } from './head-range-selector.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { ONE } from '@/core/support/numbers/one.js';
+
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -19,11 +19,11 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 export class HeadHandler extends TextToolHandler<HeadInput> implements ToolHandler<HeadInput> {
   private readonly resolver: ReadTargetResolver = this.inputs.resolver;
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly selector: HeadRangeSelection = new HeadRangeSelector(this.inputs.stream);
+  private readonly selector: HeadRangeSelector = new HeadRangeSelector(this.inputs.stream);
 
-  private readonly stream: StreamReader = this.inputs.stream;
+  private readonly stream: BufferedStreamReader = this.inputs.stream;
 
   private static needsHeader(count: number, input: Ro<HeadInput>): boolean {
     if (input.quiet ?? false) {

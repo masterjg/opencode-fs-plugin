@@ -1,5 +1,5 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import type { AnyToolCopying } from '@/core/schema/any-tool-copying.js';
+
 import { Base64Tool } from '@/tools/base64-tool.js';
 import { CatTool } from '@/tools/cat-tool.js';
 import { CommandTool } from '@/tools/command-tool.js';
@@ -16,7 +16,7 @@ import { HeadTool } from '@/tools/head-tool.js';
 import { NlTool } from '@/tools/nl-tool.js';
 import { OdTool } from '@/tools/od-tool.js';
 import { PasteTool } from '@/tools/paste-tool.js';
-import type { PipeCatalog } from '@/core/execution/pipe-catalog.js';
+
 import { RevTool } from '@/tools/rev-tool.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SchemaRefreshingToolCopier } from '@/core/schema/schema-refreshing-tool-copier.js';
@@ -66,8 +66,8 @@ const DEFAULT_PIPE_TOOL_FACTORIES: readonly (() => AnyTool)[] = [
 ];
 
 /** Name-indexed catalog of pipeable tool specifications. */
-export class PipeToolRegistry implements PipeCatalog {
-  private readonly copies: Ro<AnyToolCopying> = new SchemaRefreshingToolCopier();
+export class PipeToolRegistry {
+  private readonly copies: SchemaRefreshingToolCopier = new SchemaRefreshingToolCopier();
 
   private readonly tools: ReadonlyMap<string, AnyTool>;
 

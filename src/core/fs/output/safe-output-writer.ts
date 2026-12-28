@@ -1,11 +1,14 @@
+import type { AbortSignalChecking } from '../../runtime/abort/abort-signal-checking.js';
+import type { BufferOrStreamDataWriter } from './buffer-or-stream-data-writer.js';
+import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { OutputTargetResolver } from './output-target-resolver.js';
 import type { OutputWriteOptions } from './output-write-options.js';
 import type { OutputWriter } from './output-writer.js';
-import type { OutputWriterDependencies } from './output-writer-dependencies.js';
+import type { ParentDirectoryBoundaryResolver } from './parent-directory-boundary-resolver.js';
 import type { ResolvedTarget } from '../../sandbox/resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import type { RuntimeOutputFileOpener } from './runtime-output-file-opener.js';
 import type { Sandbox } from '../../sandbox/sandbox.js';
 import { SandboxOutputTargetResolver } from './sandbox-output-target-resolver.js';
 
@@ -13,9 +16,9 @@ import { SandboxOutputTargetResolver } from './sandbox-output-target-resolver.js
 export class SafeOutputWriter implements OutputWriter {
   private readonly dependencies: Ro<OutputWriterDependencies>;
 
-  private readonly targetResolvers: WeakMap<Ro<Sandbox>, OutputTargetResolver> = new WeakMap<
+  private readonly targetResolvers: WeakMap<Ro<Sandbox>, SandboxOutputTargetResolver> = new WeakMap<
     Ro<Sandbox>,
-    OutputTargetResolver
+    SandboxOutputTargetResolver
   >();
 
   public constructor(dependencies: Ro<OutputWriterDependencies>) {
@@ -35,7 +38,7 @@ export class SafeOutputWriter implements OutputWriter {
   }
 
   public async resolve(sandbox: Ro<Sandbox>, target: string): Promise<ResolvedTarget> {
-    let resolver: OutputTargetResolver | undefined = this.targetResolvers.get(sandbox);
+    let resolver: SandboxOutputTargetResolver | undefined = this.targetResolvers.get(sandbox);
     if (typeof resolver === 'undefined') {
       resolver = new SandboxOutputTargetResolver(sandbox);
       this.targetResolvers.set(sandbox, resolver);
@@ -77,4 +80,13 @@ export class SafeOutputWriter implements OutputWriter {
     }
     throw this.dependencies.errors.from(error);
   }
+}
+
+/** Collaborators required by the safe output writer. */
+interface OutputWriterDependencies {
+  readonly abortChecker: Ro<AbortSignalChecking>;
+  readonly boundaryResolver: Ro<ParentDirectoryBoundaryResolver>;
+  readonly dataWriter: Ro<BufferOrStreamDataWriter>;
+  readonly errors: Ro<ErrorNormalizer>;
+  readonly opener: Ro<RuntimeOutputFileOpener>;
 }

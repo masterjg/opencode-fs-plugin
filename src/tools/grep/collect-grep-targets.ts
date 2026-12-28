@@ -5,7 +5,7 @@ import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js'
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { GrepInput } from './grep-input.js';
 import type { GrepTarget } from './grep-target.js';
-import type { GrepTargetCollector } from './grep-target-collector.js';
+
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import picomatch from 'picomatch';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -30,7 +30,7 @@ interface GrepPathResolution {
 }
 
 /** Resolves grep paths into files, walking directories when recursive. */
-export class CollectGrepTargets implements GrepTargetCollector {
+export class CollectGrepTargets {
   private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
 
   private readonly zero: number = ZERO;

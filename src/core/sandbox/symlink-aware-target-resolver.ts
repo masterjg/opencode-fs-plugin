@@ -1,16 +1,16 @@
 import * as path from 'node:path';
+import type { ErrorMappingMetadataReader } from './error-mapping-metadata-reader.js';
 import type { ExistingAncestor } from './existing-ancestor.js';
-import type { ExistingAncestorResolver } from './existing-ancestor-resolver.js';
 import { FsError } from '../support/errors/fs-error.js';
+import type { LexicalSandboxPathOperations } from './lexical-sandbox-path-operations.js';
 import { NO_VALUE } from '../support/absent/no-value.js';
 import { ONE } from '../support/numbers/one.js';
+import type { RealpathExistingAncestorResolver } from './realpath-existing-ancestor-resolver.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { SandboxContext } from './sandbox-context.js';
-import type { SandboxMetadataReader } from './sandbox-metadata-reader.js';
-import type { SandboxPathOperations } from './sandbox-path-operations.js';
 import type { SandboxResolveOptions } from './sandbox-resolve-options.js';
-import type { SandboxTargetResolver } from './sandbox-target-resolver.js';
+
 import type { Stats } from 'node:fs';
 import type { WriteState } from './write-state.js';
 import { ZERO } from '../support/numbers/zero.js';
@@ -18,25 +18,25 @@ import { ZERO } from '../support/numbers/zero.js';
 const MAX_SYMLINK_HOPS = 40;
 
 /** Symlink-aware target resolver using injected path and metadata services. */
-export class SymlinkAwareTargetResolver implements SandboxTargetResolver {
-  private readonly ancestors: ExistingAncestorResolver;
+export class SymlinkAwareTargetResolver {
+  private readonly ancestors: RealpathExistingAncestorResolver;
 
   private readonly maxSymlinkHops: number = MAX_SYMLINK_HOPS;
 
-  private readonly metadata: SandboxMetadataReader;
+  private readonly metadata: ErrorMappingMetadataReader;
 
   private readonly noStats: Stats | undefined = NO_VALUE;
 
   private readonly one: number = ONE;
 
-  private readonly pathOps: SandboxPathOperations;
+  private readonly pathOps: LexicalSandboxPathOperations;
 
   private readonly zero: number = ZERO;
 
   public constructor(
-    pathOps: SandboxPathOperations,
-    ancestors: ExistingAncestorResolver,
-    metadata: SandboxMetadataReader,
+    pathOps: LexicalSandboxPathOperations,
+    ancestors: RealpathExistingAncestorResolver,
+    metadata: ErrorMappingMetadataReader,
   ) {
     this.ancestors = ancestors;
     this.metadata = metadata;

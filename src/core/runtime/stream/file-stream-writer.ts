@@ -3,10 +3,9 @@ import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../runtime.js';
-import type { StreamWriter } from './stream-writer.js';
 
 /** Async file writer backed by the injected runtime filesystem. */
-export class FileStreamWriter implements StreamWriter {
+export class FileStreamWriter {
   private readonly errors: ErrorNormalizer;
 
   private readonly runtime: Runtime;

@@ -1,7 +1,7 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { FOUR } from '@/core/support/numbers/four.js';
-import type { OdDumper } from './od-dumper.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
 import { THREE } from '@/core/support/numbers/three.js';
@@ -13,7 +13,7 @@ const HEX_7E = 0x7e;
 const DOT = '.';
 
 /** Formats binary rows into od offset, hex, and ASCII columns. */
-export class FormatOdDump implements OdDumper {
+export class FormatOdDump {
   private readonly dot: string = DOT;
 
   private readonly eight: number = EIGHT;

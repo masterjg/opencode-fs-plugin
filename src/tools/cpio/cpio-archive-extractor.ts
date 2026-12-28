@@ -1,7 +1,5 @@
 import type { ArchiveEntryKind } from '@/core/archive/archive-entry-kind.js';
-import type { ArchiveEntryKindResolving } from '@/core/archive/archive-entry-kind-resolving.js';
-import type { ArchiveEntryMaterializing } from '@/core/archive/archive-entry-materializing.js';
-import type { ArchiveExtractionPipeline } from '@/core/archive/archive-extraction-pipeline.js';
+
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveMemberExtracting } from '../../core/archive/archive-member-extracting.js';
 import type { CpioEntry } from './cpio-entry.js';
@@ -18,11 +16,11 @@ const SYMLINK: ArchiveEntryKind = 'symlink';
 
 /** Extracts cpio entries through planning, permission checks, and materialization. */
 export class CpioArchiveExtractor implements ArchiveMemberExtracting {
-  private readonly kinds: Ro<ArchiveEntryKindResolving> = new ModeArchiveEntryKindResolver();
+  private readonly kinds: ModeArchiveEntryKindResolver = new ModeArchiveEntryKindResolver();
 
-  private readonly materializer: Ro<ArchiveEntryMaterializing> = new FileSystemArchiveMaterializer();
+  private readonly materializer: FileSystemArchiveMaterializer = new FileSystemArchiveMaterializer();
 
-  private readonly planning: Ro<ArchiveExtractionPipeline> = new SafeArchiveExtractionPipeline();
+  private readonly planning: SafeArchiveExtractionPipeline = new SafeArchiveExtractionPipeline();
 
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 

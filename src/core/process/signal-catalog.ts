@@ -1,4 +1,3 @@
-import type { SignalLookup } from '@/core/process/signal-lookup.js';
 
 const SIGNAL_ENTRIES: readonly (readonly [string, NodeJS.Signals])[] = [
   ['CHLD', 'SIGCHLD'],
@@ -14,7 +13,7 @@ const SIGNAL_ENTRIES: readonly (readonly [string, NodeJS.Signals])[] = [
 ];
 
 /** Signal catalog mapping supported Linux signal names to Node signals. */
-export class SignalCatalog implements SignalLookup {
+export class SignalCatalog {
   private readonly signals: ReadonlyMap<string, NodeJS.Signals>;
 
   public constructor() {

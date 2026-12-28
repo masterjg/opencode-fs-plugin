@@ -1,35 +1,35 @@
+import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import type { CompareSortValues } from './compare-sort-values.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+import type { ParseSortKey } from './parse-sort-key.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import type { SortComparator } from './sort-comparator.js';
 import type { SortCompareRequest } from './sort-compare-request.js';
-import type { SortComparing } from './sort-comparing.js';
 import type { SortInput } from './sort-input.js';
-import type { SortKeyParsing } from './sort-key-parsing.js';
 import type { SortKeySpec } from './sort-key-spec.js';
-import type { SortOrderDependencies } from './sort-order-dependencies.js';
-import type { SortOrdering } from './sort-ordering.js';
-import type { SortValueComparing } from './sort-value-comparing.js';
+import type { SortOrderServices } from './sort-order-services.js';
+import type { SortRowsFunction } from './sort-rows-function.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Reads sort records and orders or checks them. */
-export class SortOrder implements SortOrdering {
-  private readonly comparator: SortComparing;
+export class SortOrder {
+  private readonly comparator: Ro<SortComparator>;
 
-  private readonly keyParser: SortKeyParsing;
+  private readonly keyParser: Ro<ParseSortKey>;
 
-  private readonly results: ResultFactory;
+  private readonly results: Ro<BufferResultFactory>;
 
-  private readonly values: SortValueComparing;
+  private readonly values: Ro<CompareSortValues>;
 
   private readonly zero: number = ZERO;
 
-  public constructor(dependencies: Ro<SortOrderDependencies>) {
-    this.comparator = dependencies.comparator;
-    this.keyParser = dependencies.keyParser;
-    this.results = dependencies.results;
-    this.values = dependencies.values;
+  public constructor(services: Ro<SortOrderServices>) {
+    this.comparator = services.comparator;
+    this.keyParser = services.keyParser;
+    this.results = services.results;
+    this.values = services.values;
   }
 
   private static reverseFor(spec: Ro<SortKeySpec>, input: Ro<SortInput>): boolean {
@@ -90,7 +90,7 @@ export class SortOrder implements SortOrdering {
   }
 
   /** Sorts records stably with optional deduplication. */
-  public readonly sortedRows: SortOrdering['sortedRows'] = (
+  public readonly sortedRows: SortRowsFunction<string[]> = (
     rows,
     input,
     keys,

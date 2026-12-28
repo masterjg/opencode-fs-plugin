@@ -1,9 +1,9 @@
 import type { Stats, StatsFs } from 'node:fs';
-import type { FileTypeNameResolver } from '@/core/fs/paths/file-type-name-resolver.js';
+
 import type { FileTypeStats } from '@/core/fs/paths/file-type-stats.js';
 import type { FindMatchType } from './find-match-type.js';
 import type { FindPatterns } from './find-patterns.js';
-import type { FindTypeMatching } from './find-type-matching.js';
+
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -58,7 +58,9 @@ const FILESYSTEM_TYPES: ReadonlyMap<number, string> = new Map<number, string>([
 ]);
 
 /** Matches entry and filesystem types and resolves `statfs` type names. */
-export class MatchFindType implements FindTypeMatching {
+export class MatchFindType {
+  private readonly cache: Map<number, string> = new Map<number, string>();
+
   private readonly defaultTypeChar: string = DEFAULT_TYPE_CHAR;
 
   private readonly filesystemTypes: ReadonlyMap<number, string> = FILESYSTEM_TYPES;
@@ -67,7 +69,7 @@ export class MatchFindType implements FindTypeMatching {
 
   private readonly sixteen: number = SIXTEEN;
 
-  private readonly typeNames: Ro<FileTypeNameResolver> = new NodeStatTypeNameResolver();
+  private readonly typeNames: NodeStatTypeNameResolver = new NodeStatTypeNameResolver();
 
   /** Creates a type matcher using the supplied runtime. */
   public constructor(runtime: Ro<Runtime>) {
@@ -75,18 +77,13 @@ export class MatchFindType implements FindTypeMatching {
   }
 
   /** Resolves a cached filesystem type name for one device. */
-  public async filesystemType(
-    full: string,
-    cache: Ro<Map<string, string>>,
-    device: number,
-  ): Promise<string> {
-    const key: string = String(device);
-    const cached: string | undefined = cache.get(key);
+  public async filesystemType(full: string, device: number): Promise<string> {
+    const cached: string | undefined = this.cache.get(device);
     if (typeof cached !== 'undefined') {
       return cached;
     }
     const name: string = await this.resolveFilesystemType(full);
-    cache.set(key, name);
+    this.cache.set(device, name);
     return name;
   }
 
@@ -105,11 +102,7 @@ export class MatchFindType implements FindTypeMatching {
     if (typeof expected === 'undefined') {
       return true;
     }
-    const type: string = await this.filesystemType(
-      full,
-      patterns.fstypeCache,
-      stats.dev,
-    );
+    const type: string = await this.filesystemType(full, stats.dev);
     return type === expected;
   }
 

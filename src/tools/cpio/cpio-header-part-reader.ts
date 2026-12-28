@@ -1,26 +1,24 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { CpioFieldRecordParser } from './cpio-field-record-parser.js';
-import type { CpioFieldRecordParsing } from './cpio-field-record-parsing.js';
-import type { CpioHeaderPartReading } from './cpio-header-part-reading.js';
+
 import type { CpioHeaderParts } from './cpio-header-parts.js';
 import type { CpioMemberSpan } from './cpio-member-span.js';
-import type { CpioPadding } from './cpio-padding.js';
+
 import { FourByteCpioPadding } from './four-byte-cpio-padding.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
 
 const HEADER_LENGTH = 110;
 
 /** Reads cpio header names and computes GNU or legacy member spans. */
-export class CpioHeaderPartReader implements CpioHeaderPartReading {
-  private readonly fields: Ro<CpioFieldRecordParsing> = new CpioFieldRecordParser();
+export class CpioHeaderPartReader {
+  private readonly fields: CpioFieldRecordParser = new CpioFieldRecordParser();
 
   private readonly headerLength: number = HEADER_LENGTH;
 
   private readonly one: number = ONE;
 
-  private readonly padding: Ro<CpioPadding> = new FourByteCpioPadding();
+  private readonly padding: FourByteCpioPadding = new FourByteCpioPadding();
 
   public read(
     data: Buf,

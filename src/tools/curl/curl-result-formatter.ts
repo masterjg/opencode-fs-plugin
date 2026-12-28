@@ -1,7 +1,7 @@
 import type { CurlBodyDigests } from './curl-body-digests.js';
 import type { CurlMethod } from './curl-method.js';
 import type { CurlResponseMetadata } from './curl-response-metadata.js';
-import type { CurlResultShaper } from './curl-result-shaper.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const BYTES_FIELD = 'bytes';
@@ -9,7 +9,7 @@ const HEADERS_FIELD = 'headers';
 const NEWLINE = '\n';
 
 /** Builds curl response metadata and downloaded-file result text. */
-export class CurlResultFormatter implements CurlResultShaper {
+export class CurlResultFormatter {
   private readonly bytesField: typeof BYTES_FIELD = BYTES_FIELD;
 
   private readonly headersField: typeof HEADERS_FIELD = HEADERS_FIELD;

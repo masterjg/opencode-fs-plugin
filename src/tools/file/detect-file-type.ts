@@ -4,7 +4,7 @@ import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { FileType } from '@/core/fs/file-type.js';
-import type { FileTypeDetector } from '@/core/fs/file-type-detector.js';
+
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';
 import { MagicFileMatcher } from './magic-file-matcher.js';
@@ -22,7 +22,7 @@ export class DetectFileType {
 
   private readonly calls: Ro<FsCallRunner>;
 
-  private readonly detector: Ro<FileTypeDetector>;
+  private readonly detector: MagicFileTypeDetector;
 
   private readonly magic: MagicFileMatcher;
 

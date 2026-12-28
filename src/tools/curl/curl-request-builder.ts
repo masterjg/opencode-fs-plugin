@@ -1,7 +1,7 @@
 import type { CurlInput } from './curl-input.js';
 import type { CurlMethod } from './curl-method.js';
 import type { CurlRequest } from './curl-request.js';
-import type { CurlRequestPreparer } from './curl-request-preparer.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
@@ -12,7 +12,7 @@ const HEAD_METHOD = 'HEAD';
 const JSON_FIELD = 'json';
 
 /** Validates curl input and builds the outgoing request description. */
-export class CurlRequestBuilder implements CurlRequestPreparer {
+export class CurlRequestBuilder {
   private readonly bodyField: typeof BODY_FIELD = BODY_FIELD;
 
   private readonly contentType: string = CONTENT_TYPE;

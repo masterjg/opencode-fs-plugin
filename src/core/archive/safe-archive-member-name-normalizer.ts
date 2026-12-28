@@ -1,4 +1,4 @@
-import type { ArchiveMemberNameNormalizing } from './archive-member-name-normalizing.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 
@@ -10,7 +10,7 @@ const LEADING_SLASHES: RegExp = /^\/+/u;
 const EMPTY = '';
 
 /** Normalizes archive member names and rejects unsafe paths. */
-export class SafeArchiveMemberNameNormalizer implements ArchiveMemberNameNormalizing {
+export class SafeArchiveMemberNameNormalizer {
   private readonly one: number = ONE;
 
   private readonly parentSegment: string = PARENT_SEGMENT;

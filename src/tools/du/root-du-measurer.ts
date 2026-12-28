@@ -1,23 +1,23 @@
 import type { DuEntry } from '@/tools/du/du-entry.js';
 import type { DuMeasurement } from '@/tools/du/du-measurement.js';
-import type { DuMeasurer } from '@/tools/du/du-measurer.js';
+
 import type { DuOptions } from '@/tools/du/du-options.js';
 import type { DuUsage } from '@/tools/du/du-usage.js';
-import type { DuWalkService } from '@/tools/du/du-walk-service.js';
+import type { DuWalker } from '@/tools/du/du-walker.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
+import type { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 import type { Stats } from 'node:fs';
 
 /** Measures one du root with root statistics, tree walk, and summarize rules. */
-export class RootDuMeasurer implements DuMeasurer {
-  private readonly numbers: StatNumberConverter;
+export class RootDuMeasurer {
+  private readonly numbers: NumericStatConverter;
 
-  private readonly walker: DuWalkService;
+  private readonly walker: DuWalker;
 
   /** Creates a measurer backed by the walker and stat converter. */
-  public constructor(walker: DuWalkService, numbers: StatNumberConverter) {
+  public constructor(walker: DuWalker, numbers: NumericStatConverter) {
     this.numbers = numbers;
     this.walker = walker;
   }

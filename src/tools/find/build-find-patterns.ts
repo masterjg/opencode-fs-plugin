@@ -1,5 +1,5 @@
 import type { FindInput } from './find-input.js';
-import type { FindPatternBuilder } from './find-pattern-builder.js';
+
 import type { FindPatterns } from './find-patterns.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import picomatch from 'picomatch';
@@ -14,14 +14,13 @@ interface GlobOptions {
 type GlobMatcher = (value: string) => boolean;
 
 /** Compiles find glob and regex predicates with GNU-like matching options. */
-export class BuildFindPatterns implements FindPatternBuilder {
+export class BuildFindPatterns {
   private readonly absent: undefined = NO_VALUE;
 
   /** Compiles all configured glob and regex predicates. */
   public build(input: Ro<FindInput>): FindPatterns {
     return {
       fstype: input.fstype,
-      fstypeCache: new Map<string, string>(),
       ilnameMatch: this.glob(input.ilname, { dot: true, nocase: true }),
       inameMatch: this.glob(input.iname, { dot: true, nocase: true }),
       iregex: this.regex(input.iregex, 'iu'),

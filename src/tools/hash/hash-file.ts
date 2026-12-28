@@ -1,16 +1,16 @@
+import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import type { HashAlgorithm } from './hash-algorithm.js';
 import type { HashStream } from './hash-stream.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 
 /** Streams one resolved file through a digest implementation. */
 export class HashFile {
   private readonly hasher: Ro<HashStream>;
 
-  private readonly reader: Ro<StreamReader>;
+  private readonly reader: BufferedStreamReader;
 
   /** Creates a file hasher over shared stream and digest services. */
-  public constructor(reader: Ro<StreamReader>, hasher: Ro<HashStream>) {
+  public constructor(reader: BufferedStreamReader, hasher: Ro<HashStream>) {
     this.hasher = hasher;
     this.reader = reader;
   }

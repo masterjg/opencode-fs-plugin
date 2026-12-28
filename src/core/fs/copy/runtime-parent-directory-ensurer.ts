@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import type { CopyLimiter } from './copy-limiter.js';
-import type { ParentDirectoryEnsurer } from './parent-directory-ensurer.js';
+import type { FsCallRunner } from '../paths/fs-call-runner.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { RuntimeParentDirectoryEnsurerDependencies } from './runtime-parent-directory-ensurer-dependencies.js';
+import type { Runtime } from '../../runtime/runtime.js';
 
 /** Creates missing parent directories through the runtime and call runner. */
-export class RuntimeParentDirectoryEnsurer implements ParentDirectoryEnsurer {
+export class RuntimeParentDirectoryEnsurer {
   private readonly dependencies: Ro<RuntimeParentDirectoryEnsurerDependencies>;
 
   public constructor(dependencies: Ro<RuntimeParentDirectoryEnsurerDependencies>) {
@@ -31,4 +31,10 @@ export class RuntimeParentDirectoryEnsurer implements ParentDirectoryEnsurer {
       await this.dependencies.runtime.fs.mkdir(directory, { recursive: true });
     });
   }
+}
+
+/** Collaborators required by the runtime parent-directory ensurer. */
+interface RuntimeParentDirectoryEnsurerDependencies {
+  readonly calls: Ro<FsCallRunner>;
+  readonly runtime: Ro<Runtime>;
 }

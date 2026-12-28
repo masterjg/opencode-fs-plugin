@@ -1,5 +1,5 @@
 /** Copied dd chunks and byte count. */
 export interface DdCopyResult {
-  readonly chunks: Buffer[];
+  readonly chunks: readonly Buffer[];
   readonly copied: number;
 }

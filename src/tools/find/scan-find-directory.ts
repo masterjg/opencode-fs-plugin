@@ -1,16 +1,16 @@
 import * as path from 'node:path';
-import type { FindDirectoryScanner } from './find-directory-scanner.js';
+
+import type { CheckFindEntry } from './check-find-entry.js';
 import type { FindEntry } from './find-entry.js';
-import type { FindEntryChecker } from './find-entry-checker.js';
 import type { FindInput } from './find-input.js';
 import type { FindOptions } from './find-options.js';
-import type { FindTreeWalker } from './find-tree-walker.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
+import type { WalkFindTree } from './walk-find-tree.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface RootMatchRequest {
@@ -32,15 +32,15 @@ interface EntryMatchRequest {
 const DEFAULT_FOLLOW = false;
 
 /** Scans find roots, evaluates entries in bounded parallel, and applies depths. */
-export class ScanFindDirectory implements FindDirectoryScanner {
-  private readonly checker: Ro<FindEntryChecker>;
+export class ScanFindDirectory {
+  private readonly checker: Ro<CheckFindEntry>;
 
   private readonly defaultFollow: boolean = DEFAULT_FOLLOW;
 
-  private readonly walker: Ro<FindTreeWalker>;
+  private readonly walker: Ro<WalkFindTree>;
 
   /** Creates a directory scanner from checker and walker collaborators. */
-  public constructor(checker: Ro<FindEntryChecker>, walker: Ro<FindTreeWalker>) {
+  public constructor(checker: Ro<CheckFindEntry>, walker: Ro<WalkFindTree>) {
     this.checker = checker;
     this.walker = walker;
   }

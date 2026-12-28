@@ -3,12 +3,12 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import type { CpioDecodedMember } from './cpio-decoded-member.js';
 import type { CpioFieldRecord } from './cpio-field-record.js';
 import { CpioFieldRecordParser } from './cpio-field-record-parser.js';
-import type { CpioFieldRecordParsing } from './cpio-field-record-parsing.js';
+
 import type { CpioHeader } from './cpio-header.js';
 import { CpioHeaderPartReader } from './cpio-header-part-reader.js';
-import type { CpioHeaderPartReading } from './cpio-header-part-reading.js';
+
 import type { CpioHeaderParts } from './cpio-header-parts.js';
-import type { CpioMemberDecoding } from './cpio-member-decoding.js';
+
 import type { CpioRadix } from './cpio-radix.js';
 import { FIVE } from '@/core/support/numbers/five.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -29,10 +29,10 @@ const TRAILER = 'TRAILER!!!';
 const FILE_TYPE_MASK = 0o170000;
 
 /** Decodes cpio member headers, trailers, and payload records. */
-export class CpioMemberRecordDecoder implements CpioMemberDecoding {
-  private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
+export class CpioMemberRecordDecoder {
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
-  private readonly fields: Ro<CpioFieldRecordParsing> = new CpioFieldRecordParser();
+  private readonly fields: CpioFieldRecordParser = new CpioFieldRecordParser();
 
   private readonly five: typeof FIVE = FIVE;
 
@@ -48,7 +48,7 @@ export class CpioMemberRecordDecoder implements CpioMemberDecoding {
 
   private readonly one: typeof ONE = ONE;
 
-  private readonly parts: Ro<CpioHeaderPartReading> = new CpioHeaderPartReader();
+  private readonly parts: CpioHeaderPartReader = new CpioHeaderPartReader();
 
   private readonly sizeIndex: typeof SIZE_INDEX = SIZE_INDEX;
 

@@ -1,6 +1,6 @@
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SortComparing } from './sort-comparing.js';
+
 import type { SortInput } from './sort-input.js';
 import type { SortKeySpec } from './sort-key-spec.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -9,7 +9,7 @@ const WHITESPACE_FIELDS: RegExp = /\s+/u;
 const FIELD_JOINER = ' ';
 
 /** Applies sort reverse, whole-line, and key extraction operations. */
-export class SortComparator implements SortComparing {
+export class SortComparator {
   private readonly fieldJoiner: string = FIELD_JOINER;
 
   private readonly one: number = ONE;

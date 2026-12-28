@@ -1,16 +1,16 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CpEntry } from './cp-entry.js';
-import type { CpExecution } from './cp-execution.js';
+
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
 import { CpPathResolver } from './cp-path-resolver.js';
 import type { CpPlan } from './cp-plan.js';
 import { CpPlanBuilder } from './cp-plan-builder.js';
 import { CpPlanExecutor } from './cp-plan-executor.js';
-import type { CpPlanner } from './cp-planner.js';
+
 import { CpSourceCopier } from './cp-source-copier.js';
-import type { CpSourcesResolver } from './cp-sources-resolver.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
 import { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
@@ -23,9 +23,9 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface CpServices {
-  readonly executor: CpExecution;
-  readonly planner: CpPlanner;
-  readonly resolver: CpSourcesResolver;
+  readonly executor: CpPlanExecutor;
+  readonly planner: CpPlanBuilder;
+  readonly resolver: CpPathResolver;
 }
 
 /** Handler implementing the `cp` tool. */

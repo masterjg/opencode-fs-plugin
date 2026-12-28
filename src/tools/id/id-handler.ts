@@ -1,5 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { IdentityFormatter } from './identity-formatter.js';
+
 import type { IdentityReader } from './identity-reader.js';
 import type { IdentityState } from './identity-state.js';
 import { IdentityTextFormatter } from './identity-text-formatter.js';
@@ -15,7 +15,7 @@ const USER_ONLY = 'user';
 
 /** Executes the `id` tool using an injectable identity reader. */
 export class IdHandler implements ToolHandler<IdInput> {
-  private readonly formatter: Ro<IdentityFormatter> = new IdentityTextFormatter();
+  private readonly formatter: IdentityTextFormatter = new IdentityTextFormatter();
 
   private readonly reader: Ro<IdentityReader> | undefined;
 

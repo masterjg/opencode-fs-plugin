@@ -5,14 +5,13 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { ParseSedScript } from './parse-sed-script.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import { RewriteSedFiles } from './rewrite-sed-files.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SedApplying } from './sed-applying.js';
-import type { SedFileRewriter } from './sed-file-rewriter.js';
+
 import type { SedInput } from './sed-input.js';
-import type { SedScriptParsing } from './sed-script-parsing.js';
+
 import type { SedSubstitution } from './sed-substitution.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -25,13 +24,13 @@ const NEWLINE = '\n';
 export class SedHandler extends TextToolHandler<SedInput> implements ToolHandler<SedInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
-  private readonly fileRewriter: SedFileRewriter = new RewriteSedFiles();
+  private readonly fileRewriter: RewriteSedFiles = new RewriteSedFiles();
 
-  private readonly parser: SedScriptParsing = new ParseSedScript();
+  private readonly parser: ParseSedScript = new ParseSedScript();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly transformer: SedApplying = new ApplySedCommand();
+  private readonly transformer: ApplySedCommand = new ApplySedCommand();
 
   private readonly zero: number = ZERO;
 

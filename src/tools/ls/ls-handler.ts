@@ -1,6 +1,6 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
+
 import type { LsInput } from './ls-input.js';
 import { LsListingService } from './ls-listing-service.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
@@ -16,7 +16,7 @@ const DEFAULT_PATH = '.';
 
 /** Handles ls path resolution, permission assertions, and output assembly. */
 export class LsHandler implements ToolHandler<LsInput> {
-  private readonly aliases: InputAliasResolving = new AliasInputResolver();
+  private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 

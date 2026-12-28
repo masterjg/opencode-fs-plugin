@@ -38,9 +38,9 @@ const permissionSource = {
 
 const makeSource = (
   calls: Ro<RecordingValues>,
-  result: unknown,
-): { readonly get: (input: unknown) => Promise<unknown> } => ({
-  get: async (input: unknown): Promise<unknown> => {
+  result: Readonly<Record<string, unknown>>,
+): { readonly get: (input: unknown) => Promise<Readonly<Record<string, unknown>>> } => ({
+  get: async (input: unknown): Promise<Readonly<Record<string, unknown>>> => {
     await Promise.resolve();
     calls.add(input);
     return result;

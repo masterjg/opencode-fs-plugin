@@ -1,4 +1,4 @@
-import type { DateFormatter } from './date-formatter.js';
+
 import { ONE_HUNDRED_EIGHTY_THREE } from '../../support/numbers/one-hundred-eighty-three.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { SIXTY } from '../../support/numbers/sixty.js';
@@ -15,7 +15,7 @@ const MONTH_LOCALE = 'en-US';
 const MONTH_FORMAT: Intl.DateTimeFormatOptions['month'] = 'short';
 
 /** Formats recent dates as time and older dates as year. */
-export class RelativeDateFormatter implements DateFormatter {
+export class RelativeDateFormatter {
   private readonly locale: string = MONTH_LOCALE;
 
   private readonly monthFormat: Intl.DateTimeFormatOptions['month'] = MONTH_FORMAT;

@@ -1,14 +1,13 @@
 import * as path from 'node:path';
 import type { EnvFileSource } from './env-file/env-file-source.js';
 import type { EnvFileSourceResolver } from './env-file-source-resolver.js';
-import type { OptionEntryParser } from './option-entry-parser.js';
-import type { Ro } from '../support/readonly/ro.js';
+import type { StrictOptionEntryParser } from './strict-option-entry-parser.js';
 
 /** Resolves env-file options against a root and keeps the first index per path. */
 export class DeduplicatedEnvFileSourceResolver implements EnvFileSourceResolver {
-  private readonly entriesParser: Ro<OptionEntryParser>;
+  private readonly entriesParser: StrictOptionEntryParser;
 
-  public constructor(entriesParser: Ro<OptionEntryParser>) {
+  public constructor(entriesParser: StrictOptionEntryParser) {
     this.entriesParser = entriesParser;
   }
 

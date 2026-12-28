@@ -1,28 +1,28 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TextLine } from '@/core/text/text-line.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TrInput } from './tr-input.js';
-import type { TrSetExpansion } from './tr-set-expansion.js';
+
 import { TrSetParser } from './tr-set-parser.js';
-import type { TrTextTranslation } from './tr-text-translation.js';
+
 import { TrTextTranslator } from './tr-text-translator.js';
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 
 /** Executes tr calls by translating or deleting characters per line. */
 export class TrHandler extends TextToolHandler<TrInput> implements ToolHandler<TrInput> {
-  private readonly results: TextResultBuilder = new NewlineResultBuilder(new BufferResultFactory());
+  private readonly results: FactoryResultBuilder = new NewlineResultBuilder(new BufferResultFactory());
 
-  private readonly sets: TrSetExpansion = new TrSetParser();
+  private readonly sets: TrSetParser = new TrSetParser();
 
-  private readonly translator: TrTextTranslation = new TrTextTranslator(
+  private readonly translator: TrTextTranslator = new TrTextTranslator(
     new UnicodeTextUtilities(new NamedRegexGroups()),
   );
 

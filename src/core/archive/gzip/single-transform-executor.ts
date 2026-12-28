@@ -1,28 +1,29 @@
-import type { ArchiveOutputWriting } from '@/core/archive/archive-output-writing.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { FsErrorNormalizing } from '@/core/archive/fs-error-normalizing.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/fs-error-normalizing-runner.js';
+
 import type { GzipTransformInput } from './gzip-transform-input.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from '@/core/archive/safe-archive-output-writer.js';
+import type { TransformMode } from '@/core/archive/gzip/transform-mode.js';
 import type { TransformTask } from './transform-task.js';
-import type { TransformTaskExecuting } from './transform-task-executing.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Reads, transforms, writes, and optionally removes one gzip-style task source. */
-export class SingleTransformExecutor implements TransformTaskExecuting {
-  private readonly fs: Ro<FsErrorNormalizing>;
+export class SingleTransformExecutor {
+  private readonly fs: FsErrorNormalizingRunner;
 
-  private readonly output: Ro<ArchiveOutputWriting>;
+  private readonly output: SafeArchiveOutputWriter;
 
   private readonly zero: number = ZERO;
 
   public constructor(
-    output: Ro<ArchiveOutputWriting> = new SafeArchiveOutputWriter(),
-    runner: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner(),
+    output: SafeArchiveOutputWriter = new SafeArchiveOutputWriter(),
+    runner: FsErrorNormalizingRunner = new FsErrorNormalizingRunner(),
   ) {
     this.output = output;
     this.fs = runner;
@@ -59,7 +60,12 @@ export class SingleTransformExecutor implements TransformTaskExecuting {
     await ctx.runtime.fs.unlink(task.source.full).catch((): undefined => NO_VALUE);
   }
 
-  public readonly execute: TransformTaskExecuting['execute'] = async (
+  public readonly execute: (
+    ctx: Ro<RunContext>,
+    input: Ro<GzipTransformInput>,
+    mode: Ro<TransformMode>,
+    task: Ro<TransformTask>,
+  ) => Promise<Buffer> = async (
     ctx,
     input,
     mode,

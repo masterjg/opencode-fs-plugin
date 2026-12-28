@@ -1,4 +1,4 @@
-import type { ArchiveOutputWriting } from './archive-output-writing.js';
+
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferOrStreamDataWriter } from '@/core/fs/output/buffer-or-stream-data-writer.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
@@ -20,7 +20,7 @@ import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-det
 const OCTAL_666 = 0o666;
 
 /** Safe archive output writer backed by core no-follow output services. */
-export class SafeArchiveOutputWriter implements ArchiveOutputWriting {
+export class SafeArchiveOutputWriter {
   private readonly defaultMode: number = OCTAL_666;
 
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();

@@ -1,10 +1,10 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CopyDdBlocks } from './copy-dd-blocks.js';
-import type { DdBlockCopier } from './dd-block-copier.js';
+
 import type { DdInput } from './dd-input.js';
 import type { DdRun } from './dd-run.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -13,7 +13,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes dd requests by copying blocks and formatting results. */
 export class DdHandler implements ToolHandler<DdInput> {
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   /** Executes one dd request and returns stdout or a transfer summary. */
   public async execute(
@@ -21,7 +21,7 @@ export class DdHandler implements ToolHandler<DdInput> {
     input: Ro<DdInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
-    const copier: DdBlockCopier = new CopyDdBlocks();
+    const copier: CopyDdBlocks = new CopyDdBlocks();
     const run: DdRun = await copier.run(
       ctx,
       input,

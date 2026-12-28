@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { NO_VALUE } from '../support/absent/no-value.js';
-import type { RootPatternExtractor } from './root-pattern-extractor.js';
+
 import { THREE } from '../support/numbers/three.js';
 import { TWO } from '../support/numbers/two.js';
 import { ZERO } from '../support/numbers/zero.js';
@@ -11,7 +11,7 @@ const STAR_STAR_SUFFIX = '/**';
 const STAR_SUFFIX = '/*';
 
 /** Extracts rooted subtree directories from trailing-wildcard resources. */
-export class WildcardRootPatternExtractor implements RootPatternExtractor {
+export class WildcardRootPatternExtractor {
   private readonly rootPath: string = ROOT;
 
   private static suffixRoot(resource: string): string | undefined {

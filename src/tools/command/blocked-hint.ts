@@ -1,4 +1,4 @@
-import type { NetworkHintBuilder } from './network-hint-builder.js';
+
 import type { NetworkMode } from './network-mode.js';
 
 const DISABLED_HINT: string = [
@@ -11,7 +11,7 @@ const PROXY_HINT: string = [
 ].join(' ');
 
 /** Sandbox denial hint text for the active network mode. */
-export class BlockedHint implements NetworkHintBuilder {
+export class BlockedHint {
   private readonly disabledHint: string = DISABLED_HINT;
 
   private readonly proxyHint: string = PROXY_HINT;

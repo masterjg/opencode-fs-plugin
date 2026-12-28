@@ -3,22 +3,27 @@ import { NormalizedSourceMemberReader } from '@/core/archive/normalized-source-m
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/source-member.js';
-import type { SourceMemberReading } from '@/core/archive/source-member-reading.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
-import type { ZipMemberAppending } from './zip-member-appending.js';
+
 import type { ZipWriter } from './zip-writer.js';
 
 const OCTAL_120777 = 0o120777;
 
 /** Adds directories, symlinks, and regular files to a yazl ZIP writer. */
-export class ZipMemberAppender implements ZipMemberAppending {
+export class ZipMemberAppender {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
-  private readonly sources: Ro<SourceMemberReading> = new NormalizedSourceMemberReader();
+  private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
   private readonly zero: number = ZERO;
 
-  public readonly add: ZipMemberAppending['add'] = async (
+  public readonly add: (
+    ctx: Ro<RunContext>,
+    writer: Ro<ZipWriter>,
+    members: Ro<readonly SourceMember[]>,
+    level: number,
+  ) => Promise<void> = async (
     ctx,
     writer,
     members,

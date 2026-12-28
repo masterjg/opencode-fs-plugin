@@ -1,11 +1,11 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { KillTargetPolicy } from '@/tools/kill/kill-target-policy.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const MINIMUM_PID = 2;
 
 /** Rejects empty, protected, or non-integer kill target lists. */
-export class KillTargetValidator implements KillTargetPolicy {
+export class KillTargetValidator {
   private readonly minimumPid: number = MINIMUM_PID;
 
   private readonly zero: number = ZERO;

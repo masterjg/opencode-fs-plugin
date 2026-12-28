@@ -1,15 +1,13 @@
 import * as path from 'node:path';
-import type { BitwiseOperations } from '@/core/support/bitwise/bitwise-operations.js';
+
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
-import type { FileTypeNameResolver } from '@/core/fs/paths/file-type-name-resolver.js';
+
 import type { FindMatchView } from './find-match-view.js';
-import type { FindPrintfFormatting } from './find-printf-formatting.js';
-import type { FindPrintfTemplate } from './find-printf-template.js';
-import type { FindTypeMatching } from './find-type-matching.js';
+
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { MatchFindType } from './match-find-type.js';
-import type { ModeStringFormatter } from '@/core/fs/paths/mode-string-formatter.js';
+
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
@@ -32,20 +30,20 @@ interface PrintfStatSources {
 }
 
 /** Renders GNU `-printf` directives and escapes for one find match. */
-export class FormatFindPrintf implements FindPrintfFormatting {
-  private readonly bitwise: Ro<BitwiseOperations> = new IntegerBitwiseOperations();
+export class FormatFindPrintf {
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly identity: Ro<FileIdentityResolver>;
 
-  private readonly modeFormatter: Ro<ModeStringFormatter>;
+  private readonly modeFormatter: StatModeStringFormatter;
 
   private readonly runtime: Ro<Runtime>;
 
-  private readonly template: Ro<FindPrintfTemplate>;
+  private readonly template: RenderFindPrintfTemplate;
 
-  private readonly typeNames: Ro<FileTypeNameResolver> = new NodeStatTypeNameResolver();
+  private readonly typeNames: NodeStatTypeNameResolver = new NodeStatTypeNameResolver();
 
-  private readonly types: Ro<FindTypeMatching>;
+  private readonly types: MatchFindType;
 
   /** Creates a printf formatter backed by runtime services. */
   public constructor(runtime: Ro<Runtime>) {
@@ -125,7 +123,6 @@ export class FormatFindPrintf implements FindPrintfFormatting {
   private async values(view: Ro<FindMatchView>): Promise<PrintfValues> {
     const {
       full,
-      patterns,
       root,
       stats,
     } = view;
@@ -133,7 +130,6 @@ export class FormatFindPrintf implements FindPrintfFormatting {
     const relative: string = path.relative(root, full);
     const fstype: string = await this.types.filesystemType(
       full,
-      patterns.fstypeCache,
       stats.dev,
     );
     const sources: PrintfStatSources = {

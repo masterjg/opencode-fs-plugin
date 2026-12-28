@@ -1,18 +1,16 @@
 import * as path from 'node:path';
-import type { ArchiveSourceNaming } from './archive-source-naming.js';
+
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SubpathChecker } from '@/core/fs/paths/subpath-checker.js';
 
 const PARENT_SEGMENT = '..';
 const EMPTY = '';
 
 /** Resolves stable archive names for requested source paths. */
-export class RelativeArchiveSourceNamer implements ArchiveSourceNaming {
+export class RelativeArchiveSourceNamer {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
-  private readonly paths: Ro<SubpathChecker> = new LexicalSubpathChecker();
+  private readonly paths: LexicalSubpathChecker = new LexicalSubpathChecker();
 
   public name(
     requested: string,

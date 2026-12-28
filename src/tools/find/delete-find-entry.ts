@@ -1,6 +1,6 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
-import type { FindEntryDeleting } from './find-entry-deleting.js';
+
 import type { FindInput } from './find-input.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
@@ -9,18 +9,18 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SafeFindTargetResolver } from './safe-find-target-resolver.js';
-import type { SafeFindTargetResolving } from './safe-find-target-resolving.js';
+
 import type { Stats } from 'node:fs';
 
 const BOUNDARY_KIND = 'file';
 
 /** Deletes one resolved find match with find-action ordering and checks. */
-export class DeleteFindEntry implements FindEntryDeleting {
+export class DeleteFindEntry {
   private readonly boundaryKind: 'file' = BOUNDARY_KIND;
 
   private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
 
-  private readonly targets: Ro<SafeFindTargetResolving> = new SafeFindTargetResolver();
+  private readonly targets: SafeFindTargetResolver = new SafeFindTargetResolver();
 
   /** Removes one matched entry and returns its requested path. */
   public async delete(

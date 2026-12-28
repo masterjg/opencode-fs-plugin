@@ -1,12 +1,13 @@
-import type { CopyPlanValidating } from './copy-plan-validating.js';
+
+import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { MetadataCopyPlanValidatorDependencies } from './metadata-copy-plan-validator-dependencies.js';
+import type { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 
 /** Metadata-backed copy plan validator for destination directories and inodes. */
-export class MetadataCopyPlanValidator implements CopyPlanValidating {
+export class MetadataCopyPlanValidator {
   private readonly dependencies: Ro<MetadataCopyPlanValidatorDependencies>;
 
   public constructor(dependencies: Ro<MetadataCopyPlanValidatorDependencies>) {
@@ -26,4 +27,10 @@ export class MetadataCopyPlanValidator implements CopyPlanValidating {
     return this.dependencies.numbers.toNumber(stats.dev) === dev
       && this.dependencies.numbers.toNumber(stats.ino) === ino;
   }
+}
+
+/** Collaborators used by the metadata-backed copy plan validator. */
+interface MetadataCopyPlanValidatorDependencies {
+  readonly metadata: Ro<FileMetadataReader>;
+  readonly numbers: Ro<NumericStatConverter>;
 }

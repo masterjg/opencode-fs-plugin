@@ -2,7 +2,7 @@ import { BulkOwnershipApplier } from './bulk-ownership-applier.js';
 import type { ChownEntry } from './chown-entry.js';
 import type { ChownInput } from './chown-input.js';
 import type { ChownOutcome } from './chown-outcome.js';
-import type { ChownService } from './chown-service.js';
+
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
@@ -12,7 +12,7 @@ import { FileOwnerChanger } from './file-owner-changer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { OwnedTarget } from './owned-target.js';
 import type { Ownership } from './ownership.js';
-import type { OwnershipApplier } from './ownership-applier.js';
+
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -23,10 +23,10 @@ import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Runtime-backed chown orchestration for targets, walk, and ownership. */
-export class ChownApplier implements ChownService {
+export class ChownApplier {
   private readonly identity: Ro<FileIdentityResolver>;
 
-  private readonly ownership: Ro<OwnershipApplier>;
+  private readonly ownership: BulkOwnershipApplier;
 
   private readonly walker: Ro<ConcurrentTreeWalker>;
 

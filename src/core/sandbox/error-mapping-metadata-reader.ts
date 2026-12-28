@@ -1,10 +1,9 @@
 import type { ErrorNormalizer } from '../support/errors/error-normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { SandboxMetadataReader } from './sandbox-metadata-reader.js';
 
 /** Metadata reader mapping missing and access failures. */
-export class ErrorMappingMetadataReader implements SandboxMetadataReader {
+export class ErrorMappingMetadataReader {
   private readonly errors: Ro<ErrorNormalizer>;
 
   public constructor(errors: Ro<ErrorNormalizer>) {

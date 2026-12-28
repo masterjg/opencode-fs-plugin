@@ -1,10 +1,10 @@
-import type { Base64Wrapping } from './base64-wrapping.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NEWLINE = '\n';
 
 /** Wraps encoded base64 text at the requested line width. */
-export class Base64LineWrapper implements Base64Wrapping {
+export class Base64LineWrapper {
   private readonly newline: string = NEWLINE;
 
   private readonly zero: number = ZERO;

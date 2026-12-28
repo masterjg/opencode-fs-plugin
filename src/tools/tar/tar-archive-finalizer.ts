@@ -1,26 +1,25 @@
 import type * as tar from 'tar-stream';
-import type { ArchiveOutputWriting } from '@/core/archive/archive-output-writing.js';
+
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { GzipCompressing } from '@/core/archive/gzip/gzip-compressing.js';
+
 import { NodeGzipCompressor } from '@/core/archive/gzip/node-gzip-compressor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from '@/core/archive/safe-archive-output-writer.js';
 import { SIX } from '@/core/support/numbers/six.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
-import type { TarArchiveFinalizing } from './tar-archive-finalizing.js';
+
 import type { TarArchivePlan } from './tar-archive-plan.js';
 
 /** Collects finalized tar pack output, gzips optionally, and writes it to disk. */
-export class TarArchiveFinalizer implements TarArchiveFinalizing {
-  private readonly compressor: Ro<GzipCompressing> = new NodeGzipCompressor();
+export class TarArchiveFinalizer {
+  private readonly compressor: NodeGzipCompressor = new NodeGzipCompressor();
 
   private readonly defaultLevel: number = SIX;
 
-  private readonly output: Ro<ArchiveOutputWriting> = new SafeArchiveOutputWriter();
+  private readonly output: SafeArchiveOutputWriter = new SafeArchiveOutputWriter();
 
-  private readonly reader: Ro<StreamReader> = new BufferedStreamReader(new ErrnoErrorNormalizer());
+  private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
   public async finalize(
     ctx: Ro<RunContext>,

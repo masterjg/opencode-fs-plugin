@@ -1,6 +1,6 @@
 import type { Buf } from '../support/readonly/buf.js';
 import type { FileType } from './file-type.js';
-import type { FileTypeDetector } from './file-type-detector.js';
+
 import { FIVE } from '../support/numbers/five.js';
 import { FOUR } from '../support/numbers/four.js';
 import { KIBIBYTE } from '../support/numbers/kibibyte.js';
@@ -63,7 +63,7 @@ const UTF8_TYPE: FileType = { description: 'UTF-8 Unicode text', mime: 'text/pla
 const TAR_TYPE: FileType = { description: 'POSIX tar archive', mime: 'application/x-tar' };
 
 /** Magic-byte file type detector for common archives, executables, and text. */
-export class MagicFileTypeDetector implements FileTypeDetector {
+export class MagicFileTypeDetector {
   private readonly asciiLimit: number = ASCII_LIMIT;
 
   private readonly magic: readonly MagicSignature[] = MAGIC_SIGNATURES;

@@ -1,10 +1,10 @@
-import type { OutputTargetResolver } from './output-target-resolver.js';
+
 import type { ResolvedTarget } from '../../sandbox/resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Sandbox } from '../../sandbox/sandbox.js';
 
 /** Output target resolver delegating to a bound sandbox write resolver. */
-export class SandboxOutputTargetResolver implements OutputTargetResolver {
+export class SandboxOutputTargetResolver {
   private readonly sandbox: Ro<Sandbox>;
 
   public constructor(sandbox: Ro<Sandbox>) {

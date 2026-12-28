@@ -1,4 +1,4 @@
-import type { EnvFileBytesReader } from './env-file-bytes-reader.js';
+import type { BoundedEnvFileBytesReader } from './bounded-env-file-bytes-reader.js';
 import type { EnvFileTextReader } from './env-file-text-reader.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '../../support/errors/fs-error.js';
@@ -9,9 +9,9 @@ import { TextDecoder } from 'node:util';
 
 /** Reads regular env files with size checks and strict UTF-8 decoding. */
 export class BoundedEnvFileTextReader implements EnvFileTextReader {
-  private readonly bytesReader: Ro<EnvFileBytesReader>;
+  private readonly bytesReader: BoundedEnvFileBytesReader;
 
-  public constructor(bytesReader: Ro<EnvFileBytesReader>) {
+  public constructor(bytesReader: BoundedEnvFileBytesReader) {
     this.bytesReader = bytesReader;
   }
 

@@ -1,9 +1,8 @@
-import type { MinimalRootSelector } from './minimal-root-selector.js';
 
 const ROOT_PATH = '/';
 
 /** Sorts unique roots and removes entries covered by an ancestor root. */
-export class SortedMinimalRootSelector implements MinimalRootSelector {
+export class SortedMinimalRootSelector {
   private readonly rootPath: string = ROOT_PATH;
 
   public select(roots: readonly string[]): readonly string[] {

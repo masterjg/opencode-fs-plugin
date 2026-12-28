@@ -1,15 +1,15 @@
+import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import type { CommandInput } from './command-input.js';
 import type { InputDataResolver } from './input-data-resolver.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 
 /** Resolves child stdin from pipeline stdin or the explicit input string. */
 export class ResolveInputData implements InputDataResolver {
-  private readonly reader: Ro<StreamReader>;
+  private readonly reader: BufferedStreamReader;
 
-  public constructor(reader: Ro<StreamReader>) {
+  public constructor(reader: BufferedStreamReader) {
     this.reader = reader;
   }
 

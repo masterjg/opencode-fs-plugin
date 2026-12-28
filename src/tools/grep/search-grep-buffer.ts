@@ -6,7 +6,7 @@ import type { GrepRun } from './grep-run.js';
 import { MatchGrepLine } from './match-grep-line.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -14,7 +14,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 export class SearchGrepBuffer {
   private readonly matcher: MatchGrepLine = new MatchGrepLine();
 
-  private readonly text: TextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
+  private readonly text: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
 
   private readonly zero: number = ZERO;
 

@@ -7,22 +7,22 @@ import type { CagedInput } from './caged-input.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { HardDenyClasses } from './hard-deny-classes.js';
 import { IsPolicyDocument } from './is-policy-document.js';
-import type { ProcagePolicyBuilding } from './procage-policy-building.js';
+
 import type { ProcagePolicyDocument } from './procage-policy-document.js';
-import type { ProcagePolicyDocumentGuarding } from './procage-policy-document-guarding.js';
+
 import type { ProcagePolicyRootsAdding } from './procage-policy-roots-adding.js';
-import type { ProcageRulesAdding } from './procage-rules-adding.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds the procage policy document for one command input. */
-export class BuildPolicy implements ProcagePolicyBuilding {
+export class BuildPolicy {
   private readonly commandRoots: Ro<ProcagePolicyRootsAdding>;
 
   private readonly externalRoots: Ro<ProcagePolicyRootsAdding>;
 
-  private readonly guard: Ro<ProcagePolicyDocumentGuarding> = new IsPolicyDocument();
+  private readonly guard: IsPolicyDocument = new IsPolicyDocument();
 
-  private readonly rules: Ro<ProcageRulesAdding>;
+  private readonly rules: AddRules;
 
   public constructor() {
     this.rules = new AddRules(new AddRule());
@@ -50,20 +50,19 @@ export class BuildPolicy implements ProcagePolicyBuilding {
   }
 
   public build(input: Ro<CagedInput>, presetJson: unknown): ProcagePolicyDocument {
-    const doc: ProcagePolicyDocument = this.policyDocument(presetJson);
-    this.rules.add(
+    let doc: ProcagePolicyDocument = this.policyDocument(presetJson);
+    doc = this.rules.add(
       doc,
       'exec',
       BuildPolicy.execRoots(input),
     );
-    this.commandRoots.add(doc, input.commandPaths);
-    this.rules.add(
+    doc = this.commandRoots.add(doc, input.commandPaths);
+    doc = this.rules.add(
       doc,
       'write',
       BuildPolicy.writeRoots(input),
     );
-    this.externalRoots.add(doc, input.externalRoots);
-    return doc;
+    return this.externalRoots.add(doc, input.externalRoots);
   }
 
   private policyDocument(presetJson: unknown): ProcagePolicyDocument {

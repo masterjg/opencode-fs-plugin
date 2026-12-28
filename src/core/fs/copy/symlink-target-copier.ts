@@ -1,12 +1,15 @@
-import type { LinkCopier } from './link-copier.js';
+
+import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
+import type { FsCallRunner } from '../paths/fs-call-runner.js';
 import type { LinkJob } from './link-job.js';
 import { ONE } from '../../support/numbers/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { SymlinkTargetCopierDependencies } from './symlink-target-copier-dependencies.js';
+import type { Runtime } from '../../runtime/runtime.js';
+import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 /** Copies symbolic links by recreating their targets and handling existing links. */
-export class SymlinkTargetCopier implements LinkCopier {
+export class SymlinkTargetCopier {
   private readonly dependencies: Ro<SymlinkTargetCopierDependencies>;
 
   public constructor(dependencies: Ro<SymlinkTargetCopierDependencies>) {
@@ -63,4 +66,12 @@ export class SymlinkTargetCopier implements LinkCopier {
     });
     return true;
   }
+}
+
+/** Collaborators required by the symbolic-link target copier. */
+interface SymlinkTargetCopierDependencies {
+  readonly calls: Ro<FsCallRunner>;
+  readonly ensureParent: Ro<RuntimeParentDirectoryEnsurer>;
+  readonly errors: Ro<ErrorNormalizer>;
+  readonly runtime: Ro<Runtime>;
 }

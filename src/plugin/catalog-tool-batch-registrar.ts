@@ -1,13 +1,14 @@
+import type { Disposable } from '@/core/contracts/disposable.js';
 import { HostToolRegistrar } from './host-tool-registrar.js';
+import type { InvocationServices } from '../core/execution/invocation-services.js';
 import { JobBackgroundRunner } from '../core/execution/background/job-background-runner.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
 import type { Ro } from '../core/support/readonly/ro.js';
 import type { SetupContext } from './setup-context.js';
 import { SpecToolInvoker } from '../core/execution/spec-tool-invoker.js';
 import type { ToolBatchRegistrar } from './tool-batch-registrar.js';
-import type { ToolBatchRegistrarDependencies } from './tool-batch-registrar-dependencies.js';
+import type { ToolCatalog } from '../core/contracts/tool-catalog.js';
 import type { ToolEditorWriter } from './tool-editor-writer.js';
-import type { ToolTransformHandle } from './tool-transform-handle.js';
 
 /** Registers the namespace and every catalog tool through one editor transform. */
 export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
@@ -20,7 +21,7 @@ export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
   public async register(
     context: Ro<SetupContext>,
     registration: Ro<RegistrationContext>,
-  ): Promise<ToolTransformHandle> {
+  ): Promise<Disposable> {
     return await context.tool.transform((editor: Ro<ToolEditorWriter>): void => {
       editor.namespace({
         description: 'Linux-style filesystem and text tools with native command semantics.',
@@ -45,4 +46,9 @@ export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
       }
     });
   }
+}
+
+/** Collaborators required by the full catalog registration step. */
+interface ToolBatchRegistrarDependencies extends InvocationServices {
+  readonly catalog: Ro<ToolCatalog>;
 }

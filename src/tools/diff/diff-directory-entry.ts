@@ -2,7 +2,7 @@ import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-chec
 import type { DiffEntry } from './diff-entry.js';
 import type { DiffInput } from './diff-input.js';
 import type { DiffPair } from './diff-pair.js';
-import type { DirectoryEntryFinder } from './directory-entry-finder.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -15,7 +15,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 const ONLY_PREFIX = 'Only in ';
 
 /** Finds diff directory names, missing entries, and file contents. */
-export class DiffDirectoryEntry implements DirectoryEntryFinder {
+export class DiffDirectoryEntry {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());

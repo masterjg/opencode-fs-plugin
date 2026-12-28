@@ -1,8 +1,7 @@
 import { FsError } from '../support/errors/fs-error.js';
-import type { JobAdmissionPolicy } from './job-admission-policy.js';
 
 /** Enforces a fixed limit on concurrently running background jobs. */
-export class LimitJobAdmissionPolicy implements JobAdmissionPolicy {
+export class LimitJobAdmissionPolicy {
   private readonly limit: number;
 
   public constructor(limit: number) {

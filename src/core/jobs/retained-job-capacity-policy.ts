@@ -1,12 +1,14 @@
+import type { AtomicJobStore } from './atomic-job-store.js';
+import type { CleanupErrorTolerator } from './cleanup-error-tolerator.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { JobRecord } from './job-record.js';
-import type { JobRetentionPolicy } from './job-retention-policy.js';
+import type { JobRegistry } from './job-registry.js';
 import { NO_VALUE } from '../support/absent/no-value.js';
-import type { RetainedJobCapacityPolicyDependencies } from './retained-job-capacity-policy-dependencies.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { RuntimeJobTimer } from './runtime-job-timer.js';
 
 /** Evicts oldest finished jobs and schedules cleanup timers. */
-export class RetainedJobCapacityPolicy implements JobRetentionPolicy {
+export class RetainedJobCapacityPolicy {
   private readonly dependencies: Ro<RetainedJobCapacityPolicyDependencies>;
 
   private readonly none: undefined = NO_VALUE;
@@ -18,20 +20,20 @@ export class RetainedJobCapacityPolicy implements JobRetentionPolicy {
   }
 
   public async ensureCapacity(
-    jobs: Ro<Map<string, JobRecord>>,
+    jobs: JobRegistry,
     retainedLimit: number,
   ): Promise<void> {
-    if (jobs.size < retainedLimit) {
+    if (jobs.size() < retainedLimit) {
       return;
     }
-    const victim: JobRecord | undefined = this.oldestFinishedJob(jobs);
+    const victim: Ro<JobRecord> | undefined = this.oldestFinishedJob(jobs);
     if (typeof victim === 'undefined') {
       throw new FsError(
         `background job retention limit reached (${String(retainedLimit)} jobs).`,
         'busy',
       );
     }
-    jobs.delete(victim.id);
+    jobs.remove(victim.id);
     this.dependencies.timer.cancel(victim.id);
     await victim.done;
     this.dependencies.timer.cancel(victim.id);
@@ -42,12 +44,12 @@ export class RetainedJobCapacityPolicy implements JobRetentionPolicy {
   }
 
   public scheduleCleanup(
-    jobs: Ro<Map<string, JobRecord>>,
+    jobs: JobRegistry,
     job: Ro<JobRecord>,
     ttlMs: number,
   ): void {
     this.dependencies.timer.schedule(job.id, ttlMs, (): void => {
-      jobs.delete(job.id);
+      jobs.remove(job.id);
       this.pendingCleanups.add(
         this.dependencies.cleaner.tolerate(
           async (): Promise<void> => await this.dependencies.store.remove(job.statusPath),
@@ -56,9 +58,9 @@ export class RetainedJobCapacityPolicy implements JobRetentionPolicy {
     });
   }
 
-  private oldestFinishedJob(jobs: Ro<Map<string, JobRecord>>): JobRecord | undefined {
-    let oldest: JobRecord | undefined = this.none;
-    for (const job of jobs.values()) {
+  private oldestFinishedJob(jobs: JobRegistry): Ro<JobRecord> | undefined {
+    let oldest: Ro<JobRecord> | undefined = this.none;
+    for (const job of jobs.list()) {
       if (job.state === 'running') {
         continue;
       }
@@ -68,4 +70,11 @@ export class RetainedJobCapacityPolicy implements JobRetentionPolicy {
     }
     return oldest;
   }
+}
+
+/** Collaborators required by the retained job capacity policy. */
+interface RetainedJobCapacityPolicyDependencies {
+  readonly cleaner: Ro<CleanupErrorTolerator>;
+  readonly store: Ro<AtomicJobStore>;
+  readonly timer: Ro<RuntimeJobTimer>;
 }

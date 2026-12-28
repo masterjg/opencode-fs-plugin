@@ -1,9 +1,7 @@
 import * as path from 'node:path';
-import type { ArchiveDirectoryCreating } from './archive-directory-creating.js';
+
 import type { ArchiveEntryKind } from './archive-entry-kind.js';
-import type { ArchiveEntryMaterializing } from './archive-entry-materializing.js';
-import type { ArchiveFileWriting } from './archive-file-writing.js';
-import type { FsErrorNormalizing } from './fs-error-normalizing.js';
+
 import { FsErrorNormalizingRunner } from './fs-error-normalizing-runner.js';
 import type { MaterializedEntry } from './materialized-entry.js';
 import { ModeApplyingArchiveFileWriter } from './mode-applying-archive-file-writer.js';
@@ -16,20 +14,20 @@ const DIRECTORY = 'directory';
 const SYMLINK = 'symlink';
 
 /** Materializes archive directories, symlinks, and regular files. */
-export class FileSystemArchiveMaterializer implements ArchiveEntryMaterializing {
-  private readonly directories: Ro<ArchiveDirectoryCreating> = new NormalizingArchiveDirectoryMaker();
+export class FileSystemArchiveMaterializer {
+  private readonly directories: NormalizingArchiveDirectoryMaker = new NormalizingArchiveDirectoryMaker();
 
   private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
-  private readonly files: Ro<ArchiveFileWriting>;
+  private readonly files: ModeApplyingArchiveFileWriter;
 
-  private readonly fs: Ro<FsErrorNormalizing>;
+  private readonly fs: FsErrorNormalizingRunner;
 
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
   public constructor(
-    files: Ro<ArchiveFileWriting> = new ModeApplyingArchiveFileWriter(),
-    runner: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner(),
+    files: ModeApplyingArchiveFileWriter = new ModeApplyingArchiveFileWriter(),
+    runner: FsErrorNormalizingRunner = new FsErrorNormalizingRunner(),
   ) {
     this.files = files;
     this.fs = runner;

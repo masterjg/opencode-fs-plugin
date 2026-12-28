@@ -1,12 +1,12 @@
-import type { BoundedJobResultBounderDependencies } from './bounded-job-result-bounder-dependencies.js';
-import type { JobResultBounder } from './job-result-bounder.js';
+
+import type { ByteSafeUtf8Truncator } from './byte-safe-utf8-truncator.js';
 import type { RenderedResult } from '../contracts/rendered-result.js';
 import type { Ro } from '../support/readonly/ro.js';
 import { TRUNCATION_MARKER } from './truncation-marker.js';
 import { ZERO } from '../support/numbers/zero.js';
 
 /** Bounds job results by byte length and marks truncated metadata. */
-export class BoundedJobResultBounder implements JobResultBounder {
+export class BoundedJobResultBounder {
   private readonly dependencies: Ro<BoundedJobResultBounderDependencies>;
 
   public constructor(dependencies: Ro<BoundedJobResultBounderDependencies>) {
@@ -34,4 +34,10 @@ export class BoundedJobResultBounder implements JobResultBounder {
     const content: string = this.dependencies.truncator.truncate(result.content, limit);
     return { content: `${content}${TRUNCATION_MARKER}`, metadata };
   }
+}
+
+/** Collaborators and limits required by the bounded job result bounder. */
+interface BoundedJobResultBounderDependencies {
+  readonly maxResultBytes: number;
+  readonly truncator: Ro<ByteSafeUtf8Truncator>;
 }

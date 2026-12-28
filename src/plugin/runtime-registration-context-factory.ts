@@ -1,29 +1,52 @@
+import type { AgentInfoSource } from '../core/permissions/agent-info-source.js';
 import { BoundedConcurrencyController } from '../core/runtime/concurrency/bounded-concurrency-controller.js';
+import type { CommandOptionResolver } from '../core/environment/command-option-resolver.js';
+import type { ConcurrencyResolver } from '../core/runtime/concurrency/concurrency-resolver.js';
 import { HostPermissionGateFactory } from '../core/permissions/host-permission-gate-factory.js';
 import { HostPermissionRulesReader } from '../core/permissions/host-permission-rules-reader.js';
+import type { JobManagerFactory } from '../core/jobs/job-manager-factory.js';
+import { PermissionGateServices } from '../core/permissions/permission-gate-services.js';
 import type { PermissionRuleSources } from '../core/permissions/permission-rule-sources.js';
+import type { ProjectRootLocator } from '../core/sandbox/project-root-locator.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
 import type { RegistrationContextFactory } from './registration-context-factory.js';
 import type { Ro } from '../core/support/readonly/ro.js';
-import type {
-  RuntimeRegistrationContextFactoryDependencies,
-} from './runtime-registration-context-factory-dependencies.js';
+import type { Runtime } from '../core/runtime/runtime.js';
 import type { Sandbox } from '../core/sandbox/sandbox.js';
+import type { SessionInfoSource } from '../core/permissions/session-info-source.js';
 import type { SetupContext } from './setup-context.js';
 
 /** Builds plugin-scoped registrations from validated host configuration. */
 export class RuntimeRegistrationContextFactory implements RegistrationContextFactory {
-  private readonly dependencies: Ro<RuntimeRegistrationContextFactoryDependencies>;
+  private readonly services: {
+    readonly commandOptions: CommandOptionResolver;
+    readonly concurrency: ConcurrencyResolver;
+    readonly jobs: JobManagerFactory;
+    readonly projectRootLocator: ProjectRootLocator;
+    readonly runtime: Ro<Runtime>;
+  };
 
-  public constructor(dependencies: Ro<RuntimeRegistrationContextFactoryDependencies>) {
-    this.dependencies = dependencies;
+  public constructor(
+    commandOptions: CommandOptionResolver,
+    concurrency: ConcurrencyResolver,
+    jobs: JobManagerFactory,
+    projectRootLocator: ProjectRootLocator,
+    runtime: Ro<Runtime>,
+  ) {
+    this.services = {
+      commandOptions,
+      concurrency,
+      jobs,
+      projectRootLocator,
+      runtime,
+    };
   }
 
   private static permissionSources(context: Ro<SetupContext>): Ro<PermissionRuleSources> {
     const sources: {
-      agent?: unknown;
+      agent?: AgentInfoSource;
       location: Ro<{ readonly directory: string }>;
-      session?: unknown;
+      session?: SessionInfoSource;
     } = { location: context.location };
     if (typeof context.agent !== 'undefined') {
       sources.agent = context.agent;
@@ -38,19 +61,19 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
     context: Ro<SetupContext>,
     sandbox: Ro<Sandbox>,
   ): Promise<RegistrationContext> {
-    const concurrency: number = this.dependencies.concurrency.resolve(
+    const concurrency: number = this.services.concurrency.resolve(
       context.options.concurrency,
     );
-    const jobs = this.dependencies.jobs.create(
+    const jobs = this.services.jobs.create(
       typeof context.options.jobDir === 'string' ? { dir: context.options.jobDir } : {},
     );
     return {
-      commandEnvFiles: this.dependencies.commandOptions.envFiles(
+      commandEnvFiles: this.services.commandOptions.envFiles(
         context.options.commandEnvFiles,
         sandbox.root,
       ),
-      commandEnvVars: this.dependencies.commandOptions.envVars(context.options.commandEnvVars),
-      commandPaths: await this.dependencies.commandOptions.commandPaths(
+      commandEnvVars: this.services.commandOptions.envVars(context.options.commandEnvVars),
+      commandPaths: await this.services.commandOptions.commandPaths(
         context.options.commandPaths,
         sandbox.root,
         concurrency,
@@ -58,7 +81,7 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
       concurrency,
       jobs,
       permissionGates: this.permissionGates(context, sandbox),
-      runtime: this.dependencies.runtime,
+      runtime: this.services.runtime,
       sandbox,
       tasks: new BoundedConcurrencyController(concurrency),
     };
@@ -70,11 +93,11 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
   ): HostPermissionGateFactory {
     const sources: Ro<PermissionRuleSources> = RuntimeRegistrationContextFactory
       .permissionSources(context);
-    return new HostPermissionGateFactory({
-      assertPermission: context.permission,
-      projectRootLocator: this.dependencies.projectRootLocator,
-      rulesReader: new HostPermissionRulesReader(sources),
-      sandboxResource: (full: string): string => sandbox.resource(full),
-    });
+    return new HostPermissionGateFactory(new PermissionGateServices(
+      context.permission,
+      this.services.projectRootLocator,
+      (full: string): string => sandbox.resource(full),
+      new HostPermissionRulesReader(sources),
+    ));
   }
 }

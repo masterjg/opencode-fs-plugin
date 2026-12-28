@@ -8,15 +8,15 @@ import type { HashAlgorithm } from './hash-algorithm.js';
 import { HashFile } from './hash-file.js';
 import type { HashInput } from './hash-input.js';
 import { HashStream } from './hash-stream.js';
-import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
+
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import type { ToolExitCode } from '@/core/contracts/tool-exit-code.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -24,17 +24,17 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes hash requests over files or stdin with bounded parallelism. */
 export class HashHandler implements ToolHandler<HashInput> {
-  private readonly aliases: InputAliasResolving = new AliasInputResolver();
+  private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly fileHasher: HashFile;
 
   private readonly formatter: FormatHash = new FormatHash();
 
-  private readonly reader: StreamReader;
+  private readonly reader: BufferedStreamReader;
 
   private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly streamHasher: HashStream = new HashStream();
 

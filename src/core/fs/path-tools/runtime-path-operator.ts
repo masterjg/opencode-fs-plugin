@@ -2,7 +2,7 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import { NotFoundTolerantStatsReader } from '@/core/fs/paths/not-found-tolerant-stats-reader.js';
-import type { PathTargetPreparing } from './path-target-preparing.js';
+
 import type { PreparedPath } from './prepared-path.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -13,7 +13,7 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
 /** Base for runtime-backed path operators that prepare targets before changing them. */
-export abstract class RuntimePathOperator extends RuntimeService implements PathTargetPreparing {
+export abstract class RuntimePathOperator extends RuntimeService {
   protected readonly errors: Ro<ErrorNormalizer>;
 
   public constructor(runtime: Ro<Runtime>) {

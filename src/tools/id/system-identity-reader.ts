@@ -1,3 +1,4 @@
+
 import type { CredentialReader } from './credential-reader.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import { FOUR } from '@/core/support/numbers/four.js';
@@ -26,7 +27,7 @@ interface GroupSink {
 
 /** Reads the current identity and supplemental groups from /etc/group. */
 export class SystemIdentityReader extends RuntimeService implements IdentityReader {
-  private readonly credentials: Ro<CredentialReader>;
+  private readonly credentials: CredentialReader;
 
   private readonly groupFile: string;
 
@@ -35,7 +36,7 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
   public constructor(
     runtime: Ro<Runtime>,
     identity: Ro<FileIdentityResolver> = new PasswdGroupIdentityResolver(runtime),
-    credentials: Ro<CredentialReader> = new NodeCredentialReader(),
+    credentials: CredentialReader = new NodeCredentialReader(),
     groupFile: string = DEFAULT_GROUP_FILE,
   ) {
     super(runtime);

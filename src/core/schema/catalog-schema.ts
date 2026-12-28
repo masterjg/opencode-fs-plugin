@@ -2,22 +2,23 @@ import type { CatalogDocument } from './catalog-document.js';
 import type { CatalogNodeData } from './catalog-node-data.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
-import type { SchemaBuilder } from '@/core/schema/schema-builder.js';
-import type { ToolSchemaProvider } from './tool-schema-provider.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TSchema } from '@sinclair/typebox';
+
+import type { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Schema provider built from a JSON tool schema document. */
-export class CatalogSchema implements ToolSchemaProvider {
+export class CatalogSchema {
   public readonly schema: TSchema;
 
-  private readonly builder: SchemaBuilder;
+  private readonly builder: Ro<TypeBoxSchemaBuilder>;
 
   private readonly document: CatalogDocument;
 
   private readonly mode: PipeMode;
 
-  public constructor(document: CatalogDocument, builder: SchemaBuilder) {
+  public constructor(document: Ro<CatalogDocument>, builder: Ro<TypeBoxSchemaBuilder>) {
     this.builder = builder;
     this.document = document;
     this.mode = CatalogSchema.pipeMode(document.pipeable);

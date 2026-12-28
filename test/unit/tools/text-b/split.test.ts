@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
 import { SplitChunkPlanner } from '@/tools/split/split-chunk-planner.js';
 import { SplitTool } from '@/tools/split-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
@@ -15,7 +14,7 @@ const NAME_COUNT = 27;
 const OVER_CAPACITY = 11;
 
 const linesOf = async function linesOf(
-  planner: Ro<SplitChunkPlanner>,
+  planner: SplitChunkPlanner,
   text: string,
   size: number,
 ): Promise<string[]> {

@@ -1,11 +1,11 @@
 import type { Buf } from '../support/readonly/buf.js';
-import type { ResultFactory } from './result-factory.js';
+
 import type { Ro } from '../support/readonly/ro.js';
 import type { ToolExitCode } from '../contracts/tool-exit-code.js';
 import type { ToolResult } from '../contracts/tool-result.js';
 
 /** In-memory Buffer factory for binary, JSON, and text tool results. */
-export class BufferResultFactory implements ResultFactory {
+export class BufferResultFactory {
   private readonly fallbackMetadata: Ro<Record<string, unknown>> = {};
 
   public binary(data: Buf, metadata?: Ro<Record<string, unknown>>, exitCode?: ToolExitCode): ToolResult {

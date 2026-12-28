@@ -1,14 +1,13 @@
 import type { BackgroundRequest } from '../background-request.js';
 import type { BackgroundResult } from '../background-result.js';
-import type { BackgroundRunner } from '../background-runner.js';
-import type { JobBackgroundRunnerDependencies } from './job-background-runner-dependencies.js';
+import type { JobManager } from '../../jobs/job-manager.js';
 import type { JobStatus } from '../../jobs/job-status.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { TWO } from '../../support/numbers/two.js';
 
 /** Starts background jobs and renders their immediate job-handle response. */
-export class JobBackgroundRunner implements BackgroundRunner {
+export class JobBackgroundRunner {
   private readonly dependencies: Ro<JobBackgroundRunnerDependencies>;
 
   private readonly jsonSpacing: number = TWO;
@@ -49,4 +48,9 @@ export class JobBackgroundRunner implements BackgroundRunner {
       },
     };
   }
+}
+
+/** Collaborators required by the job-backed background runner. */
+interface JobBackgroundRunnerDependencies {
+  readonly jobs: Ro<JobManager>;
 }

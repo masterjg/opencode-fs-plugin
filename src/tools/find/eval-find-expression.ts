@@ -1,4 +1,4 @@
-import type { FindExpressionEvaluating } from './find-expression-evaluating.js';
+
 import type { FindPatterns } from './find-patterns.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
@@ -12,7 +12,7 @@ interface SameFile {
 }
 
 /** Evaluates owner, same-file, and empty-entry find expressions. */
-export class EvalFindExpression implements FindExpressionEvaluating {
+export class EvalFindExpression {
   private readonly zero: number = ZERO;
 
   /** Reports whether a directory has no entries or a file has zero bytes. */

@@ -1,15 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FindmntFilter } from '@/tools/findmnt/findmnt-filter.js';
-import type { FindmntFormatter } from '@/tools/findmnt/findmnt-formatter.js';
+
 import type { FindmntInput } from '@/tools/findmnt/findmnt-input.js';
 import type { FindmntRow } from '@/tools/findmnt/findmnt-row.js';
-import type { FindmntRowFilter } from '@/tools/findmnt/findmnt-row-filter.js';
+
 import { FindmntTableFormatter } from '@/tools/findmnt/findmnt-table-formatter.js';
 import { MountInfoLineParser } from '@/core/fs/mountinfo/mount-info-line-parser.js';
-import type { MountInfoParser } from '@/core/fs/mountinfo/mount-info-parser.js';
-import type { MountInfoReader } from '@/core/fs/mountinfo/mount-info-reader.js';
+
 import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -18,15 +17,15 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes findmnt requests by reading, filtering, and formatting mounts. */
 export class FindmntHandler implements ToolHandler<FindmntInput> {
-  private readonly formatter: FindmntFormatter = new FindmntTableFormatter();
+  private readonly formatter: FindmntTableFormatter = new FindmntTableFormatter();
 
-  private readonly parser: MountInfoParser = new MountInfoLineParser();
+  private readonly parser: MountInfoLineParser = new MountInfoLineParser();
 
-  private readonly reader: MountInfoReader = new ProcMountInfoReader();
+  private readonly reader: ProcMountInfoReader = new ProcMountInfoReader();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly rowsFilter: FindmntRowFilter = new FindmntFilter();
+  private readonly rowsFilter: FindmntFilter = new FindmntFilter();
 
   private readonly zero: number = ZERO;
 

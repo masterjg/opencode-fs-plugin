@@ -1,7 +1,7 @@
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-import type { ProcStatParser } from '@/core/process/proc-stat-parser.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -14,7 +14,7 @@ const START_TIME_INDEX = 19;
 const THREADS_INDEX = 17;
 
 /** Parses one /proc/[pid]/stat row and optional command line. */
-export class ProcStatLineParser implements ProcStatParser {
+export class ProcStatLineParser {
   private readonly pageSize: number = PAGE_SIZE;
 
   private readonly zero: number = ZERO;

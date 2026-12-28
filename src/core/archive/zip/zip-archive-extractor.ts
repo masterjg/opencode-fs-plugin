@@ -1,23 +1,28 @@
-import type { ArchiveDirectoryCreating } from '@/core/archive/archive-directory-creating.js';
-import type { ArchiveExtractionRunning } from '@/core/archive/archive-extraction-running.js';
 import { NormalizingArchiveDirectoryMaker } from '@/core/archive/normalizing-archive-directory-maker.js';
 import { PlannedExtractionRunner } from '@/core/archive/planned-extraction-runner.js';
+
 import type { PlannedZipEntry } from '@/core/archive/zip/planned-zip-entry.js';
+import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ZipArchiveExtracting } from './zip-archive-extracting.js';
-import type { ZipEntryMaterializing } from '@/core/archive/zip/zip-entry-materializing.js';
+import type { ZipContents } from '@/core/archive/zip/zip-contents.js';
+
 import { ZipEntryStreamMaterializer } from '@/core/archive/zip/zip-entry-stream-materializer.js';
 
 /** Extracts planned ZIP entries with materialization and directory modes. */
-export class ZipArchiveExtractor implements ZipArchiveExtracting {
-  private readonly directories: Ro<ArchiveDirectoryCreating> = new NormalizingArchiveDirectoryMaker();
+export class ZipArchiveExtractor {
+  private readonly directories: NormalizingArchiveDirectoryMaker = new NormalizingArchiveDirectoryMaker();
 
-  private readonly extraction: Ro<ArchiveExtractionRunning> = new PlannedExtractionRunner();
+  private readonly extraction: PlannedExtractionRunner = new PlannedExtractionRunner();
 
-  private readonly materializer: Ro<ZipEntryMaterializing> = new ZipEntryStreamMaterializer();
+  private readonly materializer: ZipEntryStreamMaterializer = new ZipEntryStreamMaterializer();
 
-  public readonly extract: ZipArchiveExtracting['extract'] = async (
+  public readonly extract: (
+    ctx: Ro<RunContext>,
+    zip: Ro<ZipContents>,
+    rootTarget: ResolvedTarget,
+    planned: readonly Ro<PlannedZipEntry>[],
+  ) => Promise<string[]> = async (
     ctx,
     zip,
     rootTarget,

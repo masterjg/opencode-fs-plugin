@@ -3,11 +3,11 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TeeInput } from './tee-input.js';
-import type { TeeOutputWriting } from './tee-output-writing.js';
+
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -18,9 +18,9 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 export class TeeHandler extends TextToolHandler<TeeInput> implements ToolHandler<TeeInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
-  private readonly outputs: TeeOutputWriting = new WriteTeeOutput();
+  private readonly outputs: WriteTeeOutput = new WriteTeeOutput();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   /** Validates input, builds tee data, and writes every target. */
   public async execute(

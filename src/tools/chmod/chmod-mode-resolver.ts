@@ -1,5 +1,5 @@
 import type { ChmodInput } from './chmod-input.js';
-import type { ChmodResolver } from './chmod-resolver.js';
+
 import type { ChmodTarget } from './chmod-target.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
@@ -19,10 +19,10 @@ import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Runtime-backed chmod target walker and reference mode reader. */
-export class ChmodModeResolver extends RuntimeService implements ChmodResolver {
-  private readonly bitwise: Ro<IntegerBitwiseOperations> = new IntegerBitwiseOperations();
+export class ChmodModeResolver extends RuntimeService {
+  private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
-  private readonly numbers: Ro<NumericStatConverter>;
+  private readonly numbers: NumericStatConverter;
 
   private readonly walker: Ro<ConcurrentTreeWalker>;
 

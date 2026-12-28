@@ -1,11 +1,10 @@
-import type { ExternalActionMatcher } from './external-action-matcher.js';
 
 const TARGET_ACTION = 'external_directory';
 const REGEX_FLAGS = 'su';
 const REGEX_SPECIALS: RegExp = /[.*+?^${}()|[\]\\]/gu;
 
 /** Wildcard action matcher for external-directory permission rules. */
-export class WildcardExternalActionMatcher implements ExternalActionMatcher {
+export class WildcardExternalActionMatcher {
   private readonly regexFlags: string = REGEX_FLAGS;
 
   private readonly targetAction: string = TARGET_ACTION;

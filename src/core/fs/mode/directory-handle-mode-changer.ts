@@ -2,7 +2,7 @@ import { constants } from 'node:fs';
 import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { NoFollowModeChanger } from './no-follow-mode-changer.js';
+
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
@@ -10,7 +10,7 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 const OPEN_FLAGS: number = constants.O_RDONLY + constants.O_DIRECTORY + constants.O_NOFOLLOW;
 
 /** Changes directory modes through a no-follow directory handle with fallback. */
-export class DirectoryHandleModeChanger extends RuntimeService implements NoFollowModeChanger {
+export class DirectoryHandleModeChanger extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer>;
 
   public constructor(runtime: Ro<Runtime>, errors: Ro<ErrorNormalizer>) {

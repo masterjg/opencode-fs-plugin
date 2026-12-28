@@ -2,11 +2,11 @@ import { EIGHT } from '@/core/support/numbers/eight.js';
 import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SortInput } from './sort-input.js';
 import type { SortKeySpec } from './sort-key-spec.js';
-import type { SortValueComparing } from './sort-value-comparing.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NON_PRINTING_LAST = 31;
@@ -47,12 +47,12 @@ type SortValueFlag = 'dictionary' | 'generalNumeric' | 'humanNumeric'
   | 'ignoreCase' | 'ignoreNonPrinting' | 'numeric' | 'version';
 
 /** Compares sort values using text, numeric, human, and version modes. */
-export class CompareSortValues implements SortValueComparing {
+export class CompareSortValues {
   private readonly empty: string = String();
 
   private readonly one: number = ONE;
 
-  private readonly regexGroups: RegexGroups = new NamedRegexGroups();
+  private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();
 
   private readonly zero: number = ZERO;
 

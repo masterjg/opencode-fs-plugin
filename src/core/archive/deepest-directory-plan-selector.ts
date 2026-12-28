@@ -1,12 +1,11 @@
 import * as path from 'node:path';
 import type { ArchiveEntryKind } from './archive-entry-kind.js';
 import type { ArchivePlan } from './archive-plan.js';
-import type { DirectoryPlanSelecting } from './directory-plan-selecting.js';
 
 const DIRECTORY: ArchiveEntryKind = 'directory';
 
 /** Selects the last plan per directory target and sorts deepest-first. */
-export class DeepestDirectoryPlanSelector implements DirectoryPlanSelecting {
+export class DeepestDirectoryPlanSelector {
   private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
   public select<T extends ArchivePlan>(plans: readonly T[]): T[] {

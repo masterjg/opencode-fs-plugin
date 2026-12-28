@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { ArchiveSourcePermissionChecking } from './archive-source-permission-checking.js';
+
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -7,7 +7,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from './source-member.js';
 
 /** Asserts permissions for all archive source members and the output archive. */
-export class SourceArchivePermissionChecker implements ArchiveSourcePermissionChecking {
+export class SourceArchivePermissionChecker {
   private readonly nodePath: typeof path = path;
 
   public async check(

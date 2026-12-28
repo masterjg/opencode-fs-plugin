@@ -1,6 +1,6 @@
 import type { ApprovedPath } from './approved-path.js';
+import type { DiscoverExternalPaths } from './discover-external-paths.js';
 import type { ExecOutcome } from './exec-outcome.js';
-import type { ExternalPathDiscovery } from './external-path-discovery.js';
 import type { NetworkApprovals } from './network-approvals.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -8,9 +8,9 @@ import type { UnapprovedPathFinder } from './unapproved-path-finder.js';
 
 /** Filters discovered external write paths to those without prior approval. */
 export class UnapprovedPaths implements UnapprovedPathFinder {
-  private readonly discovery: Ro<ExternalPathDiscovery>;
+  private readonly discovery: DiscoverExternalPaths;
 
-  public constructor(discovery: Ro<ExternalPathDiscovery>) {
+  public constructor(discovery: DiscoverExternalPaths) {
     this.discovery = discovery;
   }
 

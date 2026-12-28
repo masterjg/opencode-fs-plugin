@@ -5,11 +5,11 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
-import type { TouchFileApplier } from './touch-file-applier.js';
+
 import type { TouchInput } from './touch-input.js';
 import { TouchOperator } from './touch-operator.js';
 import { TouchTimeParser } from './touch-time-parser.js';
-import type { TouchTimeResolver } from './touch-time-resolver.js';
+
 import type { TouchTimes } from './touch-times.js';
 
 /** Handler implementing the `touch` tool. */
@@ -19,12 +19,12 @@ export class TouchHandler extends PathChangeToolHandler<TouchInput> implements T
       errors: new ErrnoErrorNormalizer(),
       runtime: ctx.runtime,
     });
-    const resolver: TouchTimeResolver = new TouchTimeParser(
+    const resolver: TouchTimeParser = new TouchTimeParser(
       ctx.runtime,
       metadata,
     );
     const times: TouchTimes = await resolver.resolve(ctx, input);
-    const applier: TouchFileApplier = new TouchOperator(ctx.runtime);
+    const applier: TouchOperator = new TouchOperator(ctx.runtime);
     return await this.executeChanges(
       ctx,
       input.paths,

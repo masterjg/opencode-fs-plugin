@@ -1,8 +1,9 @@
 import type { CurlHttpJob } from './curl-http-job.js';
 import type { CurlHttpResult } from './curl-http-result.js';
+import type { CurlHttpStatusChecker } from './curl-http-status-checker.js';
 import type { CurlPerformSetup } from './curl-perform-setup.js';
-import type { CurlRequesterDependencies } from './curl-requester-dependencies.js';
-import type { CurlRequestPerformer } from './curl-request-performer.js';
+import type { CurlRedirectFollower } from './curl-redirect-follower.js';
+import type { CurlResponseDeliverer } from './curl-response-deliverer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -10,7 +11,7 @@ import { TEN } from '@/core/support/numbers/ten.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Performs the redirect loop, status validation, and response delivery. */
-export class CurlRequester implements CurlRequestPerformer {
+export class CurlRequester {
   private readonly dependencies: Ro<CurlRequesterDependencies>;
 
   public constructor(dependencies: Ro<CurlRequesterDependencies>) {
@@ -49,4 +50,11 @@ export class CurlRequester implements CurlRequestPerformer {
       response: result.response,
     });
   }
+}
+
+/** Collaborators used by the curl request performer. */
+interface CurlRequesterDependencies {
+  readonly deliverer: Ro<CurlResponseDeliverer>;
+  readonly follower: Ro<CurlRedirectFollower>;
+  readonly status: Ro<CurlHttpStatusChecker>;
 }

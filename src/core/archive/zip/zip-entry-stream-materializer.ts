@@ -1,4 +1,4 @@
-import type { ArchiveEntryMaterializing } from '@/core/archive/archive-entry-materializing.js';
+
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/file-system-archive-materializer.js';
@@ -6,19 +6,17 @@ import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { PlannedZipEntry } from './planned-zip-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import { ValidateZipEntryOpener } from './validate-zip-entry-opener.js';
 import type { ZipContents } from './zip-contents.js';
-import type { ZipEntryMaterializing } from './zip-entry-materializing.js';
-import type { ZipEntryOpening } from './zip-entry-opening.js';
 
 /** Reads ZIP entry payloads and materializes their filesystem entries. */
-export class ZipEntryStreamMaterializer implements ZipEntryMaterializing {
-  private readonly materializer: Ro<ArchiveEntryMaterializing> = new FileSystemArchiveMaterializer();
+export class ZipEntryStreamMaterializer {
+  private readonly materializer: FileSystemArchiveMaterializer = new FileSystemArchiveMaterializer();
 
-  private readonly opener: Ro<ZipEntryOpening> = new ValidateZipEntryOpener();
+  private readonly opener: ValidateZipEntryOpener = new ValidateZipEntryOpener();
 
-  private readonly reader: Ro<StreamReader> = new BufferedStreamReader(new ErrnoErrorNormalizer());
+  private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
   public async materialize(
     ctx: Ro<RunContext>,

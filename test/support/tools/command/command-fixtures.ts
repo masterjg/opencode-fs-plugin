@@ -2,9 +2,10 @@ import type { ApprovedPath } from '@/tools/command/approved-path.js';
 import type { CagedInput } from '@/tools/command/caged-input.js';
 import type { CommandViolation } from '@/tools/command/command-violation.js';
 import type { ExecOutcome } from '@/tools/command/exec-outcome.js';
-import type { NetworkApprovals } from '@/tools/command/network-approvals.js';
+import { NetworkApprovals } from '@/tools/command/network-approvals.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
+import type { PermissionGate } from '@/core/permissions/permission-gate.js';
 import type { PreparedCagedCommand } from '@/tools/command/prepared-caged-command.js';
 import type { ProcagePolicyDocument } from '@/tools/command/procage-policy-document.js';
 import type { ProcagePolicyRule } from '@/tools/command/procage-policy-rule.js';
@@ -56,25 +57,17 @@ const executable = (overrides: PartialRo<ResolvedExecutable> = {}): ResolvedExec
   ...overrides,
 });
 
-const approvals = (entries: Ro<readonly ApprovedPath[]> = []): NetworkApprovals => {
-  const approved: ApprovedPath[] = entries.map((entry: Ro<ApprovedPath>): ApprovedPath => ({ full: entry.full }));
-  const resources: string[] = [];
-  return {
-    approve: (added: Ro<readonly ApprovedPath[]>): void => {
-      for (const entry of added) {
-        if (approved.every((existing: ApprovedPath): boolean => existing.full !== entry.full)) {
-          approved.push({ full: entry.full });
-        }
-      }
-    },
-    approved,
-    assert: async (resource: string): Promise<void> => {
-      await Promise.resolve();
-      resources.push(resource);
-    },
-    resources,
-  };
+const allowGate: PermissionGate = {
+  assert: async (): Promise<void> => await Promise.resolve(),
+  assertExternal: async (): Promise<void> => await Promise.resolve(),
+  assertTrusted: async (): Promise<void> => await Promise.resolve(),
+  rules: async (): Promise<[]> => await Promise.resolve([]),
 };
+
+const approvals = (entries: Ro<readonly ApprovedPath[]> = []): NetworkApprovals => new NetworkApprovals(
+  allowGate,
+  entries,
+);
 
 const BASE_COMMAND = {
   args: [],

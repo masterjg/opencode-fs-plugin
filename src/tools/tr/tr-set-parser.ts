@@ -1,7 +1,7 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { THREE } from '@/core/support/numbers/three.js';
-import type { TrSetExpansion } from './tr-set-expansion.js';
+
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -21,7 +21,7 @@ interface ExpandedElement {
 }
 
 /** Expands simple ranges, escapes, and POSIX-like tr character classes. */
-export class TrSetParser implements TrSetExpansion {
+export class TrSetParser {
   private readonly byteCount: number = BYTE_COUNT;
 
   private readonly digitEnd: number = DIGIT_END;

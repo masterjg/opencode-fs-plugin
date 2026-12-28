@@ -1,14 +1,14 @@
 import type { ChownEntry } from './chown-entry.js';
-import type { OwnerChanger } from './owner-changer.js';
+import type { FileOwnerChanger } from './file-owner-changer.js';
 import type { OwnershipApplication } from './ownership-application.js';
-import type { OwnershipApplier } from './ownership-applier.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Bounded-parallel ownership applier delegating each entry change. */
-export class BulkOwnershipApplier implements OwnershipApplier {
-  private readonly changer: Ro<OwnerChanger>;
+export class BulkOwnershipApplier {
+  private readonly changer: FileOwnerChanger;
 
-  public constructor(changer: Ro<OwnerChanger>) {
+  public constructor(changer: FileOwnerChanger) {
     this.changer = changer;
   }
 

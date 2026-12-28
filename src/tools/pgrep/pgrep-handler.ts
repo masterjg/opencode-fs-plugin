@@ -3,16 +3,16 @@ import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { PatternCompiling } from '@/core/support/regex/pattern-compiling.js';
+
 import type { PgrepInput } from '@/tools/pgrep/pgrep-input.js';
-import type { PgrepMatcher } from '@/tools/pgrep/pgrep-matcher.js';
+
 import type { PgrepMatchOptions } from '@/tools/pgrep/pgrep-match-options.js';
 import { PgrepProcessMatcher } from '@/tools/pgrep/pgrep-process-matcher.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import { ProcProcessLister } from '@/core/process/proc-process-lister.js';
 import { ProcProcessReader } from '@/core/process/proc-process-reader.js';
 import { ProcStatLineParser } from '@/core/process/proc-stat-line-parser.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -25,13 +25,13 @@ const ORDERING_MESSAGE = 'newest and oldest are mutually exclusive.';
 
 /** Executes pgrep matching, ordering, and output formatting. */
 export class PgrepHandler implements ToolHandler<PgrepInput> {
-  private readonly compiler: Ro<PatternCompiling> = new ValidatedPatternCompiler();
+  private readonly compiler: ValidatedPatternCompiler = new ValidatedPatternCompiler();
 
-  private readonly matcher: PgrepMatcher = new PgrepProcessMatcher();
+  private readonly matcher: PgrepProcessMatcher = new PgrepProcessMatcher();
 
   private readonly orderingMessage: string = ORDERING_MESSAGE;
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   /** Renders matched process ids with the requested delimiter. */
   private static matchText(matches: readonly ProcessInfo[], delimiter: string): string {

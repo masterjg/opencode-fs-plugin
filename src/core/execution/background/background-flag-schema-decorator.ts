@@ -6,8 +6,7 @@ import {
 import type { BackgroundSchemaDecorator } from './background-schema-decorator.js';
 import { MutableSchemaParameterCopier } from '../../schema/mutable-schema-parameter-copier.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { SchemaBuilder } from '../../schema/schema-builder.js';
-import type { SchemaParameterCopier } from '../../schema/schema-parameter-copier.js';
+import type { TypeBoxSchemaBuilder } from '../../schema/type-box-schema-builder.js';
 
 const BACKGROUND_DESCRIPTION: string = [
   'Run this operation as a background job and return a job id immediately.',
@@ -16,13 +15,13 @@ const BACKGROUND_DESCRIPTION: string = [
 
 /** Decorates tool schemas with the optional background job flag. */
 export class BackgroundFlagSchemaDecorator implements BackgroundSchemaDecorator {
-  private readonly builder: Ro<SchemaBuilder>;
+  private readonly builder: Ro<TypeBoxSchemaBuilder>;
 
   private readonly composite: typeof composite = composite;
 
-  private readonly copier: Ro<SchemaParameterCopier> = new MutableSchemaParameterCopier();
+  private readonly copier: MutableSchemaParameterCopier = new MutableSchemaParameterCopier();
 
-  public constructor(builder: Ro<SchemaBuilder>) {
+  public constructor(builder: Ro<TypeBoxSchemaBuilder>) {
     this.builder = builder;
   }
 

@@ -1,6 +1,6 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { MkdirCreator } from './mkdir-creator.js';
+
 import type { MkdirInput } from './mkdir-input.js';
 import type { MkdirOutcome } from './mkdir-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -16,7 +16,7 @@ interface PathState {
 }
 
 /** Runtime-backed mkdir creator with existing-target checks. */
-export class MkdirDirectoryCreator extends RuntimeService implements MkdirCreator {
+export class MkdirDirectoryCreator extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer>;
 
   private readonly metadata: Ro<RuntimeFileMetadataReader>;

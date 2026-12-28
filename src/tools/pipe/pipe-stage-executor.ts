@@ -3,36 +3,36 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-import type { PipeCatalog } from '@/core/execution/pipe-catalog.js';
-import type { PipeStageExecuting } from '@/tools/pipe/pipe-stage-executing.js';
 import type { PipeStageInput } from '@/tools/pipe/pipe-stage-input.js';
+
 import type { PipeStageOutcome } from '@/tools/pipe/pipe-stage-outcome.js';
-import type { PipeStageResolver } from '@/tools/pipe/pipe-stage-resolver.js';
 import type { PipeStageSummary } from '@/tools/pipe/pipe-stage-summary.js';
+
 import { PipeStageToolResolver } from '@/tools/pipe/pipe-stage-tool-resolver.js';
+import type { PipeToolRegistry } from '@/tools/pipe/pipe-tool-registry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SchemaParser } from '@/core/contracts/schema-parser.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes one pipe stage by parsing its arguments and running the tool. */
-export class PipeStageExecutor implements PipeStageExecuting {
+export class PipeStageExecutor {
   private readonly aborts: FsAbortSignalChecker = new FsAbortSignalChecker();
 
-  private readonly catalog: Ro<PipeCatalog>;
+  private readonly catalog: PipeToolRegistry;
 
   private readonly parser: SchemaParser = new TypeBoxSchemaParser();
 
-  private readonly reader: StreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+  private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
-  private readonly resolver: PipeStageResolver = new PipeStageToolResolver();
+  private readonly resolver: PipeStageToolResolver = new PipeStageToolResolver();
 
   private readonly zero: number = ZERO;
 
-  public constructor(catalog: Ro<PipeCatalog>) {
+  public constructor(catalog: PipeToolRegistry) {
     this.catalog = catalog;
   }
 

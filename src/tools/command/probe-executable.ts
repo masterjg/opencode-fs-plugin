@@ -1,13 +1,13 @@
 import * as path from 'node:path';
 import { constants as fsConstants, type Stats } from 'node:fs';
-import type { ExecutableProber } from './executable-prober.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResolvedExecutable } from './resolved-executable.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Probes executable directories until a regular executable file is found. */
-export class ProbeExecutable extends RuntimeService implements ExecutableProber {
+export class ProbeExecutable extends RuntimeService {
   public async probe(
     command: string,
     directories: readonly string[],

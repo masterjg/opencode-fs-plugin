@@ -1,16 +1,16 @@
 import type { FileModeCodec } from '../mode/file-mode-codec.js';
 import type { ModeStatView } from './mode-stat-view.js';
-import type { ModeStringFormatter } from './mode-string-formatter.js';
+
+import type { NumericStatConverter } from './numeric-stat-converter.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { StatNumberConverter } from './stat-number-converter.js';
 
 /** Formats stat modes by combining numeric coercion and a mode codec. */
-export class StatModeStringFormatter implements ModeStringFormatter {
+export class StatModeStringFormatter {
   private readonly codec: Ro<FileModeCodec>;
 
-  private readonly numbers: Ro<StatNumberConverter>;
+  private readonly numbers: NumericStatConverter;
 
-  public constructor(codec: Ro<FileModeCodec>, numbers: Ro<StatNumberConverter>) {
+  public constructor(codec: Ro<FileModeCodec>, numbers: NumericStatConverter) {
     this.codec = codec;
     this.numbers = numbers;
   }

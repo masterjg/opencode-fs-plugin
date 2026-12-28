@@ -1,10 +1,10 @@
 import type { DuEntry } from '@/tools/du/du-entry.js';
 import type { DuUsage } from '@/tools/du/du-usage.js';
 import type { DuWalkRequest } from '@/tools/du/du-walk-request.js';
-import type { DuWalkService } from '@/tools/du/du-walk-service.js';
+
+import type { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StatNumberConverter } from '@/core/fs/paths/stat-number-converter.js';
 import type { Stats } from 'node:fs';
 import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
@@ -14,10 +14,10 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 const BLOCK_BYTES = 512;
 
 /** Walks a directory tree and accumulates hard-link-aware du usage. */
-export class DuWalker implements DuWalkService {
+export class DuWalker {
   private readonly blockBytes: number = BLOCK_BYTES;
 
-  private readonly numbers: StatNumberConverter;
+  private readonly numbers: NumericStatConverter;
 
   private readonly one: number = ONE;
 
@@ -26,7 +26,7 @@ export class DuWalker implements DuWalkService {
   private readonly zero: number = ZERO;
 
   /** Creates a walker backed by the injected tree walker and stat converter. */
-  public constructor(walker: TreeWalker, numbers: StatNumberConverter) {
+  public constructor(walker: TreeWalker, numbers: NumericStatConverter) {
     this.walker = walker;
     this.numbers = numbers;
   }

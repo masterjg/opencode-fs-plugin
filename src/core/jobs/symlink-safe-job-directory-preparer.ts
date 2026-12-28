@@ -1,16 +1,16 @@
 import * as path from 'node:path';
+import type { FsCallRunner } from '../fs/paths/fs-call-runner.js';
 import { FsError } from '../support/errors/fs-error.js';
-import type { JobDirectoryPreparer } from './job-directory-preparer.js';
-import type { JobDirectoryPreparerDependencies } from './job-directory-preparer-dependencies.js';
 import { ONE } from '../support/numbers/one.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { Runtime } from '../runtime/runtime.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '../support/numbers/zero.js';
 
 const OCTAL_700 = 0o700;
 
 /** Prepares job directories while rejecting symlinked or non-directory components. */
-export class SymlinkSafeJobDirectoryPreparer implements JobDirectoryPreparer {
+export class SymlinkSafeJobDirectoryPreparer {
   private readonly dependencies: Ro<JobDirectoryPreparerDependencies>;
 
   public constructor(dependencies: Ro<JobDirectoryPreparerDependencies>) {
@@ -89,4 +89,10 @@ export class SymlinkSafeJobDirectoryPreparer implements JobDirectoryPreparer {
       ZERO,
     );
   }
+}
+
+/** Collaborators required by the symlink-safe job directory preparer. */
+interface JobDirectoryPreparerDependencies {
+  readonly calls: Ro<FsCallRunner>;
+  readonly runtime: Ro<Runtime>;
 }

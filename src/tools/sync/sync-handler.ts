@@ -1,11 +1,11 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
+import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { SyncInput } from './sync-input.js';
-import type { SyncPath } from './sync-path.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
@@ -18,8 +18,8 @@ export class SyncHandler implements ToolHandler<SyncInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private static async collect(ctx: Ro<RunContext>, requestedPaths: readonly string[]): Promise<SyncPath[]> {
-    const targets: SyncPath[] = [];
+  private static async collect(ctx: Ro<RunContext>, requestedPaths: readonly string[]): Promise<InputTarget[]> {
+    const targets: InputTarget[] = [];
     await ctx.tasks.eachSequential(requestedPaths, async (requested: string): Promise<void> => {
       const target = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
       targets.push({
@@ -32,15 +32,15 @@ export class SyncHandler implements ToolHandler<SyncInput> {
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<SyncInput>): Promise<ToolResult> {
-    const targets: SyncPath[] = await SyncHandler.collect(ctx, input.paths ?? DEFAULT_PATHS);
-    await ctx.permission.assert(targets.map((entry: Ro<SyncPath>) => ({
+    const targets: InputTarget[] = await SyncHandler.collect(ctx, input.paths ?? DEFAULT_PATHS);
+    await ctx.permission.assert(targets.map((entry: Ro<InputTarget>) => ({
       boundary: entry.target.full,
       resource: ctx.sandbox.resource(entry.target.full),
       target: entry.target,
     })));
     await ctx.tasks.map({
       items: targets,
-      mapper: async (entry: Ro<SyncPath>): Promise<void> => await this.syncFile(
+      mapper: async (entry: Ro<InputTarget>): Promise<void> => await this.syncFile(
         ctx.runtime,
         entry.full,
       ),

@@ -1,12 +1,13 @@
 import * as path from 'node:path';
 import { FsError } from '../support/errors/fs-error.js';
+import { JobAdmissionGate } from './job-admission-gate.js';
 import type { JobManager } from './job-manager.js';
-import type { JobManagerDependencies } from './job-manager-dependencies.js';
-import type { JobRecord } from './job-record.js';
+import type { JobManagerServices } from './job-manager-services.js';
+import { JobRecord } from './job-record.js';
+import { JobRegistry } from './job-registry.js';
 import type { JobStatus } from './job-status.js';
 import type { JobWait } from './job-wait.js';
 import { LOCAL_OWNER } from './local-owner.js';
-import { NO_VALUE } from '../support/absent/no-value.js';
 import { randomUUID } from 'node:crypto';
 import type { RenderedResult } from '../contracts/rendered-result.js';
 import type { Ro } from '../support/readonly/ro.js';
@@ -14,31 +15,31 @@ import { ZERO } from '../support/numbers/zero.js';
 
 /** Persistent job manager owning lifecycle state, persistence, and retention. */
 export class PersistentJobManager implements JobManager {
-  private admission: Promise<void> = Promise.resolve();
+  private readonly admissionGate: JobAdmissionGate = new JobAdmissionGate();
 
-  private readonly dependencies: Ro<JobManagerDependencies>;
+  private readonly dependencies: Ro<JobManagerServices>;
 
-  private readonly jobs: Map<string, JobRecord> = new Map<string, JobRecord>();
+  private readonly jobs: JobRegistry = new JobRegistry();
 
   private readonly pendingWrites: Set<Promise<void>> = new Set<Promise<void>>();
 
-  public constructor(dependencies: Ro<JobManagerDependencies>) {
+  public constructor(dependencies: Ro<JobManagerServices>) {
     this.dependencies = dependencies;
   }
 
   public cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
-    const job: JobRecord = this.jobFor(id, owner);
+    const job: Ro<JobRecord> = this.jobFor(id, owner);
     if (job.state === 'running') {
-      job.controller.abort();
+      job.abort();
     }
     return this.dependencies.snapshotter.snapshot(job);
   }
 
   public async dispose(): Promise<void> {
-    for (const job of this.jobs.values()) {
+    for (const job of this.jobs.list()) {
       this.dependencies.timer.cancel(job.id);
       if (job.state === 'running') {
-        job.controller.abort();
+        job.abort();
       }
       if (typeof job.writing !== 'undefined') {
         this.pendingWrites.add(job.writing);
@@ -53,7 +54,7 @@ export class PersistentJobManager implements JobManager {
   }
 
   public list(owner: string = LOCAL_OWNER): JobStatus[] {
-    return [...this.jobs.values()]
+    return this.jobs.list()
       .filter((job: Ro<JobRecord>): boolean => job.owner === owner)
       .sort((left: Ro<JobRecord>, right: Ro<JobRecord>): number => right.startedAt - left.startedAt)
       .map((job: Ro<JobRecord>): JobStatus => this.dependencies.snapshotter.snapshot(job));
@@ -68,12 +69,12 @@ export class PersistentJobManager implements JobManager {
     try {
       await this.persist(job);
     } catch (error: unknown) {
-      this.jobs.delete(job.id);
+      this.jobs.remove(job.id);
       throw error;
     }
-    job.done = this.executeJob(job.id, run);
+    job.begin(this.executeJob(job.id, run));
     this.dependencies.timer.schedule(job.id, this.dependencies.limits.ttlMs, (): void => {
-      job.controller.abort();
+      job.abort();
     });
     return this.dependencies.snapshotter.snapshot(job);
   }
@@ -83,7 +84,7 @@ export class PersistentJobManager implements JobManager {
   }
 
   public async wait(id: string, timeoutMs: number, owner: string = LOCAL_OWNER): Promise<JobWait> {
-    const job: JobRecord = this.jobFor(id, owner);
+    const job: Ro<JobRecord> = this.jobFor(id, owner);
     if (job.state !== 'running') {
       await job.done;
       return this.dependencies.waitResults.build(job, false);
@@ -97,24 +98,21 @@ export class PersistentJobManager implements JobManager {
     if (owner.length === ZERO) {
       throw new FsError('job owner is required.', 'invalid');
     }
-    return await this.withAdmission(async (): Promise<JobRecord> => {
+    return await this.admissionGate.run(async (): Promise<JobRecord> => {
       this.dependencies.admission.assertCapacity(this.dependencies.counter.count(this.jobs));
       await this.dependencies.retention.ensureCapacity(
         this.jobs,
         this.dependencies.limits.retainedLimit,
       );
       const id: string = `job_${randomUUID()}`;
-      const job: JobRecord = {
-        controller: new AbortController(),
-        done: Promise.resolve(),
+      const job: JobRecord = new JobRecord({
         id,
         owner,
         startedAt: this.dependencies.limits.now(),
-        state: 'running',
         statusPath: path.join(this.dependencies.store.directory, `${id}.json`),
         tool,
-      };
-      this.jobs.set(id, job);
+      });
+      this.jobs.add(job);
       return job;
     });
   }
@@ -123,39 +121,40 @@ export class PersistentJobManager implements JobManager {
     jobId: string,
     run: (signal: Ro<AbortSignal>) => Promise<RenderedResult>,
   ): Promise<void> {
-    const job: JobRecord | undefined = this.jobs.get(jobId);
+    const job: Ro<JobRecord> | undefined = this.jobs.get(jobId);
     if (typeof job === 'undefined') {
       return;
     }
     try {
       const result: RenderedResult = await this.dependencies.executor.execute(
         run,
-        job.controller.signal,
+        job.signal,
       );
-      if (job.controller.signal.aborted) {
-        job.state = 'cancelled';
+      if (job.signal.aborted) {
+        job.cancel();
       } else {
-        job.state = 'completed';
-        job.result = result;
+        job.complete(result);
       }
     } catch (error: unknown) {
-      job.state = job.controller.signal.aborted ? 'cancelled' : 'failed';
-      job.error = this.dependencies.errors.message(error);
+      job.fail(
+        this.dependencies.errors.message(error),
+        job.signal.aborted,
+      );
     } finally {
-      job.finishedAt = this.dependencies.limits.now();
+      job.markFinished(this.dependencies.limits.now());
       await this.finishJob(jobId);
     }
   }
 
   private async finishJob(jobId: string): Promise<void> {
-    const live: JobRecord | undefined = this.jobs.get(jobId);
+    const live: Ro<JobRecord> | undefined = this.jobs.get(jobId);
     if (typeof live === 'undefined') {
       return;
     }
     const write: Promise<void> = this.dependencies.cleaner.tolerate(
       async (): Promise<void> => await this.persist(live),
     );
-    live.writing = write;
+    live.trackWrite(write);
     await write;
     if (Object.is(this.jobs.get(jobId), live)) {
       this.dependencies.retention.scheduleCleanup(
@@ -166,8 +165,8 @@ export class PersistentJobManager implements JobManager {
     }
   }
 
-  private jobFor(id: string, owner: string): JobRecord {
-    const job: JobRecord | undefined = this.jobs.get(id);
+  private jobFor(id: string, owner: string): Ro<JobRecord> {
+    const job: Ro<JobRecord> | undefined = this.jobs.get(id);
     if (job?.owner !== owner) {
       throw new FsError(`job not found: ${id}`, 'not-found');
     }
@@ -180,17 +179,5 @@ export class PersistentJobManager implements JobManager {
       ...status,
       ...typeof job.result === 'undefined' ? {} : { hasResult: true },
     });
-  }
-
-  private async withAdmission<T>(task: () => Promise<T>): Promise<T> {
-    const gate: PromiseWithResolvers<undefined> = Promise.withResolvers<undefined>();
-    const previous: Promise<void> = this.admission;
-    this.admission = gate.promise;
-    await previous;
-    try {
-      return await task();
-    } finally {
-      gate.resolve(NO_VALUE);
-    }
   }
 }

@@ -1,21 +1,21 @@
 import type { AbortWatch } from '../../core/runtime/abort/abort-watch.js';
-import type { AbortWatching } from '../../core/runtime/abort/abort-watching.js';
+import type { BuildChildEnv } from './build-child-env.js';
 import type { CagedCage } from './caged-cage.js';
 import type { CagedChild } from './caged-child.js';
 import type { CagedInput } from './caged-input.js';
 import type { CagedPlan } from './caged-plan.js';
 import type { CagedRunner } from './caged-runner.js';
 import type { CageFactory } from './cage-factory.js';
-import type { ChildEnvProvider } from './child-env-provider.js';
+import type { CreateAbortWatch } from './create-abort-watch.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { ExecOutcome } from './exec-outcome.js';
+import type { FilterViolations } from './filter-violations.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { NetworkMode } from './network-mode.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SpawnOutcome } from './spawn-outcome.js';
-import type { ViolationListFilter } from './violation-list-filter.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const ABORTED_EXIT_CODE: number = 130;
@@ -25,19 +25,19 @@ const TIMEOUT_EXIT_CODE: number = 124;
 export class RunCaged implements CagedRunner {
   private readonly cages: Ro<CageFactory>;
 
-  private readonly env: Ro<ChildEnvProvider>;
+  private readonly env: Ro<BuildChildEnv>;
 
   private readonly errors: Ro<ErrorNormalizer>;
 
-  private readonly violations: Ro<ViolationListFilter>;
+  private readonly violations: Ro<FilterViolations>;
 
-  private readonly watches: Ro<AbortWatching>;
+  private readonly watches: Ro<CreateAbortWatch>;
 
   public constructor(
     cages: Ro<CageFactory>,
-    env: Ro<ChildEnvProvider>,
-    watches: Ro<AbortWatching>,
-    violations: Ro<ViolationListFilter>,
+    env: Ro<BuildChildEnv>,
+    watches: Ro<CreateAbortWatch>,
+    violations: Ro<FilterViolations>,
     errors: Ro<ErrorNormalizer>,
   ) {
     this.cages = cages;

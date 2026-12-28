@@ -38,7 +38,7 @@ interface ExistingRootFixture {
 
 interface ExistingRootCallback {
   readonly fixture: ExistingRootFixture;
-  readonly policy: Ro<RuleBasedExternalDirectoryPolicy>;
+  readonly policy: RuleBasedExternalDirectoryPolicy;
 }
 
 const effectOf = (value: string): Effect => {
@@ -112,7 +112,7 @@ const makePolicy = (runtime: Ro<TestRuntime>): RuleBasedExternalDirectoryPolicy 
 
 const withPolicy = async (
   run: (
-    policy: Ro<RuleBasedExternalDirectoryPolicy>,
+    policy: RuleBasedExternalDirectoryPolicy,
     runtime: Ro<TestRuntime>,
     root: string,
   ) => Promise<void>,
@@ -127,7 +127,7 @@ const withPolicy = async (
 };
 
 const withSeededPolicy = async (
-  run: (policy: Ro<RuleBasedExternalDirectoryPolicy>, root: string) => Promise<void>,
+  run: (policy: RuleBasedExternalDirectoryPolicy, root: string) => Promise<void>,
 ): Promise<void> => {
   await withPolicy(async (policy, runtime, root): Promise<void> => {
     await Promise.all([

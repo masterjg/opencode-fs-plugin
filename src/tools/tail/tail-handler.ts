@@ -5,16 +5,16 @@ import type { IO } from '@/core/contracts/io.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { TailBufferSlicer } from './tail-buffer-slicer.js';
-import type { TailBufferSlicing } from './tail-buffer-slicing.js';
+
 import { TailFollower } from './tail-follower.js';
-import type { TailFollowing } from './tail-following.js';
+
 import type { TailInput } from './tail-input.js';
 import type { TailRange } from './tail-range.js';
-import type { TailRangeSelecting } from './tail-range-selecting.js';
+
 import { TailRangeSelector } from './tail-range-selector.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -23,13 +23,13 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes tail calls over resolved files or stdin, including bounded follow mode. */
 export class TailHandler extends TextToolHandler<TailInput> implements ToolHandler<TailInput> {
-  private readonly follower: TailFollowing = new TailFollower(new TailBufferSlicer());
+  private readonly follower: TailFollower = new TailFollower(new TailBufferSlicer());
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly selector: TailRangeSelecting = new TailRangeSelector();
+  private readonly selector: TailRangeSelector = new TailRangeSelector();
 
-  private readonly slicer: TailBufferSlicing = new TailBufferSlicer();
+  private readonly slicer: TailBufferSlicer = new TailBufferSlicer();
 
   private static followTarget(targets: readonly InputTarget[]): InputTarget {
     const [target] = targets;

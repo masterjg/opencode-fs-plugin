@@ -5,14 +5,17 @@ import { RootsRuleAdder } from './roots-rule-adder.js';
 
 /** Adds read and exec rules for every trusted command directory root. */
 export class AddCommandRoots extends RootsRuleAdder implements ProcagePolicyRootsAdding {
-  public add(doc: Ro<ProcagePolicyDocument>, roots: readonly string[]): void {
-    this.rules.add(
+  public add(
+    doc: Ro<ProcagePolicyDocument>,
+    roots: readonly string[],
+  ): ProcagePolicyDocument {
+    const read: ProcagePolicyDocument = this.rules.add(
       doc,
       'read',
       roots,
     );
-    this.rules.add(
-      doc,
+    return this.rules.add(
+      read,
       'exec',
       roots,
     );

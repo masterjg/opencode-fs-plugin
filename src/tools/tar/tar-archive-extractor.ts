@@ -1,12 +1,10 @@
 import type * as tar from 'tar-stream';
-import type { ArchiveDirectoryCreating } from '@/core/archive/archive-directory-creating.js';
+
 import type { ArchiveEntryKind } from '@/core/archive/archive-entry-kind.js';
-import type { ArchiveEntryMaterializing } from '@/core/archive/archive-entry-materializing.js';
-import type { ArchiveExtractionPipeline } from '@/core/archive/archive-extraction-pipeline.js';
-import type { ArchiveResultBuilding } from '@/core/archive/archive-result-building.js';
+
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/file-system-archive-materializer.js';
-import type { MemberPathResolving } from '@/core/archive/member-path-resolving.js';
+
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { NormalizingArchiveDirectoryMaker } from '@/core/archive/normalizing-archive-directory-maker.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -14,9 +12,9 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveExtractionPipeline } from '@/core/archive/safe-archive-extraction-pipeline.js';
 import { SafeArchiveMemberPathResolver } from '@/core/archive/safe-archive-member-path-resolver.js';
-import type { TarArchiveExtracting } from './tar-archive-extracting.js';
+
 import { TarEntryIterator } from './tar-entry-iterator.js';
-import type { TarEntryWalking } from './tar-entry-walking.js';
+
 import type { TarInput } from './tar-input.js';
 import type { TarPlannedEntry } from './tar-planned-entry.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -27,20 +25,20 @@ const DIRECTORY = 'directory';
 const SYMLINK = 'symlink';
 
 /** Extracts tar archives through planning, permission checks, and materialization. */
-export class TarArchiveExtractor implements TarArchiveExtracting {
-  private readonly directories: Ro<ArchiveDirectoryCreating> = new NormalizingArchiveDirectoryMaker();
+export class TarArchiveExtractor {
+  private readonly directories: NormalizingArchiveDirectoryMaker = new NormalizingArchiveDirectoryMaker();
 
   private readonly directoryKind = DIRECTORY;
 
-  private readonly entries: Ro<TarEntryWalking> = new TarEntryIterator();
+  private readonly entries: TarEntryIterator = new TarEntryIterator();
 
-  private readonly materializer: Ro<ArchiveEntryMaterializing> = new FileSystemArchiveMaterializer();
+  private readonly materializer: FileSystemArchiveMaterializer = new FileSystemArchiveMaterializer();
 
-  private readonly paths: Ro<MemberPathResolving> = new SafeArchiveMemberPathResolver();
+  private readonly paths: SafeArchiveMemberPathResolver = new SafeArchiveMemberPathResolver();
 
-  private readonly planning: Ro<ArchiveExtractionPipeline> = new SafeArchiveExtractionPipeline();
+  private readonly planning: SafeArchiveExtractionPipeline = new SafeArchiveExtractionPipeline();
 
-  private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
+  private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
   private readonly symlinkKind = SYMLINK;
 

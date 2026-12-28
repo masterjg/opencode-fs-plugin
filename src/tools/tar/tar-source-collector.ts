@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { ArchiveSourceNaming } from '@/core/archive/archive-source-naming.js';
+
 import type { ArchiveWalkOptions } from '@/core/archive/archive-walk-options.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -9,7 +9,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/source-member.js';
 import type { Stats } from 'node:fs';
 import { TarExcludeFilter } from './tar-exclude-filter.js';
-import type { TarSourceCollecting } from './tar-source-collecting.js';
+
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 interface CollectionRequest {
@@ -19,14 +19,19 @@ interface CollectionRequest {
 }
 
 /** Collects requested sources with exclude globs and excluded-directory pruning. */
-export class TarSourceCollector implements TarSourceCollecting {
+export class TarSourceCollector {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
-  private readonly namer: Ro<ArchiveSourceNaming> = new RelativeArchiveSourceNamer();
+  private readonly namer: RelativeArchiveSourceNamer = new RelativeArchiveSourceNamer();
 
   private readonly nodePath: typeof path = path;
 
-  public readonly collect: TarSourceCollecting['collect'] = async (
+  public readonly collect: (
+    ctx: Ro<RunContext>,
+    requestedPaths: Ro<readonly string[]>,
+    createBase: string,
+    excludes: ((input: string) => boolean) | undefined,
+  ) => Promise<SourceMember[]> = async (
     ctx,
     requestedPaths,
     createBase,

@@ -1,30 +1,30 @@
+import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+
 import type { HeadInput } from './head-input.js';
-import type { HeadRangeSelection } from './head-range-selection.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
-import type { RangeOptionValidating } from '@/core/text/range-option-validating.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import { TEN } from '@/core/support/numbers/ten.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Selects head bytes or leading lines from streaming input. */
-export class HeadRangeSelector implements HeadRangeSelection {
+export class HeadRangeSelector {
   private readonly absent: undefined = NO_VALUE;
 
   private readonly one: number = ONE;
 
-  private readonly options: Ro<RangeOptionValidating> = new CommandRangeOptionValidator('head');
+  private readonly options: CommandRangeOptionValidator = new CommandRangeOptionValidator('head');
 
-  private readonly stream: Ro<StreamReader>;
+  private readonly stream: BufferedStreamReader;
 
   private readonly ten: number = TEN;
 
   private readonly zero: number = ZERO;
 
-  public constructor(stream: Ro<StreamReader>) {
+  public constructor(stream: BufferedStreamReader) {
     this.stream = stream;
   }
 

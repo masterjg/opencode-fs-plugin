@@ -1,15 +1,15 @@
-import type { RootOverlapResolver } from './root-overlap-resolver.js';
-import type { RootPatternExtractor } from './root-pattern-extractor.js';
+
+import type { WildcardRootPatternExtractor } from './wildcard-root-pattern-extractor.js';
 import { ZERO } from '../support/numbers/zero.js';
 
 const ROOT_PATH = '/';
 const GLOB_SUFFIX: RegExp = /[?*][\s\S]*$/u;
 
 /** Resolves overlapping roots and resource patterns for rule invalidation. */
-export class RuleRootOverlapResolver implements RootOverlapResolver {
-  private readonly extractor: RootPatternExtractor;
+export class RuleRootOverlapResolver {
+  private readonly extractor: WildcardRootPatternExtractor;
 
-  public constructor(extractor: RootPatternExtractor) {
+  public constructor(extractor: WildcardRootPatternExtractor) {
     this.extractor = extractor;
   }
 

@@ -1,9 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { ChmodApplier } from './chmod-applier.js';
+
 import type { ChmodInput } from './chmod-input.js';
 import { ChmodModeApplier } from './chmod-mode-applier.js';
 import { ChmodModeResolver } from './chmod-mode-resolver.js';
-import type { ChmodResolver } from './chmod-resolver.js';
+
 import type { ChmodTarget } from './chmod-target.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -12,9 +12,9 @@ import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 interface ChmodTools {
-  readonly applier: ChmodApplier;
+  readonly applier: ChmodModeApplier;
   readonly referenceMode: number | undefined;
-  readonly resolver: ChmodResolver;
+  readonly resolver: ChmodModeResolver;
 }
 
 /** Handler implementing the `chmod` tool. */
@@ -79,8 +79,8 @@ export class ChmodHandler implements ToolHandler<ChmodInput> {
     if (typeof input.mode === 'undefined' && typeof input.reference === 'undefined') {
       throw new FsError('mode or reference is required.', 'invalid');
     }
-    const resolver: ChmodResolver = new ChmodModeResolver(ctx.runtime);
-    const applier: ChmodApplier = new ChmodModeApplier(ctx.runtime);
+    const resolver: ChmodModeResolver = new ChmodModeResolver(ctx.runtime);
+    const applier: ChmodModeApplier = new ChmodModeApplier(ctx.runtime);
     const referenceMode: number | undefined = await resolver.referenceMode(ctx, input);
     const changed: string[] = [];
     await ctx.tasks.eachSequential(input.paths, async (requested: string): Promise<void> => {

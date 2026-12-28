@@ -5,7 +5,7 @@ import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { StringExtractor } from './string-extractor.js';
+
 import type { StringsInput } from './strings-input.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -20,7 +20,7 @@ export class StringsHandler extends TextToolHandler<StringsInput> implements Too
     input: Ro<StringsInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
-    const extractor: StringExtractor = new ExtractStrings();
+    const extractor: ExtractStrings = new ExtractStrings();
     const results: BufferResultFactory = new BufferResultFactory();
     const targets: InputTarget[] = await this.inputs.resolver.resolve(ctx, input.paths ?? []);
     const minLength: number = input.minLength ?? FOUR;

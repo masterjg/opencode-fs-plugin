@@ -4,25 +4,24 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CatInput } from './cat-input.js';
 import { CatLineFormatter } from './cat-line-formatter.js';
-import type { CatLineFormatting } from './cat-line-formatting.js';
+
 import { CatLineNumberer } from './cat-line-numberer.js';
-import type { CatLineNumbering } from './cat-line-numbering.js';
+
 import { CatLineRenderer } from './cat-line-renderer.js';
-import type { CatLineRendering } from './cat-line-rendering.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { FlagChecker } from '@/core/text/flag-checker.js';
-import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
+
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import type { OpenedTextInput } from '@/core/text/opened-text-input.js';
+
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import type { TextInputOpener } from '@/core/text/text-input-opener.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 
@@ -37,26 +36,26 @@ const FORMAT_FLAGS: readonly (keyof CatInput)[] = [
 
 /** Executes cat calls over files or stdin with optional line decorations. */
 export class CatHandler implements ToolHandler<CatInput> {
-  private readonly aliases: InputAliasResolving = new AliasInputResolver();
+  private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
-  private readonly checker: FlagChecker = new AnyTrueFlagChecker();
+  private readonly checker: AnyTrueFlagChecker = new AnyTrueFlagChecker();
 
-  private readonly formatter: CatLineFormatting = new CatLineFormatter();
+  private readonly formatter: CatLineFormatter = new CatLineFormatter();
 
-  private readonly joiner: TextResultBuilder = new JoinedResultBuilder(new BufferResultFactory());
+  private readonly joiner: FactoryResultBuilder = new JoinedResultBuilder(new BufferResultFactory());
 
-  private readonly numberer: CatLineNumbering = new CatLineNumberer();
+  private readonly numberer: CatLineNumberer = new CatLineNumberer();
 
   private readonly opener: TextInputOpener;
 
-  private readonly reader: StreamReader;
+  private readonly reader: BufferedStreamReader;
 
-  private readonly renderer: CatLineRendering;
+  private readonly renderer: CatLineRenderer;
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   public constructor() {
-    const reader: StreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+    const reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
     this.reader = reader;
     this.opener = new SandboxTextInputOpener(
       new PermissionCheckingReadTargetResolver(),

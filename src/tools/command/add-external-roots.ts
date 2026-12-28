@@ -13,13 +13,17 @@ const ACCESS_MODES: readonly string[] = [
 export class AddExternalRoots extends RootsRuleAdder implements ProcagePolicyRootsAdding {
   private readonly modes: readonly string[] = ACCESS_MODES;
 
-  public add(doc: Ro<ProcagePolicyDocument>, roots: readonly string[]): void {
-    this.modes.forEach((access: string): void => {
-      this.rules.add(
-        doc,
+  public add(
+    doc: Ro<ProcagePolicyDocument>,
+    roots: readonly string[],
+  ): ProcagePolicyDocument {
+    return this.modes.reduce(
+      (current: ProcagePolicyDocument, access: string): ProcagePolicyDocument => this.rules.add(
+        current,
         access,
         roots,
-      );
-    });
+      ),
+      doc,
+    );
   }
 }

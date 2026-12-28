@@ -1,11 +1,11 @@
 import { FsError } from '../errors/fs-error.js';
 import { KIBIBYTE } from '../numbers/kibibyte.js';
+import type { NamedRegexGroups } from '../regex/named-regex-groups.js';
 import { NamedRegexMatcher } from '../regex/named-regex-matcher.js';
 import { ONE } from '../numbers/one.js';
-import type { RegexGroups } from '../regex/regex-groups.js';
 import type { Ro } from '../readonly/ro.js';
 import { TEN } from '../numbers/ten.js';
-import type { TextUtilities } from './text-utilities.js';
+
 import { ZERO } from '../numbers/zero.js';
 
 const BACKSLASH = '\\';
@@ -16,7 +16,7 @@ const SUFFIXES = 'KMGTPE';
 const TAB = '\t';
 
 /** Unicode-aware text, escape, line, and byte-size utilities using an injected regex-group helper. */
-export class UnicodeTextUtilities implements TextUtilities {
+export class UnicodeTextUtilities {
   private readonly backslash: string = BACKSLASH;
 
   private readonly emptyList: readonly string[] = EMPTY_LIST;
@@ -27,7 +27,7 @@ export class UnicodeTextUtilities implements TextUtilities {
 
   private readonly one: number = ONE;
 
-  private readonly regexGroups: Ro<RegexGroups>;
+  private readonly regexGroups: Ro<NamedRegexGroups>;
 
   private readonly suffixes: string = SUFFIXES;
 
@@ -37,7 +37,7 @@ export class UnicodeTextUtilities implements TextUtilities {
 
   private readonly zero: number = ZERO;
 
-  public constructor(regexGroups: Ro<RegexGroups>) {
+  public constructor(regexGroups: Ro<NamedRegexGroups>) {
     this.regexGroups = regexGroups;
   }
 

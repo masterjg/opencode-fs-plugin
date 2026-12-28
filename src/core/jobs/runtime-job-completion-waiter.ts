@@ -1,10 +1,10 @@
-import type { JobCompletionWaiter } from './job-completion-waiter.js';
+
 import type { JobRecord } from './job-record.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { RuntimeJobCompletionWaiterDependencies } from './runtime-job-completion-waiter-dependencies.js';
+import type { Runtime } from '../runtime/runtime.js';
 
 /** Waits for job completion using runtime timers for bounded waits. */
-export class RuntimeJobCompletionWaiter implements JobCompletionWaiter {
+export class RuntimeJobCompletionWaiter {
   private readonly dependencies: Ro<RuntimeJobCompletionWaiterDependencies>;
 
   public constructor(dependencies: Ro<RuntimeJobCompletionWaiterDependencies>) {
@@ -22,4 +22,9 @@ export class RuntimeJobCompletionWaiter implements JobCompletionWaiter {
       this.dependencies.runtime.clearTimeout(timer);
     }
   }
+}
+
+/** Collaborators required by the runtime job completion waiter. */
+interface RuntimeJobCompletionWaiterDependencies {
+  readonly runtime: Ro<Runtime>;
 }

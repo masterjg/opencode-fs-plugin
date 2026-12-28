@@ -1,7 +1,7 @@
 import type { CatInput } from './cat-input.js';
-import type { CatLineFormatting } from './cat-line-formatting.js';
-import type { CatLineNumbering } from './cat-line-numbering.js';
-import type { CatLineRendering } from './cat-line-rendering.js';
+import type { CatLineFormatter } from './cat-line-formatter.js';
+import type { CatLineNumberer } from './cat-line-numberer.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TextLine } from '@/core/text/text-line.js';
@@ -15,18 +15,18 @@ interface RenderedLine {
 }
 
 /** Renders cat lines with optional numbering and blank-line squeezing. */
-export class CatLineRenderer implements CatLineRendering {
-  private readonly formatter: Ro<CatLineFormatting>;
+export class CatLineRenderer {
+  private readonly formatter: CatLineFormatter;
 
   private readonly newline: string = NEWLINE;
 
-  private readonly numberer: Ro<CatLineNumbering>;
+  private readonly numberer: CatLineNumberer;
 
   private readonly one: number = ONE;
 
   private readonly zero: number = ZERO;
 
-  public constructor(formatter: Ro<CatLineFormatting>, numberer: Ro<CatLineNumbering>) {
+  public constructor(formatter: CatLineFormatter, numberer: CatLineNumberer) {
     this.formatter = formatter;
     this.numberer = numberer;
   }

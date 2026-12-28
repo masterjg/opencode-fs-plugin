@@ -9,8 +9,7 @@ import type { GrepInput } from './grep-input.js';
 import type { GrepMatch } from './grep-match.js';
 import type { GrepOptions } from './grep-options.js';
 import type { GrepTarget } from './grep-target.js';
-import type { GrepTargetCollector } from './grep-target-collector.js';
-import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
+
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -18,22 +17,22 @@ import { RenderGrepMatch } from './render-grep-match.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SearchGrepBuffer } from './search-grep-buffer.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes grep requests over files, directories, or standard input. */
 export class GrepHandler implements ToolHandler<GrepInput> {
-  private readonly aliases: InputAliasResolving = new AliasInputResolver();
+  private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
-  private readonly collector: GrepTargetCollector = new CollectGrepTargets();
+  private readonly collector: CollectGrepTargets = new CollectGrepTargets();
 
   private readonly one: number = ONE;
 
   private readonly optionsBuilder: BuildGrepOptions = new BuildGrepOptions();
 
-  private readonly reader: StreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+  private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
   private readonly renderer: RenderGrepMatch = new RenderGrepMatch(new BufferResultFactory());
 

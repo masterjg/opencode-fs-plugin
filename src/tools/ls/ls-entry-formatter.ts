@@ -4,7 +4,7 @@ import { LsNameClassifier } from './ls-name-classifier.js';
 import type { LsOptions } from './ls-options.js';
 import { LsOwnerFormatter } from './ls-owner-formatter.js';
 import { LsTimeFormatter } from './ls-time-formatter.js';
-import type { ModeStringFormatter } from '@/core/fs/paths/mode-string-formatter.js';
+
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
@@ -13,7 +13,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/stat-mode-string-formatter.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+
 import { TWO } from '@/core/support/numbers/two.js';
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 
@@ -21,20 +21,20 @@ import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities
 export class LsEntryFormatter {
   private readonly classifier: LsNameClassifier = new LsNameClassifier();
 
-  private readonly modeFormatter: ModeStringFormatter;
+  private readonly modeFormatter: StatModeStringFormatter;
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
   private readonly owner: LsOwnerFormatter;
 
-  private readonly text: TextUtilities;
+  private readonly text: UnicodeTextUtilities;
 
   private readonly time: LsTimeFormatter = new LsTimeFormatter();
 
   /** Creates a formatter backed by the runtime. */
   public constructor(runtime: Ro<Runtime>) {
     const codec: PosixFileModeCodec = new PosixFileModeCodec(runtime);
-    const text: TextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
+    const text: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
     this.modeFormatter = new StatModeStringFormatter(codec, this.numbers);
     this.owner = new LsOwnerFormatter(
       new PasswdGroupIdentityResolver(runtime),

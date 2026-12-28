@@ -1,23 +1,23 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { OutputWriter } from '@/core/fs/output/output-writer.js';
-import type { OutputWriterFactory } from '../../core/fs/output/output-writer-factory.js';
+
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeOutputWriterFactory } from '../../core/fs/output/safe-output-writer-factory.js';
-import type { TeeOutputWriting } from './tee-output-writing.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const OCTAL_666 = 0o666;
 
 /** Resolves, authorizes, and writes tee output data through safe output handles. */
-export class WriteTeeOutput implements TeeOutputWriting {
-  private readonly factory: Ro<OutputWriterFactory>;
+export class WriteTeeOutput {
+  private readonly factory: SafeOutputWriterFactory;
 
   private readonly zero: number = ZERO;
 
-  public constructor(factory: Ro<OutputWriterFactory> = new SafeOutputWriterFactory()) {
+  public constructor(factory: SafeOutputWriterFactory = new SafeOutputWriterFactory()) {
     this.factory = factory;
   }
 

@@ -1,16 +1,16 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { ChunkPlanner } from './chunk-planner.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SplitChunkPlanner } from './split-chunk-planner.js';
-import type { SplitChunkWriter } from './split-chunk-writer.js';
+
 import type { SplitInput } from './split-input.js';
 import type { SplitOptions } from './split-options.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
@@ -25,11 +25,11 @@ const DEFAULT_PREFIX = 'x';
 export class SplitHandler extends TextToolHandler<SplitInput> implements ToolHandler<SplitInput> {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
-  private readonly planner: ChunkPlanner = new SplitChunkPlanner();
+  private readonly planner: SplitChunkPlanner = new SplitChunkPlanner();
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly writer: SplitChunkWriter = new WriteSplitChunks();
+  private readonly writer: WriteSplitChunks = new WriteSplitChunks();
 
   private static assertSplitInput(input: Ro<SplitInput>): void {
     const hasLines: boolean = typeof input.lines !== 'undefined';

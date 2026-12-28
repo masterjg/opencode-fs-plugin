@@ -1,5 +1,5 @@
 import type { FileHandle } from 'node:fs/promises';
-import type { FileTargetCreator } from './file-target-creator.js';
+
 import type { FsCallRunner } from './fs-call-runner.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
@@ -7,7 +7,7 @@ import type { Sandbox } from '../../sandbox/sandbox.js';
 import type { Stats } from 'node:fs';
 
 /** Creates file targets through the injected runtime and fs call runner. */
-export class RuntimeFileTargetCreator implements FileTargetCreator {
+export class RuntimeFileTargetCreator {
   private readonly calls: Ro<FsCallRunner>;
 
   public constructor(calls: Ro<FsCallRunner>) {

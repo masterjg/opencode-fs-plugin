@@ -1,10 +1,10 @@
-import type { DateValueParser } from './date-value-parser.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';
 
 /** Parses ISO strings, `@epoch` seconds, or the current runtime time. */
-export class DateInputParser implements DateValueParser {
+export class DateInputParser {
   private readonly one: number = ONE;
 
   private readonly thousand: number = THOUSAND;

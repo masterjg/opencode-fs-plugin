@@ -1,5 +1,4 @@
-import type { ArchiveInputResolving } from '@/core/archive/archive-input-resolving.js';
-import type { ArchivePathGranting } from '@/core/archive/archive-path-granting.js';
+
 import { ArchivePathPermissionGranter } from '@/core/archive/archive-path-permission-granter.js';
 import { ArchiveTargetModeResolver } from '@/core/archive/archive-target-mode-resolver.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
@@ -8,18 +7,18 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TarArchivePlan } from './tar-archive-plan.js';
-import type { TarArchivePreparing } from './tar-archive-preparing.js';
+
 import type { TarInput } from './tar-input.js';
 
 const GZIP_ARCHIVE: RegExp = /\.(?:tgz|tar\.gz)$/iu;
 
 /** Prepares tar archive resolution, compression inference, excludes, and grants. */
-export class TarArchivePreparer implements TarArchivePreparing {
+export class TarArchivePreparer {
   private readonly gzipArchive: RegExp = GZIP_ARCHIVE;
 
-  private readonly inputs: Ro<ArchiveInputResolving> = new ArchiveTargetModeResolver();
+  private readonly inputs: ArchiveTargetModeResolver = new ArchiveTargetModeResolver();
 
-  private readonly permissions: Ro<ArchivePathGranting> = new ArchivePathPermissionGranter();
+  private readonly permissions: ArchivePathPermissionGranter = new ArchivePathPermissionGranter();
 
   public async prepare(ctx: Ro<RunContext>, input: Ro<TarInput>): Promise<TarArchivePlan> {
     const archive: ResolvedTarget = await this.inputs.resolve(ctx, input);

@@ -1,16 +1,21 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ZipEntryOverwritePolicy } from './zip-entry-overwrite-policy.js';
+
 import type { ZipOverwriteOptions } from './zip-overwrite-options.js';
 
 const MISSING_RESULT = false;
 
 /** Applies ZIP extraction overwrite and skip-on-existing policies. */
-export class ZipOverwritePolicy implements ZipEntryOverwritePolicy {
+export class ZipOverwritePolicy {
   private readonly missingResult: boolean = MISSING_RESULT;
 
-  public readonly shouldSkip: ZipEntryOverwritePolicy['shouldSkip'] = async (
+  public readonly shouldSkip: (
+    ctx: Ro<RunContext>,
+    input: Ro<ZipOverwriteOptions>,
+    full: string,
+    plannedPaths: Ro<Set<string>>,
+  ) => Promise<boolean> = async (
     ctx,
     input,
     full,

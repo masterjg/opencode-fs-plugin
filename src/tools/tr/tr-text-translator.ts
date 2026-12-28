@@ -1,19 +1,19 @@
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
 import type { TrInput } from './tr-input.js';
-import type { TrTextTranslation } from './tr-text-translation.js';
+import type { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
+
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Translates, deletes, and squeezes tr characters using Unicode code points. */
-export class TrTextTranslator implements TrTextTranslation {
+export class TrTextTranslator {
   private readonly one: number = ONE;
 
-  private readonly text: Ro<TextUtilities>;
+  private readonly text: Ro<UnicodeTextUtilities>;
 
   private readonly zero: number = ZERO;
 
-  public constructor(text: Ro<TextUtilities>) {
+  public constructor(text: Ro<UnicodeTextUtilities>) {
     this.text = text;
   }
 

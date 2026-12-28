@@ -1,7 +1,5 @@
 import { expect, it } from 'vitest';
-import {
-  BoundedConcurrencyController,
-} from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { BoundedLimiter } from '@/core/runtime/concurrency/bounded-limiter.js';
 import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
 import { ONE } from '@/core/support/numbers/one.js';

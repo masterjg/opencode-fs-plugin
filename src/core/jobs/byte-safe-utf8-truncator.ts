@@ -1,12 +1,12 @@
 import { ONE } from '../support/numbers/one.js';
-import type { Utf8Truncator } from './utf8-truncator.js';
+
 import { ZERO } from '../support/numbers/zero.js';
 
 const HEX_80 = 0x80;
 const HEX_C0 = 0xc0;
 
 /** Truncates UTF-8 text at a byte limit without splitting a code point. */
-export class ByteSafeUtf8Truncator implements Utf8Truncator {
+export class ByteSafeUtf8Truncator {
   private readonly continuationEnd: number = HEX_C0;
 
   private readonly continuationStart: number = HEX_80;

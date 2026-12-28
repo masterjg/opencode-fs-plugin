@@ -1,12 +1,12 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import type { ChunkPlanner } from './chunk-planner.js';
+
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SplitOptions } from './split-options.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import { TEN } from '@/core/support/numbers/ten.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -15,7 +15,7 @@ const ASCII_LOWER_A = 97;
 const NEWLINE = '\n';
 
 /** Splits buffers into byte or line chunks and derives output names. */
-export class SplitChunkPlanner implements ChunkPlanner {
+export class SplitChunkPlanner {
   private readonly alphabetLength: number = ALPHABET_LENGTH;
 
   private readonly asciiLowerA: number = ASCII_LOWER_A;
@@ -24,7 +24,7 @@ export class SplitChunkPlanner implements ChunkPlanner {
 
   private readonly one: number = ONE;
 
-  private readonly reader: StreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+  private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
   private readonly ten: number = TEN;
 

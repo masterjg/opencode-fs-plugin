@@ -2,7 +2,7 @@ import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { FindInput } from './find-input.js';
-import type { FindTreeWalker } from './find-tree-walker.js';
+
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -13,7 +13,7 @@ import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
 const INCLUDE_HIDDEN = true;
 
 /** Bounded concurrent find tree walker backed by the shared tree walker. */
-export class WalkFindTree implements FindTreeWalker {
+export class WalkFindTree {
   private readonly includeHidden: boolean = INCLUDE_HIDDEN;
 
   private readonly walker: TreeWalker;

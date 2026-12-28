@@ -1,15 +1,15 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import type { BuildCommandBody } from './build-command-body.js';
+import type { BuildCommandMetadata } from './build-command-metadata.js';
 import type { CommandBody } from './command-body.js';
-import type { CommandBodyBuilder } from './command-body-builder.js';
 import type { CommandMetadata } from './command-metadata.js';
-import type { CommandMetadataBuilder } from './command-metadata-builder.js';
 import type { CommandReport } from './command-report.js';
 import type { CommandResult } from './command-result.js';
 import type { CommandResultBuilder } from './command-result-builder.js';
 import type { ExecOutcome } from './exec-outcome.js';
+import type { IsSandboxBlocked } from './is-sandbox-blocked.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SandboxBlockedChecker } from './sandbox-blocked-checker.js';
 import type { ToolExitCode } from '@/core/contracts/tool-exit-code.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -17,17 +17,17 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 /** Builds direct JSON or raw-stdout pipe results for a command report. */
 export class BuildCommandResult implements CommandResultBuilder {
   private readonly builders: {
-    readonly blocked: Ro<SandboxBlockedChecker>;
-    readonly body: Ro<CommandBodyBuilder>;
-    readonly metadata: Ro<CommandMetadataBuilder>;
+    readonly blocked: Ro<IsSandboxBlocked>;
+    readonly body: BuildCommandBody;
+    readonly metadata: BuildCommandMetadata;
   };
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   public constructor(
-    metadata: Ro<CommandMetadataBuilder>,
-    body: Ro<CommandBodyBuilder>,
-    blocked: Ro<SandboxBlockedChecker>,
+    metadata: BuildCommandMetadata,
+    body: BuildCommandBody,
+    blocked: Ro<IsSandboxBlocked>,
   ) {
     const builders = {
       blocked,
@@ -47,7 +47,7 @@ export class BuildCommandResult implements CommandResultBuilder {
   ): CommandResult {
     return {
       exitCode: BuildCommandResult.exitCode(outcome),
-      metadata,
+      metadata: { ...metadata },
       stderr: outcome.stderr.toString('utf8'),
       stdout: outcome.stdout,
     };
@@ -76,7 +76,7 @@ export class BuildCommandResult implements CommandResultBuilder {
         null,
         TWO,
       ),
-      metadata,
+      { ...metadata },
       BuildCommandResult.exitCode(outcome),
     );
   }

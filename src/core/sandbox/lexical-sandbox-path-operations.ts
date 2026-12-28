@@ -2,14 +2,14 @@ import * as path from 'node:path';
 import { FsError } from '../support/errors/fs-error.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { SandboxPathOperations } from './sandbox-path-operations.js';
+
 import type { SandboxRoots } from './sandbox-roots.js';
 import { ZERO } from '../support/numbers/zero.js';
 
 const NUL_BYTE = '\0';
 
 /** Lexical path operations for sandbox target resolution. */
-export class LexicalSandboxPathOperations implements SandboxPathOperations {
+export class LexicalSandboxPathOperations {
   private readonly nodePath: typeof path = path;
 
   private readonly nulByte: string = NUL_BYTE;

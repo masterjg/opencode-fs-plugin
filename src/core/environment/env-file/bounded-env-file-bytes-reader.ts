@@ -1,5 +1,5 @@
 import type { Buf } from '../../support/readonly/buf.js';
-import type { EnvFileBytesReader } from './env-file-bytes-reader.js';
+
 import type { EnvFileReader } from './env-file-reader.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { ONE } from '../../support/numbers/one.js';
@@ -7,7 +7,7 @@ import type { Ro } from '../../support/readonly/ro.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 /** Reads env files in async chunks and rejects content over the byte cap. */
-export class BoundedEnvFileBytesReader implements EnvFileBytesReader {
+export class BoundedEnvFileBytesReader {
   public async read(
     handle: Ro<EnvFileReader>,
     maxBytes: number,

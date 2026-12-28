@@ -2,7 +2,6 @@ import type { NetworkMode } from './network-mode.js';
 
 /** Tool metadata describing one command outcome. */
 export interface CommandMetadata {
-  readonly [key: string]: unknown;
   readonly aborted: boolean;
   readonly args: readonly string[];
   readonly command: string;

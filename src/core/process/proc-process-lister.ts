@@ -1,8 +1,8 @@
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-import type { ProcessLister } from '@/core/process/process-lister.js';
-import type { ProcessReader } from '@/core/process/process-reader.js';
+
+import type { ProcProcessReader } from '@/core/process/proc-process-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
@@ -10,10 +10,10 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 const PID_PATTERN: RegExp = /^\d+$/u;
 
 /** Runtime-backed process lister that scans numeric /proc entries concurrently. */
-export class ProcProcessLister extends RuntimeService implements ProcessLister {
-  private readonly reader: Ro<ProcessReader>;
+export class ProcProcessLister extends RuntimeService {
+  private readonly reader: ProcProcessReader;
 
-  public constructor(runtime: Ro<Runtime>, reader: Ro<ProcessReader>) {
+  public constructor(runtime: Ro<Runtime>, reader: ProcProcessReader) {
     super(runtime);
     this.reader = reader;
   }

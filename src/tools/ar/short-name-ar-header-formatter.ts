@@ -1,5 +1,5 @@
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
-import type { ArHeaderFormatting } from './ar-header-formatting.js';
+
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIX } from '@/core/support/numbers/six.js';
@@ -12,7 +12,7 @@ const HEADER_END = '`\n';
 const SLASH = '/';
 
 /** Formats Unix ar headers with 16-byte GNU short names and padded fields. */
-export class ShortNameArHeaderFormatter implements ArHeaderFormatting {
+export class ShortNameArHeaderFormatter {
   private readonly headerEnd: string = HEADER_END;
 
   private readonly idWidth: number = SIX;

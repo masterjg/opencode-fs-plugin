@@ -1,14 +1,13 @@
-import type { ArchiveFileReading } from './archive-file-reading.js';
-import type { FsErrorNormalizing } from './fs-error-normalizing.js';
+
 import { FsErrorNormalizingRunner } from './fs-error-normalizing-runner.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Reads archive files through the runtime with normalized errors. */
-export class RuntimeArchiveFileReader implements ArchiveFileReading {
-  private readonly runner: Ro<FsErrorNormalizing>;
+export class RuntimeArchiveFileReader {
+  private readonly runner: FsErrorNormalizingRunner;
 
-  public constructor(runner: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner()) {
+  public constructor(runner: FsErrorNormalizingRunner = new FsErrorNormalizingRunner()) {
     this.runner = runner;
   }
 

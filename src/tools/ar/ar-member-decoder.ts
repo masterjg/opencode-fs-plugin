@@ -1,8 +1,7 @@
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArHeader } from './ar-header.js';
 import { ArHeaderParser } from './ar-header-parser.js';
-import type { ArHeaderParsing } from './ar-header-parsing.js';
-import type { ArMemberDecoding } from './ar-member-decoding.js';
+
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
@@ -20,10 +19,10 @@ interface DecodedRecord {
 }
 
 /** Decodes Unix ar archives with GNU short names and two-byte padding. */
-export class ArMemberDecoder implements ArMemberDecoding {
+export class ArMemberDecoder {
   private readonly headerLength: number = HEADER_LENGTH;
 
-  private readonly headers: ArHeaderParsing = new ArHeaderParser();
+  private readonly headers: ArHeaderParser = new ArHeaderParser();
 
   private readonly magic: string = MAGIC;
 

@@ -1,21 +1,21 @@
 import type { CutInput } from './cut-input.js';
 import type { CutMode } from './cut-mode.js';
 import type { CutRange } from './cut-range.js';
-import type { CutRangeSelecting } from './cut-range-selecting.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TextLine } from '@/core/text/text-line.js';
-import type { TextUtilities } from '@/core/support/text/text-utilities.js';
+import type { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 
 const DEFAULT_DELIMITER = '\t';
 
 /** Selects cut fields, code points, or bytes from decoded input lines. */
-export class CutLineSelector implements CutRangeSelecting {
+export class CutLineSelector {
   private readonly one: number = ONE;
 
-  private readonly text: Ro<TextUtilities>;
+  private readonly text: Ro<UnicodeTextUtilities>;
 
-  public constructor(text: Ro<TextUtilities>) {
+  public constructor(text: Ro<UnicodeTextUtilities>) {
     this.text = text;
   }
 

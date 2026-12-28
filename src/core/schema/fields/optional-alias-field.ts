@@ -1,12 +1,12 @@
 import { ConfiguredSchemaField } from './configured-schema-field.js';
 import { ONE } from '../../support/numbers/one.js';
-import type { Ro } from '../../support/readonly/ro.js';
-import type { SchemaBuilder } from '../schema-builder.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { TypeBoxSchemaBuilder } from '../type-box-schema-builder.js';
 
 /** Optional singular alias string field with optional non-empty constraint. */
 export class OptionalAliasField extends ConfiguredSchemaField {
   public constructor(
-    builder: Ro<SchemaBuilder>,
+    builder: Ro<TypeBoxSchemaBuilder>,
     description: string,
     minLength: boolean = true,
   ) {

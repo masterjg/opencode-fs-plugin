@@ -1,26 +1,24 @@
 import type * as yauzl from 'yauzl';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { LinkTargetChecking } from '@/core/archive/link-target-checking.js';
+
 import { RelativeLinkTargetChecker } from '@/core/archive/relative-link-target-checker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
+
 import { ValidateZipEntryOpener } from './validate-zip-entry-opener.js';
-import type { ZipEntryOpening } from './zip-entry-opening.js';
-import type { ZipLinkTargetReading } from './zip-link-target-reading.js';
 
 /** Reads ZIP symlink targets and rejects unsafe link destinations. */
-export class ZipLinkTargetReader implements ZipLinkTargetReading {
-  private readonly guard: Ro<LinkTargetChecking>;
+export class ZipLinkTargetReader {
+  private readonly guard: RelativeLinkTargetChecker;
 
-  private readonly opener: Ro<ZipEntryOpening>;
+  private readonly opener: ValidateZipEntryOpener;
 
-  private readonly reader: Ro<StreamReader>;
+  private readonly reader: BufferedStreamReader;
 
   public constructor(
-    opener: Ro<ZipEntryOpening> = new ValidateZipEntryOpener(),
-    reader: Ro<StreamReader> = new BufferedStreamReader(new ErrnoErrorNormalizer()),
-    guard: Ro<LinkTargetChecking> = new RelativeLinkTargetChecker(),
+    opener: ValidateZipEntryOpener = new ValidateZipEntryOpener(),
+    reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer()),
+    guard: RelativeLinkTargetChecker = new RelativeLinkTargetChecker(),
   ) {
     this.guard = guard;
     this.opener = opener;

@@ -1,21 +1,21 @@
 import type { ArchiveEntryKind } from './archive-entry-kind.js';
-import type { ArchiveTargetResolving } from './archive-target-resolving.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
 import { NotFoundTolerantStatsReader } from '@/core/fs/paths/not-found-tolerant-stats-reader.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
-import type { SandboxOptionalStatsReader } from '@/core/fs/paths/sandbox-optional-stats-reader.js';
+
 import type { Stats } from 'node:fs';
 
 const SYMLINK = 'symlink';
 
 /** Resolves archive destinations while refusing symlink and root-escape hazards. */
-export class SandboxArchiveTargetResolver implements ArchiveTargetResolving {
+export class SandboxArchiveTargetResolver {
   private readonly paths: LexicalSubpathChecker = new LexicalSubpathChecker();
 
-  private readonly stats: Ro<SandboxOptionalStatsReader> = new NotFoundTolerantStatsReader();
+  private readonly stats: NotFoundTolerantStatsReader = new NotFoundTolerantStatsReader();
 
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 

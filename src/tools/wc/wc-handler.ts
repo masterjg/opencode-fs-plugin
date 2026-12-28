@@ -4,19 +4,19 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
 import { CountWc } from './count-wc.js';
-import type { FlagChecker } from '@/core/text/flag-checker.js';
+
+import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
+
 import { ONE } from '@/core/support/numbers/one.js';
-import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SEVEN } from '@/core/support/numbers/seven.js';
-import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
-import type { WcCountComputer } from './wc-count-computer.js';
+
 import type { WcCounts } from './wc-counts.js';
 import type { WcInput } from './wc-input.js';
 import type { WcNamedCounts } from './wc-named-counts.js';
@@ -32,13 +32,13 @@ const COUNT_FLAGS: readonly (keyof WcInput)[] = [
 
 /** Executes wc requests by measuring inputs and formatting count rows. */
 export class WcHandler extends TextToolHandler<WcInput> implements ToolHandler<WcInput> {
-  private readonly checker: FlagChecker = new AnyTrueFlagChecker();
+  private readonly checker: AnyTrueFlagChecker = new AnyTrueFlagChecker();
 
-  private readonly computer: WcCountComputer = new CountWc();
+  private readonly computer: CountWc = new CountWc();
 
   private readonly one: number = ONE;
 
-  private readonly results: ResultFactory = new BufferResultFactory();
+  private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly seven: number = SEVEN;
 
@@ -89,7 +89,7 @@ export class WcHandler extends TextToolHandler<WcInput> implements ToolHandler<W
         defaults,
       ),
     );
-    const builder: TextResultBuilder = new BlockResultBuilder(this.results);
+    const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(rows, { total });
   };
 

@@ -1,5 +1,5 @@
 import type { ArHeader } from './ar-header.js';
-import type { ArHeaderParsing } from './ar-header-parsing.js';
+
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -26,7 +26,7 @@ const TRAILING_SLASH: RegExp = /\/$/u;
 const DEFAULT_MODE = 0o644;
 
 /** Parses Unix ar header fields with strict decimal and octal validation. */
-export class ArHeaderParser implements ArHeaderParsing {
+export class ArHeaderParser {
   private readonly decimalField: RegExp = DECIMAL_FIELD;
 
   private readonly decimalRadix: number = RADIX_DECIMAL;
