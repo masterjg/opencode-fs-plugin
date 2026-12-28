@@ -76,7 +76,7 @@ it('tails multi-file headers with quiet and verbose flags', async (): Promise<vo
       paths: ['a.txt', 'b.txt'],
     });
     expect(textToolSupport.text(result))
-      .toBe('==> a.txt <==\na\n==> b.txt <==\nb\n');
+      .toBe('==> a.txt <==\na\n\n==> b.txt <==\nb\n');
     expect(result.metadata).toEqual({ paths: ['a.txt', 'b.txt'] });
     expect(fixture.permission.requests).toHaveLength(ONE);
     const quiet = await textToolSupport.invoke(tool, fixture, {

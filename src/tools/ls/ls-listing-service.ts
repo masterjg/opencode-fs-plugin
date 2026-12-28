@@ -71,7 +71,7 @@ export class LsListingService {
   /** Renders one directory's header, total, entries, and recursion. */
   private async directoryLines(listingPath: Ro<LsListingPath>): Promise<string[]> {
     const lines: string[] = [];
-    if ((this.input.recursive ?? false) && listingPath.depth > ZERO) {
+    if (this.input.recursive ?? false) {
       lines.push(`${listingPath.requested}:`);
     }
     const entries: LsEntry[] = await this.reader.read(
@@ -104,14 +104,13 @@ export class LsListingService {
       if (!LsListingService.isRecursible(entry)) {
         return;
       }
-      const label: string = listingPath.requested === DOT
-        ? entry.name
-        : `${listingPath.requested}/${entry.name}`;
-      lines.push('', `${label}:`);
-      lines.push(...await this.collect({
+      const requested: string = listingPath.requested === DOT
+        ? `./${entry.name}`
+        : path.join(listingPath.requested, entry.name);
+      lines.push('', ...await this.collect({
         depth: listingPath.depth + ONE,
         full: entry.full,
-        requested: path.join(listingPath.requested, entry.name),
+        requested,
         stats: entry.stats,
       }));
     });

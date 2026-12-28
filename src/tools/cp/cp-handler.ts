@@ -1,9 +1,9 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CpEntry } from './cp-entry.js';
 
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
+import type { CpJobOutcome } from './cp-job-outcome.js';
 import { CpPathResolver } from './cp-path-resolver.js';
 import type { CpPlan } from './cp-plan.js';
 import { CpPlanBuilder } from './cp-plan-builder.js';
@@ -56,13 +56,17 @@ export class CpHandler implements ToolHandler<CpInput> {
     };
   }
 
-  private static report(plan: Ro<CpPlan>, input: Ro<CpInput>): string {
+  private static report(outcomes: readonly CpJobOutcome[], input: Ro<CpInput>): string {
     if (!(input.verbose ?? false)) {
       return '';
     }
-    return plan.jobs
-      .map((job: Ro<CpEntry>): string => `'${job.source.requested}' -> '${job.destination.full}'`)
-      .join('\n');
+    const lines: string[] = [];
+    for (const outcome of outcomes) {
+      if (outcome.copied > ZERO) {
+        lines.push(`'${outcome.job.source.requested}' -> '${outcome.job.destination.full}'`);
+      }
+    }
+    return lines.join('\n');
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<CpInput>): Promise<ToolResult> {
@@ -78,14 +82,17 @@ export class CpHandler implements ToolHandler<CpInput> {
       input,
       sources,
     );
-    const copied: number[] = await services.executor.execute({
+    const outcomes: CpJobOutcome[] = await services.executor.execute({
       ctx,
       flags,
       input,
       plan,
     });
-    const total: number = copied.reduce((sum: number, value: number): number => sum + value, ZERO);
-    return this.results.text(CpHandler.report(plan, input), {
+    const total: number = outcomes.reduce(
+      (sum: number, outcome: CpJobOutcome): number => sum + outcome.copied,
+      ZERO,
+    );
+    return this.results.text(CpHandler.report(outcomes, input), {
       copied: total,
       force: input.force ?? false,
       jobs: plan.jobs.length,

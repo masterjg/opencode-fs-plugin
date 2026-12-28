@@ -3,6 +3,7 @@ import type { FindInput } from '@/tools/find/find-input.js';
 import { FindSchema } from '@/tools/find/find-schema.js';
 import { findSupport } from '@support/tools/fs-read/find-support.js';
 import { FindTool } from '@/tools/find-tool.js';
+import { ONE } from '@/core/support/numbers/one.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const FILE_MODE = 0o644;
@@ -34,6 +35,21 @@ it('matches filename patterns, iname, and hidden entries', async (): Promise<voi
     const missing = await findSupport.invoke(fixture, { ...base, name: '*.zzz' });
     expect(findSupport.text(missing)).toBe('');
     expect(missing.metadata).toEqual({ found: ZERO });
+  });
+});
+
+it('includes the starting directory itself unless excluded by minDepth', async (): Promise<void> => {
+  await findSupport.withSeededFixture(async (fixture): Promise<void> => {
+    const tree = await findSupport.invoke(fixture, { paths: ['tree'], type: 'd' });
+    expect(findSupport.lines(tree)).toContain('tree');
+    const current = await findSupport.invoke(fixture, { paths: ['.'] });
+    expect(findSupport.lines(current)).toContain('.');
+    const deeper = await findSupport.invoke(fixture, {
+      minDepth: ONE,
+      paths: ['tree'],
+      type: 'd',
+    });
+    expect(findSupport.lines(deeper)).not.toContain('tree');
   });
 });
 

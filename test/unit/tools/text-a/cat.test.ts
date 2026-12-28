@@ -68,7 +68,7 @@ it('decides cat line numbering modes', (): void => {
 });
 
 it('prefixes cat line numbers with fixed width', (): void => {
-  expect(new CatLineNumberer().number('name', SEVEN)).toBe('     7  name');
+  expect(new CatLineNumberer().number('name', SEVEN)).toBe('     7\tname');
 });
 
 it('renders numbered, squeezed, and non-terminated cat lines', async (): Promise<void> => {
@@ -77,9 +77,9 @@ it('renders numbered, squeezed, and non-terminated cat lines', async (): Promise
     { number: true, squeezeBlank: true },
   );
   expect(squeezed).toEqual([
-    '     1  a\n',
-    '     2  \n',
-    '     3  b',
+    '     1\ta\n',
+    '     2\t\n',
+    '     3\tb',
   ]);
   const unsqueezed = await renderer().render(
     reader().lines(reader().singleChunk(Buffer.from('x\n\n'))),
@@ -130,7 +130,7 @@ it('reads cat stdin and formats selected lines', async (): Promise<void> => {
       },
       { stdin: textToolSupport.stdin(fixture, 'a\tb') },
     );
-    expect(textToolSupport.text(formatted)).toBe('     1  a^Ib');
+    expect(textToolSupport.text(formatted)).toBe('     1\ta^Ib');
   });
 });
 

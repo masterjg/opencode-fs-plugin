@@ -65,7 +65,7 @@ it('copies archive directories and dangling symlinks without dereference', async
   });
 });
 
-it('copies regular files without dereference and follows symlinks when enabled', async (): Promise<void> => {
+it('copies regular files and follows symlinks by default', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await writeToolSupport.seedLinkedTree(fixture);
     const cp = writeToolSupport.bind(fixture, new CpTool());
@@ -77,10 +77,7 @@ it('copies regular files without dereference and follows symlinks when enabled',
     });
     expect(plain.metadata.copied).toBe(ONE);
     const followed = await cp.invoke({
-      archive: false,
-      dereference: true,
       destination: 'followed',
-      preserve: true,
       recursive: true,
       source: 'tree/link',
     });
@@ -118,6 +115,13 @@ it('honors no-clobber for existing and missing destinations', async (): Promise<
     });
     expect(noClobber.metadata.copied).toBe(ZERO);
     expect(await fixture.read('existing.txt')).toBe('old');
+    const quietVerbose = await cp.invoke({
+      destination: 'existing.txt',
+      noClobber: true,
+      source: 'alpha.txt',
+      verbose: true,
+    });
+    expect(writeFixtureSupport.text(quietVerbose)).toBe('');
     const missing = await cp.invoke({
       destination: 'fresh.txt',
       noClobber: true,

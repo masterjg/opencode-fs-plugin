@@ -73,20 +73,21 @@ export class DiffHandler implements ToolHandler<DiffInput> {
     if (input.brief ?? false) {
       return this.formatter.result(false, `Files ${input.left} and ${input.right} differ\n`);
     }
-    const oldText: string = this.differ.normalize(leftData.toString('utf8'), input);
-    const newText: string = this.differ.normalize(rightData.toString('utf8'), input);
-    if (oldText === newText) {
+    const oldText: string = leftData.toString('utf8');
+    const newText: string = rightData.toString('utf8');
+    if (this.differ.normalize(oldText, input) === this.differ.normalize(newText, input)) {
       return this.formatter.result(true);
     }
     return this.formatter.result(
       false,
-      this.differ.patch(
-        input.left,
-        input.right,
-        oldText,
+      this.differ.patch({
+        input,
+        left: input.left,
         newText,
-        input.unified ?? THREE,
-      ),
+        oldText,
+        right: input.right,
+        unified: input.unified ?? THREE,
+      }),
     );
   }
 

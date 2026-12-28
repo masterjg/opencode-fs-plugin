@@ -27,7 +27,7 @@
         "kind": "Boolean",
         "optional": true,
         "options": {
-          "description": "Refuse to follow symlinks (`-h`)."
+          "description": "Do not follow symlinks (`-h`); symlinks are left unchanged."
         }
       },
       "paths": {

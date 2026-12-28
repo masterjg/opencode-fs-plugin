@@ -99,13 +99,13 @@ export class DiffDirectory {
     if (oldData.equals(newData)) {
       return NO_VALUE;
     }
-    return this.differ.patch(
-      item.left,
-      item.right,
-      oldData.toString('utf8'),
-      newData.toString('utf8'),
+    return this.differ.patch({
+      left: item.left,
+      newText: newData.toString('utf8'),
+      oldText: oldData.toString('utf8'),
+      right: item.right,
       unified,
-    );
+    });
   }
 
   private async renderItems(

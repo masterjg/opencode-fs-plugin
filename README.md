@@ -85,6 +85,13 @@ unit, end-to-end and coverage tests.
 `action: "delete"` or `"trash"` its matches; the starting directory itself is
 never removed, and the `fs_rm`/`fs_trash` permissions are asserted.
 
+Notable compatibility details: `fs.df` reports filesystem type names and mount
+source/point from mountinfo (with requested-path/statfs fallbacks), `fs.stat -f`
+supports filesystem format tokens and type names, `fs.cp` follows symlinks by
+default unless `archive` is set, `fs.chmod -h` leaves symlinks unchanged,
+`fs.touch -t` validates calendar and clock ranges, and `fs.diff` keeps original
+line text and newline markers when ignoring case or whitespace.
+
 Canonical field names are listed above. Aliases are accepted only where noted:
 `path` for one `paths` element (`stat`, `ls`, `cat`, `find`, `tee`, `grep`,
 `sed`), `source` for `sources` (`cp`, `mv`, `ln`), `expression` for
@@ -111,10 +118,10 @@ await tools.fs.pipe({
 })
 ```
 
-Registered stages are sources (`base64`, `cat`, `curl`, `dd`, `fold`, `nl`, `od`,
-`paste`, `rev`, `shuf`, `strings`, `tac`), filters (`command`, `cut`, `grep`,
-`gzip`, `gunzip`, `head`, `sed`, `sort`, `tail`, `tee`, `tr`, `uniq`), and sinks
-(`cpio`, `hash`, `tar`, `wc`, `zip`). The first stage must be a source or receive
+Registered stages are sources (`base64`, `cat`, `curl`, `fold`, `nl`, `od`,
+`paste`, `rev`, `shuf`, `strings`, `tac`), filters (`command`, `cut`, `dd`,
+`grep`, `gzip`, `gunzip`, `head`, `sed`, `sort`, `tail`, `tee`, `tr`, `uniq`),
+and sinks (`cpio`, `hash`, `tar`, `wc`, `zip`). The first stage must be a source or receive
 `input`; a filter first without `input` fails the whole call with
 `ERROR: no input files and no stdin`, not pipeline data. `stages` holds 1–50
 `{ tool, args }` entries.

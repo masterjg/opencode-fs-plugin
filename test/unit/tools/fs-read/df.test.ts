@@ -4,6 +4,7 @@ import { dfSupport } from '@support/tools/fs-read/df-support.js';
 import { errorSupport } from '@support/error-support.js';
 import { resultCaseSupport } from '@support/tool/result-case-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface SpaceCase {
@@ -20,11 +21,12 @@ const SPACE_CASES: readonly Ro<SpaceCase>[] = [
     exitCode: ZERO,
     input: {},
     metadata: { paths: ['.'] },
-    text: `${SPACE_HEADER}. 1000 500 250 50% .\n`,
+    text: `${SPACE_HEADER}/dev/mock 1000 500 250 50% /\n`,
   },
   {
     input: { inodes: true, printType: true },
-    text: 'Type Filesystem Inodes IUsed IFree IUse% Mounted on\nef53 . 1000 750 250 75% .\n',
+    text: 'Filesystem Type Inodes IUsed IFree IUse% Mounted on\n'
+      + '/dev/mock ext4 1000 750 250 75% /\n',
   },
   {
     input: { paths: [] },
@@ -56,9 +58,9 @@ it('prints human sizes, types, and multiple paths', async (): Promise<void> => {
       printType: true,
     });
     const output = fixture.text(result);
-    expect(output).toContain('Type Filesystem Size Used Avail Use% Mounted on');
-    expect(output).toContain('ef53 a.txt 1000K 500K 250K 50% a.txt');
-    expect(output).toContain('ef53 b.txt 1000K 500K 250K 50% b.txt');
+    expect(output).toContain('Filesystem Type Size Used Avail Use% Mounted on');
+    expect(output).toContain('/dev/mock ext4 1000K 500K 250K 50% /');
+    expect(output.match(/\/dev\/mock ext4 1000K 500K 250K 50% \//gu)).toHaveLength(TWO);
     expect(result.metadata).toEqual({ paths: ['a.txt', 'b.txt'] });
   });
 });
@@ -66,10 +68,17 @@ it('prints human sizes, types, and multiple paths', async (): Promise<void> => {
 it('reports zero-capacity percentages with zero totals', async (): Promise<void> => {
   await dfSupport.withFixture(async (fixture): Promise<void> => {
     const space = await fixture.invoke({});
-    expect(fixture.text(space)).toContain('. 0 0 0 0% .');
+    expect(fixture.text(space)).toContain('/dev/mock 0 0 0 0% /');
     const inodes = await fixture.invoke({ inodes: true });
-    expect(fixture.text(inodes)).toContain('. 0 0 0 0% .');
+    expect(fixture.text(inodes)).toContain('/dev/mock 0 0 0 0% /');
   }, { statfs: async (): Promise<unknown> => await Promise.resolve(dfSupport.zeroStats) });
+});
+
+it('falls back to requested paths and magic names without mountinfo', async (): Promise<void> => {
+  await dfSupport.withFixture(async (fixture): Promise<void> => {
+    const result = await fixture.invoke({ paths: ['.'], printType: true });
+    expect(fixture.text(result)).toContain('. ext4 1000 500 250 50% .');
+  }, { readFile: errorSupport.failingFs('EACCES', 'mountinfo denied') });
 });
 
 it('maps missing paths and statfs failures', async (): Promise<void> => {

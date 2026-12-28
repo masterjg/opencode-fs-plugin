@@ -12,6 +12,7 @@ const AVAILABLE_BLOCKS = 250;
 const FILES = 1000;
 const FREE_FILES = 250;
 const FS_TYPE = 61267;
+const MOUNTINFO = '1 0 8:1 / / rw - ext4 /dev/mock rw';
 
 const STATS = {
   bavail: AVAILABLE_BLOCKS,
@@ -40,10 +41,13 @@ interface DfFixture {
 }
 
 interface DfOptions {
+  readonly readFile?: () => Promise<unknown>;
   readonly statfs?: () => Promise<unknown>;
 }
 
 const defaultStatfs = async (): Promise<unknown> => await Promise.resolve(STATS);
+
+const defaultReadFile = async (): Promise<unknown> => await Promise.resolve(MOUNTINFO);
 
 const withFixture = async (
   run: (fixture: Ro<DfFixture>) => void | Promise<void>,
@@ -61,12 +65,16 @@ const withFixture = async (
       write: base.write,
     });
   }, {
-    runtimeOverrides: { statfs: options.statfs ?? defaultStatfs },
+    runtimeOverrides: {
+      readFile: options.readFile ?? defaultReadFile,
+      statfs: options.statfs ?? defaultStatfs,
+    },
   });
 };
 
 /** Shared statfs fixture helpers for df tool tests. */
 export const dfSupport = {
+  mountinfo: MOUNTINFO,
   stats: STATS,
   withFixture,
   zeroStats: ZERO_STATS,

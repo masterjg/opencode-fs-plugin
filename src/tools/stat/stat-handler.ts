@@ -13,6 +13,7 @@ import { StatMountPointResolver } from './stat-mount-point-resolver.js';
 import type { Stats } from 'node:fs';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Handles stat path resolution, permission assertions, and status formatting. */
 export class StatHandler implements ToolHandler<StatInput> {
@@ -21,6 +22,18 @@ export class StatHandler implements ToolHandler<StatInput> {
   private readonly mounts: StatMountPointResolver = new StatMountPointResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
+
+  /** Joins stat blocks without doubling an existing trailing newline. */
+  private static joinBlocks(blocks: readonly string[]): string {
+    let output = '';
+    for (const block of blocks) {
+      if (output.length > ZERO && !output.endsWith('\n')) {
+        output += '\n';
+      }
+      output += block;
+    }
+    return output;
+  }
 
   /** Reads a symlink target when the stats describe one. */
   private static async readLink(
@@ -74,7 +87,7 @@ export class StatHandler implements ToolHandler<StatInput> {
       ),
       signal: ctx.signal,
     });
-    return this.results.text(blocks.join('\n'), { paths });
+    return this.results.text(StatHandler.joinBlocks(blocks), { paths });
   }
 
   /** Resolves metadata and formats one stat target. */
@@ -88,6 +101,7 @@ export class StatHandler implements ToolHandler<StatInput> {
         ctx.runtime,
         target.requested,
         target.full,
+        input,
       );
     }
     const stats: Stats = input.follow ?? false

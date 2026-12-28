@@ -2,7 +2,7 @@
   "description": "Copy bytes with block size, count, skip and seek (`bs=`, `count=`, `skip=`, `seek=`, `status=`).",
   "mutates": true,
   "name": "dd",
-  "pipeable": false,
+  "pipeable": "filter",
   "schema": {
     "kind": "Object",
     "options": {

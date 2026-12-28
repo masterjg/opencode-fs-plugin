@@ -58,7 +58,7 @@ it('cancels running jobs through their abort signal', async (): Promise<void> =>
       'rm',
       async (signal): Promise<RenderedResult> => await jobSupport.abortOnSignal(signal, 'aborted'),
     );
-    expect(fixture.manager.cancel(job.id).state).toBe('running');
+    expect(fixture.manager.cancel(job.id).state).toBe('cancelled');
     const waited = await fixture.manager.wait(job.id, THOUSAND);
     expect(waited.status).toMatchObject({
       error: 'aborted',

@@ -74,9 +74,26 @@ it('creates cpio archives relative to a base directory', async (): Promise<void>
       archive: 'base.cpio',
       directory: 'base',
       mode: 'create',
-      paths: ['base/inner.txt'],
+      paths: ['inner.txt'],
     });
     expect(based.metadata).toMatchObject({ archive: 'base.cpio', members: ONE });
+  });
+});
+
+it('resolves relative cpio sources inside the base directory', async (): Promise<void> => {
+  await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
+    await fixture.write('tree/inner.txt', 'inner\n');
+    const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+    const created = await cpio.invoke({
+      archive: 'relative.cpio',
+      directory: 'tree',
+      mode: 'create',
+      paths: ['inner.txt'],
+      verbose: true,
+    });
+    expect(fixture.text(created)).toBe('inner.txt\n');
+    const listed = await cpio.invoke(archiveToolSupport.listInput('relative.cpio'));
+    expect(fixture.text(listed)).toContain('inner.txt');
   });
 });
 

@@ -11,6 +11,7 @@ import type { TextLine } from './text-line.js';
 
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface TextToolRequest {
   readonly input: { readonly paths?: readonly string[] };
@@ -22,6 +23,19 @@ export abstract class TextToolHandler<I> implements ToolHandler<I> {
   protected readonly inputs: TextInputEnvironment = new TextInputEnvironment();
 
   protected readonly mapper: CollectingTextLineMapper = new CollectingTextLineMapper();
+
+  /** Joins target groups, separating headed multi-file output with a blank line. */
+  private static joinTargetGroups(
+    groups: readonly (readonly Buf[])[],
+    header: boolean,
+  ): Buffer[] {
+    return groups.flatMap((group: readonly Buf[], index: number): Buffer[] => {
+      if (header && index > ZERO) {
+        return [Buffer.from('\n', 'utf8'), ...group];
+      }
+      return [...group];
+    });
+  }
 
   /** Collects complete text input from files or stdin. */
   protected async collect(
@@ -66,7 +80,7 @@ export abstract class TextToolHandler<I> implements ToolHandler<I> {
       },
       signal: ctx.signal,
     });
-    return groups.flat();
+    return TextToolHandler.joinTargetGroups(groups, header);
   }
 
   /** Opens line-oriented text input from files or stdin. */

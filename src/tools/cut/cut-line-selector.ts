@@ -33,7 +33,7 @@ export class CutLineSelector {
     mode: CutMode,
     ranges: readonly CutRange[],
     input: Ro<CutInput>,
-  ): string {
+  ): string | readonly string[] {
     if (mode === 'fields') {
       return this.cutFields(
         line.text,
@@ -52,10 +52,10 @@ export class CutLineSelector {
     text: string,
     input: Ro<CutInput>,
     ranges: readonly CutRange[],
-  ): string {
+  ): string | readonly string[] {
     const delimiter: string = input.delimiter ?? DEFAULT_DELIMITER;
     if ((input.onlyDelimited ?? false) && !text.includes(delimiter)) {
-      return text;
+      return [];
     }
     const fields: string[] = text.split(delimiter);
     const selected: string[] = this.select(

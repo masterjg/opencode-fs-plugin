@@ -73,6 +73,24 @@ it('runs an empty pipeline and a source stage', async (): Promise<void> => {
   });
 });
 
+it('runs dd as a pipe stage', async (): Promise<void> => {
+  await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
+    const runner = new SequentialPipeStagesRunner(new PipeToolRegistry());
+    const chain = await runner.run(
+      ctx,
+      [{ tool: 'dd' }],
+      Buffer.from('abc'),
+    );
+    expect(chain.data?.toString('utf8')).toBe('abc');
+    expect(chain.stages).toEqual([{
+      bytesIn: THREE,
+      bytesOut: THREE,
+      exitCode: ZERO,
+      tool: 'dd',
+    }]);
+  });
+});
+
 it('threads buffers through sequential stages with summaries', async (): Promise<void> => {
   const catalog = new PipeToolRegistry([pipeFixtureSupport.plainTool, pipeFixtureSupport.numberedTool]);
   const runner = new SequentialPipeStagesRunner(catalog);

@@ -1,67 +1,17 @@
-import { FOUR } from '@/core/support/numbers/four.js';
-import { MountInfoLineParser } from '@/core/fs/mountinfo/mount-info-line-parser.js';
-
-import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
+import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
+import { MountInfoResolver } from '@/core/fs/mountinfo/mount-info-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
-const EMPTY = '';
-const NEWLINE = '\n';
 const ROOT = '/';
-const SPACE = ' ';
 
 /** Resolves the best matching mount point for stat paths from mountinfo. */
 export class StatMountPointResolver {
-  private readonly cache: WeakMap<Ro<Runtime>, Promise<string[]>> = new WeakMap<
-    Ro<Runtime>,
-    Promise<string[]>
-  >();
-
-  private readonly parser: MountInfoLineParser = new MountInfoLineParser();
-
-  private readonly reader: ProcMountInfoReader = new ProcMountInfoReader();
-
-  /** Reports whether a path is at or below one mount point. */
-  private static matches(full: string, point: string): boolean {
-    if (full === point) {
-      return true;
-    }
-    return full.startsWith(point === ROOT ? ROOT : `${point}/`);
-  }
+  private readonly mounts: MountInfoResolver = new MountInfoResolver();
 
   /** Returns the longest mount point containing the path. */
   public async resolve(runtime: Ro<Runtime>, full: string): Promise<string> {
-    const targets: string[] = await this.load(runtime);
-    let best: string = ROOT;
-    for (const target of targets) {
-      if (StatMountPointResolver.matches(full, target) && target.length > best.length) {
-        best = target;
-      }
-    }
-    return best;
-  }
-
-  /** Loads and caches mount targets for one runtime. */
-  private async load(runtime: Ro<Runtime>): Promise<string[]> {
-    const cached: Promise<string[]> | undefined = this.cache.get(runtime);
-    if (typeof cached !== 'undefined') {
-      return await cached;
-    }
-    const pending: Promise<string[]> = this.readMountPoints(runtime);
-    this.cache.set(runtime, pending);
-    return await pending;
-  }
-
-  /** Parses mount targets from mountinfo, tolerating read failures. */
-  private async readMountPoints(runtime: Ro<Runtime>): Promise<string[]> {
-    const text: string = await this.reader.read(runtime).catch((): string => EMPTY);
-    const targets: string[] = [];
-    for (const line of text.split(NEWLINE)) {
-      const fields: string[] = line.split(SPACE);
-      if (fields.length > FOUR) {
-        targets.push(this.parser.parse(line).target);
-      }
-    }
-    return targets;
+    const mount: MountInfo | undefined = await this.mounts.resolve(runtime, full);
+    return mount?.target ?? ROOT;
   }
 }

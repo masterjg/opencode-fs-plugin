@@ -1,13 +1,13 @@
 import type { DfInput } from '@/tools/df/df-input.js';
 import type { DfSizeFormatter } from '@/tools/df/df-size-formatter.js';
-
+import { FilesystemTypeNameResolver } from '@/core/fs/paths/filesystem-type-name-resolver.js';
+import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
+import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
 import type { StatsFs } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const HUNDRED = 100;
-const TYPE_PREFIX = 'Type ';
 
 /** Formats df headers and inode or space usage rows. */
 export class DfRowFormatter {
@@ -15,7 +15,7 @@ export class DfRowFormatter {
 
   private readonly sizeFormatter: Ro<DfSizeFormatter>;
 
-  private readonly typePrefix: string = TYPE_PREFIX;
+  private readonly typeNames: FilesystemTypeNameResolver = new FilesystemTypeNameResolver();
 
   private readonly zero: number = ZERO;
 
@@ -25,43 +25,75 @@ export class DfRowFormatter {
   }
 
   /** Formats the df header row for the requested columns. */
-  public header(input: Ro<DfInput>): string {
-    const prefix: string = input.printType ?? false ? this.typePrefix : '';
+  public static header(input: Ro<DfInput>): string {
+    const typeColumn: string = input.printType ?? false ? ' Type' : '';
     if (input.inodes ?? false) {
-      return `${prefix}Filesystem Inodes IUsed IFree IUse% Mounted on`;
+      return `Filesystem${typeColumn} Inodes IUsed IFree IUse% Mounted on`;
     }
-    return `${prefix}Filesystem Size Used Avail Use% Mounted on`;
+    return `Filesystem${typeColumn} Size Used Avail Use% Mounted on`;
+  }
+
+  /** Builds the leading filesystem and optional type columns. */
+  private static columns(filesystem: string, typeName: string | undefined): string[] {
+    return typeof typeName === 'undefined' ? [filesystem] : [filesystem, typeName];
+  }
+
+  /** Resolves the displayed filesystem source or requested path. */
+  private static filesystem(requested: string, mount?: Ro<MountInfo>): string {
+    return mount?.source ?? requested;
+  }
+
+  /** Resolves the displayed mount point or requested path. */
+  private static mountPoint(requested: string, mount?: Ro<MountInfo>): string {
+    return mount?.target ?? requested;
   }
 
   /** Formats one df inode or space row. */
-  public row(requested: string, stats: Ro<StatsFs>, input: Ro<DfInput>): string {
-    const prefix: string = input.printType ?? false ? `${stats.type.toString(SIXTEEN)} ` : '';
+  public row(
+    requested: string,
+    stats: Ro<StatsFs>,
+    input: Ro<DfInput>,
+    mount?: Ro<MountInfo>,
+  ): string {
+    const columns: string[] = DfRowFormatter.columns(
+      DfRowFormatter.filesystem(requested, mount),
+      this.typeName(
+        stats,
+        input,
+        mount,
+      ),
+    );
+    const mountPoint: string = DfRowFormatter.mountPoint(requested, mount);
     if (input.inodes ?? false) {
       return this.inodeRow(
-        requested,
+        columns,
+        mountPoint,
         stats,
-        prefix,
       );
     }
     return this.spaceRow(
-      requested,
+      columns,
+      mountPoint,
       stats,
-      prefix,
       input.human ?? false,
     );
   }
 
   /** Formats an inode usage row. */
-  private inodeRow(requested: string, stats: Ro<StatsFs>, prefix: string): string {
+  private inodeRow(
+    columns: readonly string[],
+    mountPoint: string,
+    stats: Ro<StatsFs>,
+  ): string {
     const used: number = stats.files - stats.ffree;
     const percent: number = this.percent(used, stats.files);
     return [
-      `${prefix}${requested}`,
+      ...columns,
       String(stats.files),
       String(used),
       String(stats.ffree),
       `${String(percent)}%`,
-      requested,
+      mountPoint,
     ].join(' ');
   }
 
@@ -75,19 +107,36 @@ export class DfRowFormatter {
   }
 
   /** Formats a space usage row. */
-  private spaceRow(requested: string, stats: Ro<StatsFs>, prefix: string, human: boolean): string {
+  private spaceRow(
+    columns: readonly string[],
+    mountPoint: string,
+    stats: Ro<StatsFs>,
+    human: boolean,
+  ): string {
     const total: number = stats.blocks * stats.bsize;
     const free: number = stats.bfree * stats.bsize;
     const available: number = stats.bavail * stats.bsize;
     const used: number = total - free;
     const percent: number = this.percent(used, total);
     return [
-      `${prefix}${requested}`,
+      ...columns,
       this.sizeFormatter.format(total, human),
       this.sizeFormatter.format(used, human),
       this.sizeFormatter.format(available, human),
       `${String(percent)}%`,
-      requested,
+      mountPoint,
     ].join(' ');
+  }
+
+  /** Resolves the printed filesystem type when the type column is enabled. */
+  private typeName(
+    stats: Ro<StatsFs>,
+    input: Ro<DfInput>,
+    mount?: Ro<MountInfo>,
+  ): string | undefined {
+    if (!(input.printType ?? false)) {
+      return NO_VALUE;
+    }
+    return mount?.fsType ?? this.typeNames.resolve(stats.type);
   }
 }

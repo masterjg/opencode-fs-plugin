@@ -8,13 +8,17 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import type { TouchInput } from './touch-input.js';
-
 import type { TouchTimes } from './touch-times.js';
+import { TWELVE } from '@/core/support/numbers/twelve.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
 
 const HUNDRED: number = 100;
 const NUMBER_1900: number = 1900;
 const NUMBER_2000: number = 2000;
 const NUMBER_69: number = 69;
+const HOURS_PER_DAY: number = 24;
+const MINUTES_PER_HOUR: number = 60;
+const LAST_VALID_SECOND: number = 60;
 const TIMESTAMP_PATTERN: RegExp = new RegExp(
   [
     '^(?:(?<century>\\d{2})(?<year>\\d{2})|(?<shortYear>\\d{2}))?',
@@ -33,6 +37,16 @@ export class TouchTimeParser extends RuntimeService {
   public constructor(runtime: Ro<Runtime>, metadata: Ro<FileMetadataReader>) {
     super(runtime);
     this.metadata = metadata;
+  }
+
+  private static daysInMonth(year: number, month: number): number {
+    const date = new Date(ZERO);
+    date.setFullYear(
+      year,
+      month,
+      ZERO,
+    );
+    return date.getDate();
   }
 
   private static parseDate(value: string): Date {
@@ -57,6 +71,21 @@ export class TouchTimeParser extends RuntimeService {
     };
   }
 
+  private static validDate(year: number, month: number, day: number): boolean {
+    const monthValid: boolean = month >= ONE && month <= TWELVE;
+    if (!monthValid) {
+      return false;
+    }
+    return day >= ONE && day <= TouchTimeParser.daysInMonth(year, month);
+  }
+
+  private static validTime(hour: number, minute: number, second: number): boolean {
+    const hourValid: boolean = hour >= ZERO && hour < HOURS_PER_DAY;
+    const minuteValid: boolean = minute >= ZERO && minute < MINUTES_PER_HOUR;
+    const secondValid: boolean = second >= ZERO && second <= LAST_VALID_SECOND;
+    return hourValid && minuteValid && secondValid;
+  }
+
   public async resolve(ctx: Ro<RunContext>, input: Ro<TouchInput>): Promise<TouchTimes> {
     if (typeof input.reference !== 'undefined') {
       const stats = await this.metadata.referenceStats(
@@ -78,21 +107,43 @@ export class TouchTimeParser extends RuntimeService {
     return TouchTimeParser.single(new Date(this.runtime.now()));
   }
 
+  private dateFromGnuGroups(groups: Ro<Record<string, string>>, value: string): Date {
+    const year: number = this.resolveYear(groups);
+    const month: number = Number(groups.month);
+    const day: number = Number(groups.day);
+    const hour: number = Number(groups.hour);
+    const minute: number = Number(groups.minute);
+    const second: number = Number(groups.second ?? '0');
+    const validDate: boolean = TouchTimeParser.validDate(
+      year,
+      month,
+      day,
+    );
+    const validTime: boolean = TouchTimeParser.validTime(
+      hour,
+      minute,
+      second,
+    );
+    if (!validDate || !validTime) {
+      throw new FsError(`Invalid timestamp: ${value}`, 'invalid');
+    }
+    return new Date(
+      year,
+      month - ONE,
+      day,
+      hour,
+      minute,
+      second,
+    );
+  }
+
   private parseGnuTimestamp(value: string): Date {
     const match: RegExpExecArray | null = TIMESTAMP_PATTERN.exec(value);
     if (match === null) {
       throw new FsError(`Invalid timestamp: ${value}`, 'invalid');
     }
     const groups: Record<string, string> = this.regexGroups.match(match);
-    const year: number = this.resolveYear(groups);
-    return new Date(
-      year,
-      Number(groups.month) - ONE,
-      Number(groups.day),
-      Number(groups.hour),
-      Number(groups.minute),
-      Number(groups.second ?? '0'),
-    );
+    return this.dateFromGnuGroups(groups, value);
   }
 
   private resolveYear(groups: Ro<Record<string, string>>): number {

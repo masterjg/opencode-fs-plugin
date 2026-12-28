@@ -67,14 +67,14 @@ it('cuts fields with complements and custom delimiters', (): void => {
   )).toBe('a-c');
 });
 
-it('cuts only delimited lines and keeps unseparated input', (): void => {
+it('cuts only delimited lines and suppresses unseparated input', (): void => {
   const selector = makeSelector();
   expect(selector.cutLine(
     cutLine('abc'),
     'fields',
     [{ end: ONE, start: ONE }],
     { onlyDelimited: true },
-  )).toBe('abc');
+  )).toEqual([]);
   expect(selector.cutLine(
     cutLine('a,b'),
     'fields',
@@ -119,6 +119,20 @@ it('cuts fields from files and characters or bytes from stdin', async (): Promis
       characters: '1-2',
     }, { stdin: textToolSupport.stdin(fixture, 'abcd') });
     expect(textToolSupport.text(charsResult)).toBe('ab\n');
+  });
+});
+
+it('suppresses lines without delimiters under onlyDelimited', async (): Promise<void> => {
+  await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
+    await fixture.write('data.txt', 'a,b\nplain\nc,d\n');
+    const result = await textToolSupport.invoke(new CutTool(), fixture, {
+      delimiter: ',',
+      fields: '1',
+      onlyDelimited: true,
+      paths: ['data.txt'],
+    });
+    expect(textToolSupport.text(result)).toBe('a\nc\n');
+    expect(result.metadata).toEqual({ lines: TWO });
   });
 });
 

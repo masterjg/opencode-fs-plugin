@@ -12,7 +12,7 @@ it('removes empty directories with verbose output', async (): Promise<void> => {
       verbose: true,
     });
     expect(writeFixtureSupport.text(leaf)).toBe(
-      "rmdir: removing directory, 'alpha/beta'\nDirectory removed: alpha/beta",
+      "rmdir: removing directory, 'alpha/beta'",
     );
     expect(leaf.metadata).toEqual({ removed: ['alpha/beta'] });
   });

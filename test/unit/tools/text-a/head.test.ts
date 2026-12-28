@@ -77,7 +77,7 @@ it('heads multi-file headers with verbose and quiet flags', async (): Promise<vo
         paths: ['a.txt', 'b.txt'],
       }),
     );
-    expect(multi).toBe(`${HEADER_A}${HEADER_B}`);
+    expect(multi).toBe(`${HEADER_A}\n${HEADER_B}`);
     const verbose = textToolSupport.text(
       await textToolSupport.invoke(tool, fixture, {
         lines: ONE,

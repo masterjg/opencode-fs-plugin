@@ -170,7 +170,7 @@ it('rejects missing dd input and exposes tool metadata', async (): Promise<void>
       tool,
       'dd',
       true,
-      false,
+      'filter',
     );
   });
 });

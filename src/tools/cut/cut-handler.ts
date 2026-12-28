@@ -56,7 +56,7 @@ export class CutHandler extends TextToolHandler<CutInput> implements ToolHandler
     const rows: string[] = await this.mapLines(
       ctx,
       { input, io },
-      (line: Ro<TextLine>): string => this.selector.cutLine(
+      (line: Ro<TextLine>): string | readonly string[] => this.selector.cutLine(
         line,
         selection.mode,
         ranges,

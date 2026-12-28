@@ -4,6 +4,7 @@ import type { CpEntry } from './cp-entry.js';
 import type { CpExecutionRequest } from './cp-execution-request.js';
 import type { CpFlags } from './cp-flags.js';
 import type { CpInput } from './cp-input.js';
+import type { CpJobOutcome } from './cp-job-outcome.js';
 import type { CpPlan } from './cp-plan.js';
 import type { CpSource } from './cp-source.js';
 import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
@@ -48,7 +49,7 @@ export class CpPlanExecutor {
     return entries;
   }
 
-  public async execute(request: Ro<CpExecutionRequest>): Promise<number[]> {
+  public async execute(request: Ro<CpExecutionRequest>): Promise<CpJobOutcome[]> {
     const {
       ctx,
       flags,
@@ -108,24 +109,27 @@ export class CpPlanExecutor {
     input: Ro<CpInput>,
     flags: Ro<CpFlags>,
     jobs: readonly CpEntry[],
-  ): Promise<number[]> {
+  ): Promise<CpJobOutcome[]> {
     const limiter: Ro<CopyLimiter> = ctx.tasks.createLimiter();
     return await ctx.tasks.map({
       items: jobs,
-      mapper: async (job: Ro<CpEntry>): Promise<number> => await this.dependencies.copier.copyTree(
-        job.source.full,
-        job.destination.full,
-        {
-          concurrency: ctx.concurrency,
-          dereference: flags.dereference,
-          limiter,
-          noClobber: input.noClobber ?? false,
-          preserve: flags.preserve,
-          recursive: flags.recursive,
-          signal: ctx.signal,
-          update: input.update ?? false,
-        },
-      ),
+      mapper: async (job: Ro<CpEntry>): Promise<CpJobOutcome> => ({
+        copied: await this.dependencies.copier.copyTree(
+          job.source.full,
+          job.destination.full,
+          {
+            concurrency: ctx.concurrency,
+            dereference: flags.dereference,
+            limiter,
+            noClobber: input.noClobber ?? false,
+            preserve: flags.preserve,
+            recursive: flags.recursive,
+            signal: ctx.signal,
+            update: input.update ?? false,
+          },
+        ),
+        job,
+      }),
       signal: ctx.signal,
     });
   }

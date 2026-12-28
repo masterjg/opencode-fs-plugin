@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
+import { FilesystemTypeNameResolver } from '@/core/fs/paths/filesystem-type-name-resolver.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
@@ -8,6 +9,7 @@ import { PosixFileModeCodec } from '@/core/fs/mode/posix-file-mode-codec.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
+import { StatFilesystemFormatter } from '@/tools/stat/stat-filesystem-formatter.js';
 import { StatFormatParser } from '@/tools/stat/stat-format-parser.js';
 import { StatFormatter } from '@/tools/stat/stat-formatter.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/stat-mode-string-formatter.js';
@@ -19,6 +21,14 @@ import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const BIRTH_DATE = new Date('2024-01-02T03:04:05.000Z');
+const AVAILABLE_BLOCKS = 3;
+const FREE_BLOCKS = 4;
+const TOTAL_BLOCKS = 10;
+const BLOCK_SIZE = 4096;
+const FREE_FILES = 6;
+const TOTAL_FILES = 8;
+const EXT4_MAGIC = 0xef53;
+const UNKNOWN_MAGIC = 0x1234;
 const MOUNTINFO = [
   '1 0 8:1 / / rw - ext4 /dev/sda1 rw',
   '3 2 8:3 / /mnt/data rw - ext4 /dev/sda3 rw',
@@ -112,6 +122,42 @@ it('formats default status with zero, nonzero, linked, and plain birth fields', 
     })));
     expect(dated).toContain(` Birth: ${BIRTH_DATE.toISOString()}`);
     expect(dated).toContain("  File: 'alpha'");
+  });
+});
+
+it('resolves known and unknown filesystem magic values', (): void => {
+  const resolver = new FilesystemTypeNameResolver();
+  expect(resolver.resolve(BigInt(EXT4_MAGIC))).toBe('ext4');
+  expect(resolver.resolve(UNKNOWN_MAGIC)).toBe('0x1234');
+});
+
+it('formats filesystem type names and -f tokens', async (): Promise<void> => {
+  await withTestRuntime(async (runtime): Promise<void> => {
+    const overridden = runtimeOverrideSupport.overrideRuntime(runtime, {
+      statfs: async (): Promise<unknown> => await Promise.resolve({
+        bavail: AVAILABLE_BLOCKS,
+        bfree: FREE_BLOCKS,
+        blocks: TOTAL_BLOCKS,
+        bsize: BLOCK_SIZE,
+        ffree: FREE_FILES,
+        files: TOTAL_FILES,
+        frsize: BLOCK_SIZE,
+        type: EXT4_MAGIC,
+      }),
+    });
+    const formatter = new StatFilesystemFormatter();
+    const plain = await formatter.format(
+      overridden,
+      'alpha',
+      '/work/alpha',
+      {},
+    );
+    expect(plain).toContain('Type: ext4');
+    expect(plain).toContain('Available: 3');
+    const formatted = await formatter.format(overridden, 'alpha', '/work/alpha', {
+      format: '%n|%T|%t|%a|%c',
+    });
+    expect(formatted).toBe('alpha|ext4|ef53|3|8');
   });
 });
 

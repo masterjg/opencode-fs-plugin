@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
 import type { ArchiveRequest } from '@/core/archive/archive-request.js';
 
@@ -30,8 +31,8 @@ export class CpioSourceCollector {
   private static async assertPermission(
     ctx: Ro<RunContext>,
     request: Ro<ArchiveRequest>,
-    stats: Ro<Stats>,
   ): Promise<void> {
+    const stats: Stats = request.stats;
     await ctx.permission.assert([{
       boundary: ctx.sandbox.boundaryFor(
         request.target.full,
@@ -79,13 +80,10 @@ export class CpioSourceCollector {
     base: string,
     requested: string,
   ): Promise<CpioSourceEntry> {
-    const request: ArchiveRequest = await this.requests.resolve(ctx, requested);
+    const source: string = path.resolve(base, requested);
+    const request: ArchiveRequest = await this.requests.resolve(ctx, source);
     const stats: Stats = request.stats;
-    await CpioSourceCollector.assertPermission(
-      ctx,
-      request,
-      stats,
-    );
+    await CpioSourceCollector.assertPermission(ctx, request);
     const name: string = this.sourceNames.name(
       requested,
       request.target.full,

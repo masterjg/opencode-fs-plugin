@@ -6,6 +6,6 @@ export class CatLineNumberer {
   private readonly width: number = SIX;
 
   public number(text: string, count: number): string {
-    return `${String(count).padStart(this.width)}  ${text}`;
+    return `${String(count).padStart(this.width)}\t${text}`;
   }
 }

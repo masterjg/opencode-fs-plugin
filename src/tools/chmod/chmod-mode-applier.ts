@@ -2,7 +2,6 @@
 import type { ChmodInput } from './chmod-input.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { OCTAL_7777 } from '@/core/support/numbers/octal-7777.js';
@@ -29,21 +28,18 @@ export class ChmodModeApplier extends RuntimeService {
     this.codec = new PosixFileModeCodec(runtime);
   }
 
+  private static isSymlinkSkip(input: Ro<ChmodInput>, stats: Ro<Stats>): boolean {
+    return (input.noDereference ?? false) && stats.isSymbolicLink();
+  }
+
   private static async stats(
     ctx: Ro<RunContext>,
     input: Ro<ChmodInput>,
     target: Ro<ResolvedTarget>,
   ): Promise<Stats> {
-    const stats: Stats = input.noDereference ?? false
+    return input.noDereference ?? false
       ? await ctx.sandbox.lstat(target.full, target.requested)
       : await ctx.sandbox.stat(target.full, target.requested);
-    if ((input.noDereference ?? false) && stats.isSymbolicLink()) {
-      throw new FsError(
-        `"${target.requested}" is a symlink; -h is not supported on this platform.`,
-        'unsupported',
-      );
-    }
-    return stats;
   }
 
   public async apply(
@@ -57,6 +53,23 @@ export class ChmodModeApplier extends RuntimeService {
       input,
       target,
     );
+    if (ChmodModeApplier.isSymlinkSkip(input, stats)) {
+      return false;
+    }
+    return await this.applyMode(
+      input,
+      target,
+      stats,
+      referenceMode,
+    );
+  }
+
+  private async applyMode(
+    input: Ro<ChmodInput>,
+    target: Ro<ResolvedTarget>,
+    stats: Ro<Stats>,
+    referenceMode: number | undefined,
+  ): Promise<boolean> {
     const currentMode: number = this.currentMode(stats);
     const nextMode: number = this.nextMode(
       input,

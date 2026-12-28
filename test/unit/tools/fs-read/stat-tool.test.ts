@@ -51,6 +51,11 @@ it('expands printf tokens and symlink names', async (): Promise<void> => {
       paths: ['alpha', 'link'],
     });
     expect(statSupport.text(names)).toBe("'alpha'\n'link' -> 'alpha'");
+    const multiline = await fixture.run(tool, {
+      format: '%s\n',
+      paths: ['alpha', 'link'],
+    });
+    expect(statSupport.text(multiline)).toBe('5\n5\n');
   });
 });
 
@@ -69,6 +74,13 @@ it('prints terse rows and filesystem status', async (): Promise<void> => {
     expect(filesystem).toContain('File: "alpha"');
     expect(filesystem).toContain('Block size:');
     expect(filesystem).toContain('Inodes: Total:');
+    expect(filesystem).toContain('Type: ');
+    const formattedFs = await fixture.run(tool, {
+      filesystem: true,
+      format: '%n|%T|%t',
+      paths: ['alpha'],
+    });
+    expect(statSupport.text(formattedFs)).toContain('alpha|');
   });
 });
 

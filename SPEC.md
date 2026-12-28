@@ -34,6 +34,8 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   status-file path instead of waiting.
 - `fs.job` exposes `status`, `wait`, `cancel`, and `list`. Access is scoped to
   the originating session; another session's id is reported as `not-found`.
+  Cancelling a running job marks it `cancelled` immediately and aborts its
+  signal.
 - Jobs are process-local and are lost on server restart. Status files live under
   `/tmp/opencode/fs-jobs/<server-pid>/`; finished jobs are cleaned after one hour.
 - The caps are global to one plugin instance (one server), not per session. At
@@ -393,6 +395,15 @@ These are not implemented:
   %x %X %y %Y %z %Z %w %W %t %T %C %L`, plus `\n`, `\t`, `\\` and `%%`.
   `%C` returns `?` because Node does not expose the SELinux file context.
 - `chmod` supports octal modes and symbolic `[ugoa]*[-+=][rwxXst]*` clauses.
+  With `noDereference`, a symlink is left unchanged without error.
+- `stat -f` renders filesystem type names and supports the standard `-f`
+  tokens (`%n %i %l %t %T %b %f %a %s %S %c %d`). Formatted multi-path output
+  is joined without adding a blank line when a format already ends in `\n`.
+- `df -T` prints filesystem type names; mount source and mount point come from
+  `/proc/self/mountinfo`, falling back to the requested path and statfs magic.
+- `diff` compares with `ignoreCase`/`ignoreWhitespace` line normalization while
+  still emitting the original line text and correct no-newline markers.
+- `touch -t` validates calendar days and clock ranges.
 - `find -size` accepts `c` (bytes), `w` (2-byte words), `b` (512-byte blocks),
   and binary `K`/`M`/`G`/... suffixes; `-mtime`/`-mmin` accept `+N` (older),
   `-N` (newer), and exact `N`. `newerXY` uses `XY:path`.

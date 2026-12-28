@@ -7,22 +7,13 @@ import type { FindOptions } from './find-options.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RootMatchRequest } from './root-match-request.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
+import type { WalkedMatchRequest } from './walked-match-request.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import type { WalkFindTree } from './walk-find-tree.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
-
-interface RootMatchRequest {
-  readonly requested: string;
-  readonly rootStats: Stats;
-  readonly target: ResolvedTarget;
-}
-
-interface WalkedMatchRequest {
-  readonly entries: readonly WalkEntry[];
-  readonly root: string;
-}
 
 interface EntryMatchRequest {
   readonly entry: WalkEntry;
@@ -89,16 +80,22 @@ export class ScanFindDirectory {
         options,
       );
     }
+    const rootEntries: FindEntry[] = await this.rootOnlyMatch(
+      ctx,
+      request,
+      options,
+    );
     const entries: readonly Ro<WalkEntry>[] = await this.walker.walk(
       ctx,
       options.input,
       request.target.full,
     );
-    return await this.walkedMatches(
+    const matches: FindEntry[] = await this.walkedMatches(
       ctx,
       options,
       { entries, root: request.target.full },
     );
+    return [...rootEntries, ...matches];
   }
 
   /** Applies depth and predicate checks to one walked entry. */
@@ -148,6 +145,10 @@ export class ScanFindDirectory {
     request: Ro<RootMatchRequest>,
     options: Ro<FindOptions>,
   ): Promise<FindEntry[]> {
+    const minDepth: number | undefined = options.input.minDepth;
+    if (typeof minDepth !== 'undefined' && minDepth > ZERO) {
+      return [];
+    }
     const matched: boolean = await this.checker.matches(
       ctx,
       request.target.full,

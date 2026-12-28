@@ -1,5 +1,5 @@
 ---
-name: Filesystem
+name: filesystem
 description: Use when a task needs Linux-style filesystem, text, network, process, or system operations through the `fs` namespace - call `tools.fs.*` under `execute` or direct `fs_*` tools for paths, metadata, copy/move/remove, permissions, text filters and pipes, archives, hashing, comparing files/directories (`fs.diff`/`fs.comm`), HTTP(S) fetches, process listing, or the sandboxed `command` runner; includes `commandPaths`/`commandEnvVars`/`commandEnvFiles`/per-call `envVars`, background jobs, and exact per-tool argument schemas, field types, bounds, required/optional fields, returns, and exit codes.
 ---
 
@@ -91,7 +91,7 @@ accepts `path` or `paths`, but not both.
 | `fs.file` | `paths str[]` (min 1), `mime? bool` | Content magic detection. |
 | `fs.find` | `paths? str[]` (default `["."]`), `path? str`, `name? str`, `iname? str`, `pathPattern? str`, `lname? str`, `ilname? str`, `regex? str`, `iregex? str`, `type? enum(f, d, l, p, s)`, `size? str` (`+10k`), `mtime? str` (`+7`), `mmin? str`, `maxDepth? int` (min 0), `minDepth? int` (min 0), `empty? bool`, `perm? str`, `uid? int`, `gid? int`, `user? str`, `group? str`, `links? str` (`+1`), `inum? int`, `samefile? str`, `fstype? str`, `newer? str`, `newerXY? str`, `printf? str`, `follow? bool`, `print0? bool`, `sort? bool` (default true), `action? enum(print, delete, trash)`, `recursive? bool` | `recursive: true` is legal only with `action: "delete"` and is needed to remove matched directories. `delete`/`trash` reject `printf`/`print0` and never remove the starting directory. `newerXY` is `XY:path`, e.g. `mm:/tmp/ref`. |
 | `fs.du` | `paths? str[]` (default `["."]`), `summarize? bool`, `all? bool`, `human? bool`, `total? bool`, `maxDepth? int` (min 0), `follow? bool`, `oneFileSystem? bool` | Reports allocated blocks; `fs.stat %s` gives apparent bytes. |
-| `fs.df` | `paths? str[]` (default `["."]`), `human? bool`, `inodes? bool`, `printType? bool`, `all? bool` | |
+| `fs.df` | `paths? str[]` (default `["."]`), `human? bool`, `inodes? bool`, `printType? bool`, `all? bool` | Source, type, and mount point come from mountinfo, with requested-path and statfs fallbacks. |
 | `fs.findmnt` | `paths? str[]`, `fsType? str`, `noHeader? bool` | Mounts containing the paths. |
 | `fs.mountpoint` | `paths str[]` (min 1), `quiet? bool` | Exit code 1 when a path is not a mount point. |
 | `fs.readlink` | `paths str[]` (min 1), `mode? enum(raw, canonical, existing, missing)`, `noNewline? bool` | `mode` default `raw`. |
@@ -109,9 +109,9 @@ accepts `path` or `paths`, but not both.
 | `fs.rm` | `paths str[]` (min 1), `recursive? bool`, `force? bool`, `dir? bool`, `verbose? bool` | Permanent. Directory removal needs `recursive` (or `dir` for empty dirs). |
 | `fs.rmdir` | `paths str[]` (min 1), `parents? bool`, `ignoreNonEmpty? bool`, `verbose? bool` | Empty directories only. |
 | `fs.trash` | `paths str[]` (min 1), `force? bool` | XDG home trash; refuses cross-device moves. |
-| `fs.chmod` | `paths str[]` (min 1), `mode? str`, `reference? str`, `recursive? bool`, `noDereference? bool`, `verbose? bool`, `changes? bool`, `silent? bool` | `mode` or `reference` is required. `mode` is octal (`755`) or symbolic (`u=rwx,go=rx`). |
+| `fs.chmod` | `paths str[]` (min 1), `mode? str`, `reference? str`, `recursive? bool`, `noDereference? bool`, `verbose? bool`, `changes? bool`, `silent? bool` | `mode` or `reference` is required. `mode` is octal (`755`) or symbolic (`u=rwx,go=rx`); `noDereference` leaves symlinks unchanged. |
 | `fs.chown` | `paths str[]` (min 1), `user? str`, `uid? int` (min 0), `group? str`, `gid? int` (min 0), `recursive? bool`, `noDereference? bool` | `user`/`uid` are mutually exclusive, as are `group`/`gid`; at least one of user or group is required. |
-| `fs.touch` | `paths str[]` (min 1), `accessOnly? bool`, `modifyOnly? bool`, `noCreate? bool`, `date? str`, `timestamp? str`, `reference? str`, `noDereference? bool` | `date` is `Date.parse` text or `@epoch`; `timestamp` is GNU `[[CC]YY]MMDDhhmm[.ss]`; `reference` copies another file's times. |
+| `fs.touch` | `paths str[]` (min 1), `accessOnly? bool`, `modifyOnly? bool`, `noCreate? bool`, `date? str`, `timestamp? str`, `reference? str`, `noDereference? bool` | `date` is `Date.parse` text or `@epoch`; `timestamp` is GNU `[[CC]YY]MMDDhhmm[.ss]` with calendar/clock range checks; `reference` copies another file's times. |
 | `fs.truncate` | `paths str[]` (min 1), `size? str`, `reference? str`, `noCreate? bool`, `noDereference? bool` | `size` or `reference` is required. `size` accepts `10M` or a relative `+1K`/`-1K`. |
 
 ### Read, transform, compare text
@@ -141,7 +141,7 @@ accepts `path` or `paths`, but not both.
 | `fs.od` | `paths? str[]`, `offset? int` (min 0, default 0), `length? int` (min 1), `width? int` (1–64, default 16) | |
 | `fs.split` | `input? str`, `prefix? str` (default `x`), `lines? int` (min 1), `bytes? int` (min 1), `suffixLength? int` (1–16, default 2), `numeric? bool`, `additionalSuffix? str` | Exactly one of `lines` or `bytes`. Chunk capacity is checked before writing. |
 | `fs.dd` | `input? str`, `output? str`, `blockSize? int` (1–16777216, default 512), `count? int` (min 1), `skip? int` (min 0), `seek? int` (min 0), `status? bool` | Needs `input` or stdin; omit `output` to write stdout. No conversion flags. |
-| `fs.diff` | `left str`, `right str`, `unified? int` (min 0, default 3), `brief? bool`, `recursive? bool`, `ignoreWhitespace? bool`, `ignoreCase? bool`, `exclude? str[]` | Exit code 1 when files differ; that is a result, not a failure. |
+| `fs.diff` | `left str`, `right str`, `unified? int` (min 0, default 3), `brief? bool`, `recursive? bool`, `ignoreWhitespace? bool`, `ignoreCase? bool`, `exclude? str[]` | Exit code 1 when files differ; that is a result, not a failure. Ignore options keep original lines and newline markers in output patches. |
 
 ### Archives and hashing
 

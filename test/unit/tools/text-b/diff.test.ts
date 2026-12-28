@@ -52,6 +52,43 @@ it('reports differing files and unified patches', async (): Promise<void> => {
   });
 });
 
+it('preserves original lines and newlines when ignoring case or whitespace', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
+    await fixture.write('a.txt', 'a b\nCase\n');
+    await fixture.write('b.txt', 'a  b\ncase\n');
+    const tool = new DiffTool();
+    const whitespace = textToolSupport.text(await textToolSupport.run(tool, ctx, {
+      ignoreWhitespace: true,
+      left: 'a.txt',
+      right: 'b.txt',
+    }));
+    expect(whitespace).toContain('-Case');
+    expect(whitespace).toContain('+case');
+    expect(whitespace).not.toContain('No newline at end of file');
+    expect(whitespace).not.toContain('abCase');
+    const cased = textToolSupport.text(await textToolSupport.run(tool, ctx, {
+      ignoreCase: true,
+      left: 'a.txt',
+      right: 'b.txt',
+    }));
+    expect(cased).toContain('-a b');
+    expect(cased).toContain('+a  b');
+    expect(cased).toContain(' case');
+  });
+});
+
+it('marks only files without trailing newlines', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
+    await fixture.write('no-newline-a', 'x');
+    await fixture.write('no-newline-b', 'y');
+    const noNewline = textToolSupport.text(await textToolSupport.run(new DiffTool(), ctx, {
+      left: 'no-newline-a',
+      right: 'no-newline-b',
+    }));
+    expect(noNewline).toContain('\\ No newline at end of file');
+  });
+});
+
 it('reports binary files and brief differences', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('bin1.bin', '\0x');

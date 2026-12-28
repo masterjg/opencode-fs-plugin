@@ -7,6 +7,8 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
+import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
+import { MountInfoResolver } from '@/core/fs/mountinfo/mount-info-resolver.js';
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
 
@@ -23,6 +25,8 @@ const DEFAULT_PATH = '.';
 /** Executes df requests by resolving targets, reading statfs, and formatting rows. */
 export class DfHandler implements ToolHandler<DfInput> {
   private readonly formatter: DfRowFormatter;
+
+  private readonly mounts: MountInfoResolver = new MountInfoResolver();
 
   private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
 
@@ -41,7 +45,7 @@ export class DfHandler implements ToolHandler<DfInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<DfInput>): Promise<ToolResult> {
     const paths: readonly string[] = input.paths ?? [DEFAULT_PATH];
     const targets: InputTarget[] = await this.resolver.resolve(ctx, paths);
-    const rows: string[] = [this.formatter.header(input)];
+    const rows: string[] = [DfRowFormatter.header(input)];
     const formatted: string[] = await ctx.tasks.map({
       items: targets,
       mapper: async (target: Ro<InputTarget>): Promise<string> => await this.row(
@@ -65,10 +69,12 @@ export class DfHandler implements ToolHandler<DfInput> {
       async (): Promise<StatsFs> => await ctx.runtime.fs.statfs(target.full),
       ACCESS_FALLBACK,
     );
+    const mount: MountInfo | undefined = await this.mounts.resolve(ctx.runtime, target.full);
     return this.formatter.row(
       target.requested,
       stats,
       input,
+      mount,
     );
   }
 }

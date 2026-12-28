@@ -43,6 +43,11 @@ it('detects binary data and normalizes text', (): void => {
     left: '',
     right: '',
   })).toBe('AB');
+  expect(differ.normalize('A B\nC\n', {
+    ignoreWhitespace: true,
+    left: '',
+    right: '',
+  })).toBe('AB\nC\n');
   expect(differ.normalize('A B', {
     ignoreCase: true,
     ignoreWhitespace: true,
@@ -52,14 +57,28 @@ it('detects binary data and normalizes text', (): void => {
 });
 
 it('builds unified patches', (): void => {
-  const patch = new ComputeTextDiff().patch(
-    'left',
-    'right',
-    'old\n',
-    'new\n',
-    THREE,
-  );
+  const patch = new ComputeTextDiff().patch({
+    left: 'left',
+    newText: 'new\n',
+    oldText: 'old\n',
+    right: 'right',
+    unified: THREE,
+  });
   expect(patch).toContain('--- left');
   expect(patch).toContain('+++ right');
   expect(patch).toContain('+new');
+  const compared = new ComputeTextDiff().patch({
+    input: {
+      ignoreCase: true,
+      left: '',
+      right: '',
+    },
+    left: 'left',
+    newText: 'Y',
+    oldText: 'X',
+    right: 'right',
+    unified: THREE,
+  });
+  expect(compared).toContain('-X');
+  expect(compared).toContain('+Y');
 });

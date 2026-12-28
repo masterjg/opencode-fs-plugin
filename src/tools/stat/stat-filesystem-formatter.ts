@@ -1,37 +1,114 @@
 import type { BigIntStatsFs, StatsFs } from 'node:fs';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
+import { FilesystemTypeNameResolver } from '@/core/fs/paths/filesystem-type-name-resolver.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
+import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
+import { StatFormatParser } from './stat-format-parser.js';
+import type { StatInput } from './stat-input.js';
+import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 
-/** Formats stat -f filesystem status blocks. */
+const NAMELEN = '255';
+
+/** Formats stat -f filesystem status blocks and format tokens. */
 export class StatFilesystemFormatter {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
+  private readonly formatParser: StatFormatParser;
+
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
-  /** Formats one filesystem status block. */
-  public async format(runtime: Ro<Runtime>, requested: string, full: string): Promise<string> {
-    const stats: StatsFs | BigIntStatsFs = await this.calls.run(
+  private readonly typeNames: FilesystemTypeNameResolver = new FilesystemTypeNameResolver();
+
+  /** Creates a filesystem formatter with text parsing helpers. */
+  public constructor() {
+    const groups: NamedRegexGroups = new NamedRegexGroups();
+    this.formatParser = new StatFormatParser(new UnicodeTextUtilities(groups), groups);
+  }
+
+  /** Formats one filesystem status block or format string. */
+  public async format(
+    runtime: Ro<Runtime>,
+    requested: string,
+    full: string,
+    input: Ro<StatInput>,
+  ): Promise<string> {
+    const stats: StatsFs | BigIntStatsFs = await this.readStats(runtime, full);
+    const typeHex: string = this.numbers.toNumber(stats.type).toString(SIXTEEN);
+    const typeName: string = this.typeNames.resolve(stats.type);
+    const format: string | undefined = input.format;
+    if (typeof format !== 'undefined') {
+      return this.formatParser.render(
+        format,
+        this.tokens(
+          requested,
+          stats,
+          typeHex,
+          typeName,
+        ),
+      );
+    }
+    return this.defaultText(
+      requested,
+      stats,
+      typeHex,
+      typeName,
+    );
+  }
+
+  /** Renders the default human-readable filesystem status block. */
+  private defaultText(
+    requested: string,
+    stats: Ro<StatsFs | BigIntStatsFs>,
+    typeHex: string,
+    typeName: string,
+  ): string {
+    const blockSize: string = String(this.numbers.toNumber(stats.bsize));
+    const fundamental: string = String(this.numbers.toNumber(stats.frsize));
+    return [
+      `  File: "${requested}"`,
+      `    ID: ${typeHex} Namelen: ${NAMELEN}     Type: ${typeName}`,
+      `Block size: ${blockSize}       Fundamental block size: ${fundamental}`,
+      `Blocks: Total: ${String(this.numbers.toNumber(stats.blocks))}`
+      + `    Free: ${String(this.numbers.toNumber(stats.bfree))}`
+      + `    Available: ${String(this.numbers.toNumber(stats.bavail))}`,
+      `Inodes: Total: ${String(this.numbers.toNumber(stats.files))}`
+      + `    Free: ${String(this.numbers.toNumber(stats.ffree))}`,
+    ].join('\n');
+  }
+
+  /** Reads statfs for a target with error mapping. */
+  private async readStats(runtime: Ro<Runtime>, full: string): Promise<StatsFs | BigIntStatsFs> {
+    return await this.calls.run(
       async (): Promise<StatsFs | BigIntStatsFs> => await runtime.fs.statfs(full),
       'access',
     );
-    const type: string = this.numbers.toNumber(stats.type).toString(SIXTEEN);
-    const blockSize: string = String(this.numbers.toNumber(stats.bsize));
-    const blocks: string = `Blocks: Total: ${String(this.numbers.toNumber(stats.blocks))}`
-      + ` Free: ${String(this.numbers.toNumber(stats.bfree))}`
-      + ` Available: ${String(this.numbers.toNumber(stats.bavail))}`;
-    const inodes: string = `Inodes: Total: ${String(this.numbers.toNumber(stats.files))}`
-      + ` Free: ${String(this.numbers.toNumber(stats.ffree))}`;
-    return [
-      `  File: "${requested}"`,
-      `    ID: ${type} Namelen: 255 Type: ${type}`,
-      `Block size: ${blockSize}       Fundamental block size: ${blockSize}`,
-      blocks,
-      inodes,
-    ].join('\n');
+  }
+
+  /** Builds printf token values for filesystem status. */
+  private tokens(
+    requested: string,
+    stats: Ro<StatsFs | BigIntStatsFs>,
+    typeHex: string,
+    typeName: string,
+  ): ReadonlyMap<string, string> {
+    return new Map<string, string>([
+      ['a', String(this.numbers.toNumber(stats.bavail))],
+      ['b', String(this.numbers.toNumber(stats.blocks))],
+      ['c', String(this.numbers.toNumber(stats.files))],
+      ['d', String(this.numbers.toNumber(stats.ffree))],
+      ['f', String(this.numbers.toNumber(stats.bfree))],
+      ['i', typeHex],
+      ['l', NAMELEN],
+      ['n', requested],
+      ['s', String(this.numbers.toNumber(stats.bsize))],
+      ['S', String(this.numbers.toNumber(stats.frsize))],
+      ['t', typeHex],
+      ['T', typeName],
+    ]);
   }
 }

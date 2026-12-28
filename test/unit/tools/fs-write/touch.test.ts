@@ -133,6 +133,23 @@ it('accepts directories and rejects invalid dates and timestamps', async (): Pro
   });
 });
 
+it.each([
+  '999999999999',
+  '202613011200',
+  '202601321200',
+  '202601012500',
+  '202601011260',
+  '202602301200',
+])('rejects out-of-range GNU timestamp %s', async (timestamp: string): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.write('data.txt', 'x');
+    await writeFixtureSupport.bind(fixture, new TouchTool()).rejects({
+      paths: ['data.txt'],
+      timestamp,
+    }, 'invalid');
+  });
+});
+
 it('maps utimes failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('data.txt', 'x');

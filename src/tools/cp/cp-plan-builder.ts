@@ -11,6 +11,7 @@ import { ONE } from '@/core/support/numbers/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+const DEFAULT_DEREFERENCE: boolean = true;
 const DISABLED: boolean = false;
 
 /** Metadata-backed cp destination and copy job planner. */
@@ -91,7 +92,7 @@ export class CpPlanBuilder {
       return this.archiveFlags;
     }
     return {
-      dereference: input.dereference ?? this.disabled,
+      dereference: input.dereference ?? DEFAULT_DEREFERENCE,
       preserve: input.preserve ?? this.disabled,
       recursive: input.recursive ?? this.disabled,
     };

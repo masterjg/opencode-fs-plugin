@@ -81,15 +81,19 @@ it('copies reference modes and supports no-dereference on files', async (): Prom
   });
 });
 
-it('refuses symlinks under no-dereference and requires mode or reference', async (): Promise<void> => {
+it('skips symlinks under no-dereference and requires mode or reference', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (workspace): Promise<void> => {
     await workspace.write('target.txt', 't');
     await workspace.link('link', 'target.txt');
-    await writeFixtureSupport.bind(workspace, new ChmodTool()).rejects({
+    const skipped = await writeFixtureSupport.invoke(new ChmodTool(), workspace, {
       mode: '600',
       noDereference: true,
       paths: ['link'],
-    }, 'unsupported');
+      verbose: true,
+    });
+    expect(skipped.metadata).toEqual({ changed: [] });
+    expect(writeFixtureSupport.text(skipped)).toBe('');
+    expect(await writeFixtureSupport.mode(workspace, 'target.txt')).not.toBe(MODE_600);
     await writeFixtureSupport.bind(workspace, new ChmodTool()).rejects({
       paths: ['target.txt'],
     }, 'invalid');

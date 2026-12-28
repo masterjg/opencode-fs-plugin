@@ -18,16 +18,16 @@ export class RmdirHandler implements ToolHandler<RmdirInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<RmdirInput>): Promise<ToolResult> {
     const remover: RmdirDirectoryRemover = new RmdirDirectoryRemover(ctx.runtime);
-    const outcome: RemovalOutcome = await this.removals.collectRemoving(
+    const outcome: RemovalOutcome = await this.removals.collect(
       ctx,
       input.paths,
-      input,
-      remover,
+      async (requested: string): Promise<RemovalOutcome> => await remover.removeOne(
+        ctx,
+        input,
+        requested,
+      ),
     );
-    const verboseLines: string[] = input.verbose ?? false
-      ? outcome.removed.map((item: string): string => `Directory removed: ${item}`)
-      : [];
-    return this.results.text([...outcome.warnings, ...verboseLines].join('\n'), {
+    return this.results.text(outcome.warnings.join('\n'), {
       removed: outcome.removed,
     });
   }

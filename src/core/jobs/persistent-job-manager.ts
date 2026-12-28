@@ -30,6 +30,7 @@ export class PersistentJobManager implements JobManager {
   public cancel(id: string, owner: string = LOCAL_OWNER): JobStatus {
     const job: Ro<JobRecord> = this.jobFor(id, owner);
     if (job.state === 'running') {
+      job.cancel();
       job.abort();
     }
     return this.dependencies.snapshotter.snapshot(job);
