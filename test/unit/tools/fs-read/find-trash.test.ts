@@ -55,39 +55,49 @@ it('trashes directories and selects unique trash names', async (): Promise<void>
   }, { env: trashSupport.xdgEnv });
 });
 
-const failCases = async (
-  entries: readonly Readonly<Record<string, unknown>>[],
-  code: string,
-): Promise<void> => {
-  await Promise.all(entries.map(async (runtimeOverrides): Promise<void> => {
-    await findSupport.withFixture(async (fixture): Promise<void> => {
-      await fixture.write('alpha.txt', 'alpha');
-      await findSupport.rejectsCode(
-        fixture,
-        { action: 'trash', paths: ['alpha.txt'] },
-        code,
-      );
-    }, {
-      env: trashSupport.xdgEnv,
-      runtimeOverrides,
-    });
-  }));
-};
-
 it('maps cross-device trash rename failures with cleanup tolerance', async (): Promise<void> => {
-  await failCases([
-    { rename: errorSupport.failingFs('EXDEV', 'cross device') },
+  await findSupport.eachFixture([
     {
-      rename: errorSupport.failingFs('EXDEV', 'cross device'),
-      unlink: errorSupport.failingFs('EACCES', 'cleanup denied'),
+      env: trashSupport.xdgEnv,
+      runtimeOverrides: { rename: errorSupport.failingFs('EXDEV', 'cross device') },
     },
-  ], 'cross-device');
+    {
+      env: trashSupport.xdgEnv,
+      runtimeOverrides: {
+        rename: errorSupport.failingFs('EXDEV', 'cross device'),
+        unlink: errorSupport.failingFs('EACCES', 'cleanup denied'),
+      },
+    },
+  ], async (fixture): Promise<void> => {
+    await fixture.write('alpha.txt', 'alpha');
+    await findSupport.rejectsCode(
+      fixture,
+      { action: 'trash', paths: ['alpha.txt'] },
+      'cross-device',
+    );
+  });
 });
 
 it('maps trash rename, info-write, and mkdir failures', async (): Promise<void> => {
-  await failCases([
-    { rename: errorSupport.failingFs('EACCES', 'rename denied') },
-    { writeFile: errorSupport.failingFs('EACCES', 'write denied') },
-    { mkdir: errorSupport.failingFs('EACCES', 'mkdir denied') },
-  ], 'access');
+  const failures = [
+    {
+      env: trashSupport.xdgEnv,
+      runtimeOverrides: { rename: errorSupport.failingFs('EACCES', 'rename denied') },
+    },
+    {
+      env: trashSupport.xdgEnv,
+      runtimeOverrides: { writeFile: errorSupport.failingFs('EACCES', 'write denied') },
+    },
+    {
+      env: trashSupport.xdgEnv,
+      runtimeOverrides: { mkdir: errorSupport.failingFs('EACCES', 'mkdir denied') },
+    },
+  ];
+  await findSupport.eachFixture(failures, async (fixture): Promise<void> => {
+    await fixture.write('alpha.txt', 'alpha');
+    await expect(findSupport.invoke(fixture, {
+      action: 'trash',
+      paths: ['alpha.txt'],
+    })).rejects.toMatchObject({ code: 'access' });
+  });
 });

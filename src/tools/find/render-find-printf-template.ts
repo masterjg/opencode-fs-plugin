@@ -1,3 +1,4 @@
+import type { FindPrintfTemplate } from './find-printf-template.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { PrintfValues } from './printf-values.js';
@@ -16,7 +17,7 @@ interface DirectiveResult {
 }
 
 /** Expands GNU find printf templates against resolved directive values. */
-export class RenderFindPrintfTemplate {
+export class RenderFindPrintfTemplate implements FindPrintfTemplate {
   private readonly absent: undefined = NO_VALUE;
 
   private readonly texts: Ro<TextUtilities>;

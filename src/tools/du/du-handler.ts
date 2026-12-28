@@ -1,6 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { DfSizeFormatter } from '@/tools/df/df-size-formatter.js';
+import type { DfSizeFormatting } from '@/tools/df/df-size-formatting.js';
 import type { DuEntry } from '@/tools/du/du-entry.js';
 import type { DuInput } from '@/tools/du/du-input.js';
 import type { DuMeasurement } from '@/tools/du/du-measurement.js';
@@ -18,7 +19,6 @@ import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RootDuMeasurer } from '@/tools/du/root-du-measurer.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SizeFormatter } from '@/tools/df/size-formatter.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -27,7 +27,7 @@ const DEFAULT_PATH = '.';
 
 /** Executes du requests by measuring roots and formatting usage rows. */
 export class DuHandler implements ToolHandler<DuInput> {
-  private readonly formats: SizeFormatter = new DfSizeFormatter();
+  private readonly formats: DfSizeFormatting = new DfSizeFormatter();
 
   private readonly optionResolver: DuOptionResolver = new DuOptionResolver();
 

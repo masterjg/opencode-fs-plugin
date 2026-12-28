@@ -1,4 +1,4 @@
-import type { AbortSignalChecker } from '@/core/fs/traversal/abort-signal-checker.js';
+import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
 import type { DdCopyBudget } from './dd-copy-budget.js';
 import type { DdCopyResult } from './dd-copy-result.js';
 import type { DdDataCopying } from './dd-data-copying.js';
@@ -16,7 +16,7 @@ type OpenedFile = Awaited<ReturnType<RunContext['runtime']['fs']['open']>>;
 export class CopyDdData implements DdDataCopying {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
-  private readonly signalChecker: AbortSignalChecker = new FsAbortSignalChecker();
+  private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
   private readonly zero: number = ZERO;
 

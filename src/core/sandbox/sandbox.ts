@@ -1,7 +1,7 @@
 import type { Dirent, Stats } from 'node:fs';
 import type { ResolvedTarget } from './resolved-target.js';
-import type { ResolveOptions } from './resolve-options.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { SandboxResolveOptions } from './sandbox-resolve-options.js';
 
 /** Resolves targets and performs guarded metadata reads within a workspace. */
 export interface Sandbox {
@@ -12,7 +12,7 @@ export interface Sandbox {
   readonly lexicalRoot: string;
   readonly lstat: (full: string, label?: string) => Promise<Stats>;
   readonly readdir: (full: string) => Promise<Dirent[]>;
-  readonly resolveExisting: (target: string, options?: Ro<ResolveOptions>) => Promise<ResolvedTarget>;
+  readonly resolveExisting: (target: string, options?: Ro<SandboxResolveOptions>) => Promise<ResolvedTarget>;
   readonly resolveFollow: (target: string) => Promise<ResolvedTarget>;
   readonly resolveForCreate: (target: string) => Promise<ResolvedTarget>;
   readonly resolveForWrite: (target: string) => Promise<ResolvedTarget>;

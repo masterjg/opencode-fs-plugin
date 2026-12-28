@@ -1,5 +1,5 @@
+import type { CommandViolation } from './command-violation.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { Violation } from './violation.js';
 import type { ViolationListFilter } from './violation-list-filter.js';
 
 const ABSOLUTE_PREFIX = '/';
@@ -14,11 +14,11 @@ export class FilterViolations implements ViolationListFilter {
 
   private readonly networkOperation: string = NETWORK_OPERATION;
 
-  public filter(violations: Ro<readonly Violation[]>): Violation[] {
-    return violations.filter((violation: Ro<Violation>): boolean => this.keeps(violation));
+  public filter(violations: Ro<readonly CommandViolation[]>): CommandViolation[] {
+    return violations.filter((violation: Ro<CommandViolation>): boolean => this.keeps(violation));
   }
 
-  private keeps(violation: Ro<Violation>): boolean {
+  private keeps(violation: Ro<CommandViolation>): boolean {
     if (violation.operation === this.networkOperation) {
       return true;
     }

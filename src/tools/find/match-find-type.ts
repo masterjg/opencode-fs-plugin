@@ -3,6 +3,7 @@ import type { FileTypeNameResolver } from '@/core/fs/paths/file-type-name-resolv
 import type { FileTypeStats } from '@/core/fs/paths/file-type-stats.js';
 import type { FindMatchType } from './find-match-type.js';
 import type { FindPatterns } from './find-patterns.js';
+import type { FindTypeMatching } from './find-type-matching.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -57,7 +58,7 @@ const FILESYSTEM_TYPES: ReadonlyMap<number, string> = new Map<number, string>([
 ]);
 
 /** Matches entry and filesystem types and resolves `statfs` type names. */
-export class MatchFindType {
+export class MatchFindType implements FindTypeMatching {
   private readonly defaultTypeChar: string = DEFAULT_TYPE_CHAR;
 
   private readonly filesystemTypes: ReadonlyMap<number, string> = FILESYSTEM_TYPES;

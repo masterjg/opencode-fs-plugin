@@ -7,22 +7,22 @@ import type { CagedInput } from './caged-input.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { HardDenyClasses } from './hard-deny-classes.js';
 import { IsPolicyDocument } from './is-policy-document.js';
-import type { PolicyBuilder } from './policy-builder.js';
-import type { PolicyDocument } from './policy-document.js';
-import type { PolicyDocumentGuard } from './policy-document-guard.js';
-import type { PolicyRootsAdder } from './policy-roots-adder.js';
+import type { ProcagePolicyBuilding } from './procage-policy-building.js';
+import type { ProcagePolicyDocument } from './procage-policy-document.js';
+import type { ProcagePolicyDocumentGuarding } from './procage-policy-document-guarding.js';
+import type { ProcagePolicyRootsAdding } from './procage-policy-roots-adding.js';
+import type { ProcageRulesAdding } from './procage-rules-adding.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { RulesAdder } from './rules-adder.js';
 
 /** Builds the procage policy document for one command input. */
-export class BuildPolicy implements PolicyBuilder {
-  private readonly commandRoots: Ro<PolicyRootsAdder>;
+export class BuildPolicy implements ProcagePolicyBuilding {
+  private readonly commandRoots: Ro<ProcagePolicyRootsAdding>;
 
-  private readonly externalRoots: Ro<PolicyRootsAdder>;
+  private readonly externalRoots: Ro<ProcagePolicyRootsAdding>;
 
-  private readonly guard: Ro<PolicyDocumentGuard> = new IsPolicyDocument();
+  private readonly guard: Ro<ProcagePolicyDocumentGuarding> = new IsPolicyDocument();
 
-  private readonly rules: Ro<RulesAdder>;
+  private readonly rules: Ro<ProcageRulesAdding>;
 
   public constructor() {
     this.rules = new AddRules(new AddRule());
@@ -49,8 +49,8 @@ export class BuildPolicy implements PolicyBuilder {
     ];
   }
 
-  public build(input: Ro<CagedInput>, presetJson: unknown): PolicyDocument {
-    const doc: PolicyDocument = this.policyDocument(presetJson);
+  public build(input: Ro<CagedInput>, presetJson: unknown): ProcagePolicyDocument {
+    const doc: ProcagePolicyDocument = this.policyDocument(presetJson);
     this.rules.add(
       doc,
       'exec',
@@ -66,7 +66,7 @@ export class BuildPolicy implements PolicyBuilder {
     return doc;
   }
 
-  private policyDocument(presetJson: unknown): PolicyDocument {
+  private policyDocument(presetJson: unknown): ProcagePolicyDocument {
     if (!this.guard.isPolicyDocument(presetJson)) {
       throw new FsError('Invalid procage policy document.', 'unsupported');
     }

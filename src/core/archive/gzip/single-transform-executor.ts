@@ -3,11 +3,11 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { FsErrorNormalizing } from '@/core/archive/fs-error-normalizing.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/fs-error-normalizing-runner.js';
+import type { GzipTransformInput } from './gzip-transform-input.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveOutputWriter } from '@/core/archive/safe-archive-output-writer.js';
-import type { TransformInput } from './transform-input.js';
 import type { TransformTask } from './transform-task.js';
 import type { TransformTaskExecuting } from './transform-task-executing.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -30,7 +30,7 @@ export class SingleTransformExecutor implements TransformTaskExecuting {
 
   private static async destinationBlocked(
     ctx: Ro<RunContext>,
-    input: Ro<TransformInput>,
+    input: Ro<GzipTransformInput>,
     task: Ro<TransformTask>,
   ): Promise<boolean> {
     if (input.force ?? false) {
@@ -50,7 +50,7 @@ export class SingleTransformExecutor implements TransformTaskExecuting {
 
   private static async removeSourceUnlessKept(
     ctx: Ro<RunContext>,
-    input: Ro<TransformInput>,
+    input: Ro<GzipTransformInput>,
     task: Ro<TransformTask>,
   ): Promise<void> {
     if (input.keep ?? false) {
@@ -88,7 +88,7 @@ export class SingleTransformExecutor implements TransformTaskExecuting {
 
   private async writeResult(
     ctx: Ro<RunContext>,
-    input: Ro<TransformInput>,
+    input: Ro<GzipTransformInput>,
     task: Ro<TransformTask>,
     result: Buf,
   ): Promise<void> {

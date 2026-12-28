@@ -2,25 +2,25 @@ import type { CagedCage } from '@/tools/command/caged-cage.js';
 import type { CagedChild } from '@/tools/command/caged-child.js';
 import type { CageFactory } from '@/tools/command/cage-factory.js';
 import { commandFixtures } from './command-fixtures.js';
+import type { CommandViolation } from '@/tools/command/command-violation.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ProcageModule } from '@/tools/command/procage-module.js';
 import type { ProcagePolicy } from '@/tools/command/procage-policy.js';
+import type { ProcageSpawnOptions } from '@/tools/command/procage-spawn-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SpawnOptions } from '@/tools/command/spawn-options.js';
 import type { SpawnOutcome } from '@/tools/command/spawn-outcome.js';
-import type { Violation } from '@/tools/command/violation.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface FakeRunParts {
   readonly close?: () => void;
   readonly kill?: () => void;
   readonly output?: () => Promise<SpawnOutcome>;
-  readonly violations?: () => Promise<readonly Violation[]>;
+  readonly violations?: () => Promise<readonly CommandViolation[]>;
 }
 
 type FakeSpawn = (
   command: readonly string[],
-  options: Ro<SpawnOptions>,
+  options: Ro<ProcageSpawnOptions>,
 ) => Promise<CagedChild>;
 
 interface FakeProcageOptions {
@@ -52,7 +52,7 @@ const fakeRun = (parts: Ro<FakeRunParts> = {}): CagedChild => ({
   close: parts.close ?? noop,
   kill: parts.kill ?? noop,
   output: parts.output ?? (async (): Promise<SpawnOutcome> => await Promise.resolve(commandFixtures.spawnOutcome())),
-  violations: parts.violations ?? (async (): Promise<readonly Violation[]> => await Promise.resolve([])),
+  violations: parts.violations ?? (async (): Promise<readonly CommandViolation[]> => await Promise.resolve([])),
 });
 
 const fakeCage = (spawn?: FakeSpawn): CagedCage => {
@@ -60,7 +60,7 @@ const fakeCage = (spawn?: FakeSpawn): CagedCage => {
   return {
     spawn: async (
       command: readonly string[],
-      options: Ro<SpawnOptions>,
+      options: Ro<ProcageSpawnOptions>,
     ): Promise<CagedChild> => await (spawn ?? defaultSpawn)(command, options),
   };
 };

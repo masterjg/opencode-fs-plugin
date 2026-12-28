@@ -77,14 +77,14 @@ export class ParseFindReference implements FindReferenceResolver {
       throw new FsError(NEWER_XY_ERROR, 'invalid');
     }
     const groups: Record<string, string> = this.dependencies.regexGroups.match(match);
+    const xLetter: FindTimeLetter = this.letter(groups, 'x');
+    const yLetter: FindTimeLetter = this.letter(groups, 'y');
     const reference: string = this.dependencies.regexGroups.text(
       groups,
       'reference',
       '',
     );
     const stats: Stats = await this.referenceStats(ctx, reference);
-    const xLetter: FindTimeLetter = this.letter(groups, 'x');
-    const yLetter: FindTimeLetter = this.letter(groups, 'y');
     return {
       value: this.dependencies.times.timeValue(stats, yLetter),
       xLetter,

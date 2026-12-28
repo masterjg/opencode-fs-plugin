@@ -5,7 +5,7 @@ import { KillSignalResolver } from '@/tools/kill/kill-signal-resolver.js';
 import { KillTargetValidator } from '@/tools/kill/kill-target-validator.js';
 import { KillTool } from '@/tools/kill-tool.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { NodeKillSignalSender } from '@/tools/kill/node-kill-signal-sender.js';
+import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { processContextSupport } from '@support/tools/process/process-context-support.js';
 import { processValues } from '@support/tools/process/process-values.js';
@@ -22,7 +22,7 @@ it('resolves, validates, and sends kill signals', (): void => {
   expect((): void => validator.validate([])).toThrow('Pid must be an integer of at least 2.');
   expect((): void => validator.validate([ONE])).toThrow('Pid must be an integer of at least 2.');
   expect((): void => validator.validate([(TWO + ONE) / TWO])).toThrow('Pid must be an integer of at least 2.');
-  const sender = new NodeKillSignalSender(new ErrnoErrorNormalizer());
+  const sender = new NodeSignalSender(new ErrnoErrorNormalizer());
   sender.send(process.pid, 'SIGCONT');
   expect((): void => sender.send(processValues.pidMissing, 'SIGTERM')).toThrow();
 });

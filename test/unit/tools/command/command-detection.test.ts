@@ -18,12 +18,12 @@ it('reports abort state and asserts non-aborted signals', (): void => {
   const controller = new AbortController();
   expect(detector.isAborted(controller.signal)).toBe(false);
   expect((): void => {
-    asserter.assert(controller.signal);
+    asserter.check(controller.signal);
   }).not.toThrow();
   controller.abort();
   expect(detector.isAborted(controller.signal)).toBe(true);
   expect((): void => {
-    asserter.assert(controller.signal);
+    asserter.check(controller.signal);
   }).toThrow('exec interrupted.');
 });
 

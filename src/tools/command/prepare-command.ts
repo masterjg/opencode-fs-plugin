@@ -6,12 +6,12 @@ import type { CommandPreparer } from './command-preparer.js';
 import type { CommandValidator } from './command-validator.js';
 import { CreateNetworkApprovals } from './create-network-approvals.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { Executable } from './executable.js';
 import { IsAborted } from './is-aborted.js';
 import type { NetworkApprovalFactory } from './network-approval-factory.js';
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
-import type { PreparedCommand } from './prepared-command.js';
+import type { PreparedCagedCommand } from './prepared-caged-command.js';
 import { ProbeExecutable } from './probe-executable.js';
+import type { ResolvedExecutable } from './resolved-executable.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import { ResolveExecutable } from './resolve-executable.js';
 import { ResolveWorkingDirectory } from './resolve-working-directory.js';
@@ -55,13 +55,13 @@ export class PrepareCommand implements CommandPreparer {
     });
   }
 
-  public async prepare(ctx: Ro<RunContext>, input: Ro<CommandInput>): Promise<PreparedCommand> {
+  public async prepare(ctx: Ro<RunContext>, input: Ro<CommandInput>): Promise<PreparedCagedCommand> {
     const parts = this.validator.validate(input);
     await ctx.permission.assertTrusted([parts.command]);
     const cwdTarget: ResolvedTarget = await this.working.resolve(ctx, input);
     const fileEnvVars = await PrepareCommand.envLoader(ctx.runtime)
       .loadAll(ctx.commandEnvFiles, ctx.concurrency, ctx.signal);
-    const executable: Executable = await new ResolveExecutable(
+    const executable: ResolvedExecutable = await new ResolveExecutable(
       ctx.runtime,
       new ProbeExecutable(ctx.runtime),
     ).resolve(parts.command, ctx.commandPaths);

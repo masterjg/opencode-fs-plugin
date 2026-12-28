@@ -11,7 +11,7 @@ import { CatLineRenderer } from './cat-line-renderer.js';
 import type { CatLineRendering } from './cat-line-rendering.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FlagChecker } from '@/core/text/flag-checker.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import type { OpenedTextInput } from '@/core/text/opened-text-input.js';
@@ -37,7 +37,7 @@ const FORMAT_FLAGS: readonly (keyof CatInput)[] = [
 
 /** Executes cat calls over files or stdin with optional line decorations. */
 export class CatHandler implements ToolHandler<CatInput> {
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly checker: FlagChecker = new AnyTrueFlagChecker();
 

@@ -1,8 +1,8 @@
-import type { CurlErrorMapper } from './curl-error-mapper.js';
 import type { CurlHttpResult } from './curl-http-result.js';
 import type { CurlInput } from './curl-input.js';
 import type { CurlStatusValidator } from './curl-status-validator.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import type { FsErrorMapper } from '../../core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -21,7 +21,7 @@ export class CurlHttpStatusChecker implements CurlStatusValidator {
   public async validate(
     result: Ro<CurlHttpResult>,
     input: Ro<CurlInput>,
-    errors: Ro<CurlErrorMapper>,
+    errors: Ro<FsErrorMapper>,
   ): Promise<void> {
     const response: Ro<Response> = result.response;
     if (
@@ -47,7 +47,7 @@ export class CurlHttpStatusChecker implements CurlStatusValidator {
     return !follows && isRedirect;
   }
 
-  private async readSnippet(response: Ro<Response>, errors: Ro<CurlErrorMapper>): Promise<string> {
+  private async readSnippet(response: Ro<Response>, errors: Ro<FsErrorMapper>): Promise<string> {
     const body: Ro<AsyncIterable<Uint8Array>> | null = response.body;
     if (body === null) {
       return '';
@@ -57,7 +57,7 @@ export class CurlHttpStatusChecker implements CurlStatusValidator {
 
   private async snippetFrom(
     body: Ro<AsyncIterable<Uint8Array>>,
-    errors: Ro<CurlErrorMapper>,
+    errors: Ro<FsErrorMapper>,
   ): Promise<string> {
     const chunks: Buffer[] = [];
     let total: number = ZERO;

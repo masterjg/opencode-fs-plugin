@@ -8,7 +8,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { SafeOutputWriterFactory } from '@/tools/tee/safe-output-writer-factory.js';
+import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
 import type { TrashMover } from './trash-mover.js';
 import type { TrashPaths } from './trash-paths.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

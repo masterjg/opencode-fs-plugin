@@ -1,6 +1,6 @@
+import type { CommandViolation } from './command-violation.js';
 import type { NetworkMode } from './network-mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { Violation } from './violation.js';
 
 /** Captured result and sandbox decisions of one child run. */
 export interface ExecOutcome {
@@ -11,5 +11,5 @@ export interface ExecOutcome {
   readonly stderr: Buffer;
   readonly stdout: Buffer;
   readonly timedOut: boolean;
-  readonly violations: readonly Ro<Violation>[];
+  readonly violations: readonly Ro<CommandViolation>[];
 }

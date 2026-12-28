@@ -3,7 +3,7 @@ import type { JobDispatcher } from '@/tools/job/job-dispatcher.js';
 import type { JobInput } from '@/tools/job/job-input.js';
 import { JobJsonResultBuilder } from '@/tools/job/job-json-result-builder.js';
 import type { JobManager } from '@/core/jobs/job-manager.js';
-import type { JobResultFactory } from '@/tools/job/job-result-factory.js';
+import type { JobResultFormatting } from '@/tools/job/job-result-formatting.js';
 import type { JobStatus } from '@/core/jobs/job-status.js';
 import type { JobWait } from '@/core/jobs/job-wait.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
@@ -22,7 +22,7 @@ interface WaitCall {
 
 /** Dispatches job status, wait, cancel, and list commands. */
 export class JobCommandDispatcher implements JobDispatcher {
-  private readonly results: JobResultFactory = new JobJsonResultBuilder();
+  private readonly results: JobResultFormatting = new JobJsonResultBuilder();
 
   private readonly zero: number = ZERO;
 

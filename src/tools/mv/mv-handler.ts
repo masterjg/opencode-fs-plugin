@@ -4,7 +4,7 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
 import { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
 import { MvCopyFallback } from './mv-copy-fallback.js';
@@ -33,7 +33,7 @@ interface MvServices {
 
 /** Handler implementing the `mv` tool. */
 export class MvHandler implements ToolHandler<MvInput> {
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 

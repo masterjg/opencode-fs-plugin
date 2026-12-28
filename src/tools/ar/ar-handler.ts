@@ -1,8 +1,8 @@
 import type { ArArchiveCreating } from './ar-archive-creating.js';
-import type { ArArchiveExtracting } from './ar-archive-extracting.js';
 import { ArArchiveExtractor } from './ar-archive-extractor.js';
 import { ArArchiveWriter } from './ar-archive-writer.js';
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
+import type { ArchiveMemberExtracting } from '../../core/archive/archive-member-extracting.js';
 import { ArchiveModeHandler } from '@/core/archive/archive-mode-handler.js';
 import type { ArInput } from './ar-input.js';
 import { ArMemberDecoder } from './ar-member-decoder.js';
@@ -26,7 +26,7 @@ export class ArHandler extends ArchiveModeHandler implements ToolHandler<ArInput
 
   private readonly decoder: Ro<ArMemberDecoding> = new ArMemberDecoder();
 
-  private readonly extractor: Ro<ArArchiveExtracting> = new ArArchiveExtractor();
+  private readonly extractor: Ro<ArchiveMemberExtracting> = new ArArchiveExtractor();
 
   private readonly lister: Ro<ArMemberListing> = new ArMemberLister();
 

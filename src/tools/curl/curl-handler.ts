@@ -1,5 +1,4 @@
 import { CurlAbortErrorMapper } from './curl-abort-error-mapper.js';
-import type { CurlErrorMapper } from './curl-error-mapper.js';
 import { CurlHttpStatusChecker } from './curl-http-status-checker.js';
 import type { CurlInput } from './curl-input.js';
 import { CurlPermissionFailure } from './curl-permission-failure.js';
@@ -11,6 +10,7 @@ import { CurlRequestBuilder } from './curl-request-builder.js';
 import { CurlRequester } from './curl-requester.js';
 import type { CurlRequestPerformer } from './curl-request-performer.js';
 import { CurlResponseDeliverer } from './curl-response-deliverer.js';
+import type { FsErrorMapper } from '../../core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
@@ -30,7 +30,7 @@ export class CurlHandler implements ToolHandler<CurlInput> {
 
   private readonly redirects: Ro<CurlRedirectPolicy> = new CurlRedirectResolver();
 
-  private static failureFor(error: unknown, errors: Ro<CurlErrorMapper>): unknown {
+  private static failureFor(error: unknown, errors: Ro<FsErrorMapper>): unknown {
     if (error instanceof CurlPermissionFailure) {
       return error.original;
     }
@@ -67,7 +67,7 @@ export class CurlHandler implements ToolHandler<CurlInput> {
     const prepared: CurlRequest = this.builder.prepare(input);
     const timeoutMs: number = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     const guard: TimeoutGuard = CurlHandler.startTimeout(ctx, timeoutMs);
-    const errors: CurlErrorMapper = new CurlAbortErrorMapper(
+    const errors: FsErrorMapper = new CurlAbortErrorMapper(
       guard.controller,
       guard.isTimedOut,
       timeoutMs,

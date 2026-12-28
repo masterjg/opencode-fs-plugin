@@ -1,11 +1,11 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { OutputWriter } from '@/core/fs/output/output-writer.js';
-import type { OutputWriterFactory } from './output-writer-factory.js';
+import type { OutputWriterFactory } from '../../core/fs/output/output-writer-factory.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeOutputWriterFactory } from './safe-output-writer-factory.js';
+import { SafeOutputWriterFactory } from '../../core/fs/output/safe-output-writer-factory.js';
 import type { TeeOutputWriting } from './tee-output-writing.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

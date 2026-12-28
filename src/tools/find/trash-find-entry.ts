@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { FindTargetResolving } from './find-target-resolving.js';
+import type { FindEntryTrashing } from './find-entry-trashing.js';
 import type { FindTrashPaths } from './find-trash-paths.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
@@ -10,15 +10,16 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SafeFindTargetResolver } from './safe-find-target-resolver.js';
+import type { SafeFindTargetResolving } from './safe-find-target-resolving.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const TRASH_INFO_MODE = 0o600;
 
 /** Moves one resolved find match into the XDG home trash. */
-export class TrashFindEntry {
+export class TrashFindEntry implements FindEntryTrashing {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
-  private readonly targets: Ro<FindTargetResolving> = new SafeFindTargetResolver();
+  private readonly targets: Ro<SafeFindTargetResolving> = new SafeFindTargetResolver();
 
   /** Removes a stale trashinfo file after a cross-device failure. */
   private static async removeInfo(runtime: Ro<Runtime>, infoPath: string): Promise<void> {

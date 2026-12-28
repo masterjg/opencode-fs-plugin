@@ -1,7 +1,10 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DeleteFindEntry } from './delete-find-entry.js';
 import type { FindAction } from './find-action.js';
+import type { FindActionApplying } from './find-action-applying.js';
 import type { FindEntry } from './find-entry.js';
+import type { FindEntryDeleting } from './find-entry-deleting.js';
+import type { FindEntryTrashing } from './find-entry-trashing.js';
 import type { FindInput } from './find-input.js';
 import type { FindTrashPathProvider } from './find-trash-path-provider.js';
 import type { FindTrashPaths } from './find-trash-paths.js';
@@ -19,17 +22,17 @@ interface TrashResult {
 
 /**
  * Applies delete and trash actions to matched find entries.
- * Removals use the `fs_rm` or `fs_trash` permission gates; trash directory
- * access uses that action's trusted assertions.
+ * Removals use the `fs_rm` or `fs_trash` gates through `permissionFor`;
+ * trash directory access uses that action's trusted assertions.
  */
-export class ApplyFindAction {
-  private readonly deleteEntry: DeleteFindEntry = new DeleteFindEntry();
+export class ApplyFindAction implements FindActionApplying {
+  private readonly deleteEntry: Ro<FindEntryDeleting> = new DeleteFindEntry();
 
   private readonly paths: FindTrashPathProvider = new ResolveFindTrashPath();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly trashEntry: TrashFindEntry = new TrashFindEntry();
+  private readonly trashEntry: Ro<FindEntryTrashing> = new TrashFindEntry();
 
   private readonly zero: number = ZERO;
 

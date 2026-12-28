@@ -1,18 +1,18 @@
+import type { ArchiveCreateInputReading } from '@/core/archive/archive-create-input-reading.js';
 import { ArchiveInputByteReader } from '@/core/archive/archive-input-byte-reader.js';
-import type { ArchiveInputReading } from '@/core/archive/archive-input-reading.js';
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
-import type { ArchiveNamer } from '@/core/archive/archive-namer.js';
+import type { ArchiveMemberNameNormalizing } from '@/core/archive/archive-member-name-normalizing.js';
+import type { ArchivePathSeparatorNormalizing } from '@/core/archive/archive-path-separator-normalizing.js';
 import type { CpioInput } from './cpio-input.js';
 import type { CpioMemberBuilding } from './cpio-member-building.js';
 import type { FsErrorNormalizing } from '@/core/archive/fs-error-normalizing.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/fs-error-normalizing-runner.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { MemberNameNormalizing } from '@/core/archive/member-name-normalizing.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeArchiveMemberNameNormalizer } from '@/core/archive/safe-archive-member-name-normalizer.js';
-import { SlashArchiveNamer } from '@/core/archive/slash-archive-namer.js';
+import { SlashPathSeparatorNormalizer } from '@/core/archive/slash-path-separator-normalizer.js';
 import type { Stats } from 'node:fs';
 import { THOUSAND } from '@/core/support/numbers/thousand.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -28,11 +28,11 @@ export class CpioMemberFactory implements CpioMemberBuilding {
 
   private readonly fs: Ro<FsErrorNormalizing> = new FsErrorNormalizingRunner();
 
-  private readonly inputs: Ro<ArchiveInputReading> = new ArchiveInputByteReader();
+  private readonly inputs: Ro<ArchiveCreateInputReading> = new ArchiveInputByteReader();
 
-  private readonly namer: Ro<ArchiveNamer> = new SlashArchiveNamer();
+  private readonly namer: Ro<ArchivePathSeparatorNormalizing> = new SlashPathSeparatorNormalizer();
 
-  private readonly names: Ro<MemberNameNormalizing> = new SafeArchiveMemberNameNormalizer();
+  private readonly names: Ro<ArchiveMemberNameNormalizing> = new SafeArchiveMemberNameNormalizer();
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 

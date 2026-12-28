@@ -1,4 +1,3 @@
-import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { findSupport } from '@support/tools/fs-read/find-support.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -8,16 +7,10 @@ const BASE_INPUT = {
   paths: ['tree'],
 };
 
-/** Builds a path below the fixture tree. */
-const treePath = (
-  fixture: Readonly<{ readonly root: string }>,
-  relative: string,
-): string => path.join(fixture.root, `tree/${relative}`);
-
 it('matches uid, gid, user, and group predicates', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const stats = await fixture.lstat('tree/a.txt');
-    const target = [treePath(fixture, 'a.txt')];
+    const target = [findSupport.path(fixture, 'tree/a.txt')];
     const uid = await findSupport.invoke(fixture, { ...BASE_INPUT, uid: stats.uid });
     expect(findSupport.lines(uid)).toEqual(target);
     const wrongUid = await findSupport.invoke(fixture, { ...BASE_INPUT, uid: stats.uid + ONE });
@@ -35,7 +28,7 @@ it('matches uid, gid, user, and group predicates', async (): Promise<void> => {
 
 it('matches links, inode, and samefile predicates', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
-    const target = [treePath(fixture, 'a.txt')];
+    const target = [findSupport.path(fixture, 'tree/a.txt')];
     const stats = await fixture.lstat('tree/a.txt');
     const links = await findSupport.invoke(fixture, { ...BASE_INPUT, links: '+1' });
     expect(findSupport.lines(links)).toEqual(target);
@@ -53,7 +46,7 @@ it('matches links, inode, and samefile predicates', async (): Promise<void> => {
       paths: ['tree'],
       samefile: 'tree/a.txt',
     });
-    expect(findSupport.lines(same)).toEqual([treePath(fixture, 'hard')]);
+    expect(findSupport.lines(same)).toEqual([findSupport.path(fixture, 'tree/hard')]);
     const different = await findSupport.invoke(fixture, {
       name: 'b.log',
       paths: ['tree'],

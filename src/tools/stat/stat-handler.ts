@@ -1,6 +1,6 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -16,7 +16,7 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 
 /** Handles stat path resolution, permission assertions, and status formatting. */
 export class StatHandler implements ToolHandler<StatInput> {
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly mounts: StatMountPointResolver = new StatMountPointResolver();
 

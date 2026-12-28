@@ -1,6 +1,0 @@
-import type { ArchiveEntryKind } from './archive-entry-kind.js';
-
-/** Resolves an archive entry kind from a POSIX mode. */
-export interface ArchiveKindResolver {
-  readonly resolve: (mode: number) => ArchiveEntryKind;
-}

@@ -1,4 +1,4 @@
-import type { AbortAsserter } from './abort-asserter.js';
+import type { AbortSignalChecking } from '../../core/runtime/abort/abort-signal-checking.js';
 import type { AttemptExecutor } from './attempt-executor.js';
 import type { CagedInput } from './caged-input.js';
 import type { CagedRunner } from './caged-runner.js';
@@ -13,12 +13,12 @@ export class RunAttempt implements AttemptExecutor {
   private readonly caged: Ro<CagedRunner>;
 
   private readonly decision: {
-    readonly aborts: Ro<AbortAsserter>;
+    readonly aborts: Ro<AbortSignalChecking>;
     readonly deciders: Ro<NetworkDeciderFactory>;
   };
 
   public constructor(
-    aborts: Ro<AbortAsserter>,
+    aborts: Ro<AbortSignalChecking>,
     caged: Ro<CagedRunner>,
     deciders: Ro<NetworkDeciderFactory>,
   ) {
@@ -32,7 +32,7 @@ export class RunAttempt implements AttemptExecutor {
     assertNetwork,
   ): Promise<NetworkAttempt> => {
     try {
-      this.decision.aborts.assert(ctx.signal);
+      this.decision.aborts.check(ctx.signal);
       return {
         mode: 'proxy',
         outcome: await this.caged.run({
@@ -60,7 +60,7 @@ export class RunAttempt implements AttemptExecutor {
     base: Ro<Omit<CagedInput, 'network'>>,
     reason: string,
   ): Promise<NetworkAttempt> {
-    this.decision.aborts.assert(ctx.signal);
+    this.decision.aborts.check(ctx.signal);
     return {
       mode: 'disabled',
       outcome: await this.caged.run({

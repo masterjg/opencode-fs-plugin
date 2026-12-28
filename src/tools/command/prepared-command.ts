@@ -1,8 +1,0 @@
-import type { CagedInput } from './caged-input.js';
-import type { NetworkApprovals } from './network-approvals.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-
-/** Validated command, resolved paths, environment, and cleanup directory. */
-export interface PreparedCommand extends Omit<CagedInput, 'allowed' | 'input' | 'network' | 'timeoutMs'> {
-  readonly network: Ro<NetworkApprovals>;
-}

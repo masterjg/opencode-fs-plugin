@@ -1,7 +1,7 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
+import type { CommandViolation } from './command-violation.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SpawnOutcome } from './spawn-outcome.js';
-import type { Violation } from './violation.js';
 
 /** Minimal procage run surface used by the caged child runner. */
 export interface CagedChild {
@@ -11,5 +11,5 @@ export interface CagedChild {
     readonly input?: Buf;
     readonly timeout: number;
   }>) => Promise<SpawnOutcome>;
-  violations: () => Promise<Ro<readonly Violation[]>>;
+  violations: () => Promise<Ro<readonly CommandViolation[]>>;
 }

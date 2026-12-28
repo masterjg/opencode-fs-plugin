@@ -1,4 +1,4 @@
-import type { AbortSignalChecker } from '../traversal/abort-signal-checker.js';
+import type { AbortSignalChecking } from '../../runtime/abort/abort-signal-checking.js';
 import type { CopyLimiter } from './copy-limiter.js';
 import type { CopyPolicy } from './copy-policy.js';
 import type { DirectoryCopier } from './directory-copier.js';
@@ -9,7 +9,7 @@ import type { SourceStatsReader } from './source-stats-reader.js';
 
 /** Collaborators required by the recursive tree copier. */
 export interface RecursiveTreeCopierDependencies {
-  readonly abortChecker: Ro<AbortSignalChecker>;
+  readonly abortChecker: Ro<AbortSignalChecking>;
   readonly directoryCopier: Ro<DirectoryCopier>;
   readonly fileCopier: Ro<FileCopier>;
   readonly immediateLimiter: Ro<CopyLimiter>;

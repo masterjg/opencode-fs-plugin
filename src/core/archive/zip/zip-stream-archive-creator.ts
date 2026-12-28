@@ -1,11 +1,11 @@
 import type { ArchiveInlineMember } from '@/core/archive/archive-inline-member.js';
-import type { ArchiveNamer } from '@/core/archive/archive-namer.js';
+import type { ArchivePathSeparatorNormalizing } from '@/core/archive/archive-path-separator-normalizing.js';
 import { InlineArchiveMemberReader } from '@/core/archive/inline-archive-member-reader.js';
 import type { InlineMemberReading } from '@/core/archive/inline-member-reading.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIX } from '@/core/support/numbers/six.js';
-import { SlashArchiveNamer } from '@/core/archive/slash-archive-namer.js';
+import { SlashPathSeparatorNormalizer } from '@/core/archive/slash-path-separator-normalizer.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 import { ZipArchiveCompleter } from './zip-archive-completer.js';
@@ -26,7 +26,7 @@ export class ZipStreamArchiveCreator implements ZipStreamArchiveCreation {
 
   private readonly members: Ro<InlineMemberReading> = new InlineArchiveMemberReader();
 
-  private readonly namer: Ro<ArchiveNamer> = new SlashArchiveNamer();
+  private readonly namer: Ro<ArchivePathSeparatorNormalizing> = new SlashPathSeparatorNormalizer();
 
   private readonly zero: number = ZERO;
 

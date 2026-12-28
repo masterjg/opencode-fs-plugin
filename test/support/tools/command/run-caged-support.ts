@@ -9,14 +9,14 @@ import type { ExecOutcome } from '@/tools/command/exec-outcome.js';
 import { FilterViolations } from '@/tools/command/filter-violations.js';
 import { IsAborted } from '@/tools/command/is-aborted.js';
 import { procageFixtures } from './procage-fixtures.js';
+import type { ProcageSpawnOptions } from '@/tools/command/procage-spawn-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RunCaged } from '@/tools/command/run-caged.js';
-import type { SpawnOptions } from '@/tools/command/spawn-options.js';
 import type { SpawnOutcome } from '@/tools/command/spawn-outcome.js';
 
 type RunnerSpawn = (
   command: readonly string[],
-  options: Ro<SpawnOptions>,
+  options: Ro<ProcageSpawnOptions>,
 ) => Promise<CagedChild>;
 
 interface RunOptions {

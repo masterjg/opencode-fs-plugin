@@ -1,11 +1,11 @@
 import type { CagedChild } from './caged-child.js';
+import type { ProcageSpawnOptions } from './procage-spawn-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SpawnOptions } from './spawn-options.js';
 
 /** Minimal procage cage surface used by the command runner. */
 export interface CagedCage {
   spawn: (
     command: readonly string[],
-    options: Ro<SpawnOptions>,
+    options: Ro<ProcageSpawnOptions>,
   ) => Promise<CagedChild>;
 }

@@ -1,13 +1,13 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import type { LsInput } from './ls-input.js';
 import { LsListingService } from './ls-listing-service.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
-import type { ResolveOptions } from '@/core/sandbox/resolve-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import type { SandboxResolveOptions } from '@/core/sandbox/sandbox-resolve-options.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -16,13 +16,13 @@ const DEFAULT_PATH = '.';
 
 /** Handles ls path resolution, permission assertions, and output assembly. */
 export class LsHandler implements ToolHandler<LsInput> {
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   /** Resolves one requested ls path allowing the sandbox root. */
   private static async resolveTarget(ctx: Ro<RunContext>, requested: string): Promise<ResolvedTarget> {
-    const options: Ro<ResolveOptions> = { allowRoot: true };
+    const options: Ro<SandboxResolveOptions> = { allowRoot: true };
     return await ctx.sandbox.resolveExisting(requested, options);
   }
 

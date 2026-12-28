@@ -26,6 +26,7 @@ interface PrintfContext {
   readonly stats: Stats;
 }
 
+/** Reads fixture passwd and group files and rejects unexpected paths. */
 const ownerReadFile = async (target: string): Promise<string> => {
   if (target === '/etc/passwd') {
     return await Promise.resolve(PASSWD_TEXT);
@@ -36,6 +37,7 @@ const ownerReadFile = async (target: string): Promise<string> => {
   throw new Error(`unexpected read: ${target}`);
 };
 
+/** Builds a printf match view from stats and display paths. */
 const view = (
   stats: Ro<Stats>,
   display: string,
@@ -51,6 +53,7 @@ const view = (
   stats,
 });
 
+/** Formats the expected ISO and epoch time directive output. */
 const timeValues = (stats: Ro<Stats>): string => {
   const iso: string[] = [
     stats.atime,
@@ -69,6 +72,7 @@ const timeValues = (stats: Ro<Stats>): string => {
   ].join('|');
 };
 
+/** Formats the expected stat directive output for one entry. */
 const statValues = (stats: Ro<Stats>, fstype: string): string => [
   String(stats.size),
   '644',
@@ -85,6 +89,7 @@ const statValues = (stats: Ro<Stats>, fstype: string): string => [
   fstype,
 ].join('|');
 
+/** Creates a printf formatter and context for one fixture entry. */
 const contextFor = (
   fixture: Readonly<{ readonly root: string; readonly runtime: Ro<Runtime> }>,
   full: string,
@@ -107,6 +112,7 @@ type FixtureOptions = Parameters<typeof findSupport.withFixture>[typeof ONE];
 
 type Prepared = Readonly<{ readonly full: string; readonly stats: Stats }>;
 
+/** Creates an alpha file with fixed mode and returns its metadata. */
 const prepareAlpha = async (fixture: Fixture): Promise<Prepared> => {
   await fixture.mkdir('tree');
   const full: string = await fixture.write('tree/alpha.txt', 'alpha');
@@ -115,6 +121,7 @@ const prepareAlpha = async (fixture: Fixture): Promise<Prepared> => {
   return { full, stats };
 };
 
+/** Creates a symlink to alpha.txt and returns its metadata. */
 const prepareLink = async (fixture: Fixture): Promise<Prepared> => {
   await fixture.write('alpha.txt', 'alpha');
   await fixture.link('link', 'alpha.txt');
@@ -123,6 +130,7 @@ const prepareLink = async (fixture: Fixture): Promise<Prepared> => {
   return { full, stats };
 };
 
+/** Runs a printf test callback against a prepared fixture entry. */
 const withPrepared = async (
   prepare: (fixture: Fixture) => Promise<Prepared>,
   run: PrintfRun,
@@ -138,12 +146,14 @@ const withPrepared = async (
   }, options);
 };
 
+/** Runs a printf test callback against a prepared alpha file. */
 const withAlpha = async (run: PrintfRun, options?: FixtureOptions): Promise<void> => await withPrepared(
   prepareAlpha,
   run,
   options,
 );
 
+/** Runs a printf test callback against a prepared symlink. */
 const withLink = async (run: PrintfRun, options?: FixtureOptions): Promise<void> => await withPrepared(
   prepareLink,
   run,

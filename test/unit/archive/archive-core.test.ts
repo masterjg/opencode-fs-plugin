@@ -7,7 +7,7 @@ import { ArchivePlanPermissionChecker } from '@/core/archive/archive-plan-permis
 import { chunkStream } from '@support/chunk-stream.js';
 import { DeepestDirectoryPlanSelector } from '@/core/archive/deepest-directory-plan-selector.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/fs-error-normalizing-runner.js';
-import { ModeArchiveKindResolver } from '@/core/archive/mode-archive-kind-resolver.js';
+import { ModeArchiveEntryKindResolver } from '@/core/archive/mode-archive-entry-kind-resolver.js';
 import { NameFilterSelector } from '@/core/archive/name-filter-selector.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -17,7 +17,7 @@ import { RelativeLinkTargetChecker } from '@/core/archive/relative-link-target-c
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import { SafeArchiveMemberNameNormalizer } from '@/core/archive/safe-archive-member-name-normalizer.js';
 import { SafeArchiveMemberPathResolver } from '@/core/archive/safe-archive-member-path-resolver.js';
-import { SlashArchiveNamer } from '@/core/archive/slash-archive-namer.js';
+import { SlashPathSeparatorNormalizer } from '@/core/archive/slash-path-separator-normalizer.js';
 import { SymlinkCollisionChecker } from '@/core/archive/symlink-collision-checker.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/workspace-archive-result-builder.js';
@@ -36,11 +36,11 @@ const target = (full: string): ResolvedTarget => ({
 const plan = (full: string, kind: ArchiveEntryKind): ArchivePlan => ({ kind, target: target(full) });
 
 it('resolves archive kinds and filters names', (): void => {
-  const kinds = new ModeArchiveKindResolver();
+  const kinds = new ModeArchiveEntryKindResolver();
   expect(kinds.resolve(OCTAL_DIR)).toBe('directory');
   expect(kinds.resolve(OCTAL_LINK)).toBe('symlink');
   expect(kinds.resolve(OCTAL_FILE)).toBe('file');
-  expect(new SlashArchiveNamer().name('a/b')).toBe('a/b');
+  expect(new SlashPathSeparatorNormalizer().name('a/b')).toBe('a/b');
   const selector = new NameFilterSelector();
   const all = [{ name: 'a' }, { name: 'b' }];
   expect(selector.select(all, NO_VALUE)).toEqual(all);

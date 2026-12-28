@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { AbortSignalChecker } from '@/core/fs/traversal/abort-signal-checker.js';
+import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
 import type { ArchiveEntryKind } from './archive-entry-kind.js';
 import type { ArchiveTargetPlanning } from './archive-target-planning.js';
 import type { ArchiveTargetResolving } from './archive-target-resolving.js';
@@ -15,7 +15,7 @@ const SYMLINK = 'symlink';
 
 /** Plans extraction targets after abort, symlink-target, and sandbox checks. */
 export class SafeArchiveTargetPlanner implements ArchiveTargetPlanning {
-  private readonly abort: Ro<AbortSignalChecker>;
+  private readonly abort: Ro<AbortSignalChecking>;
 
   private readonly links: Ro<LinkTargetChecking>;
 
@@ -24,7 +24,7 @@ export class SafeArchiveTargetPlanner implements ArchiveTargetPlanning {
   private readonly targets: Ro<ArchiveTargetResolving>;
 
   public constructor(
-    abort: Ro<AbortSignalChecker> = new FsAbortSignalChecker(),
+    abort: Ro<AbortSignalChecking> = new FsAbortSignalChecker(),
     links: Ro<LinkTargetChecking> = new RelativeLinkTargetChecker(),
     targets: Ro<ArchiveTargetResolving> = new SandboxArchiveTargetResolver(),
   ) {

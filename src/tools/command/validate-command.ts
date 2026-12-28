@@ -4,7 +4,7 @@ import type { CommandValidator } from './command-validator.js';
 import type { ExecNameValidator } from './exec-name-validator.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IsSafeExecName } from './is-safe-exec-name.js';
-import type { PreparedCommand } from './prepared-command.js';
+import type { PreparedCagedCommand } from './prepared-caged-command.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
@@ -17,7 +17,7 @@ export class ValidateCommand implements CommandValidator {
 
   private readonly safe: Ro<ExecNameValidator> = new IsSafeExecName();
 
-  public validate(input: Ro<CommandInput>): Pick<PreparedCommand, 'args' | 'command' | 'envVars'> {
+  public validate(input: Ro<CommandInput>): Pick<PreparedCagedCommand, 'args' | 'command' | 'envVars'> {
     const command: string = input.command.trim();
     if (!this.safe.isSafe(command)) {
       throw new FsError(`command must be a bare executable name: "${input.command}"`, 'invalid');

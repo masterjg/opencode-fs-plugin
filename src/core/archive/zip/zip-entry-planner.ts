@@ -1,10 +1,10 @@
 import type * as yauzl from 'yauzl';
 import type { ArchiveEntryKind } from '@/core/archive/archive-entry-kind.js';
-import type { ArchiveKindResolver } from '@/core/archive/archive-kind-resolver.js';
+import type { ArchiveEntryKindResolving } from '@/core/archive/archive-entry-kind-resolving.js';
 import type { ArchiveTargetPlanning } from '@/core/archive/archive-target-planning.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import type { MemberPathResolving } from '@/core/archive/member-path-resolving.js';
-import { ModeArchiveKindResolver } from '@/core/archive/mode-archive-kind-resolver.js';
+import { ModeArchiveEntryKindResolver } from '@/core/archive/mode-archive-entry-kind-resolver.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { OCTAL_7777 } from '@/core/support/numbers/octal-7777.js';
 import type { PlannedZipEntry } from './planned-zip-entry.js';
@@ -55,7 +55,7 @@ export class ZipEntryPlanner implements ZipPlanning {
 
   private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
-  private readonly kinds: Ro<ArchiveKindResolver> = new ModeArchiveKindResolver();
+  private readonly kinds: Ro<ArchiveEntryKindResolving> = new ModeArchiveEntryKindResolver();
 
   private readonly links: Ro<ZipLinkTargetReading> = new ZipLinkTargetReader();
 

@@ -6,10 +6,10 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import type { PolicyBuilder } from './policy-builder.js';
-import type { PolicyDocument } from './policy-document.js';
 import type { ProcageApiSource } from './procage-api-source.js';
 import type { ProcagePolicy } from './procage-policy.js';
+import type { ProcagePolicyBuilding } from './procage-policy-building.js';
+import type { ProcagePolicyDocument } from './procage-policy-document.js';
 import type { ProxyGapDetector } from './proxy-gap-detector.js';
 import { ProxyUnsupportedError } from './proxy-unsupported-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -20,14 +20,14 @@ export class CreateCage implements CageFactory {
     readonly gapReason: Ro<ProxyGapDetector>;
     readonly loader: Ro<ProcageApiSource>;
     readonly options: Ro<CageOptionsBuilder>;
-    readonly policyBuilder: Ro<PolicyBuilder>;
+    readonly policyBuilder: Ro<ProcagePolicyBuilding>;
   };
 
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
   public constructor(
     loader: Ro<ProcageApiSource>,
-    policyBuilder: Ro<PolicyBuilder>,
+    policyBuilder: Ro<ProcagePolicyBuilding>,
     options: Ro<CageOptionsBuilder>,
     gapReason: Ro<ProxyGapDetector>,
   ) {
@@ -43,7 +43,7 @@ export class CreateCage implements CageFactory {
   public async create(plan: Ro<CagedPlan>): Promise<CagedCage> {
     const api = await this.collaborators.loader.load();
     const presetJson: unknown = api.policy.preset('agent_workspace', { workspace: plan.ctx.sandbox.root }).toJSON();
-    const doc: PolicyDocument = this.collaborators.policyBuilder.build(plan.input, presetJson);
+    const doc: ProcagePolicyDocument = this.collaborators.policyBuilder.build(plan.input, presetJson);
     try {
       const base: ProcagePolicy = api.policy.fromJSON(doc);
       const policy: ProcagePolicy = typeof plan.input.network === 'undefined'

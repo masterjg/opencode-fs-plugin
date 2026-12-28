@@ -1,12 +1,13 @@
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SignedExpression } from './signed-expression.js';
+import type { SignedNumberMatching } from './signed-number-matching.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NEGATIVE_ONE: number = -ONE;
 
 /** Compares numeric values against GNU `+N`, `-N`, and exact `N` expressions. */
-export class SignedNumberMatcher {
+export class SignedNumberMatcher implements SignedNumberMatching {
   private readonly negativeOne: number = NEGATIVE_ONE;
 
   private readonly one: number = ONE;

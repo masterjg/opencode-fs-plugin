@@ -1,7 +1,7 @@
 import type * as tar from 'tar-stream';
-import type { ArchiveNamer } from '@/core/archive/archive-namer.js';
+import type { ArchivePathSeparatorNormalizing } from '@/core/archive/archive-path-separator-normalizing.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SlashArchiveNamer } from '@/core/archive/slash-archive-namer.js';
+import { SlashPathSeparatorNormalizer } from '@/core/archive/slash-path-separator-normalizer.js';
 import type { TarStreamHeaderCreating } from './tar-stream-header-creating.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -11,7 +11,7 @@ const OCTAL_644 = 0o644;
 export class TarStreamHeaderFactory implements TarStreamHeaderCreating {
   private readonly defaultMode: number = OCTAL_644;
 
-  private readonly namer: Ro<ArchiveNamer> = new SlashArchiveNamer();
+  private readonly namer: Ro<ArchivePathSeparatorNormalizing> = new SlashPathSeparatorNormalizer();
 
   private readonly zero: number = ZERO;
 

@@ -1,8 +1,8 @@
 import type { ArchiveMember } from '@/core/archive/archive-member.js';
+import type { ArchiveMemberExtracting } from '../../core/archive/archive-member-extracting.js';
 import { ArchiveModeHandler } from '@/core/archive/archive-mode-handler.js';
 import type { CpioArchive } from './cpio-archive.js';
 import type { CpioArchiveCreating } from './cpio-archive-creating.js';
-import type { CpioArchiveExtracting } from './cpio-archive-extracting.js';
 import { CpioArchiveExtractor } from './cpio-archive-extractor.js';
 import { CpioArchiveWriter } from './cpio-archive-writer.js';
 import type { CpioDecoding } from './cpio-decoding.js';
@@ -31,7 +31,7 @@ export class CpioHandler extends ArchiveModeHandler implements ToolHandler<CpioI
 
   private readonly decoder: Ro<CpioDecoding> = new NewcCpioDecoder();
 
-  private readonly extractor: Ro<CpioArchiveExtracting> = new CpioArchiveExtractor();
+  private readonly extractor: Ro<ArchiveMemberExtracting> = new CpioArchiveExtractor();
 
   private readonly lister: Ro<CpioMemberListing> = new CpioMemberLister();
 

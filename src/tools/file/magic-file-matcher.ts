@@ -1,6 +1,6 @@
 import { DetectedFileTypeMatcher } from './detected-file-type-matcher.js';
 import type { FileType } from '@/core/fs/file-type.js';
-import type { FileTypeMatching } from './file-type-matching.js';
+import type { FileTypeMatching } from '../../core/fs/file-type-matching.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const NON_MAGIC_MIMES: readonly string[] = [

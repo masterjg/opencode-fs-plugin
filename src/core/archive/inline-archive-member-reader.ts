@@ -1,6 +1,6 @@
+import type { ArchiveCreateInputReading } from './archive-create-input-reading.js';
 import type { ArchiveInlineMember } from './archive-inline-member.js';
 import { ArchiveInputByteReader } from './archive-input-byte-reader.js';
-import type { ArchiveInputReading } from './archive-input-reading.js';
 import type { ArchivePathGranting } from './archive-path-granting.js';
 import { ArchivePathPermissionGranter } from './archive-path-permission-granter.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -17,7 +17,7 @@ const DEFAULT_MEMBER = 'stdin';
 export class InlineArchiveMemberReader implements InlineMemberReading {
   private readonly defaultMember: string = DEFAULT_MEMBER;
 
-  private readonly inputs: Ro<ArchiveInputReading> = new ArchiveInputByteReader();
+  private readonly inputs: Ro<ArchiveCreateInputReading> = new ArchiveInputByteReader();
 
   private readonly paths: Ro<MemberPathResolving> = new SafeArchiveMemberPathResolver();
 

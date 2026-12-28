@@ -1,10 +1,10 @@
 import type * as Procage from 'procage';
 import type { CagedCage } from './caged-cage.js';
 import type { CagedChild } from './caged-child.js';
+import type { CommandViolation } from './command-violation.js';
+import type { ProcageSpawnOptions } from './procage-spawn-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SpawnOptions } from './spawn-options.js';
 import type { SpawnOutcome } from './spawn-outcome.js';
-import type { Violation } from './violation.js';
 
 /** Adapts the procage Cage surface to the command tool's minimal contracts. */
 export class ProcageCageAdapter implements CagedCage {
@@ -28,7 +28,7 @@ export class ProcageCageAdapter implements CagedCage {
   /** Spawns a caged command and exposes its minimal child surface. */
   public async spawn(
     command: readonly string[],
-    options: Ro<SpawnOptions>,
+    options: Ro<ProcageSpawnOptions>,
   ): Promise<CagedChild> {
     const spawnOptions: Procage.SpawnOptions & { readonly shell?: false } = {
       ...typeof options.cwd === 'undefined' ? {} : { cwd: options.cwd },
@@ -45,7 +45,7 @@ export class ProcageCageAdapter implements CagedCage {
         run.kill();
       },
       output: async (outputOptions): Promise<SpawnOutcome> => await run.output(outputOptions),
-      violations: async (): Promise<Ro<readonly Violation[]>> => await run.violations(),
+      violations: async (): Promise<Ro<readonly CommandViolation[]>> => await run.violations(),
     };
   }
 }

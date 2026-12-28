@@ -1,18 +1,18 @@
-import type { AbortAsserter } from './abort-asserter.js';
-import type { AbortDetector } from './abort-detector.js';
+import type { AbortDetecting } from '../../core/runtime/abort/abort-detecting.js';
+import type { AbortSignalChecking } from '../../core/runtime/abort/abort-signal-checking.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Throws an interrupted FsError when a command signal is aborted. */
-export class AssertNotAborted implements AbortAsserter {
-  private readonly aborts: Ro<AbortDetector>;
+export class AssertNotAborted implements AbortSignalChecking {
+  private readonly aborts: Ro<AbortDetecting>;
 
-  public constructor(aborts: Ro<AbortDetector>) {
+  public constructor(aborts: Ro<AbortDetecting>) {
     this.aborts = aborts;
   }
 
-  public assert(signal: Ro<AbortSignal>): void {
-    if (this.aborts.isAborted(signal)) {
+  public check(signal: Ro<AbortSignal> | undefined): void {
+    if (typeof signal !== 'undefined' && this.aborts.isAborted(signal)) {
       throw new FsError('exec interrupted.', 'interrupted');
     }
   }

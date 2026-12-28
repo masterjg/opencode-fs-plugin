@@ -1,7 +1,7 @@
-import type { CurlErrorMapper } from './curl-error-mapper.js';
 import type { CurlRedirectPolicy } from './curl-redirect-policy.js';
 import type { CurlRedirectRequest } from './curl-redirect-request.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import type { FsErrorMapper } from '../../core/execution/fs-error-mapper.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -73,7 +73,7 @@ export class CurlRedirectResolver implements CurlRedirectPolicy {
     return { ...headers };
   }
 
-  public nextRedirectUrl(location: string, current: Ro<URL>, errors: Ro<CurlErrorMapper>): URL {
+  public nextRedirectUrl(location: string, current: Ro<URL>, errors: Ro<FsErrorMapper>): URL {
     const next: URL | null = URL.parse(location, current.href);
     if (next === null) {
       throw errors.map(new TypeError(`Invalid URL: ${location}`));

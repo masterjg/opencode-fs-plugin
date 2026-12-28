@@ -1,5 +1,5 @@
-import type { CurlErrorMapper } from './curl-error-mapper.js';
 import type { CurlRedirectRequest } from './curl-redirect-request.js';
+import type { FsErrorMapper } from '../../core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** URL parsing and redirect policy helpers for curl requests. */
@@ -8,7 +8,7 @@ export interface CurlRedirectPolicy {
   readonly nextRedirectUrl: (
     location: string,
     current: Ro<URL>,
-    errors: Ro<CurlErrorMapper>,
+    errors: Ro<FsErrorMapper>,
   ) => URL;
   readonly parseUrl: (value: string) => URL;
   readonly redirectLocation: (response: Ro<Response>) => string | null;

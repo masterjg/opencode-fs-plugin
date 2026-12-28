@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { AbortAsserter } from '@/tools/command/abort-asserter.js';
+import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
 import type { CagedInput } from '@/tools/command/caged-input.js';
 import type { CagedPlan } from '@/tools/command/caged-plan.js';
 import type { CagedRunner } from '@/tools/command/caged-runner.js';
@@ -21,8 +21,8 @@ const deciderFactory: NetworkDeciderFactory = {
   create: (): NetworkDecider => decider,
 };
 
-const noAbort: AbortAsserter = {
-  assert: (signal: Ro<AbortSignal>): void => {
+const noAbort: AbortSignalChecking = {
+  check: (signal: Ro<AbortSignal> | undefined): void => {
     expect(signal).toBeDefined();
   },
 };

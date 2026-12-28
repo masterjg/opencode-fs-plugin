@@ -1,4 +1,4 @@
-import type { AbortSignalChecker } from '@/core/fs/traversal/abort-signal-checker.js';
+import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
 import type { ArchiveRequest } from './archive-request.js';
 import type { ArchiveRequestResolving } from './archive-request-resolving.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -8,7 +8,7 @@ import type { Stats } from 'node:fs';
 
 /** Resolves archive source requests with abort checks and sandbox stats. */
 export class SandboxArchiveRequestResolver implements ArchiveRequestResolving {
-  private readonly abort: Ro<AbortSignalChecker> = new FsAbortSignalChecker();
+  private readonly abort: Ro<AbortSignalChecking> = new FsAbortSignalChecker();
 
   public async resolve(
     ctx: Ro<RunContext>,

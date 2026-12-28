@@ -1,16 +1,17 @@
 import type { FindEntry } from './find-entry.js';
+import type { FindEntryRendering } from './find-entry-rendering.js';
 import type { FindMatchView } from './find-match-view.js';
 import type { FindOptions } from './find-options.js';
-import type { FormatFindPrintf } from './format-find-printf.js';
+import type { FindPrintfFormatting } from './find-printf-formatting.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Renders matched entries as requested paths or `-printf` strings. */
-export class RenderFindEntry {
-  private readonly printf: Ro<FormatFindPrintf>;
+export class RenderFindEntry implements FindEntryRendering {
+  private readonly printf: Ro<FindPrintfFormatting>;
 
   /** Creates a renderer using a printf formatter. */
-  public constructor(printf: Ro<FormatFindPrintf>) {
+  public constructor(printf: Ro<FindPrintfFormatting>) {
     this.printf = printf;
   }
 

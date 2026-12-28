@@ -3,7 +3,7 @@ import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { PatternCompiler } from '@/tools/grep/pattern-compiler.js';
+import type { PatternCompiling } from '@/core/support/regex/pattern-compiling.js';
 import type { PgrepInput } from '@/tools/pgrep/pgrep-input.js';
 import type { PgrepMatcher } from '@/tools/pgrep/pgrep-matcher.js';
 import type { PgrepMatchOptions } from '@/tools/pgrep/pgrep-match-options.js';
@@ -25,7 +25,7 @@ const ORDERING_MESSAGE = 'newest and oldest are mutually exclusive.';
 
 /** Executes pgrep matching, ordering, and output formatting. */
 export class PgrepHandler implements ToolHandler<PgrepInput> {
-  private readonly compiler: Ro<PatternCompiler> = new ValidatedPatternCompiler();
+  private readonly compiler: Ro<PatternCompiling> = new ValidatedPatternCompiler();
 
   private readonly matcher: PgrepMatcher = new PgrepProcessMatcher();
 

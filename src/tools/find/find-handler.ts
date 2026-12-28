@@ -6,9 +6,11 @@ import { CheckFindEntry } from './check-find-entry.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { FindAction } from './find-action.js';
+import type { FindActionApplying } from './find-action-applying.js';
 import type { FindDirectoryScanner } from './find-directory-scanner.js';
 import type { FindEntry } from './find-entry.js';
 import type { FindEntryChecker } from './find-entry-checker.js';
+import type { FindEntryRendering } from './find-entry-rendering.js';
 import type { FindInput } from './find-input.js';
 import type { FindOptions } from './find-options.js';
 import type { FindPatternBuilder } from './find-pattern-builder.js';
@@ -17,7 +19,7 @@ import type { FindReferenceResolver } from './find-reference-resolver.js';
 import type { FindTreeWalker } from './find-tree-walker.js';
 import { FormatFindPrintf } from './format-find-printf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import { MatchFindTime } from './match-find-time.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
@@ -38,7 +40,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 export class FindHandler implements ToolHandler<FindInput> {
   private readonly absent: undefined = NO_VALUE;
 
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
 
@@ -58,7 +60,7 @@ export class FindHandler implements ToolHandler<FindInput> {
       paths,
     );
     if (action !== 'print') {
-      const actions: ApplyFindAction = new ApplyFindAction();
+      const actions: FindActionApplying = new ApplyFindAction();
       return await actions.execute(
         ctx,
         input,
@@ -66,7 +68,7 @@ export class FindHandler implements ToolHandler<FindInput> {
         found,
       );
     }
-    const renderer: RenderFindEntry = new RenderFindEntry(new FormatFindPrintf(ctx.runtime));
+    const renderer: FindEntryRendering = new RenderFindEntry(new FormatFindPrintf(ctx.runtime));
     const rendered: string[] = await renderer.renderAll(
       ctx,
       found,

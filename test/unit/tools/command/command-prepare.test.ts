@@ -4,7 +4,7 @@ import { commandFixtures } from '@support/tools/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/command/context-fixture.js';
 import { CreateNetworkApprovals } from '@/tools/command/create-network-approvals.js';
 import { PrepareCommand } from '@/tools/command/prepare-command.js';
-import type { PreparedCommand } from '@/tools/command/prepared-command.js';
+import type { PreparedCagedCommand } from '@/tools/command/prepared-caged-command.js';
 import { TWO } from '@/core/support/numbers/two.js';
 
 const PLUGIN_ENV = commandFixtures.env([['PLUGIN_VAR', 'plugin']]);
@@ -39,7 +39,7 @@ it('prepares validated command inputs', async (): Promise<void> => {
     root,
     runtime,
   }): Promise<void> => {
-    const prepared: PreparedCommand = await new PrepareCommand().prepare(ctx, {
+    const prepared: PreparedCagedCommand = await new PrepareCommand().prepare(ctx, {
       args: ['-x'],
       command: 'true',
       cwd: '.',

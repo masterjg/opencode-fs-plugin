@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { ApprovedPath } from './approved-path.js';
-import type { BoundaryResolver } from './boundary-resolver.js';
 import type { DeniedPathApprover } from './denied-path-approver.js';
+import type { ExistingBoundaryResolving } from './existing-boundary-resolving.js';
 import type { NetworkApprovals } from './network-approvals.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -11,9 +11,9 @@ import type { Stats } from 'node:fs';
 
 /** Requests external-directory approval for denied write paths from one round. */
 export class ApproveDeniedPaths implements DeniedPathApprover {
-  private readonly boundaries: Ro<BoundaryResolver>;
+  private readonly boundaries: Ro<ExistingBoundaryResolving>;
 
-  public constructor(boundaries: Ro<BoundaryResolver>) {
+  public constructor(boundaries: Ro<ExistingBoundaryResolving>) {
     this.boundaries = boundaries;
   }
 

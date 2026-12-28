@@ -1,14 +1,14 @@
-import type { AbortDetector } from './abort-detector.js';
-import type { AbortWatch } from './abort-watch.js';
-import type { AbortWatchFactory } from './abort-watch-factory.js';
+import type { AbortDetecting } from '../../core/runtime/abort/abort-detecting.js';
+import type { AbortWatch } from '../../core/runtime/abort/abort-watch.js';
+import type { AbortWatching } from '../../core/runtime/abort/abort-watching.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Creates an abort watch that records abort state and notifies once. */
-export class CreateAbortWatch implements AbortWatchFactory {
-  private readonly aborts: Ro<AbortDetector>;
+export class CreateAbortWatch implements AbortWatching {
+  private readonly aborts: Ro<AbortDetecting>;
 
-  public constructor(aborts: Ro<AbortDetector>) {
+  public constructor(aborts: Ro<AbortDetecting>) {
     this.aborts = aborts;
   }
 

@@ -9,13 +9,13 @@ import { HardDenyClasses } from '@/tools/command/hard-deny-classes.js';
 import { IsPolicyDocument } from '@/tools/command/is-policy-document.js';
 import { IsSafeExecName } from '@/tools/command/is-safe-exec-name.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { PolicyDocument } from '@/tools/command/policy-document.js';
+import type { ProcagePolicyDocument } from '@/tools/command/procage-policy-document.js';
 import { ProxyUnsupportedError } from '@/tools/command/proxy-unsupported-error.js';
 
 const ruleAdder = new AddRules(new AddRule());
 
 it('adds deduplicated access rules', (): void => {
-  const doc: PolicyDocument = commandFixtures.policyDocument();
+  const doc: ProcagePolicyDocument = commandFixtures.policyDocument();
   const adder = new AddRule();
   adder.add(
     doc,
@@ -45,7 +45,7 @@ it('adds deduplicated access rules', (): void => {
 });
 
 it('adds rule lists and command roots', (): void => {
-  const doc: PolicyDocument = commandFixtures.policyDocument();
+  const doc: ProcagePolicyDocument = commandFixtures.policyDocument();
   ruleAdder.add(
     doc,
     'write',
@@ -73,7 +73,7 @@ it('adds rule lists and command roots', (): void => {
 });
 
 it('adds external roots with read, write, and exec access', (): void => {
-  const doc: PolicyDocument = commandFixtures.policyDocument();
+  const doc: ProcagePolicyDocument = commandFixtures.policyDocument();
   new AddExternalRoots(ruleAdder).add(doc, ['/ext']);
   expect(doc.fs).toEqual([
     {

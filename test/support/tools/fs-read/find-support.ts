@@ -122,6 +122,16 @@ const withSeededFixture = async function withSeededFixture(
   }, options);
 };
 
+/** Runs one callback against isolated fixtures for every options set. */
+const eachFixture = async (
+  cases: readonly FindFixtureOptions[],
+  run: (fixture: FindFixture) => void | Promise<void>,
+): Promise<void> => {
+  await Promise.all(cases.map(async (options: FindFixtureOptions): Promise<void> => {
+    await writeFixtureSupport.withWriteFixture(run, options);
+  }));
+};
+
 /** Seeds alpha.txt and returns its lstat result. */
 const alphaStats = async function alphaStats(
   fixture: FindFixture,
@@ -156,6 +166,7 @@ const filesystemProbe = async function filesystemProbe(
 /** Shared find tool fixture helpers. */
 export const findSupport = {
   alphaStats,
+  eachFixture,
   filesystemProbe,
   invoke,
   lines,

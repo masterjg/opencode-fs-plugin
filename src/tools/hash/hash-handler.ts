@@ -8,7 +8,7 @@ import type { HashAlgorithm } from './hash-algorithm.js';
 import { HashFile } from './hash-file.js';
 import type { HashInput } from './hash-input.js';
 import { HashStream } from './hash-stream.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
@@ -24,7 +24,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes hash requests over files or stdin with bounded parallelism. */
 export class HashHandler implements ToolHandler<HashInput> {
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly fileHasher: HashFile;
 

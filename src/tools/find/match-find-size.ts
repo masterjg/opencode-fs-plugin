@@ -1,3 +1,4 @@
+import type { FindSizeMatching } from './find-size-matching.js';
 import { FIVE } from '@/core/support/numbers/five.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';
@@ -5,6 +6,7 @@ import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SignedNumberMatcher } from './signed-number-matcher.js';
+import type { SignedNumberMatching } from './signed-number-matching.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import type { Stats } from 'node:fs';
 import type { TextUtilities } from '@/core/support/text/text-utilities.js';
@@ -27,8 +29,8 @@ const SIZE_UNITS: ReadonlyMap<string, number> = new Map<string, number>([
 ]);
 
 /** Parses and evaluates GNU `-size` expressions against entry sizes. */
-export class MatchFindSize {
-  private readonly matcher: SignedNumberMatcher = new SignedNumberMatcher();
+export class MatchFindSize implements FindSizeMatching {
+  private readonly matcher: SignedNumberMatching = new SignedNumberMatcher();
 
   private readonly regexGroups: NamedRegexGroups;
 

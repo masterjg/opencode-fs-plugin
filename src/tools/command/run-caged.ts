@@ -1,5 +1,5 @@
-import type { AbortWatch } from './abort-watch.js';
-import type { AbortWatchFactory } from './abort-watch-factory.js';
+import type { AbortWatch } from '../../core/runtime/abort/abort-watch.js';
+import type { AbortWatching } from '../../core/runtime/abort/abort-watching.js';
 import type { CagedCage } from './caged-cage.js';
 import type { CagedChild } from './caged-child.js';
 import type { CagedInput } from './caged-input.js';
@@ -31,12 +31,12 @@ export class RunCaged implements CagedRunner {
 
   private readonly violations: Ro<ViolationListFilter>;
 
-  private readonly watches: Ro<AbortWatchFactory>;
+  private readonly watches: Ro<AbortWatching>;
 
   public constructor(
     cages: Ro<CageFactory>,
     env: Ro<ChildEnvProvider>,
-    watches: Ro<AbortWatchFactory>,
+    watches: Ro<AbortWatching>,
     violations: Ro<ViolationListFilter>,
     errors: Ro<ErrorNormalizer>,
   ) {

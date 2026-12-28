@@ -6,13 +6,13 @@ import { FsError } from '../support/errors/fs-error.js';
 import { LexicalSandboxPathOperations } from './lexical-sandbox-path-operations.js';
 import { RealpathExistingAncestorResolver } from './realpath-existing-ancestor-resolver.js';
 import type { ResolvedTarget } from './resolved-target.js';
-import type { ResolveOptions } from './resolve-options.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from '../runtime/runtime.js';
 import type { Sandbox } from './sandbox.js';
 import type { SandboxContext } from './sandbox-context.js';
 import type { SandboxMetadataReader } from './sandbox-metadata-reader.js';
 import type { SandboxPathOperations } from './sandbox-path-operations.js';
+import type { SandboxResolveOptions } from './sandbox-resolve-options.js';
 import type { SandboxTargetResolver } from './sandbox-target-resolver.js';
 import { SymlinkAwareTargetResolver } from './symlink-aware-target-resolver.js';
 
@@ -112,7 +112,7 @@ export class SymlinkAwareSandbox implements Sandbox {
 
   public async resolveExisting(
     target: string,
-    options: Ro<ResolveOptions> = {},
+    options: Ro<SandboxResolveOptions> = {},
   ): Promise<ResolvedTarget> {
     return await this.targetResolver.resolveExisting(
       this.context,

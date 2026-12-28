@@ -1,4 +1,4 @@
-import type { ArchiveInputReading } from './archive-input-reading.js';
+import type { ArchiveCreateInputReading } from './archive-create-input-reading.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -10,7 +10,7 @@ const REQUIRED_MESSAGE = 'create requires paths, input, or stdin.';
 const STRING_MESSAGE = 'input must be a string.';
 
 /** Reads archive input bytes from inline text or stdin with validation. */
-export class ArchiveInputByteReader implements ArchiveInputReading {
+export class ArchiveInputByteReader implements ArchiveCreateInputReading {
   private readonly reader: Ro<StreamReader> = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
   public async read(

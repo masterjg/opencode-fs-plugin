@@ -1,9 +1,9 @@
 import type { CommandInput } from './command-input.js';
-import type { PreparedCommand } from './prepared-command.js';
+import type { PreparedCagedCommand } from './prepared-caged-command.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Validates and prepares one command input before execution. */
 export interface CommandPreparer {
-  readonly prepare: (ctx: Ro<RunContext>, input: Ro<CommandInput>) => Promise<PreparedCommand>;
+  readonly prepare: (ctx: Ro<RunContext>, input: Ro<CommandInput>) => Promise<PreparedCagedCommand>;
 }

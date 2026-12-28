@@ -34,7 +34,7 @@ import { IsSandboxBlocked } from './is-sandbox-blocked.js';
 import { LoadProcageApi } from './load-procage-api.js';
 import type { NetworkAttempt } from './network-attempt.js';
 import { PrepareCommand } from './prepare-command.js';
-import type { PreparedCommand } from './prepared-command.js';
+import type { PreparedCagedCommand } from './prepared-caged-command.js';
 import { ProxyGapReason } from './proxy-gap-reason.js';
 import { ResolveInputData } from './resolve-input-data.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -76,7 +76,7 @@ export class ExecuteCommand implements CommandExecutor {
 
   private static cagedInput(
     input: Ro<CommandInput>,
-    prepared: Ro<PreparedCommand>,
+    prepared: Ro<PreparedCagedCommand>,
     inputData: Buf | undefined,
   ): Omit<CagedInput, 'network'> {
     return {
@@ -140,7 +140,7 @@ export class ExecuteCommand implements CommandExecutor {
   }
 
   private static report(
-    prepared: Ro<PreparedCommand>,
+    prepared: Ro<PreparedCagedCommand>,
     attempt: NetworkAttempt,
     io: Ro<IO>,
   ): CommandReport {
@@ -160,7 +160,7 @@ export class ExecuteCommand implements CommandExecutor {
     input: Ro<CommandInput>,
     io: Ro<IO>,
   ): Promise<CommandResult> {
-    const prepared: PreparedCommand = await this.dependencies.preparer.prepare(ctx, input);
+    const prepared: PreparedCagedCommand = await this.dependencies.preparer.prepare(ctx, input);
     try {
       const inputData: Buf | undefined = await this.dependencies.input.resolve(input, io);
       const base: Omit<CagedInput, 'network'> = ExecuteCommand.cagedInput(

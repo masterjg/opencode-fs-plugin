@@ -2,10 +2,10 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/command/context-fixture.js';
-import type { Executable } from '@/tools/command/executable.js';
 import { IsAborted } from '@/tools/command/is-aborted.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { ProbeExecutable } from '@/tools/command/probe-executable.js';
+import type { ResolvedExecutable } from '@/tools/command/resolved-executable.js';
 import { ResolveExecutable } from '@/tools/command/resolve-executable.js';
 import { ResolveWorkingDirectory } from '@/tools/command/resolve-working-directory.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -16,12 +16,12 @@ const probeOf = (record: (command: string, directories: readonly string[]) => vo
   readonly probe: (
     command: string,
     directories: readonly string[],
-  ) => Promise<Executable>;
+  ) => Promise<ResolvedExecutable>;
 } => ({
   probe: async (
     command: string,
     directories: readonly string[],
-  ): Promise<Executable> => {
+  ): Promise<ResolvedExecutable> => {
     await Promise.resolve();
     record(command, directories);
     return { path: '/bin/tool', real: '/bin/tool' };

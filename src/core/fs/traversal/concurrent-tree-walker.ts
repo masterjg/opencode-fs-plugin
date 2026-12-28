@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
-import type { AbortSignalChecker } from './abort-signal-checker.js';
+import type { AbortSignalChecking } from '../../runtime/abort/abort-signal-checking.js';
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
 import type { ConcurrencyController } from '../../runtime/concurrency/concurrency-controller.js';
 import type { ConcurrencyResolver } from '../../runtime/concurrency/concurrency-resolver.js';
@@ -28,7 +28,7 @@ interface WalkState {
 
 /** Bounded concurrent filesystem tree walker backed by an injected runtime. */
 export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
-  private readonly abortChecker: AbortSignalChecker;
+  private readonly abortChecker: AbortSignalChecking;
 
   private readonly concurrency: ConcurrencyResolver;
 

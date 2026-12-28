@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/command/command-fixtures.js';
+import type { CommandViolation } from '@/tools/command/command-violation.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { procageFixtures } from '@support/tools/command/procage-fixtures.js';
 import { runCagedSupport } from '@support/tools/command/run-caged-support.js';
 import type { SpawnOutcome } from '@/tools/command/spawn-outcome.js';
-import type { Violation } from '@/tools/command/violation.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const TIMEOUT_MS = 500;
@@ -17,7 +17,7 @@ it('runs a caged child with disabled networking and filtered violations', async 
       stderr: Buffer.from('err'),
       stdout: Buffer.from('out'),
     })),
-    violations: async (): Promise<readonly Violation[]> => await Promise.resolve([
+    violations: async (): Promise<readonly CommandViolation[]> => await Promise.resolve([
       commandFixtures.violation({ operation: 'network-outbound', target: null }),
       commandFixtures.violation({ operation: 'read', target: 'relative' }),
     ]),

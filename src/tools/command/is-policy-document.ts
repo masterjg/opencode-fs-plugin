@@ -1,10 +1,10 @@
-import type { PolicyDocument } from './policy-document.js';
-import type { PolicyDocumentGuard } from './policy-document-guard.js';
+import type { ProcagePolicyDocument } from './procage-policy-document.js';
+import type { ProcagePolicyDocumentGuarding } from './procage-policy-document-guarding.js';
 
 const SOCKETS_KEY = 'unix_sockets';
 
 /** Structural guard for procage policy documents returned by preset JSON. */
-export class IsPolicyDocument implements PolicyDocumentGuard {
+export class IsPolicyDocument implements ProcagePolicyDocumentGuarding {
   private readonly socketsKey: string = SOCKETS_KEY;
 
   private static isIpc(value: unknown, socketsKey: string): boolean {
@@ -15,7 +15,7 @@ export class IsPolicyDocument implements PolicyDocumentGuard {
     return typeof value === 'object' && value !== null;
   }
 
-  public isPolicyDocument(value: unknown): value is PolicyDocument {
+  public isPolicyDocument(value: unknown): value is ProcagePolicyDocument {
     return IsPolicyDocument.isRecord(value)
       && typeof value.net === 'string'
       && Array.isArray(value.fs)

@@ -18,6 +18,11 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
   `MagicFileTypeDetector`, `SymlinkAwareSandbox`, or
   `ConcurrentTreeWalker`. If no behavior distinguishes an implementation,
   reconsider the abstraction.
+- **Name interfaces by capability.** Interface names describe the role or
+  behavior (`ArchiveMemberExtracting`, `MountPointDetecting`), not the
+  concrete tool using them. Put format-independent contracts in `src/core/`
+  and keep a tool/format prefix only when that format is intrinsic to the
+  contract.
 - **Inject collaborators.** Pass dependencies through constructors as
   `Ro<T>` interfaces. Compose small focused classes instead of duplicating
   logic or reaching for global state.

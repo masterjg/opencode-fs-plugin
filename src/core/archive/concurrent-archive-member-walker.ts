@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { ArchiveMemberWalking } from './archive-member-walking.js';
-import type { ArchiveNamer } from './archive-namer.js';
+import type { ArchivePathSeparatorNormalizing } from './archive-path-separator-normalizing.js';
 import type { ArchiveWalkOptions } from './archive-walk-options.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
@@ -8,7 +8,7 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SlashArchiveNamer } from './slash-archive-namer.js';
+import { SlashPathSeparatorNormalizer } from './slash-path-separator-normalizer.js';
 import type { SourceMember } from './source-member.js';
 import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
@@ -16,7 +16,7 @@ import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
 
 /** Walks directory trees into archive member entries with bounded concurrency. */
 export class ConcurrentArchiveMemberWalker implements ArchiveMemberWalking {
-  private readonly namer: Ro<ArchiveNamer> = new SlashArchiveNamer();
+  private readonly namer: Ro<ArchivePathSeparatorNormalizing> = new SlashPathSeparatorNormalizer();
 
   private readonly walker: Ro<TreeWalker>;
 

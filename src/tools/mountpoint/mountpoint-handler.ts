@@ -1,8 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
-import type { MountPointChecker } from '@/tools/mountpoint/mount-point-checker.js';
-import { MountPointDetector } from '@/tools/mountpoint/mount-point-detector.js';
+import type { MountPointDetecting } from '@/core/fs/mount-point-detecting.js';
+import { MountPointDetector } from '@/core/fs/mount-point-detector.js';
 import type { MountpointInput } from '@/tools/mountpoint/mountpoint-input.js';
 import type { MountpointStatus } from '@/tools/mountpoint/mountpoint-status.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -17,7 +17,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes mountpoint checks and reports mount status with quiet support. */
 export class MountpointHandler implements ToolHandler<MountpointInput> {
-  private readonly checker: MountPointChecker;
+  private readonly checker: MountPointDetecting;
 
   private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
 

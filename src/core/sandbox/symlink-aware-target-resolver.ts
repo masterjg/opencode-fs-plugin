@@ -5,11 +5,11 @@ import { FsError } from '../support/errors/fs-error.js';
 import { NO_VALUE } from '../support/absent/no-value.js';
 import { ONE } from '../support/numbers/one.js';
 import type { ResolvedTarget } from './resolved-target.js';
-import type { ResolveOptions } from './resolve-options.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { SandboxContext } from './sandbox-context.js';
 import type { SandboxMetadataReader } from './sandbox-metadata-reader.js';
 import type { SandboxPathOperations } from './sandbox-path-operations.js';
+import type { SandboxResolveOptions } from './sandbox-resolve-options.js';
 import type { SandboxTargetResolver } from './sandbox-target-resolver.js';
 import type { Stats } from 'node:fs';
 import type { WriteState } from './write-state.js';
@@ -46,7 +46,7 @@ export class SymlinkAwareTargetResolver implements SandboxTargetResolver {
   public async resolveExisting(
     context: Ro<SandboxContext>,
     target: string,
-    options: Ro<ResolveOptions> = {},
+    options: Ro<SandboxResolveOptions> = {},
   ): Promise<ResolvedTarget> {
     const abs: string = this.pathOps.absolute(context, target);
     if (!(options.allowRoot ?? false) && abs === context.root) {

@@ -10,7 +10,7 @@ import type { GrepMatch } from './grep-match.js';
 import type { GrepOptions } from './grep-options.js';
 import type { GrepTarget } from './grep-target.js';
 import type { GrepTargetCollector } from './grep-target-collector.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -25,7 +25,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes grep requests over files, directories, or standard input. */
 export class GrepHandler implements ToolHandler<GrepInput> {
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly collector: GrepTargetCollector = new CollectGrepTargets();
 

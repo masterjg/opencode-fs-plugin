@@ -1,4 +1,4 @@
-import type { AbortSignalChecker } from '@/core/fs/traversal/abort-signal-checker.js';
+import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { CopyDdData } from './copy-dd-data.js';
 import type { DdBlockCopier } from './dd-block-copier.js';
@@ -15,12 +15,12 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { OutputWriter } from '@/core/fs/output/output-writer.js';
-import type { OutputWriterFactory } from '@/tools/tee/output-writer-factory.js';
+import type { OutputWriterFactory } from '@/core/fs/output/output-writer-factory.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { ParseDdCount } from './parse-dd-count.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeOutputWriterFactory } from '@/tools/tee/safe-output-writer-factory.js';
+import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const DEFAULT_BLOCK_SIZE = 512;
@@ -37,7 +37,7 @@ export class CopyDdBlocks implements DdBlockCopier {
 
   private readonly factory: OutputWriterFactory = new SafeOutputWriterFactory();
 
-  private readonly signalChecker: AbortSignalChecker = new FsAbortSignalChecker();
+  private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
   private readonly zero: number = ZERO;
 

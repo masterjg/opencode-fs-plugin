@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import type { BoundaryResolver } from './boundary-resolver.js';
+import type { ExistingBoundaryResolving } from './existing-boundary-resolving.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Finds the nearest existing non-root ancestor for a denied path. */
-export class ExistingBoundary implements BoundaryResolver {
+export class ExistingBoundary implements ExistingBoundaryResolving {
   public async resolve(ctx: Ro<RunContext>, candidate: string): Promise<ResolvedTarget | undefined> {
     return await this.resolveFrom(
       ctx,

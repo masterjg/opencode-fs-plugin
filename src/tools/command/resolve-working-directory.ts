@@ -1,4 +1,4 @@
-import type { AbortDetector } from './abort-detector.js';
+import type { AbortDetecting } from '../../core/runtime/abort/abort-detecting.js';
 import type { CommandInput } from './command-input.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -9,9 +9,9 @@ import type { WorkingDirectoryResolver } from './working-directory-resolver.js';
 
 /** Resolves, validates, and authorizes the command working directory. */
 export class ResolveWorkingDirectory implements WorkingDirectoryResolver {
-  private readonly aborts: Ro<AbortDetector>;
+  private readonly aborts: Ro<AbortDetecting>;
 
-  public constructor(aborts: Ro<AbortDetector>) {
+  public constructor(aborts: Ro<AbortDetecting>) {
     this.aborts = aborts;
   }
 

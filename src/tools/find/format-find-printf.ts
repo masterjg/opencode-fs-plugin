@@ -4,6 +4,9 @@ import { EIGHT } from '@/core/support/numbers/eight.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { FileTypeNameResolver } from '@/core/fs/paths/file-type-name-resolver.js';
 import type { FindMatchView } from './find-match-view.js';
+import type { FindPrintfFormatting } from './find-printf-formatting.js';
+import type { FindPrintfTemplate } from './find-printf-template.js';
+import type { FindTypeMatching } from './find-type-matching.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
 import { MatchFindType } from './match-find-type.js';
 import type { ModeStringFormatter } from '@/core/fs/paths/mode-string-formatter.js';
@@ -29,7 +32,7 @@ interface PrintfStatSources {
 }
 
 /** Renders GNU `-printf` directives and escapes for one find match. */
-export class FormatFindPrintf {
+export class FormatFindPrintf implements FindPrintfFormatting {
   private readonly bitwise: Ro<BitwiseOperations> = new IntegerBitwiseOperations();
 
   private readonly identity: Ro<FileIdentityResolver>;
@@ -38,11 +41,11 @@ export class FormatFindPrintf {
 
   private readonly runtime: Ro<Runtime>;
 
-  private readonly template: Ro<RenderFindPrintfTemplate>;
+  private readonly template: Ro<FindPrintfTemplate>;
 
   private readonly typeNames: Ro<FileTypeNameResolver> = new NodeStatTypeNameResolver();
 
-  private readonly types: Ro<MatchFindType>;
+  private readonly types: Ro<FindTypeMatching>;
 
   /** Creates a printf formatter backed by runtime services. */
   public constructor(runtime: Ro<Runtime>) {

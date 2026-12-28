@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { ApproveDeniedPaths } from '@/tools/command/approve-denied-paths.js';
-import type { BoundaryResolver } from '@/tools/command/boundary-resolver.js';
 import { commandFixtures } from '@support/tools/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/command/context-fixture.js';
 import { ExistingBoundary } from '@/tools/command/existing-boundary.js';
+import type { ExistingBoundaryResolving } from '@/tools/command/existing-boundary-resolving.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
@@ -24,7 +24,7 @@ const boundaryStub = (
   dir: string,
   file: string,
   absent: string,
-): BoundaryResolver => ({
+): ExistingBoundaryResolving => ({
   resolve: async (ctx, candidate): Promise<ResolvedTarget | undefined> => {
     await Promise.resolve();
     expect(ctx).toBeDefined();

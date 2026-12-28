@@ -14,7 +14,7 @@ import type { InputDataResolver } from '@/tools/command/input-data-resolver.js';
 import type { NetworkApprovals } from '@/tools/command/network-approvals.js';
 import type { NetworkAttempt } from '@/tools/command/network-attempt.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import type { PreparedCommand } from '@/tools/command/prepared-command.js';
+import type { PreparedCagedCommand } from '@/tools/command/prepared-caged-command.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
@@ -33,7 +33,7 @@ type CaptureCallback = (
   network: Ro<NetworkApprovals>,
 ) => void;
 
-const preparedAt = (tempDir: string): PreparedCommand => commandFixtures.prepared({
+const preparedAt = (tempDir: string): PreparedCagedCommand => commandFixtures.prepared({
   args: ['arg'],
   command: 'cmd',
   tempDir,
@@ -68,8 +68,8 @@ const inputOf = (data: Buf | undefined): InputDataResolver => ({
   },
 });
 
-const preparerOf = (prepared: PreparedCommand): CommandPreparer => ({
-  prepare: async (): Promise<PreparedCommand> => {
+const preparerOf = (prepared: PreparedCagedCommand): CommandPreparer => ({
+  prepare: async (): Promise<PreparedCagedCommand> => {
     await Promise.resolve();
     return prepared;
   },

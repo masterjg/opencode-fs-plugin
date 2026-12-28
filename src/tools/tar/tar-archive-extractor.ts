@@ -2,8 +2,7 @@ import type * as tar from 'tar-stream';
 import type { ArchiveDirectoryCreating } from '@/core/archive/archive-directory-creating.js';
 import type { ArchiveEntryKind } from '@/core/archive/archive-entry-kind.js';
 import type { ArchiveEntryMaterializing } from '@/core/archive/archive-entry-materializing.js';
-import { ArchiveExtractionPlanner } from '@/core/archive/archive-extraction-planner.js';
-import type { ArchiveExtractionPlanning } from '@/core/archive/archive-extraction-planning.js';
+import type { ArchiveExtractionPipeline } from '@/core/archive/archive-extraction-pipeline.js';
 import type { ArchiveResultBuilding } from '@/core/archive/archive-result-building.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/file-system-archive-materializer.js';
@@ -13,6 +12,7 @@ import { NormalizingArchiveDirectoryMaker } from '@/core/archive/normalizing-arc
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SafeArchiveExtractionPipeline } from '@/core/archive/safe-archive-extraction-pipeline.js';
 import { SafeArchiveMemberPathResolver } from '@/core/archive/safe-archive-member-path-resolver.js';
 import type { TarArchiveExtracting } from './tar-archive-extracting.js';
 import { TarEntryIterator } from './tar-entry-iterator.js';
@@ -38,7 +38,7 @@ export class TarArchiveExtractor implements TarArchiveExtracting {
 
   private readonly paths: Ro<MemberPathResolving> = new SafeArchiveMemberPathResolver();
 
-  private readonly planning: Ro<ArchiveExtractionPlanning> = new ArchiveExtractionPlanner();
+  private readonly planning: Ro<ArchiveExtractionPipeline> = new SafeArchiveExtractionPipeline();
 
   private readonly results: Ro<ArchiveResultBuilding> = new WorkspaceArchiveResultBuilder();
 

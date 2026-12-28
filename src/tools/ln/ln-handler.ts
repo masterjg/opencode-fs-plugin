@@ -1,7 +1,7 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
+import type { InputAliasResolving } from '@/core/input/input-alias-resolving.js';
 import type { LinkCreator } from './link-creator.js';
 import { LinkInstaller } from './link-installer.js';
 import { LinkPathResolver } from './link-path-resolver.js';
@@ -16,7 +16,7 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Handler implementing the `ln` tool. */
 export class LnHandler implements ToolHandler<LnInput> {
-  private readonly aliases: InputAliasResolver = new AliasInputResolver();
+  private readonly aliases: InputAliasResolving = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 

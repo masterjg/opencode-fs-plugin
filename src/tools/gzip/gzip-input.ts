@@ -1,9 +1,6 @@
-import type { PathsInput } from '@/core/input/paths-input.js';
+import type { GzipTransformInput } from '@/core/archive/gzip/gzip-transform-input.js';
 
 /** Input for the `gzip` tool. */
-export interface GzipInput extends PathsInput {
-  readonly force?: boolean;
-  readonly keep?: boolean;
+export interface GzipInput extends GzipTransformInput {
   readonly level?: number;
-  readonly stdout?: boolean;
 }
