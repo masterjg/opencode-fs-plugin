@@ -86,6 +86,26 @@ class RecordingPluginHost {
   }
 }
 
+it('runs setup when detached from the plugin instance', async (): Promise<void> => {
+  const host = new RecordingPluginHost();
+  const plugin = new OpencodePlugin(host.plugin());
+  const setup = plugin.setup.bind(null);
+  const context = {
+    location: {
+      directory: '/repo',
+      project: { canonical: '/repo' },
+    },
+    options: {},
+    permission: host.permission(),
+    tool: host.tool(),
+  };
+  const cleanup = await setup(context);
+  expect(host.context?.location.directory).toBe('/repo');
+  expect(host.permissionCalls).toEqual([permissionInput()]);
+  await cleanup();
+  expect(host.disposed).toBe(ONE);
+});
+
 it('constructs the plugin with its default dependencies', (): void => {
   const plugin = new OpencodePlugin();
   expect(plugin.id).toBe('opencode-fs-plugin');

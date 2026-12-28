@@ -51,6 +51,7 @@ export class OpencodePlugin implements Plugin.Plugin {
 
   public constructor(plugin?: Ro<PluginEntrypoint>) {
     this.plugin = plugin ?? OpencodePlugin.createPlugin();
+    this.setup = this.setup.bind(this);
   }
 
   private static commandOptions(
