@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { KillHandler } from '@/tools/kill/kill-handler.js';
 import type { KillInput } from '@/tools/kill/kill-input.js';
 import { KillSchema } from '@/tools/kill/kill-schema.js';

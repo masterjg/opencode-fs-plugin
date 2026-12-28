@@ -1,6 +1,6 @@
 import type { RevLineReversal } from './rev-line-reversal.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
+import type { TextLine } from '@/core/text/text-line.js';
 import type { TextUtilities } from '@/core/support/text/text-utilities.js';
 
 /** Reverses Unicode code points of each line and restores its newline. */

@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { HeadHandler } from '@/tools/head/head-handler.js';
 import type { HeadInput } from '@/tools/head/head-input.js';
 import { HeadSchema } from '@/tools/head/head-schema.js';

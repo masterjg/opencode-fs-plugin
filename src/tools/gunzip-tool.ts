@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { GunzipHandler } from '@/tools/gunzip/gunzip-handler.js';
 import type { GunzipInput } from '@/tools/gunzip/gunzip-input.js';
 import { GunzipSchema } from '@/tools/gunzip/gunzip-schema.js';

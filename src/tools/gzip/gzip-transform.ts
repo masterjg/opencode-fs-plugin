@@ -1,8 +1,8 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { GzipCompressing } from '@/tools/shared/gzip/gzip-compressing.js';
-import { NodeGzipCompressor } from '@/tools/shared/gzip/node-gzip-compressor.js';
+import type { GzipCompressing } from '@/core/archive/gzip/gzip-compressing.js';
+import { NodeGzipCompressor } from '@/core/archive/gzip/node-gzip-compressor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TransformMode } from '@/tools/shared/gzip/transform-mode.js';
+import type { TransformMode } from '@/core/archive/gzip/transform-mode.js';
 
 const SUFFIX = '.gz';
 

@@ -1,4 +1,4 @@
-import type { ProcessInfo } from '@/tools/shared/process/process-info.js';
+import type { ProcessInfo } from '@/core/process/process-info.js';
 import type { PsInput } from '@/tools/ps/ps-input.js';
 import type { PsRowSorter } from '@/tools/ps/ps-row-sorter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

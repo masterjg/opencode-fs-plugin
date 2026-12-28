@@ -1,7 +1,7 @@
 import { BackgroundFlagDetector } from '../core/execution/background/background-flag-detector.js';
 import { BackgroundFlagSchemaDecorator } from '../core/execution/background/background-flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '../core/execution/format/binary-aware-result-renderer.js';
-import { BundledToolCatalog } from '../tools/bundled-tool-catalog.js';
+import { BundledToolCatalog } from '../core/catalog/bundled-tool-catalog.js';
 import { CanonicalSandboxFactory } from '../core/sandbox/canonical-sandbox-factory.js';
 import { CatalogToolBatchRegistrar } from './catalog-tool-batch-registrar.js';
 import { DeduplicatedEnvFileSourceResolver } from '../core/environment/deduplicated-env-file-source-resolver.js';

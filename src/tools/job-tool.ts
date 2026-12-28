@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { JobHandler } from '@/tools/job/job-handler.js';
 import type { JobInput } from '@/tools/job/job-input.js';
 import { JobSchema } from '@/tools/job/job-schema.js';

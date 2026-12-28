@@ -1,13 +1,13 @@
 import * as path from 'node:path';
-import type { ArchiveRequest } from '@/tools/shared/archive/archive-request.js';
-import type { ArchiveRequestResolving } from '@/tools/shared/archive/archive-request-resolving.js';
-import { ConcurrentArchiveMemberWalker } from '@/tools/shared/archive/concurrent-archive-member-walker.js';
+import type { ArchiveRequest } from '@/core/archive/archive-request.js';
+import type { ArchiveRequestResolving } from '@/core/archive/archive-request-resolving.js';
+import { ConcurrentArchiveMemberWalker } from '@/core/archive/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SandboxArchiveRequestResolver } from '@/tools/shared/archive/sandbox-archive-request-resolver.js';
-import type { SourceMember } from '@/tools/shared/archive/source-member.js';
-import type { ZipMember } from '@/tools/shared/zip/zip-member.js';
+import { SandboxArchiveRequestResolver } from '@/core/archive/sandbox-archive-request-resolver.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
+import type { ZipMember } from '@/core/archive/zip/zip-member.js';
 import type { ZipSourceCollecting } from './zip-source-collecting.js';
 
 /** Collects requested zip inputs by basename and recursive directory walk. */

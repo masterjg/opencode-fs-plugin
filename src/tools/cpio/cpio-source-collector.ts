@@ -1,7 +1,7 @@
-import type { ArchiveRequest } from '@/tools/shared/archive/archive-request.js';
-import type { ArchiveRequestResolving } from '@/tools/shared/archive/archive-request-resolving.js';
-import type { ArchiveSourceNaming } from '@/tools/shared/archive/archive-source-naming.js';
-import { ConcurrentArchiveMemberWalker } from '@/tools/shared/archive/concurrent-archive-member-walker.js';
+import type { ArchiveRequest } from '@/core/archive/archive-request.js';
+import type { ArchiveRequestResolving } from '@/core/archive/archive-request-resolving.js';
+import type { ArchiveSourceNaming } from '@/core/archive/archive-source-naming.js';
+import { ConcurrentArchiveMemberWalker } from '@/core/archive/concurrent-archive-member-walker.js';
 import type { CpioInput } from './cpio-input.js';
 import type { CpioMember } from './cpio-member.js';
 import type { CpioMemberBuilding } from './cpio-member-building.js';
@@ -9,12 +9,12 @@ import { CpioMemberFactory } from './cpio-member-factory.js';
 import type { CpioSourceCollecting } from './cpio-source-collecting.js';
 import type { CpioSourceEntry } from './cpio-source-entry.js';
 import type { IO } from '@/core/contracts/io.js';
-import { RelativeArchiveSourceNamer } from '@/tools/shared/archive/relative-archive-source-namer.js';
+import { RelativeArchiveSourceNamer } from '@/core/archive/relative-archive-source-namer.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SandboxArchiveRequestResolver } from '@/tools/shared/archive/sandbox-archive-request-resolver.js';
-import type { SourceMember } from '@/tools/shared/archive/source-member.js';
+import { SandboxArchiveRequestResolver } from '@/core/archive/sandbox-archive-request-resolver.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

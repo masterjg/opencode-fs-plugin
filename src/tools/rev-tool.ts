@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { RevHandler } from '@/tools/rev/rev-handler.js';
 import type { RevInput } from '@/tools/rev/rev-input.js';
 import { RevSchema } from '@/tools/rev/rev-schema.js';

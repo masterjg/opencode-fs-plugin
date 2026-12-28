@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { TrHandler } from '@/tools/tr/tr-handler.js';
 import type { TrInput } from '@/tools/tr/tr-input.js';
 import { TrSchema } from '@/tools/tr/tr-schema.js';

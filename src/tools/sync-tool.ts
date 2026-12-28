@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { SyncHandler } from '@/tools/sync/sync-handler.js';
 import type { SyncInput } from '@/tools/sync/sync-input.js';
 import { SyncSchema } from '@/tools/sync/sync-schema.js';

@@ -1,4 +1,4 @@
-import { ArchiveModeHandler } from '@/tools/shared/archive/archive-mode-handler.js';
+import { ArchiveModeHandler } from '@/core/archive/archive-mode-handler.js';
 import type { CpioArchive } from './cpio-archive.js';
 import type { CpioArchiveCreating } from './cpio-archive-creating.js';
 import type { CpioArchiveExtracting } from './cpio-archive-extracting.js';

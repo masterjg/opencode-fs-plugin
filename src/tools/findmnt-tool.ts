@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { FindmntHandler } from '@/tools/findmnt/findmnt-handler.js';
 import type { FindmntInput } from '@/tools/findmnt/findmnt-input.js';
 import { FindmntSchema } from '@/tools/findmnt/findmnt-schema.js';

@@ -2,7 +2,7 @@ import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SEVEN } from '@/core/support/numbers/seven.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
+import type { TextLine } from '@/core/text/text-line.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import type { UniqDeduper } from './uniq-deduper.js';
 import type { UniqInput } from './uniq-input.js';

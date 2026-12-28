@@ -13,7 +13,7 @@ import { SplitChunkPlanner } from './split-chunk-planner.js';
 import type { SplitChunkWriter } from './split-chunk-writer.js';
 import type { SplitInput } from './split-input.js';
 import type { SplitOptions } from './split-options.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { TWO } from '@/core/support/numbers/two.js';

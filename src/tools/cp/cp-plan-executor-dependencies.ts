@@ -1,4 +1,4 @@
-import type { CopyPlanValidating } from '@/tools/shared/copy/copy-plan-validating.js';
+import type { CopyPlanValidating } from '@/core/fs/copy/copy-plan-validating.js';
 import type { FileMetadataReader } from '@/core/fs/paths/file-metadata-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SubpathChecker } from '@/core/fs/paths/subpath-checker.js';

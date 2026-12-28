@@ -1,9 +1,9 @@
 import type { GunzipInput } from './gunzip-input.js';
 import { GunzipTransform } from './gunzip-transform.js';
-import { GzipStyleHandler } from '@/tools/shared/gzip/gzip-style-handler.js';
+import { GzipStyleHandler } from '@/core/archive/gzip/gzip-style-handler.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
-import type { TransformMode } from '@/tools/shared/gzip/transform-mode.js';
+import type { TransformMode } from '@/core/archive/gzip/transform-mode.js';
 
 const DEFAULT_SUFFIX = '.gz';
 

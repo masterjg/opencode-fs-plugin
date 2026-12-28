@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { CommandHandler } from '@/tools/command/command-handler.js';
 import type { CommandInput } from '@/tools/command/command-input.js';
 import { CommandSchema } from '@/tools/command/command-schema.js';

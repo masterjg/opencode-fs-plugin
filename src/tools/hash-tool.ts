@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { HashHandler } from '@/tools/hash/hash-handler.js';
 import type { HashInput } from '@/tools/hash/hash-input.js';
 import { HashSchema } from '@/tools/hash/hash-schema.js';

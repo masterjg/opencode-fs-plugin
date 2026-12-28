@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ZipMember } from '@/tools/shared/zip/zip-member.js';
+import type { ZipMember } from '@/core/archive/zip/zip-member.js';
 
 /** Collects requested zip paths and their directory descendants. */
 export interface ZipSourceCollecting {

@@ -1,15 +1,15 @@
-import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
+import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CollectedTextInput } from '@/tools/shared/text/collected-text-input.js';
+import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TacInput } from './tac-input.js';
 import type { TacLineReversal } from './tac-line-reversal.js';
 import { TacLineReverser } from './tac-line-reverser.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
-import type { TextResultBuilder } from '@/tools/shared/text/text-result-builder.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import type { TextLine } from '@/core/text/text-line.js';
+import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

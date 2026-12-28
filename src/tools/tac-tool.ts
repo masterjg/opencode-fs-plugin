@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { TacHandler } from '@/tools/tac/tac-handler.js';
 import type { TacInput } from '@/tools/tac/tac-input.js';
 import { TacSchema } from '@/tools/tac/tac-schema.js';

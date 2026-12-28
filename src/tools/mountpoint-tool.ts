@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { MountpointHandler } from '@/tools/mountpoint/mountpoint-handler.js';
 import type { MountpointInput } from '@/tools/mountpoint/mountpoint-input.js';
 import { MountpointSchema } from '@/tools/mountpoint/mountpoint-schema.js';

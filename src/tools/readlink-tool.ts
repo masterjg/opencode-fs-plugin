@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { ReadlinkHandler } from '@/tools/readlink/readlink-handler.js';
 import type { ReadlinkInput } from '@/tools/readlink/readlink-input.js';
 import { ReadlinkSchema } from '@/tools/readlink/readlink-schema.js';

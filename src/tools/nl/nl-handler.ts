@@ -7,8 +7,8 @@ import { ONE } from '@/core/support/numbers/one.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import type { TextLine } from '@/core/text/text-line.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

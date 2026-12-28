@@ -8,7 +8,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TeeInput } from './tee-input.js';
 import type { TeeOutputWriting } from './tee-output-writing.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { WriteTeeOutput } from './write-tee-output.js';

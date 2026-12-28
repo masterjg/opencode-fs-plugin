@@ -1,12 +1,12 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NewlineResultBuilder } from '@/tools/shared/text/newline-result-builder.js';
+import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
-import type { TextResultBuilder } from '@/tools/shared/text/text-result-builder.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import type { TextLine } from '@/core/text/text-line.js';
+import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TrInput } from './tr-input.js';

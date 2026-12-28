@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { GzipHandler } from '@/tools/gzip/gzip-handler.js';
 import type { GzipInput } from '@/tools/gzip/gzip-input.js';
 import { GzipSchema } from '@/tools/gzip/gzip-schema.js';

@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { DfHandler } from '@/tools/df/df-handler.js';
 import type { DfInput } from '@/tools/df/df-input.js';
 import { DfSchema } from '@/tools/df/df-schema.js';

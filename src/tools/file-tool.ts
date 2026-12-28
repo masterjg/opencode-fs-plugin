@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { FileHandler } from '@/tools/file/file-handler.js';
 import type { FileInput } from '@/tools/file/file-input.js';
 import { FileSchema } from '@/tools/file/file-schema.js';

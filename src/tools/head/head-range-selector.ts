@@ -1,10 +1,10 @@
-import { CommandRangeOptionValidator } from '@/tools/shared/text/command-range-option-validator.js';
+import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { HeadInput } from './head-input.js';
 import type { HeadRangeSelection } from './head-range-selection.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { RangeOptionValidating } from '@/tools/shared/text/range-option-validating.js';
+import type { RangeOptionValidating } from '@/core/text/range-option-validating.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import { TEN } from '@/core/support/numbers/ten.js';

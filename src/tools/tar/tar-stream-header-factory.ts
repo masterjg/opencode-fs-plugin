@@ -1,7 +1,7 @@
 import type * as tar from 'tar-stream';
-import type { ArchiveNamer } from '@/tools/shared/archive/archive-namer.js';
+import type { ArchiveNamer } from '@/core/archive/archive-namer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SlashArchiveNamer } from '@/tools/shared/archive/slash-archive-namer.js';
+import { SlashArchiveNamer } from '@/core/archive/slash-archive-namer.js';
 import type { TarStreamHeaderCreating } from './tar-stream-header-creating.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

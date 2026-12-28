@@ -1,11 +1,11 @@
 import type { ArArchiveExtracting } from './ar-archive-extracting.js';
-import { ArchiveExtractionPlanner } from '@/tools/shared/archive/archive-extraction-planner.js';
-import type { ArchiveExtractionPlanning } from '@/tools/shared/archive/archive-extraction-planning.js';
-import type { ArchiveExtractionRequest } from '@/tools/shared/archive/archive-extraction-request.js';
-import type { ArchiveFileWriting } from '@/tools/shared/archive/archive-file-writing.js';
+import { ArchiveExtractionPlanner } from '@/core/archive/archive-extraction-planner.js';
+import type { ArchiveExtractionPlanning } from '@/core/archive/archive-extraction-planning.js';
+import type { ArchiveExtractionRequest } from '@/core/archive/archive-extraction-request.js';
+import type { ArchiveFileWriting } from '@/core/archive/archive-file-writing.js';
 import type { ArMember } from './ar-member.js';
-import type { ExtractionRun } from '@/tools/shared/archive/extraction-run.js';
-import { ModeApplyingArchiveFileWriter } from '@/tools/shared/archive/mode-applying-archive-file-writer.js';
+import type { ExtractionRun } from '@/core/archive/extraction-run.js';
+import { ModeApplyingArchiveFileWriter } from '@/core/archive/mode-applying-archive-file-writer.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

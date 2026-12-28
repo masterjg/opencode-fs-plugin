@@ -1,8 +1,8 @@
 import { FOUR } from '@/core/support/numbers/four.js';
-import { MountInfoLineParser } from '@/tools/shared/mountinfo/mount-info-line-parser.js';
-import type { MountInfoParser } from '@/tools/shared/mountinfo/mount-info-parser.js';
-import type { MountInfoReader } from '@/tools/shared/mountinfo/mount-info-reader.js';
-import { ProcMountInfoReader } from '@/tools/shared/mountinfo/proc-mount-info-reader.js';
+import { MountInfoLineParser } from '@/core/fs/mountinfo/mount-info-line-parser.js';
+import type { MountInfoParser } from '@/core/fs/mountinfo/mount-info-parser.js';
+import type { MountInfoReader } from '@/core/fs/mountinfo/mount-info-reader.js';
+import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 

@@ -1,9 +1,9 @@
-import type { ArchiveFileReading } from '@/tools/shared/archive/archive-file-reading.js';
-import type { GzipDecompressing } from '@/tools/shared/gzip/gzip-decompressing.js';
-import { NodeGzipDecompressor } from '@/tools/shared/gzip/node-gzip-decompressor.js';
+import type { ArchiveFileReading } from '@/core/archive/archive-file-reading.js';
+import type { GzipDecompressing } from '@/core/archive/gzip/gzip-decompressing.js';
+import { NodeGzipDecompressor } from '@/core/archive/gzip/node-gzip-decompressor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { RuntimeArchiveFileReader } from '@/tools/shared/archive/runtime-archive-file-reader.js';
+import { RuntimeArchiveFileReader } from '@/core/archive/runtime-archive-file-reader.js';
 import type { TarArchiveReading } from './tar-archive-reading.js';
 
 /** Reads tar archives from disk with optional gzip decompression. */

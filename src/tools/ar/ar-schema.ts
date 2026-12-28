@@ -1,4 +1,4 @@
-import { CatalogSchema } from '@/tools/shared/schema/catalog-schema.js';
+import { CatalogSchema } from '@/core/schema/catalog-schema.js';
 import spec from './ar-schema.json' with { type: 'json' };
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 

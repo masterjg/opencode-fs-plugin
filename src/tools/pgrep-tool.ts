@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { PgrepHandler } from '@/tools/pgrep/pgrep-handler.js';
 import type { PgrepInput } from '@/tools/pgrep/pgrep-input.js';
 import { PgrepSchema } from '@/tools/pgrep/pgrep-schema.js';

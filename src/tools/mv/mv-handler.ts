@@ -6,7 +6,7 @@ import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js'
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
-import { MetadataCopyPlanValidator } from '@/tools/shared/copy/metadata-copy-plan-validator.js';
+import { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
 import { MvCopyFallback } from './mv-copy-fallback.js';
 import type { MvInput } from './mv-input.js';
 import type { MvJob } from './mv-job.js';

@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { MvHandler } from '@/tools/mv/mv-handler.js';
 import type { MvInput } from '@/tools/mv/mv-input.js';
 import { MvSchema } from '@/tools/mv/mv-schema.js';

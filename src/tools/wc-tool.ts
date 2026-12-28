@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { WcHandler } from '@/tools/wc/wc-handler.js';
 import type { WcInput } from '@/tools/wc/wc-input.js';
 import { WcSchema } from '@/tools/wc/wc-schema.js';

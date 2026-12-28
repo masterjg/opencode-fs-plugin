@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { PasteHandler } from '@/tools/paste/paste-handler.js';
 import type { PasteInput } from '@/tools/paste/paste-input.js';
 import { PasteSchema } from '@/tools/paste/paste-schema.js';

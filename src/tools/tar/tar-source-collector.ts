@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import type { ArchiveSourceNaming } from '@/tools/shared/archive/archive-source-naming.js';
-import type { ArchiveWalkOptions } from '@/tools/shared/archive/archive-walk-options.js';
-import { ConcurrentArchiveMemberWalker } from '@/tools/shared/archive/concurrent-archive-member-walker.js';
+import type { ArchiveSourceNaming } from '@/core/archive/archive-source-naming.js';
+import type { ArchiveWalkOptions } from '@/core/archive/archive-walk-options.js';
+import { ConcurrentArchiveMemberWalker } from '@/core/archive/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-import { RelativeArchiveSourceNamer } from '@/tools/shared/archive/relative-archive-source-namer.js';
+import { RelativeArchiveSourceNamer } from '@/core/archive/relative-archive-source-namer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SourceMember } from '@/tools/shared/archive/source-member.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
 import type { Stats } from 'node:fs';
 import { TarExcludeFilter } from './tar-exclude-filter.js';
 import type { TarSourceCollecting } from './tar-source-collecting.js';

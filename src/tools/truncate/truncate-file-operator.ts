@@ -6,7 +6,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
-import { RuntimePathOperator } from '@/tools/shared/fs/runtime-path-operator.js';
+import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
 import type { TruncateApplier } from './truncate-applier.js';
 import type { TruncateInput } from './truncate-input.js';
 import { TruncateSizeParser } from './truncate-size-parser.js';

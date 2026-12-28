@@ -1,12 +1,12 @@
 import type * as tar from 'tar-stream';
-import type { ArchiveOutputWriting } from '@/tools/shared/archive/archive-output-writing.js';
+import type { ArchiveOutputWriting } from '@/core/archive/archive-output-writing.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { GzipCompressing } from '@/tools/shared/gzip/gzip-compressing.js';
-import { NodeGzipCompressor } from '@/tools/shared/gzip/node-gzip-compressor.js';
+import type { GzipCompressing } from '@/core/archive/gzip/gzip-compressing.js';
+import { NodeGzipCompressor } from '@/core/archive/gzip/node-gzip-compressor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveOutputWriter } from '@/tools/shared/archive/safe-archive-output-writer.js';
+import { SafeArchiveOutputWriter } from '@/core/archive/safe-archive-output-writer.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import type { TarArchiveFinalizing } from './tar-archive-finalizing.js';

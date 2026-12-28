@@ -1,5 +1,5 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { PathChangeToolHandler } from '@/tools/shared/fs/path-change-tool-handler.js';
+import { PathChangeToolHandler } from '@/core/fs/path-tools/path-change-tool-handler.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';

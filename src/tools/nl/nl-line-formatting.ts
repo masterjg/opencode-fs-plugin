@@ -1,6 +1,6 @@
 import type { NlInput } from './nl-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
+import type { TextLine } from '@/core/text/text-line.js';
 
 /** Formats nl output rows and decides which lines receive numbers. */
 export interface NlLineFormatting {

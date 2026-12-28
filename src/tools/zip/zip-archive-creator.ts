@@ -1,5 +1,5 @@
-import type { ArchiveInputResolving } from '@/tools/shared/archive/archive-input-resolving.js';
-import { ArchiveTargetModeResolver } from '@/tools/shared/archive/archive-target-mode-resolver.js';
+import type { ArchiveInputResolving } from '@/core/archive/archive-input-resolving.js';
+import { ArchiveTargetModeResolver } from '@/core/archive/archive-target-mode-resolver.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -8,13 +8,13 @@ import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 import type { ZipArchiveCreating } from './zip-archive-creating.js';
 import type { ZipInput } from './zip-input.js';
-import type { ZipMember } from '@/tools/shared/zip/zip-member.js';
-import type { ZipPathArchiveCreation } from '@/tools/shared/zip/zip-path-archive-creation.js';
-import { ZipPathArchiveCreator } from '@/tools/shared/zip/zip-path-archive-creator.js';
+import type { ZipMember } from '@/core/archive/zip/zip-member.js';
+import type { ZipPathArchiveCreation } from '@/core/archive/zip/zip-path-archive-creation.js';
+import { ZipPathArchiveCreator } from '@/core/archive/zip/zip-path-archive-creator.js';
 import type { ZipSourceCollecting } from './zip-source-collecting.js';
 import { ZipSourceCollector } from './zip-source-collector.js';
-import type { ZipStreamArchiveCreation } from '@/tools/shared/zip/zip-stream-archive-creation.js';
-import { ZipStreamArchiveCreator } from '@/tools/shared/zip/zip-stream-archive-creator.js';
+import type { ZipStreamArchiveCreation } from '@/core/archive/zip/zip-stream-archive-creation.js';
+import { ZipStreamArchiveCreator } from '@/core/archive/zip/zip-stream-archive-creator.js';
 
 /** Routes ZIP creation to path collection or stream input handling. */
 export class ZipArchiveCreator implements ZipArchiveCreating {

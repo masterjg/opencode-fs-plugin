@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { TruncateHandler } from '@/tools/truncate/truncate-handler.js';
 import type { TruncateInput } from '@/tools/truncate/truncate-input.js';
 import { TruncateSchema } from '@/tools/truncate/truncate-schema.js';

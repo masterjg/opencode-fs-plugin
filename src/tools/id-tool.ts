@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { IdHandler } from '@/tools/id/id-handler.js';
 import type { IdInput } from '@/tools/id/id-input.js';
 import { IdSchema } from '@/tools/id/id-schema.js';

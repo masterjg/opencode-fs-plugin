@@ -1,4 +1,4 @@
-import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
+import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
@@ -10,8 +10,8 @@ import type { PasteJoiner } from './paste-joiner.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextResultBuilder } from '@/tools/shared/text/text-result-builder.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { TextUtilities } from '@/core/support/text/text-utilities.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';

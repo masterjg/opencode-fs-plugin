@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { PsHandler } from '@/tools/ps/ps-handler.js';
 import type { PsInput } from '@/tools/ps/ps-input.js';
 import { PsSchema } from '@/tools/ps/ps-schema.js';

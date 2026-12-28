@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { RuntimePathOperator } from '@/tools/shared/fs/runtime-path-operator.js';
+import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
 import type { Stats } from 'node:fs';
 import type { TouchFileApplier } from './touch-file-applier.js';
 import type { TouchInput } from './touch-input.js';

@@ -1,13 +1,13 @@
-import type { ArchiveDirectoryCreating } from '@/tools/shared/archive/archive-directory-creating.js';
-import type { ArchiveExtractionRunning } from '@/tools/shared/archive/archive-extraction-running.js';
-import { NormalizingArchiveDirectoryMaker } from '@/tools/shared/archive/normalizing-archive-directory-maker.js';
-import { PlannedExtractionRunner } from '@/tools/shared/archive/planned-extraction-runner.js';
-import type { PlannedZipEntry } from '@/tools/shared/zip/planned-zip-entry.js';
+import type { ArchiveDirectoryCreating } from '@/core/archive/archive-directory-creating.js';
+import type { ArchiveExtractionRunning } from '@/core/archive/archive-extraction-running.js';
+import { NormalizingArchiveDirectoryMaker } from '@/core/archive/normalizing-archive-directory-maker.js';
+import { PlannedExtractionRunner } from '@/core/archive/planned-extraction-runner.js';
+import type { PlannedZipEntry } from '@/core/archive/zip/planned-zip-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ZipArchiveExtracting } from './zip-archive-extracting.js';
-import type { ZipEntryMaterializing } from '@/tools/shared/zip/zip-entry-materializing.js';
-import { ZipEntryStreamMaterializer } from '@/tools/shared/zip/zip-entry-stream-materializer.js';
+import type { ZipEntryMaterializing } from '@/core/archive/zip/zip-entry-materializing.js';
+import { ZipEntryStreamMaterializer } from '@/core/archive/zip/zip-entry-stream-materializer.js';
 
 /** Extracts planned ZIP entries with materialization and directory modes. */
 export class ZipArchiveExtractor implements ZipArchiveExtracting {

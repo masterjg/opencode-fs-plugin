@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { CpioHandler } from '@/tools/cpio/cpio-handler.js';
 import type { CpioInput } from '@/tools/cpio/cpio-input.js';
 import { CpioSchema } from '@/tools/cpio/cpio-schema.js';

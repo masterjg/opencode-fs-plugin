@@ -1,4 +1,4 @@
-import type { ArchiveEntryKind } from '@/tools/shared/archive/archive-entry-kind.js';
+import type { ArchiveEntryKind } from '@/core/archive/archive-entry-kind.js';
 import type { CpioMember } from './cpio-member.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 

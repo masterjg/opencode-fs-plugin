@@ -1,12 +1,12 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { EtcPasswdUserDirectory } from '@/tools/shared/process/etc-passwd-user-directory.js';
+import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import type { ProcessInfo } from '@/tools/shared/process/process-info.js';
-import { ProcProcessLister } from '@/tools/shared/process/proc-process-lister.js';
-import { ProcProcessReader } from '@/tools/shared/process/proc-process-reader.js';
-import { ProcStatLineParser } from '@/tools/shared/process/proc-stat-line-parser.js';
+import type { ProcessInfo } from '@/core/process/process-info.js';
+import { ProcProcessLister } from '@/core/process/proc-process-lister.js';
+import { ProcProcessReader } from '@/core/process/proc-process-reader.js';
+import { ProcStatLineParser } from '@/core/process/proc-stat-line-parser.js';
 import { PsEntrySorter } from '@/tools/ps/ps-entry-sorter.js';
 import type { PsInput } from '@/tools/ps/ps-input.js';
 import type { PsRow } from '@/tools/ps/ps-row.js';
@@ -19,7 +19,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { TWO } from '@/core/support/numbers/two.js';
-import type { UserLookup } from '@/tools/shared/process/user-lookup.js';
+import type { UserLookup } from '@/core/process/user-lookup.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const SORT_DEFAULT = 'pid';

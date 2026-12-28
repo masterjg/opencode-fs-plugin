@@ -1,9 +1,9 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { GzipDecompressing } from '@/tools/shared/gzip/gzip-decompressing.js';
-import { NodeGzipDecompressor } from '@/tools/shared/gzip/node-gzip-decompressor.js';
+import type { GzipDecompressing } from '@/core/archive/gzip/gzip-decompressing.js';
+import { NodeGzipDecompressor } from '@/core/archive/gzip/node-gzip-decompressor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TransformMode } from '@/tools/shared/gzip/transform-mode.js';
+import type { TransformMode } from '@/core/archive/gzip/transform-mode.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Gunzip transform mode stripping a suffix and decompressing gzip data. */

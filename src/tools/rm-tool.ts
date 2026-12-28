@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { RmHandler } from '@/tools/rm/rm-handler.js';
 import type { RmInput } from '@/tools/rm/rm-input.js';
 import { RmSchema } from '@/tools/rm/rm-schema.js';

@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SourceMember } from '@/tools/shared/archive/source-member.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
 
 /** Collects requested tar sources and their directory descendants. */
 export interface TarSourceCollecting {

@@ -3,13 +3,13 @@ import type { FoldInput } from './fold-input.js';
 import { FoldLineWrapper } from './fold-line-wrapper.js';
 import type { FoldLineWrapping } from './fold-line-wrapping.js';
 import type { IO } from '@/core/contracts/io.js';
-import { JoinedResultBuilder } from '@/tools/shared/text/joined-result-builder.js';
-import type { LineTextInput } from '@/tools/shared/text/line-text-input.js';
+import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
+import type { LineTextInput } from '@/core/text/line-text-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
-import type { TextResultBuilder } from '@/tools/shared/text/text-result-builder.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import type { TextLine } from '@/core/text/text-line.js';
+import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

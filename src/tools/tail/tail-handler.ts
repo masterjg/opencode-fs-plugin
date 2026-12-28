@@ -16,7 +16,7 @@ import type { TailInput } from './tail-input.js';
 import type { TailRange } from './tail-range.js';
 import type { TailRangeSelecting } from './tail-range-selecting.js';
 import { TailRangeSelector } from './tail-range-selector.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

@@ -4,7 +4,7 @@ import type { CutRange } from './cut-range.js';
 import type { CutRangeSelecting } from './cut-range-selecting.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
+import type { TextLine } from '@/core/text/text-line.js';
 import type { TextUtilities } from '@/core/support/text/text-utilities.js';
 
 const DEFAULT_DELIMITER = '\t';

@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { CurlHandler } from '@/tools/curl/curl-handler.js';
 import type { CurlInput } from '@/tools/curl/curl-input.js';
 import { CurlSchema } from '@/tools/curl/curl-schema.js';

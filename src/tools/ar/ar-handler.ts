@@ -2,7 +2,7 @@ import type { ArArchiveCreating } from './ar-archive-creating.js';
 import type { ArArchiveExtracting } from './ar-archive-extracting.js';
 import { ArArchiveExtractor } from './ar-archive-extractor.js';
 import { ArArchiveWriter } from './ar-archive-writer.js';
-import { ArchiveModeHandler } from '@/tools/shared/archive/archive-mode-handler.js';
+import { ArchiveModeHandler } from '@/core/archive/archive-mode-handler.js';
 import type { ArInput } from './ar-input.js';
 import type { ArMember } from './ar-member.js';
 import { ArMemberDecoder } from './ar-member-decoder.js';

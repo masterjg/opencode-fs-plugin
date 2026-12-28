@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { UnzipHandler } from '@/tools/unzip/unzip-handler.js';
 import type { UnzipInput } from '@/tools/unzip/unzip-input.js';
 import { UnzipSchema } from '@/tools/unzip/unzip-schema.js';

@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { OdHandler } from '@/tools/od/od-handler.js';
 import type { OdInput } from '@/tools/od/od-input.js';
 import { OdSchema } from '@/tools/od/od-schema.js';

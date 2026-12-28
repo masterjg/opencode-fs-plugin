@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { NlHandler } from '@/tools/nl/nl-handler.js';
 import type { NlInput } from '@/tools/nl/nl-input.js';
 import { NlSchema } from '@/tools/nl/nl-schema.js';

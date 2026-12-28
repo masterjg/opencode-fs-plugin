@@ -1,5 +1,5 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
+import type { TextLine } from '@/core/text/text-line.js';
 import type { UniqInput } from './uniq-input.js';
 
 /** Deduplicates adjacent text lines according to uniq options. */

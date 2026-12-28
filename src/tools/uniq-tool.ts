@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { UniqHandler } from '@/tools/uniq/uniq-handler.js';
 import type { UniqInput } from '@/tools/uniq/uniq-input.js';
 import { UniqSchema } from '@/tools/uniq/uniq-schema.js';

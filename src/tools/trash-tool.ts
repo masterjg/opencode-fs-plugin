@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { TrashHandler } from '@/tools/trash/trash-handler.js';
 import type { TrashInput } from '@/tools/trash/trash-input.js';
 import { TrashSchema } from '@/tools/trash/trash-schema.js';

@@ -2,7 +2,7 @@ import type { NlInput } from './nl-input.js';
 import type { NlLineFormatting } from './nl-line-formatting.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIX } from '@/core/support/numbers/six.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
+import type { TextLine } from '@/core/text/text-line.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const BLANK = ' ';

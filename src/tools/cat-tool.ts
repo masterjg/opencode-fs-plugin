@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { CatHandler } from '@/tools/cat/cat-handler.js';
 import type { CatInput } from '@/tools/cat/cat-input.js';
 import { CatSchema } from '@/tools/cat/cat-schema.js';

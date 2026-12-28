@@ -1,5 +1,5 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { PathChangeToolHandler } from '@/tools/shared/fs/path-change-tool-handler.js';
+import { PathChangeToolHandler } from '@/core/fs/path-tools/path-change-tool-handler.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';

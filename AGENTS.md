@@ -47,13 +47,17 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
   readonly helpers, bitwise, regex, text, truthiness.
 - `src/core/runtime/` — system runtime, async scope, streams, concurrency.
 - `src/core/fs/` — filesystem services: mode codec, identity, traversal, file
-  type detection, paths, copy, output.
+  type detection, paths, copy, output, path tools, mountinfo.
 - `src/core/sandbox/` — sandbox path and target resolution services.
+- `src/core/archive/` — shared archive extraction/creation services, with
+  format-specific subfolders `zip/` and `gzip/`.
+- `src/core/text/` — shared text input, line mapping, and result builders.
+- `src/core/process/` — `/proc` process, signal, and passwd lookup services.
 - `src/core/schema/`, `execution/`, `environment/`, `input/`, `jobs/`,
-  `permissions/` — domain contracts and implementations (some slices are still
-  placeholders).
-- `src/plugin/` and `src/tools/` — plugin integration and tool
-  implementations, grouped by tool.
+  `permissions/`, `catalog/` — domain contracts and implementations.
+- `src/plugin/` — plugin integration.
+- `src/tools/` — one `*-tool.ts` spec per tool plus its matching per-tool
+  folder for tool-specific implementations; shared logic lives in `src/core/`.
 - `src.old/` and `test.old/` — reference copies of the previous
   implementation during the rewrite. Do not edit them.
 - `test/unit/` — mirrors `src/core/`; `test/support/` — shared fixtures and

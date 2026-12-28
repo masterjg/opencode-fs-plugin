@@ -1,4 +1,4 @@
-import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
+import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CommInput } from './comm-input.js';
 import type { CommLineMerger } from './comm-line-merger.js';
@@ -12,7 +12,7 @@ import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextResultBuilder } from '@/tools/shared/text/text-result-builder.js';
+import type { TextResultBuilder } from '@/core/text/text-result-builder.js';
 import type { TextUtilities } from '@/core/support/text/text-utilities.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';

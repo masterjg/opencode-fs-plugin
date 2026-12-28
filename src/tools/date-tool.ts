@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { DateHandler } from '@/tools/date/date-handler.js';
 import type { DateInput } from '@/tools/date/date-input.js';
 import { DateSchema } from '@/tools/date/date-schema.js';

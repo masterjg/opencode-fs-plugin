@@ -5,8 +5,8 @@ import type { Base64Encoding } from './base64-encoding.js';
 import type { Base64Input } from './base64-input.js';
 import { Base64LineWrapper } from './base64-line-wrapper.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CollectedTextInput } from '@/tools/shared/text/collected-text-input.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

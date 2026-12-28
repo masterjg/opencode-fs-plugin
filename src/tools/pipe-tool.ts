@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { PipeHandler } from '@/tools/pipe/pipe-handler.js';
 import type { PipeInput } from '@/tools/pipe/pipe-input.js';
 import { PipeSchema } from '@/tools/pipe/pipe-schema.js';

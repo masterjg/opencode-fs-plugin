@@ -1,8 +1,8 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { ResolvedSignal } from '@/tools/kill/resolved-signal.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SignalCatalog } from '@/tools/shared/process/signal-catalog.js';
-import type { SignalLookup } from '@/tools/shared/process/signal-lookup.js';
+import { SignalCatalog } from '@/core/process/signal-catalog.js';
+import type { SignalLookup } from '@/core/process/signal-lookup.js';
 import type { SignalResolver } from '@/tools/kill/signal-resolver.js';
 
 const DEFAULT_SIGNAL = 'TERM';

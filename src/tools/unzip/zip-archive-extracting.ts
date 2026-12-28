@@ -1,8 +1,8 @@
-import type { PlannedZipEntry } from '@/tools/shared/zip/planned-zip-entry.js';
+import type { PlannedZipEntry } from '@/core/archive/zip/planned-zip-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ZipContents } from '@/tools/shared/zip/zip-contents.js';
+import type { ZipContents } from '@/core/archive/zip/zip-contents.js';
 
 /** Extracts planned ZIP entries into their resolved destination root. */
 export interface ZipArchiveExtracting {

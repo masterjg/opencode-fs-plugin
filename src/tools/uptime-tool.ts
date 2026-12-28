@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { UptimeHandler } from '@/tools/uptime/uptime-handler.js';
 import type { UptimeInput } from '@/tools/uptime/uptime-input.js';
 import { UptimeSchema } from '@/tools/uptime/uptime-schema.js';

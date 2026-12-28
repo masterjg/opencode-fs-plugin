@@ -4,7 +4,7 @@ import type { CatLineNumbering } from './cat-line-numbering.js';
 import type { CatLineRendering } from './cat-line-rendering.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextLine } from '@/tools/shared/text/text-line.js';
+import type { TextLine } from '@/core/text/text-line.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const NEWLINE = '\n';

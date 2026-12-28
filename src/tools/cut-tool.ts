@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { CutHandler } from '@/tools/cut/cut-handler.js';
 import type { CutInput } from '@/tools/cut/cut-input.js';
 import { CutSchema } from '@/tools/cut/cut-schema.js';

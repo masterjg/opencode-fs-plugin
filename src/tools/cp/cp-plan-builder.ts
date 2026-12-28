@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { CopyPlanValidating } from '@/tools/shared/copy/copy-plan-validating.js';
+import type { CopyPlanValidating } from '@/core/fs/copy/copy-plan-validating.js';
 import type { CpDestination } from './cp-destination.js';
 import type { CpEntry } from './cp-entry.js';
 import type { CpFlags } from './cp-flags.js';

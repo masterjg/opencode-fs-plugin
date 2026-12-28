@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { TarHandler } from '@/tools/tar/tar-handler.js';
 import type { TarInput } from '@/tools/tar/tar-input.js';
 import { TarSchema } from '@/tools/tar/tar-schema.js';

@@ -13,7 +13,7 @@ import { CpSourceCopier } from './cp-source-copier.js';
 import type { CpSourcesResolver } from './cp-sources-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
-import { MetadataCopyPlanValidator } from '@/tools/shared/copy/metadata-copy-plan-validator.js';
+import { MetadataCopyPlanValidator } from '@/core/fs/copy/metadata-copy-plan-validator.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

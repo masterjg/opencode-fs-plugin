@@ -1,6 +1,6 @@
-import { CommandRangeOptionValidator } from '@/tools/shared/text/command-range-option-validator.js';
+import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import type { RangeOptionValidating } from '@/tools/shared/text/range-option-validating.js';
+import type { RangeOptionValidating } from '@/core/text/range-option-validating.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TailInput } from './tail-input.js';
 import type { TailRange } from './tail-range.js';

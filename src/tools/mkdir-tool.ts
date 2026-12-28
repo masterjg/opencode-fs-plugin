@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { MkdirHandler } from '@/tools/mkdir/mkdir-handler.js';
 import type { MkdirInput } from '@/tools/mkdir/mkdir-input.js';
 import { MkdirSchema } from '@/tools/mkdir/mkdir-schema.js';

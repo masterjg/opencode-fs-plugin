@@ -7,7 +7,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { StringExtractor } from './string-extractor.js';
 import type { StringsInput } from './strings-input.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

@@ -1,7 +1,7 @@
-import type { ArchiveInputResolving } from '@/tools/shared/archive/archive-input-resolving.js';
-import type { ArchivePathGranting } from '@/tools/shared/archive/archive-path-granting.js';
-import { ArchivePathPermissionGranter } from '@/tools/shared/archive/archive-path-permission-granter.js';
-import { ArchiveTargetModeResolver } from '@/tools/shared/archive/archive-target-mode-resolver.js';
+import type { ArchiveInputResolving } from '@/core/archive/archive-input-resolving.js';
+import type { ArchivePathGranting } from '@/core/archive/archive-path-granting.js';
+import { ArchivePathPermissionGranter } from '@/core/archive/archive-path-permission-granter.js';
+import { ArchiveTargetModeResolver } from '@/core/archive/archive-target-mode-resolver.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import picomatch from 'picomatch';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';

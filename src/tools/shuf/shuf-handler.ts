@@ -1,5 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CollectedTextInput } from '@/tools/shared/text/collected-text-input.js';
+import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -8,7 +8,7 @@ import type { ShufDelimiter } from './shuf-delimiter.js';
 import { ShuffleShufLines } from './shuffle-shuf-lines.js';
 import type { ShufInput } from './shuf-input.js';
 import type { ShufShuffling } from './shuf-shuffling.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

@@ -1,9 +1,9 @@
 import type * as tar from 'tar-stream';
-import { NormalizedSourceMemberReader } from '@/tools/shared/archive/normalized-source-member-reader.js';
+import { NormalizedSourceMemberReader } from '@/core/archive/normalized-source-member-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SourceMember } from '@/tools/shared/archive/source-member.js';
-import type { SourceMemberReading } from '@/tools/shared/archive/source-member-reading.js';
+import type { SourceMember } from '@/core/archive/source-member.js';
+import type { SourceMemberReading } from '@/core/archive/source-member-reading.js';
 import type { Stats } from 'node:fs';
 import type { TarMemberAppending } from './tar-member-appending.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

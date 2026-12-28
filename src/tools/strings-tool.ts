@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { StringsHandler } from '@/tools/strings/strings-handler.js';
 import type { StringsInput } from '@/tools/strings/strings-input.js';
 import { StringsSchema } from '@/tools/strings/strings-schema.js';

@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { GrepHandler } from '@/tools/grep/grep-handler.js';
 import type { GrepInput } from '@/tools/grep/grep-input.js';
 import { GrepSchema } from '@/tools/grep/grep-schema.js';

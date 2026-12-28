@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { ZipHandler } from '@/tools/zip/zip-handler.js';
 import type { ZipInput } from '@/tools/zip/zip-input.js';
 import { ZipSchema } from '@/tools/zip/zip-schema.js';

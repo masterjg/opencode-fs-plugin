@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { ShufHandler } from '@/tools/shuf/shuf-handler.js';
 import type { ShufInput } from '@/tools/shuf/shuf-input.js';
 import { ShufSchema } from '@/tools/shuf/shuf-schema.js';

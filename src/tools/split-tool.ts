@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { SplitHandler } from '@/tools/split/split-handler.js';
 import type { SplitInput } from '@/tools/split/split-input.js';
 import { SplitSchema } from '@/tools/split/split-schema.js';

@@ -14,7 +14,7 @@ import type { SedFileRewriter } from './sed-file-rewriter.js';
 import type { SedInput } from './sed-input.js';
 import type { SedScriptParsing } from './sed-script-parsing.js';
 import type { SedSubstitution } from './sed-substitution.js';
-import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
+import { TextToolHandler } from '@/core/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

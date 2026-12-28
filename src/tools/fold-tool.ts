@@ -1,4 +1,4 @@
-import { CatalogTool } from '@/tools/shared/schema/catalog-tool.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
 import { FoldHandler } from '@/tools/fold/fold-handler.js';
 import type { FoldInput } from '@/tools/fold/fold-input.js';
 import { FoldSchema } from '@/tools/fold/fold-schema.js';

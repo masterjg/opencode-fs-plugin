@@ -1,0 +1,57 @@
+import { expect, it } from 'vitest';
+import { CatalogSchema } from '@/core/schema/catalog-schema.js';
+import { CatalogTool } from '@/core/schema/catalog-tool.js';
+import type { IO } from '@/core/contracts/io.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import { runContextSupport } from '@support/tool/run-context-support.js';
+import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
+import type { ToolHandler } from '@/core/contracts/tool-handler.js';
+import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
+import { ZERO } from '@/core/support/numbers/zero.js';
+
+const makeTool = (): CatalogTool<Record<string, never>> => {
+  const schema = new CatalogSchema({
+    description: 'Demo tool.',
+    mutates: true,
+    name: 'demo',
+    pipeable: false,
+    schema: {
+      kind: 'Object',
+      options: { additionalProperties: false },
+      properties: {},
+    },
+  }, new TypeBoxSchemaBuilder());
+  const handler: ToolHandler<Record<string, never>> = {
+    execute: async (context: Ro<RunContext>, input: Ro<Record<string, never>>, io: Ro<IO>) => {
+      await Promise.resolve();
+      return {
+        metadata: { keys: Object.keys(input).length, piped: io.piped ?? false },
+        stdout: Buffer.from(context.tmpdir),
+      };
+    },
+  };
+  return new CatalogTool<Record<string, never>>(schema, handler);
+};
+
+it('exposes schema metadata and delegates tool execution', async (): Promise<void> => {
+  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
+    const tool = makeTool();
+    expect(tool.description).toBe('Demo tool.');
+    expect(tool.mutates).toBe(true);
+    expect(tool.name).toBe('demo');
+    expect(tool.pipeable).toBe(false);
+    expect(tool.schema.type).toBe('object');
+    const context = runContextSupport.create({
+      runtime: fixture.runtime,
+      sandbox: fixture.sandbox,
+    });
+    const result = await tool.run(
+      context,
+      {},
+      { piped: false },
+    );
+    expect(result.stdout.toString('utf8')).toBe(fixture.runtime.tmpdir());
+    expect(result.metadata).toEqual({ keys: ZERO, piped: false });
+  });
+});
