@@ -1,8 +1,9 @@
+import type { PathsInput } from '@/core/input/paths-input.js';
+
 /** Input for the head tool. */
-export interface HeadInput {
+export interface HeadInput extends PathsInput {
   readonly bytes?: number;
   readonly lines?: number;
-  readonly paths?: readonly string[];
   readonly quiet?: boolean;
   readonly skip?: number;
   readonly verbose?: boolean;

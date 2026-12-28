@@ -1,4 +1,4 @@
+import type { PathsInput } from '@/core/input/paths-input.js';
+
 /** Input for the `sync` tool. */
-export interface SyncInput {
-  readonly paths?: readonly string[];
-}
+export type SyncInput = PathsInput;

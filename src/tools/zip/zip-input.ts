@@ -1,7 +1,9 @@
-import type { ZipOptions } from './zip-options.js';
+import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the `zip` tool. */
-export interface ZipInput extends ZipOptions {
+export interface ZipInput extends PathsInput {
   readonly archive: string;
-  readonly paths?: readonly string[];
+  readonly input?: string;
+  readonly level?: number;
+  readonly member?: string;
 }

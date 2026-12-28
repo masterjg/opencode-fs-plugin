@@ -1,3 +1,4 @@
+
 /** Validated input for the kill tool. */
 export interface KillInput {
   readonly dryRun?: boolean;

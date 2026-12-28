@@ -1,8 +1,9 @@
+import type { PathsInput } from '@/core/input/paths-input.js';
+
 /** Input for the df tool. */
-export interface DfInput {
+export interface DfInput extends PathsInput {
   readonly all?: boolean;
   readonly human?: boolean;
   readonly inodes?: boolean;
-  readonly paths?: readonly string[];
   readonly printType?: boolean;
 }

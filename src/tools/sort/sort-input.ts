@@ -1,5 +1,7 @@
+import type { PathsInput } from '@/core/input/paths-input.js';
+
 /** Input for the sort tool. */
-export interface SortInput {
+export interface SortInput extends PathsInput {
   readonly check?: boolean;
   readonly checkQuiet?: boolean;
   readonly dictionary?: boolean;
@@ -9,9 +11,8 @@ export interface SortInput {
   readonly ignoreCase?: boolean;
   readonly ignoreLeadingBlanks?: boolean;
   readonly ignoreNonPrinting?: boolean;
-  readonly keys?: string[];
+  readonly keys?: readonly string[];
   readonly numeric?: boolean;
-  readonly paths?: string[];
   readonly reverse?: boolean;
   readonly separator?: string;
   readonly stable?: boolean;

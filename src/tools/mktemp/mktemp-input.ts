@@ -1,3 +1,4 @@
+
 /** Input for the `mktemp` tool. */
 export interface MktempInput {
   readonly directory?: boolean;

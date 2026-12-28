@@ -1,11 +1,12 @@
+import type { PathsInput } from '@/core/input/paths-input.js';
+
 /** Input for the du tool. */
-export interface DuInput {
+export interface DuInput extends PathsInput {
   readonly all?: boolean;
   readonly follow?: boolean;
   readonly human?: boolean;
   readonly maxDepth?: number;
   readonly oneFileSystem?: boolean;
-  readonly paths?: readonly string[];
   readonly summarize?: boolean;
   readonly total?: boolean;
 }

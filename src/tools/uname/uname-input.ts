@@ -1,3 +1,4 @@
+
 /** Input for the `uname` tool. */
 export interface UnameInput {
   readonly kernel?: boolean;

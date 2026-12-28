@@ -1,7 +1,8 @@
+
 /** Input for the diff tool. */
 export interface DiffInput {
   readonly brief?: boolean;
-  readonly exclude?: string[];
+  readonly exclude?: readonly string[];
   readonly ignoreCase?: boolean;
   readonly ignoreWhitespace?: boolean;
   readonly left: string;

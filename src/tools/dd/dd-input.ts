@@ -1,3 +1,4 @@
+
 /** Input for the dd tool. */
 export interface DdInput {
   readonly blockSize?: number;

@@ -1,5 +1,7 @@
+import type { PathInput } from '@/core/input/path-input.js';
+
 /** Validated input for the grep tool. */
-export interface GrepInput {
+export interface GrepInput extends PathInput {
   readonly after?: number;
   readonly before?: number;
   readonly context?: number;
@@ -19,8 +21,6 @@ export interface GrepInput {
   readonly noFilename?: boolean;
   readonly noMessages?: boolean;
   readonly onlyMatching?: boolean;
-  readonly path?: string;
-  readonly paths?: readonly string[];
   readonly pattern: string;
   readonly recursive?: boolean;
   readonly withFilename?: boolean;

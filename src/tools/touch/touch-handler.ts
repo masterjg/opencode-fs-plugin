@@ -3,6 +3,7 @@ import { PathChangeToolHandler } from '@/core/fs/path-tools/path-change-tool-han
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
+import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TouchFileApplier } from './touch-file-applier.js';
 import type { TouchInput } from './touch-input.js';
@@ -12,7 +13,7 @@ import type { TouchTimeResolver } from './touch-time-resolver.js';
 import type { TouchTimes } from './touch-times.js';
 
 /** Handler implementing the `touch` tool. */
-export class TouchHandler extends PathChangeToolHandler<TouchInput> {
+export class TouchHandler extends PathChangeToolHandler<TouchInput> implements ToolHandler<TouchInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<TouchInput>): Promise<ToolResult> {
     const metadata = new RuntimeFileMetadataReader({
       errors: new ErrnoErrorNormalizer(),

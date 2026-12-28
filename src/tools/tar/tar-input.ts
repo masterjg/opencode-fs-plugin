@@ -1,7 +1,14 @@
-import type { TarOptions } from './tar-options.js';
+import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the `tar` tool. */
-export interface TarInput extends TarOptions {
+export interface TarInput extends PathsInput {
   readonly archive: string;
+  readonly directory?: string;
+  readonly exclude?: readonly string[];
+  readonly gzip?: boolean;
+  readonly input?: string;
+  readonly member?: string;
   readonly mode: 'create' | 'list' | 'extract';
+  readonly stripComponents?: number;
+  readonly verbose?: boolean;
 }

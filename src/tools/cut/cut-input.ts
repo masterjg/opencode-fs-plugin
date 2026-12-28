@@ -1,5 +1,7 @@
+import type { PathsInput } from '@/core/input/paths-input.js';
+
 /** Input for the cut tool. */
-export interface CutInput {
+export interface CutInput extends PathsInput {
   readonly bytes?: string;
   readonly characters?: string;
   readonly complement?: boolean;
@@ -7,5 +9,4 @@ export interface CutInput {
   readonly fields?: string;
   readonly onlyDelimited?: boolean;
   readonly outputDelimiter?: string;
-  readonly paths?: readonly string[];
 }

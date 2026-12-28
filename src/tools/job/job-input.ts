@@ -1,3 +1,4 @@
+
 /** Validated input for the background job control tool. */
 export interface JobInput {
   readonly cancel?: boolean;

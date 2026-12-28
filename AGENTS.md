@@ -21,6 +21,13 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 - **Inject collaborators.** Pass dependencies through constructors as
   `Ro<T>` interfaces. Compose small focused classes instead of duplicating
   logic or reaching for global state.
+- **Tool folder contract.** Every `src/tools/<tool>/` has `<tool>-input.ts`,
+  `<tool>-schema.ts`, `<tool>-schema.json`, and `<tool>-handler.ts`. Input
+  types keep readonly fields and extend the matching `src/core/input/`
+  contract when they accept paths, sources, or files (`PathsInput`,
+  `PathInput`, `FilesInput`, `SourcesInput`). Do not split input fields into
+  `*-options.ts` unless helpers share that partial shape; name helper files
+  after their behavior and keep shared logic in `src/core/`.
 - **Tests stay functional.** The class/interface rule applies to `src/`.
   `.test.ts` files contain only simple constants and `it` blocks. Shared
   helpers and fixtures live in `test/support/` as single-export objects;

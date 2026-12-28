@@ -1,3 +1,4 @@
+
 /** Input for the `uptime` tool. */
 export interface UptimeInput {
   readonly loadAverage?: boolean;

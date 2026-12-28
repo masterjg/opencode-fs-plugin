@@ -1,10 +1,8 @@
+import type { FilesInput } from '@/core/input/files-input.js';
 import type { HashAlgorithm } from './hash-algorithm.js';
 
 /** Validated input for the hash tool. */
-export interface HashInput {
+export interface HashInput extends FilesInput {
   readonly algorithm?: HashAlgorithm;
-  readonly files?: readonly string[];
-  readonly path?: string;
-  readonly paths?: readonly string[];
   readonly tag?: boolean;
 }

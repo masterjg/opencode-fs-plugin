@@ -1,3 +1,4 @@
+
 /** Input for the split tool. */
 export interface SplitInput {
   readonly additionalSuffix?: string;

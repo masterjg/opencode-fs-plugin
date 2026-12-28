@@ -1,3 +1,4 @@
+
 /** Input for the `command` tool. */
 export interface CommandInput {
   readonly args?: readonly string[];

@@ -1,6 +1,7 @@
+import type { PathsInput } from '@/core/input/paths-input.js';
+
 /** Input for the paste tool. */
-export interface PasteInput {
+export interface PasteInput extends PathsInput {
   readonly delimiters?: string;
-  readonly paths?: string[];
   readonly serial?: boolean;
 }

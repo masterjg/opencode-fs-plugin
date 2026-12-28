@@ -1,3 +1,4 @@
+
 /** Validated input for the pgrep tool. */
 export interface PgrepInput {
   readonly count?: boolean;

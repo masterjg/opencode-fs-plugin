@@ -8,11 +8,12 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { StringExtractor } from './string-extractor.js';
 import type { StringsInput } from './strings-input.js';
 import { TextToolHandler } from '@/core/text/text-tool-handler.js';
+import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 /** Executes strings requests over files or stdin. */
-export class StringsHandler extends TextToolHandler<StringsInput> {
+export class StringsHandler extends TextToolHandler<StringsInput> implements ToolHandler<StringsInput> {
   /** Executes one strings request and joins extracted runs. */
   public async execute(
     ctx: Ro<RunContext>,
