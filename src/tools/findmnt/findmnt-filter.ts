@@ -1,5 +1,5 @@
 import type { FindmntInput } from '@/tools/findmnt/findmnt-input.js';
-import type { FindmntRow } from '@/tools/findmnt/findmnt-row.js';
+import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
@@ -19,15 +19,15 @@ export class FindmntFilter {
   private readonly zero: number = ZERO;
 
   /** Filters rows by filesystem type and normalized path filters. */
-  public filter(rows: readonly Ro<FindmntRow>[], input: Ro<FindmntInput>): FindmntRow[] {
+  public filter(rows: readonly Ro<MountInfo>[], input: Ro<FindmntInput>): MountInfo[] {
     const filters: string[] = this.normalize(input.paths ?? []);
     return rows
-      .filter((row: Ro<FindmntRow>): boolean => typeof input.fsType === 'undefined' || row.fsType === input.fsType)
-      .filter((row: Ro<FindmntRow>): boolean => this.matchesPath(row, filters));
+      .filter((row: Ro<MountInfo>): boolean => typeof input.fsType === 'undefined' || row.fsType === input.fsType)
+      .filter((row: Ro<MountInfo>): boolean => this.matchesPath(row, filters));
   }
 
   /** Checks whether a row matches any normalized path filter. */
-  private matchesPath(row: Ro<FindmntRow>, filters: readonly string[]): boolean {
+  private matchesPath(row: Ro<MountInfo>, filters: readonly string[]): boolean {
     if (filters.length === this.zero) {
       return true;
     }

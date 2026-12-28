@@ -43,7 +43,7 @@ export class CurlResponseDeliverer {
 
   public constructor(runtime: Ro<Runtime>) {
     this.bodyReader = new CurlResponseBodyReader();
-    this.downloader = new CurlFileDownloader(runtime, this.bodyReader);
+    this.downloader = new CurlFileDownloader(runtime);
   }
 
   private static algorithmFor(value: string): 'md5' | 'sha1' | 'sha256' | 'sha512' {

@@ -2,6 +2,8 @@ import { expect, it } from 'vitest';
 import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
 import type { PermissionContext } from '@/core/permissions/permission-context.js';
 import type { PermissionGate } from '@/core/permissions/permission-gate.js';
+import type { PermissionInfoSnapshot } from '@/core/permissions/permission-info-snapshot.js';
+import type { PermissionRule } from '@/core/permissions/permission-rule.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import { RecordingValues } from '@support/plugin/recording-values.js';
 import { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
@@ -18,13 +20,13 @@ const identity: PermissionContext = {
   sessionID: 'session-1',
 };
 
-const allowRule = {
+const allowRule: PermissionRule = {
   action: 'fs_demo',
   effect: 'allow',
   resource: 'a',
 };
 
-const denyRule = {
+const denyRule: PermissionRule = {
   action: 'fs_demo',
   effect: 'deny',
   resource: 'b',
@@ -38,9 +40,9 @@ const permissionSource = {
 
 const makeSource = (
   calls: Ro<RecordingValues>,
-  result: Readonly<Record<string, unknown>>,
-): { readonly get: (input: unknown) => Promise<Readonly<Record<string, unknown>>> } => ({
-  get: async (input: unknown): Promise<Readonly<Record<string, unknown>>> => {
+  result: PermissionInfoSnapshot,
+): { readonly get: (input: unknown) => Promise<PermissionInfoSnapshot> } => ({
+  get: async (input: unknown): Promise<PermissionInfoSnapshot> => {
     await Promise.resolve();
     calls.add(input);
     return result;

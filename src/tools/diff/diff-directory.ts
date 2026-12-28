@@ -3,12 +3,12 @@ import type { DiffDirectoryEntry } from './diff-directory-entry.js';
 import { DiffDirectoryTree } from './diff-directory-tree.js';
 import type { DiffEntry } from './diff-entry.js';
 import type { DiffInput } from './diff-input.js';
-import type { DiffPair } from './diff-pair.js';
-
 import type { DiffTargets } from './diff-targets.js';
 
 import type { FormatDiff } from './format-diff.js';
+
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import type { PathPair } from '@/core/contracts/path-pair.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { THREE } from '@/core/support/numbers/three.js';
@@ -54,7 +54,7 @@ export class DiffDirectory {
     if (typeof immediate !== 'undefined') {
       return immediate;
     }
-    const pair: DiffPair = {
+    const pair: PathPair = {
       left: targets.left.full,
       right: targets.right.full,
     };

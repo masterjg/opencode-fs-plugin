@@ -1,5 +1,5 @@
 
-import type { FindmntRow } from '@/tools/findmnt/findmnt-row.js';
+import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const HEADER = 'TARGET SOURCE FSTYPE OPTIONS';
@@ -12,7 +12,7 @@ export class FindmntTableFormatter {
   private readonly separator: string = SEPARATOR;
 
   /** Formats one mount entry as a findmnt row. */
-  public format(row: Ro<FindmntRow>): string {
+  public format(row: Ro<MountInfo>): string {
     return [
       row.target,
       row.source,

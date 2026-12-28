@@ -38,7 +38,7 @@
         "kind": "Record",
         "pattern": "^[\\s\\S]*$",
         "value": {
-          "kind": "Unknown"
+          "kind": "String"
         },
         "optional": true,
         "options": {

@@ -8,7 +8,6 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { TrashBatch } from './trash-batch.js';
-import type { TrashManaging } from './trash-managing.js';
 import type { TrashPaths } from './trash-paths.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -17,7 +16,7 @@ const TRASH_INFO_MODE = 0o600;
 const TRASH_ROOT_NAME = 'Trash';
 
 /** XDG home-trash manager with unique names and explicit `.trashinfo` records. */
-export class XdgHomeTrash implements TrashManaging {
+export class XdgHomeTrash {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly rootName: string = TRASH_ROOT_NAME;

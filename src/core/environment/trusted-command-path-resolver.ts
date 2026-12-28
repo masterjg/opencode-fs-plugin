@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
-import type { CommandPathResolver } from './command-path-resolver.js';
 import type { ErrorNormalizer } from '../support/errors/error-normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { Ro } from '../support/readonly/ro.js';
@@ -22,7 +21,7 @@ interface CommandPathSuccess {
 type CommandPathResult = CommandPathFailure | CommandPathSuccess;
 
 /** Validates absolute command roots outside the project and filesystem root. */
-export class TrustedCommandPathResolver implements CommandPathResolver {
+export class TrustedCommandPathResolver {
   private readonly dependencies: Ro<CommandPathResolverDependencies>;
 
   public constructor(dependencies: Ro<CommandPathResolverDependencies>) {

@@ -1,5 +1,3 @@
-import type { WaiverClasses } from './waiver-classes.js';
-
 const HARD_DENY_CLASSES: readonly string[] = [
   'fcntl-modify',
   'privilege',
@@ -17,6 +15,6 @@ const HARD_DENY_CLASSES: readonly string[] = [
 ];
 
 /** Procage hard-deny classes waived by the command policy builder. */
-export class HardDenyClasses implements WaiverClasses {
+export class HardDenyClasses {
   public readonly classes: readonly string[] = HARD_DENY_CLASSES;
 }

@@ -1,13 +1,13 @@
 import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-checking.js';
 import type { DiffEntry } from './diff-entry.js';
 import type { DiffInput } from './diff-input.js';
-import type { DiffPair } from './diff-pair.js';
-
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
+import type { PathPair } from '@/core/contracts/path-pair.js';
 import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -55,7 +55,7 @@ export class DiffDirectoryEntry {
 
   /** Builds the text entry for a name present only in one directory. */
   public missingItem(
-    pair: Ro<DiffPair>,
+    pair: Ro<PathPair>,
     name: string,
     leftExists: boolean,
   ): DiffEntry {

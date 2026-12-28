@@ -1,7 +1,5 @@
-import type { CurlPermissionDenial } from './curl-permission-denial.js';
-
 /** Error wrapper carrying the original host permission failure. */
-export class CurlPermissionFailure extends Error implements CurlPermissionDenial {
+export class CurlPermissionFailure extends Error {
   public readonly original: unknown;
 
   public constructor(original: unknown) {

@@ -1,10 +1,12 @@
-import { FIVE } from '@/core/support/numbers/five.js';
+import type { AgentInfoQuery } from '@/core/permissions/agent-info-query.js';
 import { HostPermissionRulesReader } from '@/core/permissions/host-permission-rules-reader.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { PermissionContext } from '@/core/permissions/permission-context.js';
+import type { PermissionInfoSnapshot } from '@/core/permissions/permission-info-snapshot.js';
 import type { PermissionRule } from '@/core/permissions/permission-rule.js';
+import type { PermissionRuleCandidate } from '@/core/permissions/permission-rule-candidate.js';
 import type { PermissionRules } from '@/core/permissions/permission-rules.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
 
 const CONTEXT: PermissionContext = {
   agent: 'a',
@@ -25,7 +27,7 @@ const VALID_AGENT_RULES: readonly PermissionRule[] = [
   rule('ask', '/tmp/b/**'),
   rule('deny', '/tmp/c/**'),
 ];
-const MIXED_RULES: readonly unknown[] = [
+const MIXED_RULES: readonly (PermissionRuleCandidate | null)[] = [
   ...VALID_AGENT_RULES,
   null,
   {},
@@ -45,7 +47,7 @@ const readWithLocation = async (): Promise<{
   const calls: string[] = [];
   const sources = {
     agent: {
-      get: async (input: Ro<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>>> => {
+      get: async (input: unknown): Promise<PermissionInfoSnapshot> => {
         await Promise.resolve();
         calls.push(`agent:${JSON.stringify(input)}`);
         return { data: { permissions: MIXED_RULES } };
@@ -53,7 +55,7 @@ const readWithLocation = async (): Promise<{
     },
     location: { directory: '/workspace' },
     session: {
-      get: async (input: Ro<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>>> => {
+      get: async (input: unknown): Promise<PermissionInfoSnapshot> => {
         await Promise.resolve();
         calls.push(`session:${JSON.stringify(input)}`);
         return { permissions: SESSION_RULES };
@@ -66,15 +68,15 @@ const readWithLocation = async (): Promise<{
 
 const readWithoutLocation = async (): Promise<{
   readonly empty: PermissionRules;
-  readonly inputs: readonly Ro<Record<string, unknown>>[];
+  readonly inputs: readonly AgentInfoQuery[];
   readonly rules: PermissionRules;
 }> => {
-  const inputs: Ro<Record<string, unknown>>[] = [];
+  const inputs: AgentInfoQuery[] = [];
   const agent = {
-    get: async (input: Ro<Record<string, unknown>>): Promise<Readonly<Record<string, unknown>>> => {
+    get: async (input: AgentInfoQuery): Promise<PermissionInfoSnapshot> => {
       await Promise.resolve();
       inputs.push(input);
-      return { data: FIVE, permissions: SESSION_RULES };
+      return { data: null, permissions: SESSION_RULES };
     },
   };
   const rules: PermissionRules = await new HostPermissionRulesReader({ agent }).read(CONTEXT);
@@ -86,6 +88,21 @@ const readWithoutLocation = async (): Promise<{
   };
 };
 
+const malformedSession = (): SessionInfoSource => {
+  const source: SessionInfoSource = {
+    get: async (): Promise<null> => {
+      await Promise.resolve();
+      return null;
+    },
+  };
+  Reflect.set(
+    source,
+    'get',
+    ONE,
+  );
+  return source;
+};
+
 const readMalformed = async (): Promise<{
   readonly malformedRules: PermissionRules;
   readonly nullRules: PermissionRules;
@@ -93,7 +110,7 @@ const readMalformed = async (): Promise<{
 }> => {
   const malformed = {
     agent: null,
-    session: { get: ONE },
+    session: malformedSession(),
   };
   const nullResult = {
     get: async (): Promise<null> => {

@@ -1,11 +1,10 @@
 import { Buffer } from 'node:buffer';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 
-import type { CurlBodyDigests } from './curl-body-digests.js';
+import { CurlBodyAccumulator } from './curl-body-accumulator.js';
 
+import type { CurlBodyDigests } from './curl-body-digests.js';
 import type { CurlBodyReadRequest } from './curl-body-read-request.js';
-import type { CurlBodyState } from './curl-body-state.js';
-import { CurlChecksumBodyHasher } from './curl-checksum-body-hasher.js';
 import type { CurlCollectedBody } from './curl-collected-body.js';
 import type { CurlDigestingStream } from './curl-digesting-stream.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
@@ -18,17 +17,25 @@ import { ZERO } from '@/core/support/numbers/zero.js';
 export class CurlResponseBodyReader {
   private readonly reader: BufferedStreamReader;
 
-  private readonly zero: number = ZERO;
-
   public constructor(
     reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer()),
   ) {
     this.reader = reader;
   }
 
+  /** Streams response chunks with progressive byte counts and final digests. */
+  public static digestStream(request: Ro<CurlBodyReadRequest>): CurlDigestingStream {
+    const state: CurlBodyAccumulator = new CurlBodyAccumulator(request.checksum);
+    return {
+      bytes: (): number => state.bytes(),
+      digests: (): CurlBodyDigests => state.digester.digests(),
+      stream: CurlResponseBodyReader.digestingChunks(request, state),
+    };
+  }
+
   private static async *digestingChunks(
     request: Ro<CurlBodyReadRequest>,
-    state: Ro<CurlBodyState>,
+    state: Ro<CurlBodyAccumulator>,
   ): AsyncGenerator<Buffer> {
     for await (const chunk of CurlResponseBodyReader.responseChunks(request)) {
       state.add(chunk.length);
@@ -58,31 +65,10 @@ export class CurlResponseBodyReader {
   }
 
   public async collect(request: Ro<CurlBodyReadRequest>): Promise<CurlCollectedBody> {
-    const state: CurlBodyState = this.state(request);
+    const state: CurlBodyAccumulator = new CurlBodyAccumulator(request.checksum);
     const body: Buffer = await this.reader.collect(
       CurlResponseBodyReader.digestingChunks(request, state),
     );
     return { body, ...state.digester.digests() };
-  }
-
-  public digestStream(request: Ro<CurlBodyReadRequest>): CurlDigestingStream {
-    const state: CurlBodyState = this.state(request);
-    return {
-      bytes: (): number => state.bytes(),
-      digests: (): CurlBodyDigests => state.digester.digests(),
-      stream: CurlResponseBodyReader.digestingChunks(request, state),
-    };
-  }
-
-  private state(request: Ro<CurlBodyReadRequest>): CurlBodyState {
-    let bytes: number = this.zero;
-    const digester: CurlChecksumBodyHasher = new CurlChecksumBodyHasher(request.checksum);
-    return {
-      add: (count: number): void => {
-        bytes += count;
-      },
-      bytes: (): number => bytes,
-      digester,
-    };
   }
 }

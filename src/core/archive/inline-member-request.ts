@@ -5,7 +5,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 /** Request for reading one inline or stdin archive member. */
 export interface InlineMemberRequest {
   readonly archive: Ro<ResolvedTarget>;
-  readonly input?: unknown;
+  readonly input?: string | undefined;
   readonly io: Ro<IO>;
   readonly member?: string | undefined;
 }

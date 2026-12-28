@@ -3,10 +3,10 @@ import type { AbortSignalChecking } from '@/core/runtime/abort/abort-signal-chec
 import type { DiffDirectoryEntry } from './diff-directory-entry.js';
 import type { DiffEntry } from './diff-entry.js';
 import type { DiffInput } from './diff-input.js';
-import type { DiffPair } from './diff-pair.js';
-
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
+
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import type { PathPair } from '@/core/contracts/path-pair.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
@@ -41,7 +41,7 @@ export class DiffDirectoryTree {
 
   private static async statsFor(
     ctx: Ro<RunContext>,
-    paths: Ro<DiffPair>,
+    paths: Ro<PathPair>,
   ): Promise<OptionalPairStats> {
     const left: Stats | undefined = await DiffDirectoryTree.optionalLstat(ctx, paths.left);
     const right: Stats | undefined = await DiffDirectoryTree.optionalLstat(ctx, paths.right);
@@ -55,7 +55,7 @@ export class DiffDirectoryTree {
   public async collect(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
-    pair: Ro<DiffPair>,
+    pair: Ro<PathPair>,
   ): Promise<DiffEntry[]> {
     const items: DiffEntry[] = [];
     const names: Set<string> = await this.entries.collectNames(
@@ -78,11 +78,11 @@ export class DiffDirectoryTree {
   private async collectEntry(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
-    pair: Ro<DiffPair>,
+    pair: Ro<PathPair>,
     name: string,
   ): Promise<DiffEntry[]> {
     this.signalChecker.check(ctx.signal);
-    const paths: DiffPair = {
+    const paths: PathPair = {
       left: path.join(pair.left, name),
       right: path.join(pair.right, name),
     };
@@ -103,7 +103,7 @@ export class DiffDirectoryTree {
   private async entryFor(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
-    paths: Ro<DiffPair>,
+    paths: Ro<PathPair>,
     stats: Ro<PairStats>,
   ): Promise<DiffEntry[]> {
     if (stats.left.isDirectory() && stats.right.isDirectory()) {

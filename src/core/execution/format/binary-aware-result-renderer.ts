@@ -2,7 +2,6 @@ import type { Buf } from '../../support/readonly/buf.js';
 import type { CodedError } from '../../support/errors/coded-error.js';
 import { ONE } from '../../support/numbers/one.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
-import type { ResultRenderer } from '../../contracts/result-renderer.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { TEN } from '../../support/numbers/ten.js';
 import type { ToolExitCode } from '../../contracts/tool-exit-code.js';
@@ -10,7 +9,7 @@ import type { ToolResult } from '../../contracts/tool-result.js';
 import { ZERO } from '../../support/numbers/zero.js';
 
 /** Result renderer for UTF-8 output, stderr, and binary Base64 failures. */
-export class BinaryAwareResultRenderer implements ResultRenderer {
+export class BinaryAwareResultRenderer {
   private readonly binaryProbeLength: number = (ONE + ONE) ** (TEN + ONE + ONE + ONE);
 
   private readonly failureExitCode: ToolExitCode = ONE;

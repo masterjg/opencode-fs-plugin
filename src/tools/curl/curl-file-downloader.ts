@@ -4,7 +4,7 @@ import type { CurlDigestingStream } from './curl-digesting-stream.js';
 import type { CurlDownloaded } from './curl-downloaded.js';
 import type { CurlDownloadRequest } from './curl-download-request.js';
 
-import type { CurlResponseBodyReader } from './curl-response-body-reader.js';
+import { CurlResponseBodyReader } from './curl-response-body-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -22,17 +22,14 @@ interface DownloadFailureSink {
 
 /** Downloads response bodies through a temp file and atomic rename. */
 export class CurlFileDownloader extends RuntimeService {
-  private readonly bodyReader: CurlResponseBodyReader;
-
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly mapper: Ro<NormalizingErrorMapper> = new NormalizingErrorMapper(this.errors);
 
   private readonly writer: FileStreamWriter;
 
-  public constructor(runtime: Ro<Runtime>, bodyReader: CurlResponseBodyReader) {
+  public constructor(runtime: Ro<Runtime>) {
     super(runtime);
-    this.bodyReader = bodyReader;
     this.writer = new FileStreamWriter(runtime, this.errors);
   }
 
@@ -83,7 +80,7 @@ export class CurlFileDownloader extends RuntimeService {
   }
 
   private async writeDownload(request: Ro<CurlDownloadRequest>, temp: string): Promise<CurlDownloaded> {
-    const digesting: CurlDigestingStream = this.bodyReader.digestStream({
+    const digesting: CurlDigestingStream = CurlResponseBodyReader.digestStream({
       checksum: request.checksum,
       errors: request.errors,
       maxBytes: request.maxBytes,

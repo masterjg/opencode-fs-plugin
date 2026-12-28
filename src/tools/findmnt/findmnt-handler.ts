@@ -2,9 +2,9 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FindmntFilter } from '@/tools/findmnt/findmnt-filter.js';
 
 import type { FindmntInput } from '@/tools/findmnt/findmnt-input.js';
-import type { FindmntRow } from '@/tools/findmnt/findmnt-row.js';
-
 import { FindmntTableFormatter } from '@/tools/findmnt/findmnt-table-formatter.js';
+
+import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import { MountInfoLineParser } from '@/core/fs/mountinfo/mount-info-line-parser.js';
 
 import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
@@ -33,7 +33,7 @@ export class FindmntHandler implements ToolHandler<FindmntInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<FindmntInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const text: string = await this.reader.read(ctx.runtime);
-    const rows: FindmntRow[] = this.rowsFilter.filter(this.rowsOf(text), input);
+    const rows: MountInfo[] = this.rowsFilter.filter(this.rowsOf(text), input);
     const lines: string[] = this.lines(rows, input.noHeader ?? false);
     const output: string = lines.length > this.zero ? `${lines.join('\n')}\n` : '';
     return this.results.text(
@@ -44,15 +44,15 @@ export class FindmntHandler implements ToolHandler<FindmntInput> {
   }
 
   /** Adds the header line unless suppressed. */
-  private lines(rows: readonly FindmntRow[], noHeader: boolean): string[] {
-    const formatted: string[] = rows.map((row: Ro<FindmntRow>): string => this.formatter.format(row));
+  private lines(rows: readonly MountInfo[], noHeader: boolean): string[] {
+    const formatted: string[] = rows.map((row: Ro<MountInfo>): string => this.formatter.format(row));
     return noHeader ? formatted : [this.formatter.header(), ...formatted];
   }
 
   /** Parses non-empty mountinfo lines into rows. */
-  private rowsOf(text: string): FindmntRow[] {
+  private rowsOf(text: string): MountInfo[] {
     return text.split('\n')
       .filter((line: string): boolean => line.length > this.zero)
-      .map((line: string): FindmntRow => this.parser.parse(line));
+      .map((line: string): MountInfo => this.parser.parse(line));
   }
 }

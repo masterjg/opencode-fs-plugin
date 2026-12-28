@@ -1,8 +1,8 @@
 import type { CommandOptionResolver } from './command-option-resolver.js';
-import type { CommandPathResolver } from './command-path-resolver.js';
+import type { DeduplicatedEnvFileSourceResolver } from './deduplicated-env-file-source-resolver.js';
 import type { EnvFileSource } from './env-file/env-file-source.js';
-import type { EnvFileSourceResolver } from './env-file-source-resolver.js';
 import type { Ro } from '../support/readonly/ro.js';
+import type { TrustedCommandPathResolver } from './trusted-command-path-resolver.js';
 import type { ValidatedCommandEnvVarsResolver } from './env-vars/validated-command-env-vars-resolver.js';
 
 /** Resolves validated command environment and path plugin options. */
@@ -36,7 +36,7 @@ export class ValidatedCommandOptionResolver implements CommandOptionResolver {
 
 /** Collaborators required by the validated command-option resolver. */
 interface CommandOptionResolverDependencies {
-  readonly envFileResolver: Ro<EnvFileSourceResolver>;
+  readonly envFileResolver: Ro<DeduplicatedEnvFileSourceResolver>;
   readonly envVarsResolver: Ro<ValidatedCommandEnvVarsResolver>;
-  readonly pathResolver: Ro<CommandPathResolver>;
+  readonly pathResolver: Ro<TrustedCommandPathResolver>;
 }

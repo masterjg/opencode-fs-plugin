@@ -7,6 +7,8 @@ export interface CurlInput {
   readonly failOnError?: boolean;
   readonly followRedirects?: boolean;
   readonly headers?: Readonly<Record<string, string>>;
+
+  /** JSON request body; the value is serialized with JSON.stringify. */
   readonly json?: unknown;
   readonly maxBytes?: number;
   readonly maxRedirects?: number;
