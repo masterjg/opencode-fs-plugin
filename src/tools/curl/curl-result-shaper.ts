@@ -1,6 +1,6 @@
-import type { CurlBodyDigests } from './curl-result.js';
+import type { CurlBodyDigests } from './curl-body-digests.js';
 import type { CurlMethod } from './curl-method.js';
-import type { CurlResponseMetadata } from './curl-response.js';
+import type { CurlResponseMetadata } from './curl-response-metadata.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds curl response metadata and download result text. */

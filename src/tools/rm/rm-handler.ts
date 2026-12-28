@@ -1,16 +1,16 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { PathRemovalCollecting } from './path-removal-collecting.js';
 import type { RemovalOutcome } from './removal-outcome.js';
-import { RmDirectoryRemover } from './remove-rm-tree.js';
+import { RmDirectoryRemover } from './rm-directory-remover.js';
 import type { RmInput } from './rm-input.js';
 import type { RmOutcome } from './rm-outcome.js';
 import type { RmPathRemover } from './rm-path-remover.js';
-import { RmPathResolver } from './resolve-rm-targets.js';
+import { RmPathResolver } from './rm-path-resolver.js';
 import type { RmTargetResolver } from './rm-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequentialPathRemovalCollector } from './sequential-path-removal-collector.js';
-import { SingleRmRemover } from './remove-rm-path.js';
+import { SingleRmRemover } from './single-rm-remover.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import type { DuEntry } from '@/tools/du/du-entry.js';
 import type { DuOptions } from '@/tools/du/du-options.js';
-import { DuWalker } from '@/tools/du/walk-du.js';
+import { DuWalker } from '@/tools/du/du-walker.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

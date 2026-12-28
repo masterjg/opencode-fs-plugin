@@ -1,5 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { NodeUnameReader } from './read-uname.js';
+import { NodeUnameReader } from './node-uname-reader.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

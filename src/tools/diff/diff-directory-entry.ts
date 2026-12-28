@@ -1,5 +1,5 @@
 import type { AbortSignalChecker } from '@/core/fs/traversal/abort-signal-checker.js';
-import type { DiffEntry } from './diff-line.js';
+import type { DiffEntry } from './diff-entry.js';
 import type { DiffInput } from './diff-input.js';
 import type { DiffPair } from './diff-pair.js';
 import type { DirectoryEntryFinder } from './directory-entry-finder.js';

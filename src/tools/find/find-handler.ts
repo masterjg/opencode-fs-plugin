@@ -1,4 +1,4 @@
-import { AliasInputResolver } from '@/core/input/alias-list.js';
+import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { ApplyFindAction } from './apply-find-action.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildFindPatterns } from './build-find-patterns.js';

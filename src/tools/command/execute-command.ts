@@ -13,7 +13,7 @@ import { BuildPolicy } from './build-policy.js';
 import type { CagedInput } from './caged-input.js';
 import type { CagedRunner } from './caged-runner.js';
 import { CageOptionsFor } from './cage-options-for.js';
-import { CleanupErrorTolerator } from '@/core/jobs/ignore-cleanup-error.js';
+import { CleanupErrorTolerator } from '@/core/jobs/cleanup-error-tolerator.js';
 import type { CommandExecutor } from './command-executor.js';
 import type { CommandInput } from './command-input.js';
 import type { CommandPreparer } from './command-preparer.js';

@@ -1,4 +1,4 @@
-import type { SedSubstitution } from './sed-command.js';
+import type { SedSubstitution } from './sed-substitution.js';
 
 /** Parses sed substitution scripts into executable substitutions. */
 export interface SedScriptParsing {

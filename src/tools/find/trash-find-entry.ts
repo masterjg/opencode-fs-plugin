@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FindTargetResolving } from './find-target-resolving.js';
-import type { FindTrashPaths } from './find-trash-path.js';
+import type { FindTrashPaths } from './find-trash-paths.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
@@ -9,7 +9,7 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SafeFindTargetResolver } from './resolve-find-target.js';
+import { SafeFindTargetResolver } from './safe-find-target-resolver.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const TRASH_INFO_MODE = 0o600;

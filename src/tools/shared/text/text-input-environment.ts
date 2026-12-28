@@ -1,9 +1,9 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { CollectingTextInputReader } from './read-text-input.js';
+import { CollectingTextInputReader } from './collecting-text-input-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { LineStreamTextInputReader } from './read-text-input-lines.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/resolve-read-targets.js';
-import { SandboxTextInputOpener } from './open-text-input.js';
+import { LineStreamTextInputReader } from './line-stream-text-input-reader.js';
+import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
+import { SandboxTextInputOpener } from './sandbox-text-input-opener.js';
 import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';
 import type { TextInputCollector } from './text-input-collector.js';
 import type { TextLineInputReader } from './text-line-input-reader.js';

@@ -4,7 +4,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { ZipArchiveCreating } from './zip-archive-creating.js';
-import { ZipArchiveCreator } from './create-zip-archive.js';
+import { ZipArchiveCreator } from './zip-archive-creator.js';
 import type { ZipInput } from './zip-input.js';
 
 /** Handler implementing the `zip` tool. */

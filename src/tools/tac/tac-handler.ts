@@ -1,4 +1,4 @@
-import { BlockResultBuilder } from '@/tools/shared/text/block-result.js';
+import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/tools/shared/text/collected-text-input.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -6,7 +6,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TacInput } from './tac-input.js';
 import type { TacLineReversal } from './tac-line-reversal.js';
-import { TacLineReverser } from './reverse-tac-lines.js';
+import { TacLineReverser } from './tac-line-reverser.js';
 import type { TextLine } from '@/tools/shared/text/text-line.js';
 import type { TextResultBuilder } from '@/tools/shared/text/text-result-builder.js';
 import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';

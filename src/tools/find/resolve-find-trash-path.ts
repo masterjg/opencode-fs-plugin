@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FindTrashPathProvider } from './find-trash-path-provider.js';
-import type { FindTrashPaths } from './find-trash-path.js';
+import type { FindTrashPaths } from './find-trash-paths.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 

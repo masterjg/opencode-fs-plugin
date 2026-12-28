@@ -6,8 +6,8 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TouchFileApplier } from './touch-file-applier.js';
 import type { TouchInput } from './touch-input.js';
-import { TouchOperator } from './apply-touch.js';
-import { TouchTimeParser } from './parse-touch-time.js';
+import { TouchOperator } from './touch-operator.js';
+import { TouchTimeParser } from './touch-time-parser.js';
 import type { TouchTimeResolver } from './touch-time-resolver.js';
 import type { TouchTimes } from './touch-times.js';
 

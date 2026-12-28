@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import { AnyTrueFlagChecker } from '@/tools/shared/text/any-true.js';
-import { BlockResultBuilder } from '@/tools/shared/text/block-result.js';
+import { AnyTrueFlagChecker } from '@/tools/shared/text/any-true-flag-checker.js';
+import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectingTextLineMapper } from '@/tools/shared/text/map-text-lines.js';
+import { CollectingTextLineMapper } from '@/tools/shared/text/collecting-text-line-mapper.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { JoinedResultBuilder } from '@/tools/shared/text/joined-result.js';
-import { NewlineResultBuilder } from '@/tools/shared/text/newline-result.js';
+import { JoinedResultBuilder } from '@/tools/shared/text/joined-result-builder.js';
+import { NewlineResultBuilder } from '@/tools/shared/text/newline-result-builder.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

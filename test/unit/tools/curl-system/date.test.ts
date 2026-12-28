@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { curlSystemSupport } from '@support/tools/curl-system/curl-system-support.js';
-import { DateTextFormatter } from '@/tools/date/format-date-value.js';
+import { DateTextFormatter } from '@/tools/date/date-text-formatter.js';
 import { DateTool } from '@/tools/date-tool.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

@@ -1,4 +1,4 @@
-import type { DiffEntry } from './diff-line.js';
+import type { DiffEntry } from './diff-entry.js';
 import type { DiffInput } from './diff-input.js';
 import type { DiffPair } from './diff-pair.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

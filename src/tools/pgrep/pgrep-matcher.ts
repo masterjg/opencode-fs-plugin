@@ -1,4 +1,4 @@
-import type { PgrepMatchOptions } from '@/tools/pgrep/pgrep-options.js';
+import type { PgrepMatchOptions } from '@/tools/pgrep/pgrep-match-options.js';
 import type { ProcessInfo } from '@/tools/shared/process/process-info.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 

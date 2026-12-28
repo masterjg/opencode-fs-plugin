@@ -1,4 +1,4 @@
-import { OptionalStringArrayField } from './optional-string-array.js';
+import { OptionalStringArrayField } from './optional-string-array-field.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { SchemaBuilder } from '../schema-builder.js';
 

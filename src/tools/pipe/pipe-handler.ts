@@ -6,13 +6,13 @@ import type { PipeCatalog } from '@/core/execution/pipe-catalog.js';
 import type { PipeFinalWriter } from '@/tools/pipe/pipe-final-writer.js';
 import type { PipeInput } from '@/tools/pipe/pipe-input.js';
 import type { PipelineState } from '@/tools/pipe/pipeline-state.js';
-import { PipeOutputWriter } from '@/tools/pipe/write-pipe-final.js';
+import { PipeOutputWriter } from '@/tools/pipe/pipe-output-writer.js';
 import type { PipeStageRunner } from '@/tools/pipe/pipe-stage-runner.js';
-import { PipeToolRegistry } from '@/tools/pipe/pipe-registry.js';
+import { PipeToolRegistry } from '@/tools/pipe/pipe-tool-registry.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequentialPipeStagesRunner } from '@/tools/pipe/run-pipe-stages.js';
+import { SequentialPipeStagesRunner } from '@/tools/pipe/sequential-pipe-stages-runner.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import type { FileTypeStats } from '@/core/fs/paths/file-type-stats.js';
 import { LsNameClassifier } from '@/tools/ls/ls-name-classifier.js';
-import { LsOwnerFormatter } from '@/tools/ls/format-ls-owner.js';
-import { LsTimeFormatter } from '@/tools/ls/format-ls-time.js';
+import { LsOwnerFormatter } from '@/tools/ls/ls-owner-formatter.js';
+import { LsTimeFormatter } from '@/tools/ls/ls-time-formatter.js';
 import type { ModeStatView } from '@/core/fs/paths/mode-stat-view.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';

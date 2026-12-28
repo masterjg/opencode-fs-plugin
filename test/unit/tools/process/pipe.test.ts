@@ -4,7 +4,7 @@ import { ONE } from '@/core/support/numbers/one.js';
 import { pipeFixtureSupport } from '@support/tools/process/pipe-fixture-support.js';
 import { PipeHandler } from '@/tools/pipe/pipe-handler.js';
 import { PipeTool } from '@/tools/pipe-tool.js';
-import { PipeToolRegistry } from '@/tools/pipe/pipe-registry.js';
+import { PipeToolRegistry } from '@/tools/pipe/pipe-tool-registry.js';
 import { processContextSupport } from '@support/tools/process/process-context-support.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import { toolMetadataSupport } from '@support/tool/tool-metadata-support.js';

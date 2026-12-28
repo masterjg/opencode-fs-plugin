@@ -7,9 +7,9 @@ import type { IdentityState } from '@/tools/id/identity-state.js';
 import { IdHandler } from '@/tools/id/id-handler.js';
 import { IdTool } from '@/tools/id-tool.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { NodeCredentialReader } from '@/tools/id/read-credentials.js';
+import { NodeCredentialReader } from '@/tools/id/node-credential-reader.js';
 import type { ProcessCredentials } from '@/tools/id/process-credentials.js';
-import { SystemIdentityReader } from '@/tools/id/read-identity.js';
+import { SystemIdentityReader } from '@/tools/id/system-identity-reader.js';
 
 const EARLIER_GID = 50;
 const EXTRA_GID = 200;

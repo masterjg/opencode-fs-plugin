@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SortInput } from './sort-input.js';
-import type { SortKeySpec } from './sort-key.js';
+import type { SortKeySpec } from './sort-key-spec.js';
 import type { SortRowsFunction } from './sort-rows-function.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

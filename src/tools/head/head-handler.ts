@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { HeadInput } from './head-input.js';
 import type { HeadRangeSelection } from './head-range-selection.js';
-import { HeadRangeSelector } from './select-head-range.js';
+import { HeadRangeSelector } from './head-range-selector.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { ONE } from '@/core/support/numbers/one.js';

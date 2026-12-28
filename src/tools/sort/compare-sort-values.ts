@@ -5,7 +5,7 @@ import { ONE } from '@/core/support/numbers/one.js';
 import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SortInput } from './sort-input.js';
-import type { SortKeySpec } from './sort-key.js';
+import type { SortKeySpec } from './sort-key-spec.js';
 import type { SortValueComparing } from './sort-value-comparing.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

@@ -4,7 +4,7 @@ import type { FindAction } from './find-action.js';
 import type { FindEntry } from './find-entry.js';
 import type { FindInput } from './find-input.js';
 import type { FindTrashPathProvider } from './find-trash-path-provider.js';
-import type { FindTrashPaths } from './find-trash-path.js';
+import type { FindTrashPaths } from './find-trash-paths.js';
 import { ResolveFindTrashPath } from './resolve-find-trash-path.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

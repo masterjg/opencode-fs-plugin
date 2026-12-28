@@ -1,9 +1,9 @@
-import { Base64Decoder } from './decode-base64.js';
+import { Base64Decoder } from './base64-decoder.js';
 import type { Base64Decoding } from './base64-decoding.js';
-import { Base64Encoder } from './encode-base64.js';
+import { Base64Encoder } from './base64-encoder.js';
 import type { Base64Encoding } from './base64-encoding.js';
 import type { Base64Input } from './base64-input.js';
-import { Base64LineWrapper } from './wrap-base64.js';
+import { Base64LineWrapper } from './base64-line-wrapper.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/tools/shared/text/collected-text-input.js';
 import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { AliasInputResolver } from '@/core/input/alias-list.js';
+import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 
 const resolver = new AliasInputResolver();
 

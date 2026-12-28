@@ -2,11 +2,11 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IdentityFormatter } from './identity-formatter.js';
 import type { IdentityReader } from './identity-reader.js';
 import type { IdentityState } from './identity-state.js';
-import { IdentityTextFormatter } from './format-identity.js';
+import { IdentityTextFormatter } from './identity-text-formatter.js';
 import type { IdInput } from './id-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SystemIdentityReader } from './read-identity.js';
+import { SystemIdentityReader } from './system-identity-reader.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 

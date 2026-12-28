@@ -1,25 +1,25 @@
 import * as path from 'node:path';
-import { BoundedDirectoryCopier } from '@/core/fs/copy/copy-directory.js';
+import { BoundedDirectoryCopier } from '@/core/fs/copy/bounded-directory-copier.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import { errorSupport } from '@support/error-support.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-import { GuardedFileCopier } from '@/core/fs/copy/copy-file.js';
-import { ImmediateLimiter } from '@/core/fs/copy/immediate.js';
+import { GuardedFileCopier } from '@/core/fs/copy/guarded-file-copier.js';
+import { ImmediateLimiter } from '@/core/fs/copy/immediate-limiter.js';
 import { IntegerBitwiseOperations } from '@/core/support/bitwise/integer-bitwise-operations.js';
-import { LimitedOptionalLstatReader } from '@/core/fs/copy/lstat-optional.js';
-import { ModeTimeMetadataPreserver } from '@/core/fs/copy/preserve.js';
+import { LimitedOptionalLstatReader } from '@/core/fs/copy/limited-optional-lstat-reader.js';
+import { ModeTimeMetadataPreserver } from '@/core/fs/copy/mode-time-metadata-preserver.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import { RecursiveTreeCopier } from '@/core/fs/copy/copy-tree.js';
+import { RecursiveTreeCopier } from '@/core/fs/copy/recursive-tree-copier.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/runtime-file-metadata-reader.js';
-import { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/ensure-parent.js';
-import { RuntimeSourceStatsReader } from '@/core/fs/copy/source-stats.js';
+import { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/runtime-parent-directory-ensurer.js';
+import { RuntimeSourceStatsReader } from '@/core/fs/copy/runtime-source-stats-reader.js';
 import { SafeCopyPolicy } from '@/core/fs/copy/safe-copy-policy.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import { SymlinkTargetCopier } from '@/core/fs/copy/copy-link.js';
+import { SymlinkTargetCopier } from '@/core/fs/copy/symlink-target-copier.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface CopyStorageServices {

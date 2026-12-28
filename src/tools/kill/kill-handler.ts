@@ -1,9 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { KillInput } from '@/tools/kill/kill-input.js';
-import { KillSignalResolver } from '@/tools/kill/resolve-kill-signal.js';
+import { KillSignalResolver } from '@/tools/kill/kill-signal-resolver.js';
 import type { KillTargetPolicy } from '@/tools/kill/kill-target-policy.js';
-import { KillTargetValidator } from '@/tools/kill/validate-kill-target.js';
-import { NodeKillSignalSender } from '@/tools/kill/send-kill-signal.js';
+import { KillTargetValidator } from '@/tools/kill/kill-target-validator.js';
+import { NodeKillSignalSender } from '@/tools/kill/node-kill-signal-sender.js';
 import type { ResolvedSignal } from '@/tools/kill/resolved-signal.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

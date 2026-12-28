@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { NlInput } from './nl-input.js';
-import { NlLineFormatter } from './format-nl-line.js';
+import { NlLineFormatter } from './nl-line-formatter.js';
 import type { NlLineFormatting } from './nl-line-formatting.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';

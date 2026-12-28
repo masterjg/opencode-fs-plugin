@@ -1,4 +1,4 @@
-import { BlockResultBuilder } from '@/tools/shared/text/block-result.js';
+import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CommInput } from './comm-input.js';
 import type { CommLineMerger } from './comm-line-merger.js';

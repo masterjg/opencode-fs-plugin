@@ -1,4 +1,4 @@
-import { AliasInputResolver } from '@/core/input/alias-list.js';
+import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';

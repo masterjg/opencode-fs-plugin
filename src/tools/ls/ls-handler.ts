@@ -1,4 +1,4 @@
-import { AliasInputResolver } from '@/core/input/alias-list.js';
+import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
 import type { LsInput } from './ls-input.js';

@@ -1,4 +1,4 @@
-import { AliasInputResolver } from '@/core/input/alias-list.js';
+import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
@@ -11,7 +11,7 @@ import { HashStream } from './hash-stream.js';
 import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/resolve-read-targets.js';
+import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

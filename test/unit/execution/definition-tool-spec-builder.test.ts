@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { DefinitionToolSpecBuilder } from '@/core/execution/definition-tool-spec-builder.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { schema } from '@support/schema/schema-fixtures.js';
+import { schema } from '@support/schema/schema.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TSchema } from '@sinclair/typebox';
 import { ZERO } from '@/core/support/numbers/zero.js';

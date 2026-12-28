@@ -1,9 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DetectFileType } from './detect-file-type.js';
 import type { FileInput } from './file-input.js';
-import { FileTypeLineRenderer } from './file-type.js';
+import { FileTypeLineRenderer } from './file-type-line-renderer.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/resolve-read-targets.js';
+import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';

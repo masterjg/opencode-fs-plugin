@@ -5,14 +5,14 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import type { IO } from '@/core/contracts/io.js';
 import type { OpenedTextInput } from '@/tools/shared/text/opened-text-input.js';
 import { ParseSortKey } from './parse-sort-key.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/resolve-read-targets.js';
+import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SandboxTextInputOpener } from '@/tools/shared/text/open-text-input.js';
+import { SandboxTextInputOpener } from '@/tools/shared/text/sandbox-text-input-opener.js';
 import { SortComparator } from './sort-comparator.js';
 import type { SortInput } from './sort-input.js';
-import type { SortKeySpec } from './sort-key.js';
+import type { SortKeySpec } from './sort-key-spec.js';
 import { SortOrder } from './sort-order.js';
 import type { SortOrdering } from './sort-ordering.js';
 import type { StreamReader } from '@/core/runtime/stream/stream-reader.js';

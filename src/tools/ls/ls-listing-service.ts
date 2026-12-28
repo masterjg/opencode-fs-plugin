@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { LsEntry } from './ls-entry.js';
-import { LsEntryFormatter } from './format-ls-entry.js';
-import { LsEntryReader } from './read-ls-entries.js';
+import { LsEntryFormatter } from './ls-entry-formatter.js';
+import { LsEntryReader } from './ls-entry-reader.js';
 import type { LsInput } from './ls-input.js';
 import type { LsListingPath } from './ls-listing-path.js';
 import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';

@@ -1,14 +1,14 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { ArchiveExtractionRootResolver } from '@/tools/shared/archive/extraction-root.js';
+import { ArchiveExtractionRootResolver } from '@/tools/shared/archive/archive-extraction-root-resolver.js';
 import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
-import { ArchiveTargetModeResolver } from '@/tools/shared/archive/resolve-archive-input.js';
+import { ArchiveTargetModeResolver } from '@/tools/shared/archive/archive-target-mode-resolver.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
-import { RuntimeArchiveFileReader } from '@/tools/shared/archive/read-archive-file.js';
-import { SafeArchiveTargetPlanner } from '@/tools/shared/archive/plan-archive-target.js';
-import { SandboxArchiveRequestResolver } from '@/tools/shared/archive/resolve-archive-request.js';
-import { SandboxArchiveTargetResolver } from '@/tools/shared/archive/resolve-archive-target.js';
+import { RuntimeArchiveFileReader } from '@/tools/shared/archive/runtime-archive-file-reader.js';
+import { SafeArchiveTargetPlanner } from '@/tools/shared/archive/safe-archive-target-planner.js';
+import { SandboxArchiveRequestResolver } from '@/tools/shared/archive/sandbox-archive-request-resolver.js';
+import { SandboxArchiveTargetResolver } from '@/tools/shared/archive/sandbox-archive-target-resolver.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 
 it('resolves normal archive targets and rejects type conflicts', async (): Promise<void> => {

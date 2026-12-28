@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { DirectoryHandleModeChanger } from '@/core/fs/mode/chmod-directory-no-follow.js';
+import { DirectoryHandleModeChanger } from '@/core/fs/mode/directory-handle-mode-changer.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';

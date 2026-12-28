@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { HeadRangeSelector } from '@/tools/head/select-head-range.js';
+import { HeadRangeSelector } from '@/tools/head/head-range-selector.js';
 import { HeadTool } from '@/tools/head-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { textToolSupport } from '@support/tools/text-a/text-tool-support.js';

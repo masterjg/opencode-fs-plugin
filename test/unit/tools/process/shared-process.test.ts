@@ -1,15 +1,15 @@
 import { expect, it } from 'vitest';
-import { EtcPasswdUserDirectory } from '@/tools/shared/process/user-directory.js';
+import { EtcPasswdUserDirectory } from '@/tools/shared/process/etc-passwd-user-directory.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { processValues } from '@support/tools/process/process-values.js';
 import { procFixtureSupport } from '@support/tools/process/proc-fixture-support.js';
-import { ProcProcessLister } from '@/tools/shared/process/list-proc-processes.js';
-import { ProcProcessReader } from '@/tools/shared/process/read-proc-process.js';
-import { ProcStatLineParser } from '@/tools/shared/process/parse-proc-stat.js';
-import { SignalCatalog } from '@/tools/shared/process/signals.js';
-import { starterRow } from './row-fixture.js';
+import { ProcProcessLister } from '@/tools/shared/process/proc-process-lister.js';
+import { ProcProcessReader } from '@/tools/shared/process/proc-process-reader.js';
+import { ProcStatLineParser } from '@/tools/shared/process/proc-stat-line-parser.js';
+import { SignalCatalog } from '@/tools/shared/process/signal-catalog.js';
+import { starterRow } from './starter-row.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

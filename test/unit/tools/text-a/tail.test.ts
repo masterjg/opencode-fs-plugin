@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { ONE } from '@/core/support/numbers/one.js';
-import { TailBufferSlicer } from '@/tools/tail/tail-follow-buffer.js';
-import { TailRangeSelector } from '@/tools/tail/select-tail-range.js';
+import { TailBufferSlicer } from '@/tools/tail/tail-buffer-slicer.js';
+import { TailRangeSelector } from '@/tools/tail/tail-range-selector.js';
 import { TailTool } from '@/tools/tail-tool.js';
 import { TEN } from '@/core/support/numbers/ten.js';
 import { textToolSupport } from '@support/tools/text-a/text-tool-support.js';

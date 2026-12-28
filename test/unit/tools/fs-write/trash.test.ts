@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
-import { TrashPathResolver } from '@/tools/trash/resolve-trash-path.js';
+import { TrashPathResolver } from '@/tools/trash/trash-path-resolver.js';
 import { trashSupport } from '@support/tools/fs-write/trash-support.js';
 
 it('moves files and directories into the XDG trash with trashinfo records', async (): Promise<void> => {

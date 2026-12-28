@@ -1,5 +1,5 @@
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
-import { FsPlugin } from '@/plugin/setup.js';
+import { FsPlugin } from '@/plugin/fs-plugin.js';
 import type { FsPluginDependencies } from '@/plugin/fs-plugin-dependencies.js';
 import type { PluginCleanup } from '@/plugin/plugin-cleanup.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
@@ -11,7 +11,7 @@ import type { RootContext } from '@/plugin/root-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import type { SandboxFactory } from '@/core/sandbox/sandbox-factory.js';
-import type { SandboxRootResolver } from '@/plugin/sandbox-root.js';
+import type { SandboxRootResolver } from '@/plugin/sandbox-root-resolver.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { ToolBatchRegistrar } from '@/plugin/tool-batch-registrar.js';
 import type { ToolTransformHandle } from '@/plugin/tool-transform-handle.js';

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { curlSystemSupport } from '@support/tools/curl-system/curl-system-support.js';
-import { NodeUnameReader } from '@/tools/uname/read-uname.js';
-import { NodeUptimeReader } from '@/tools/uptime/read-uptime.js';
+import { NodeUnameReader } from '@/tools/uname/node-uname-reader.js';
+import { NodeUptimeReader } from '@/tools/uptime/node-uptime-reader.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { SIXTY } from '@/core/support/numbers/sixty.js';
 import { THREE } from '@/core/support/numbers/three.js';

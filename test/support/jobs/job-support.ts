@@ -9,7 +9,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeJobManagerFactory } from '@/core/jobs/runtime-job-manager-factory.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/missing-components.js';
+import { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/symlink-safe-job-directory-preparer.js';
 
 interface JobFixture {
   readonly dir: string;

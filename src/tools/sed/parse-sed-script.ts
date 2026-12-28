@@ -2,7 +2,7 @@ import { FOUR } from '@/core/support/numbers/four.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { SedScriptParsing } from './sed-script-parsing.js';
-import type { SedSubstitution } from './sed-command.js';
+import type { SedSubstitution } from './sed-substitution.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

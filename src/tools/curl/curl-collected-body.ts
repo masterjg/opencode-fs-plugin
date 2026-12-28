@@ -1,4 +1,4 @@
-import type { CurlBodyDigests } from './curl-result.js';
+import type { CurlBodyDigests } from './curl-body-digests.js';
 
 /** Fully buffered response body with verified digests. */
 export interface CurlCollectedBody extends CurlBodyDigests {

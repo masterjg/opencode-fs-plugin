@@ -5,10 +5,10 @@ import { FileTool } from '@/tools/file-tool.js';
 import { fileTypeDetectorFixtures } from '@support/fs/file-type-detector-fixtures.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';
-import { MagicFileMatcher } from '@/tools/file/match-magic.js';
+import { MagicFileMatcher } from '@/tools/file/magic-file-matcher.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { readToolSupport } from '@support/tools/fs-read/read-tool-support.js';
-import { TarFileMatcher } from '@/tools/file/match-tar.js';
+import { TarFileMatcher } from '@/tools/file/tar-file-matcher.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

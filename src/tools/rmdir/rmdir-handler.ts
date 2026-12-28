@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { PathRemovalCollecting } from '@/tools/rm/path-removal-collecting.js';
 import type { RemovalOutcome } from '@/tools/rm/removal-outcome.js';
-import { RmdirDirectoryRemover } from './remove-rmdir-directory.js';
+import { RmdirDirectoryRemover } from './rmdir-directory-remover.js';
 import type { RmdirInput } from './rmdir-input.js';
 import type { RmdirOutcome } from './rmdir-outcome.js';
 import type { RmdirRemover } from './rmdir-remover.js';

@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { ListedToolCatalog } from '@/plugin/tool-registry.js';
+import { ListedToolCatalog } from '@/plugin/listed-tool-catalog.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { schema } from '@support/schema/schema-fixtures.js';
+import { schema } from '@support/schema/schema.js';
 import type { TSchema } from '@sinclair/typebox';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

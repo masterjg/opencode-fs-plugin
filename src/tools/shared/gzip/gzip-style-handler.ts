@@ -1,4 +1,4 @@
-import { GzipTransformRunner } from './run-gzip-transform.js';
+import { GzipTransformRunner } from './gzip-transform-runner.js';
 import type { GzipTransformRunning } from './gzip-transform-running.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

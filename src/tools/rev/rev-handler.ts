@@ -1,10 +1,10 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
-import { JoinedResultBuilder } from '@/tools/shared/text/joined-result.js';
+import { JoinedResultBuilder } from '@/tools/shared/text/joined-result-builder.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import type { RevInput } from './rev-input.js';
 import type { RevLineReversal } from './rev-line-reversal.js';
-import { RevLineReverser } from './reverse-rev-line.js';
+import { RevLineReverser } from './rev-line-reverser.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TextLine } from '@/tools/shared/text/text-line.js';

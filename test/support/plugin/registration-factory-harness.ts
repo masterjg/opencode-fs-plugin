@@ -11,7 +11,7 @@ import { RecordingPermissionAssert } from '@support/permissions/recording-permis
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { RuntimeRegistrationContextFactory } from '@/plugin/create-registration-context.js';
+import { RuntimeRegistrationContextFactory } from '@/plugin/runtime-registration-context-factory.js';
 import type {
   RuntimeRegistrationContextFactoryDependencies,
 } from '@/plugin/runtime-registration-context-factory-dependencies.js';

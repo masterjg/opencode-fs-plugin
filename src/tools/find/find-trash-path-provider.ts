@@ -1,4 +1,4 @@
-import type { FindTrashPaths } from './find-trash-path.js';
+import type { FindTrashPaths } from './find-trash-paths.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 

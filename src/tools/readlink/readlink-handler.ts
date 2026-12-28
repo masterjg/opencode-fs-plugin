@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { ReadlinkInput } from './readlink-input.js';
 import type { ReadlinkMode } from './readlink-mode.js';
-import { ReadlinkResolver } from './resolve-readlink.js';
+import { ReadlinkResolver } from './readlink-resolver.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SortInput } from './sort-input.js';
-import type { SortKeySpec } from './sort-key.js';
+import type { SortKeySpec } from './sort-key-spec.js';
 
 /** Applies sort reverse, whole-line, and key extraction operations. */
 export interface SortComparing {

@@ -9,7 +9,7 @@ import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SplitChunkPlanner } from './split-chunk.js';
+import { SplitChunkPlanner } from './split-chunk-planner.js';
 import type { SplitChunkWriter } from './split-chunk-writer.js';
 import type { SplitInput } from './split-input.js';
 import type { SplitOptions } from './split-options.js';

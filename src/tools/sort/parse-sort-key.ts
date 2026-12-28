@@ -4,7 +4,7 @@ import type { RegexGroups } from '@/core/support/regex/regex-groups.js';
 import type { RegexMatchExtracting } from '@/core/support/regex/regex-match-extracting.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SortKeyParsing } from './sort-key-parsing.js';
-import type { SortKeySpec } from './sort-key.js';
+import type { SortKeySpec } from './sort-key-spec.js';
 
 const KEY_PATTERN: RegExp = new RegExp(
   [

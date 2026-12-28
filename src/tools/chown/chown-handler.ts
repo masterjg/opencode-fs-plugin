@@ -1,5 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ChownApplier } from './apply-chown.js';
+import { ChownApplier } from './chown-applier.js';
 import type { ChownInput } from './chown-input.js';
 import type { ChownOutcome } from './chown-outcome.js';
 import type { ChownService } from './chown-service.js';

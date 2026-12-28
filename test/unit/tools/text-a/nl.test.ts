@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { NlLineFormatter } from '@/tools/nl/format-nl-line.js';
+import { NlLineFormatter } from '@/tools/nl/nl-line-formatter.js';
 import { NlTool } from '@/tools/nl-tool.js';
 import { textToolSupport } from '@support/tools/text-a/text-tool-support.js';
 

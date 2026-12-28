@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
-import { BufferZipOpener } from '@/tools/shared/zip/open-zip.js';
-import { ValidateZipEntryOpener } from '@/tools/shared/zip/open-zip-entry.js';
+import { BufferZipOpener } from '@/tools/shared/zip/buffer-zip-opener.js';
+import { ValidateZipEntryOpener } from '@/tools/shared/zip/validate-zip-entry-opener.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 import { zipEntryFixtureSupport } from '@support/tools/archive/zip-entry-fixture-support.js';
 

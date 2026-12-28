@@ -8,7 +8,7 @@ import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SafeFindTargetResolver } from './resolve-find-target.js';
+import { SafeFindTargetResolver } from './safe-find-target-resolver.js';
 import type { Stats } from 'node:fs';
 
 const BOUNDARY_KIND = 'file';

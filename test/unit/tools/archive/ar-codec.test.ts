@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { ArHeaderParser } from '@/tools/ar/parse-ar-header.js';
+import { ArHeaderParser } from '@/tools/ar/ar-header-parser.js';
 import type { ArMember } from '@/tools/ar/ar-member.js';
-import { ArMemberDecoder } from '@/tools/ar/read-ar-members.js';
+import { ArMemberDecoder } from '@/tools/ar/ar-member-decoder.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import { ShortNameArHeaderFormatter } from '@/tools/ar/format-ar-header.js';
+import { ShortNameArHeaderFormatter } from '@/tools/ar/short-name-ar-header-formatter.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
 import { SIXTY } from '@/core/support/numbers/sixty.js';

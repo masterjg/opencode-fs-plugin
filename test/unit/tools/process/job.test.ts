@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { JobCommandDispatcher } from '@/tools/job/dispatch-job.js';
-import { JobFaultGuard } from '@/tools/job/guarded.js';
+import { JobCommandDispatcher } from '@/tools/job/job-command-dispatcher.js';
+import { JobFaultGuard } from '@/tools/job/job-fault-guard.js';
 import { JobHandler } from '@/tools/job/job-handler.js';
 import type { JobInput } from '@/tools/job/job-input.js';
 import type { JobManager } from '@/core/jobs/job-manager.js';

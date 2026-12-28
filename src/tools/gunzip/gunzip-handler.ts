@@ -1,5 +1,5 @@
 import type { GunzipInput } from './gunzip-input.js';
-import { GunzipTransform } from './decompress-gunzip.js';
+import { GunzipTransform } from './gunzip-transform.js';
 import { GzipStyleHandler } from '@/tools/shared/gzip/gzip-style-handler.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';

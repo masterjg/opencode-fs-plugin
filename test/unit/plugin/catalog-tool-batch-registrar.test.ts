@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { BackgroundFlagDetector } from '@/core/execution/background/is-background-request.js';
-import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/with-background-schema.js';
+import { BackgroundFlagDetector } from '@/core/execution/background/background-flag-detector.js';
+import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/background-flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/format/binary-aware-result-renderer.js';
-import { CatalogToolBatchRegistrar } from '@/plugin/register-tools.js';
+import { CatalogToolBatchRegistrar } from '@/plugin/catalog-tool-batch-registrar.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { executionSupport } from '@support/execution/execution-support.js';
-import { ListedToolCatalog } from '@/plugin/tool-registry.js';
+import { ListedToolCatalog } from '@/plugin/listed-tool-catalog.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
@@ -15,7 +15,7 @@ import { RecordingGateFactory } from '@support/execution/recording-gate-factory.
 import { RecordingToolEditor } from '@support/plugin/recording-tool-editor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import { schema } from '@support/schema/schema-fixtures.js';
+import { schema } from '@support/schema/schema.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { ToolEditorWriter } from '@/plugin/tool-editor-writer.js';
 import type { ToolTransformHandle } from '@/plugin/tool-transform-handle.js';

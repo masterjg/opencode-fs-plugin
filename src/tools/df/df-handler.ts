@@ -1,13 +1,13 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { DfInput } from '@/tools/df/df-input.js';
-import { DfRowFormatter } from '@/tools/df/format-df.js';
-import { DfSizeFormatter } from '@/tools/df/format-size.js';
+import { DfRowFormatter } from '@/tools/df/df-row-formatter.js';
+import { DfSizeFormatter } from '@/tools/df/df-size-formatter.js';
 import type { DfTableFormatter } from '@/tools/df/df-table-formatter.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/resolve-read-targets.js';
+import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
 import type { ResultFactory } from '@/core/execution/result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

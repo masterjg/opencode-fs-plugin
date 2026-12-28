@@ -1,25 +1,25 @@
-import { ArchiveExtractionRootResolver } from '@/tools/shared/archive/extraction-root.js';
+import { ArchiveExtractionRootResolver } from '@/tools/shared/archive/archive-extraction-root-resolver.js';
 import type { ArchiveFileReading } from '@/tools/shared/archive/archive-file-reading.js';
 import type { ArchivePathGranting } from '@/tools/shared/archive/archive-path-granting.js';
-import { ArchivePathPermissionGranter } from '@/tools/shared/archive/grant-archive-path.js';
-import type { ArchiveResultBuilding } from '@/tools/shared/archive/archive-result.js';
-import { BufferZipOpener } from '@/tools/shared/zip/open-zip.js';
+import { ArchivePathPermissionGranter } from '@/tools/shared/archive/archive-path-permission-granter.js';
+import type { ArchiveResultBuilding } from '@/tools/shared/archive/archive-result-building.js';
+import { BufferZipOpener } from '@/tools/shared/zip/buffer-zip-opener.js';
 import type { ExtractionRootResolving } from '@/tools/shared/archive/extraction-root-resolving.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { RuntimeArchiveFileReader } from '@/tools/shared/archive/read-archive-file.js';
+import { RuntimeArchiveFileReader } from '@/tools/shared/archive/runtime-archive-file-reader.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { UnzipInput } from './unzip-input.js';
-import type { UnzipPlanning } from './plan-unzip.js';
-import { WorkspaceArchiveResultBuilder } from '@/tools/shared/archive/archive-result-builder.js';
+import type { UnzipPlanning } from './unzip-planning.js';
+import { WorkspaceArchiveResultBuilder } from '@/tools/shared/archive/workspace-archive-result-builder.js';
 import type { ZipArchiveExtracting } from './zip-archive-extracting.js';
-import { ZipArchiveExtractor } from './extract-zip-archive.js';
+import { ZipArchiveExtractor } from './zip-archive-extractor.js';
 import type { ZipArchiveOpening } from '@/tools/shared/zip/zip-archive-opening.js';
 import type { ZipContents } from '@/tools/shared/zip/zip-contents.js';
-import { ZipEntryPlanner } from '@/tools/shared/zip/plan-zip-entries.js';
-import { ZipMemberLister } from './list-zip-members.js';
+import { ZipEntryPlanner } from '@/tools/shared/zip/zip-entry-planner.js';
+import { ZipMemberLister } from './zip-member-lister.js';
 import type { ZipMemberListing } from './zip-member-listing.js';
 
 /** Handler implementing the `unzip` tool. */

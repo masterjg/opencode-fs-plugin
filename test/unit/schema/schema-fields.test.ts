@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { ArchiveModeField } from '@/core/schema/fields/archive-mode.js';
+import { ArchiveModeField } from '@/core/schema/fields/archive-mode-field.js';
 import { KeepInputField } from '@/core/schema/fields/keep-input-field.js';
 import { MembersField } from '@/core/schema/fields/members-field.js';
 import { OptionalAliasField } from '@/core/schema/fields/optional-alias-field.js';
 import { OptionalFlagField } from '@/core/schema/fields/optional-flag-field.js';
 import { OptionalNonemptyPathsField } from '@/core/schema/fields/optional-nonempty-paths-field.js';
-import { OptionalStringArrayField } from '@/core/schema/fields/optional-string-array.js';
+import { OptionalStringArrayField } from '@/core/schema/fields/optional-string-array-field.js';
 import { OverwriteOutputField } from '@/core/schema/fields/overwrite-output-field.js';
 import { PathsAliasField } from '@/core/schema/fields/paths-alias-field.js';
 import { PathsAliasPlainField } from '@/core/schema/fields/paths-alias-plain-field.js';

@@ -1,5 +1,5 @@
-import { AnyTrueFlagChecker } from '@/tools/shared/text/any-true.js';
-import { BlockResultBuilder } from '@/tools/shared/text/block-result.js';
+import { AnyTrueFlagChecker } from '@/tools/shared/text/any-true-flag-checker.js';
+import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/tools/shared/text/collected-text-input.js';

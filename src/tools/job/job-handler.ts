@@ -1,6 +1,6 @@
 import type { JobInput } from '@/tools/job/job-input.js';
 import type { JobRunner } from '@/tools/job/job-runner.js';
-import { JobToolRunner } from '@/tools/job/run-job-tool.js';
+import { JobToolRunner } from '@/tools/job/job-tool-runner.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';

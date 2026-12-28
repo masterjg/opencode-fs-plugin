@@ -5,11 +5,11 @@ import { FOUR } from '@/core/support/numbers/four.js';
 import { NO_VALUE } from '@/core/support/absent/no-value.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { pipeFixtureSupport } from '@support/tools/process/pipe-fixture-support.js';
-import { PipeStageToolResolver } from '@/tools/pipe/resolve-pipe-stage.js';
-import { PipeToolRegistry } from '@/tools/pipe/pipe-registry.js';
+import { PipeStageToolResolver } from '@/tools/pipe/pipe-stage-tool-resolver.js';
+import { PipeToolRegistry } from '@/tools/pipe/pipe-tool-registry.js';
 import { processContextSupport } from '@support/tools/process/process-context-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequentialPipeStagesRunner } from '@/tools/pipe/run-pipe-stages.js';
+import { SequentialPipeStagesRunner } from '@/tools/pipe/sequential-pipe-stages-runner.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

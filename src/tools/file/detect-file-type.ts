@@ -7,11 +7,11 @@ import type { FileType } from '@/core/fs/file-type.js';
 import type { FileTypeDetector } from '@/core/fs/file-type-detector.js';
 import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
 import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';
-import { MagicFileMatcher } from './match-magic.js';
+import { MagicFileMatcher } from './magic-file-matcher.js';
 import { MagicFileTypeDetector } from '@/core/fs/magic-file-type-detector.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { TarFileMatcher } from './match-tar.js';
+import { TarFileMatcher } from './tar-file-matcher.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const OPEN_READ = 'r';

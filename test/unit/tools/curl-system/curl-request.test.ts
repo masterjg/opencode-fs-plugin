@@ -1,10 +1,10 @@
 import * as crypto from 'node:crypto';
 import { expect, it } from 'vitest';
-import { CurlAbortErrorMapper } from '@/tools/curl/map-curl-error.js';
-import { CurlChecksumBodyHasher } from '@/tools/curl/curl-body.js';
+import { CurlAbortErrorMapper } from '@/tools/curl/curl-abort-error-mapper.js';
+import { CurlChecksumBodyHasher } from '@/tools/curl/curl-checksum-body-hasher.js';
 import { curlFetchSupport } from '@support/tools/curl-system/curl-fetch-support.js';
 import { CurlPermissionFailure } from '@/tools/curl/curl-permission-failure.js';
-import { CurlRequestBuilder } from '@/tools/curl/build-curl-request.js';
+import { CurlRequestBuilder } from '@/tools/curl/curl-request-builder.js';
 import { CurlTool } from '@/tools/curl-tool.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';

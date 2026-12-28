@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { CollectingTextInputReader } from '@/tools/shared/text/read-text-input.js';
+import { CollectingTextInputReader } from '@/tools/shared/text/collecting-text-input-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { LineStreamTextInputReader } from '@/tools/shared/text/read-text-input-lines.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/resolve-read-targets.js';
+import { LineStreamTextInputReader } from '@/tools/shared/text/line-stream-text-input-reader.js';
+import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import { SandboxTextInputOpener } from '@/tools/shared/text/open-text-input.js';
+import { SandboxTextInputOpener } from '@/tools/shared/text/sandbox-text-input-opener.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 interface TextStackFixture {

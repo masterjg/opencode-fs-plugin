@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TrashPaths } from './trash-path.js';
+import type { TrashPaths } from './trash-paths.js';
 
 /** Moves one resolved path into the XDG trash. */
 export interface TrashMover {

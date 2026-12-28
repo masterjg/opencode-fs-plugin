@@ -3,7 +3,7 @@ import type { PermissionContext } from '@/core/permissions/permission-context.js
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/sandbox.js';
-import type { SpecToolInvoker } from '@/core/execution/execute-spec-tool.js';
+import type { SpecToolInvoker } from '@/core/execution/spec-tool-invoker.js';
 import type { ToolSpec } from '@/core/contracts/tool-spec.js';
 
 interface DemoInput {

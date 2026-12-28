@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { CatLineFormatter } from '@/tools/cat/cat-line.js';
-import { CatLineNumberer } from '@/tools/cat/number-cat-lines.js';
-import { CatLineRenderer } from '@/tools/cat/render-cat-lines.js';
+import { CatLineFormatter } from '@/tools/cat/cat-line-formatter.js';
+import { CatLineNumberer } from '@/tools/cat/cat-line-numberer.js';
+import { CatLineRenderer } from '@/tools/cat/cat-line-renderer.js';
 import { CatTool } from '@/tools/cat-tool.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ONE } from '@/core/support/numbers/one.js';

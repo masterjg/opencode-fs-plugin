@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { BundledToolCatalog } from '@/tools/tool-catalog.js';
+import { BundledToolCatalog } from '@/tools/bundled-tool-catalog.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

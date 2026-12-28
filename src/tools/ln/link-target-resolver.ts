@@ -1,4 +1,4 @@
-import type { LinkSource } from './link-target.js';
+import type { LinkSource } from './link-source.js';
 import type { LnInput } from './ln-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

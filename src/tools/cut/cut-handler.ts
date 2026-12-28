@@ -1,15 +1,15 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CutInput } from './cut-input.js';
-import { CutLineSelector } from './select-cut-range.js';
+import { CutLineSelector } from './cut-line-selector.js';
 import type { CutMode } from './cut-mode.js';
 import type { CutRange } from './cut-range.js';
-import { CutRangeParser } from './parse-cut-ranges.js';
+import { CutRangeParser } from './cut-range-parser.js';
 import type { CutRangeParsing } from './cut-range-parsing.js';
 import type { CutRangeSelecting } from './cut-range-selecting.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NewlineResultBuilder } from '@/tools/shared/text/newline-result.js';
+import { NewlineResultBuilder } from '@/tools/shared/text/newline-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TextLine } from '@/tools/shared/text/text-line.js';

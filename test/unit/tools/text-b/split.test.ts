@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SplitChunkPlanner } from '@/tools/split/split-chunk.js';
+import { SplitChunkPlanner } from '@/tools/split/split-chunk-planner.js';
 import { SplitTool } from '@/tools/split-tool.js';
 import { textToolSupport } from '@support/tools/text-b/text-tool-support.js';
 import { THREE } from '@/core/support/numbers/three.js';

@@ -1,8 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { ChmodApplier } from './chmod-applier.js';
 import type { ChmodInput } from './chmod-input.js';
-import { ChmodModeApplier } from './apply-chmod.js';
-import { ChmodModeResolver } from './resolve-chmod-mode.js';
+import { ChmodModeApplier } from './chmod-mode-applier.js';
+import { ChmodModeResolver } from './chmod-mode-resolver.js';
 import type { ChmodResolver } from './chmod-resolver.js';
 import type { ChmodTarget } from './chmod-target.js';
 import { FsError } from '@/core/support/errors/fs-error.js';

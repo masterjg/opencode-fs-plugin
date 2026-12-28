@@ -1,6 +1,6 @@
 import type { GzipInput } from './gzip-input.js';
 import { GzipStyleHandler } from '@/tools/shared/gzip/gzip-style-handler.js';
-import { GzipTransform } from './compress-gzip.js';
+import { GzipTransform } from './gzip-transform.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIX } from '@/core/support/numbers/six.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';

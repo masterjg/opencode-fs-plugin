@@ -7,7 +7,7 @@ import type { ArMember } from '@/tools/ar/ar-member.js';
 import { ArTool } from '@/tools/ar-tool.js';
 import { FOUR } from '@/core/support/numbers/four.js';
 import { ONE } from '@/core/support/numbers/one.js';
-import { ShortNameArHeaderFormatter } from '@/tools/ar/format-ar-header.js';
+import { ShortNameArHeaderFormatter } from '@/tools/ar/short-name-ar-header-formatter.js';
 import { SIXTY } from '@/core/support/numbers/sixty.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

@@ -1,8 +1,8 @@
-import type { DistinctFileGuard } from './assert-distinct-files.js';
-import type { ExistingSkipPolicy } from './should-skip-existing.js';
-import type { LinkCopyDetector } from './is-link-copy.js';
-import type { NoClobberSkipper } from './skip-no-clobber.js';
-import type { SymlinkWriteGuard } from './assert-not-symlink.js';
+import type { DistinctFileGuard } from './distinct-file-guard.js';
+import type { ExistingSkipPolicy } from './existing-skip-policy.js';
+import type { LinkCopyDetector } from './link-copy-detector.js';
+import type { NoClobberSkipper } from './no-clobber-skipper.js';
+import type { SymlinkWriteGuard } from './symlink-write-guard.js';
 
 /** Combined copy target guard and skip policy. */
 export interface CopyPolicy

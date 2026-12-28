@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { CutLineSelector } from '@/tools/cut/select-cut-range.js';
-import { CutRangeParser } from '@/tools/cut/parse-cut-ranges.js';
+import { CutLineSelector } from '@/tools/cut/cut-line-selector.js';
+import { CutRangeParser } from '@/tools/cut/cut-range-parser.js';
 import { CutTool } from '@/tools/cut-tool.js';
 import { FIVE } from '@/core/support/numbers/five.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';

@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import * as yauzl from 'yauzl';
 import type { ArchiveFixture } from './archive-fixture.js';
-import { BufferZipOpener } from '@/tools/shared/zip/open-zip.js';
+import { BufferZipOpener } from '@/tools/shared/zip/buffer-zip-opener.js';
 import type { PlannedZipEntry } from '@/tools/shared/zip/planned-zip-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 import type { ZipContents } from '@/tools/shared/zip/zip-contents.js';
-import { ZipEntryPlanner } from '@/tools/shared/zip/plan-zip-entries.js';
+import { ZipEntryPlanner } from '@/tools/shared/zip/zip-entry-planner.js';
 import type { ZipOverwriteOptions } from '@/tools/shared/zip/zip-overwrite-options.js';
 import { ZipOverwritePolicy } from '@/tools/shared/zip/zip-overwrite-policy.js';
 import { ZipTool } from '@/tools/zip-tool.js';

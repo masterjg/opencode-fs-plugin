@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FoldLineWrapper } from '@/tools/fold/wrap-fold-line.js';
+import { FoldLineWrapper } from '@/tools/fold/fold-line-wrapper.js';
 import { FoldTool } from '@/tools/fold-tool.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { textToolSupport } from '@support/tools/text-a/text-tool-support.js';

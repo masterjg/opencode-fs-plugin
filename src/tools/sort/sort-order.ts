@@ -6,7 +6,7 @@ import type { SortCompareRequest } from './sort-compare-request.js';
 import type { SortComparing } from './sort-comparing.js';
 import type { SortInput } from './sort-input.js';
 import type { SortKeyParsing } from './sort-key-parsing.js';
-import type { SortKeySpec } from './sort-key.js';
+import type { SortKeySpec } from './sort-key-spec.js';
 import type { SortOrderDependencies } from './sort-order-dependencies.js';
 import type { SortOrdering } from './sort-ordering.js';
 import type { SortValueComparing } from './sort-value-comparing.js';

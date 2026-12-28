@@ -1,6 +1,6 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { CollectedTextInput } from './collected-text-input.js';
-import { CollectingTextLineMapper } from './map-text-lines.js';
+import { CollectingTextLineMapper } from './collecting-text-line-mapper.js';
 import type { InputTarget } from '@/core/sandbox/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { LineTextInput } from './line-text-input.js';

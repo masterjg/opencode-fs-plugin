@@ -1,10 +1,10 @@
-import { AliasInputResolver } from '@/core/input/alias-list.js';
+import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputAliasResolver } from '@/core/input/input-alias-resolver.js';
 import type { LinkCreator } from './link-creator.js';
-import { LinkInstaller } from './create-link.js';
-import { LinkPathResolver } from './resolve-link-target.js';
+import { LinkInstaller } from './link-installer.js';
+import { LinkPathResolver } from './link-path-resolver.js';
 import type { LinkTargetResolver } from './link-target-resolver.js';
 import type { LnInput } from './ln-input.js';
 import { ONE } from '@/core/support/numbers/one.js';

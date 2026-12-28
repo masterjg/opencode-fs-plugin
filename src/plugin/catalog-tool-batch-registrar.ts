@@ -1,0 +1,48 @@
+import { HostToolRegistrar } from './host-tool-registrar.js';
+import { JobBackgroundRunner } from '../core/execution/background/job-background-runner.js';
+import type { RegistrationContext } from '../core/contracts/registration-context.js';
+import type { Ro } from '../core/support/readonly/ro.js';
+import type { SetupContext } from './setup-context.js';
+import { SpecToolInvoker } from '../core/execution/spec-tool-invoker.js';
+import type { ToolBatchRegistrar } from './tool-batch-registrar.js';
+import type { ToolBatchRegistrarDependencies } from './tool-batch-registrar-dependencies.js';
+import type { ToolEditorWriter } from './tool-editor-writer.js';
+import type { ToolTransformHandle } from './tool-transform-handle.js';
+
+/** Registers the namespace and every catalog tool through one editor transform. */
+export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
+  private readonly dependencies: Ro<ToolBatchRegistrarDependencies>;
+
+  public constructor(dependencies: Ro<ToolBatchRegistrarDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public async register(
+    context: Ro<SetupContext>,
+    registration: Ro<RegistrationContext>,
+  ): Promise<ToolTransformHandle> {
+    return await context.tool.transform((editor: Ro<ToolEditorWriter>): void => {
+      editor.namespace({
+        description: 'Linux-style filesystem and text tools with native command semantics.',
+        name: 'fs',
+      });
+      const invoker: SpecToolInvoker = new SpecToolInvoker({
+        background: new JobBackgroundRunner({ jobs: registration.jobs }),
+        decorator: this.dependencies.decorator,
+        detector: this.dependencies.detector,
+        errorMapper: this.dependencies.errorMapper,
+        parser: this.dependencies.parser,
+        registration,
+        renderer: this.dependencies.renderer,
+      });
+      const registrar: HostToolRegistrar = new HostToolRegistrar({
+        decorator: this.dependencies.decorator,
+        editor,
+        invoker,
+      });
+      for (const tool of this.dependencies.catalog.all()) {
+        registrar.register(tool);
+      }
+    });
+  }
+}

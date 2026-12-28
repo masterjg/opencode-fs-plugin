@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { cpioFixtureSupport } from '@support/tools/archive/cpio-fixture-support.js';
-import { CpioHeaderPartReader } from '@/tools/cpio/cpio-header-part.js';
-import { CpioMemberRecordDecoder } from '@/tools/cpio/decode-cpio-header.js';
+import { CpioHeaderPartReader } from '@/tools/cpio/cpio-header-part-reader.js';
+import { CpioMemberRecordDecoder } from '@/tools/cpio/cpio-member-record-decoder.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

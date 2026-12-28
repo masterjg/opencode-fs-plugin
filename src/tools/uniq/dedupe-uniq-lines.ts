@@ -6,7 +6,7 @@ import type { TextLine } from '@/tools/shared/text/text-line.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import type { UniqDeduper } from './uniq-deduper.js';
 import type { UniqInput } from './uniq-input.js';
-import type { UniqLineState } from './uniq-line.js';
+import type { UniqLineState } from './uniq-line-state.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
 const FIELD_SEPARATOR: RegExp = /\s+/u;

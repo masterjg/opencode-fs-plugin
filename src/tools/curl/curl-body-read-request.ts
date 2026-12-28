@@ -1,4 +1,4 @@
-import type { CurlChecksum } from './curl-model.js';
+import type { CurlChecksum } from './curl-checksum.js';
 import type { CurlErrorMapper } from './curl-error-mapper.js';
 
 /** Settings for hashing and bounding a response body stream. */

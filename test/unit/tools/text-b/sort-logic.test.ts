@@ -5,7 +5,7 @@ import { ONE } from '@/core/support/numbers/one.js';
 import { ParseSortKey } from '@/tools/sort/parse-sort-key.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SortInput } from '@/tools/sort/sort-input.js';
-import type { SortKeySpec } from '@/tools/sort/sort-key.js';
+import type { SortKeySpec } from '@/tools/sort/sort-key-spec.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import { TWO } from '@/core/support/numbers/two.js';
 import { ZERO } from '@/core/support/numbers/zero.js';

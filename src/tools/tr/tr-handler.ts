@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NewlineResultBuilder } from '@/tools/shared/text/newline-result.js';
+import { NewlineResultBuilder } from '@/tools/shared/text/newline-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TextLine } from '@/tools/shared/text/text-line.js';
@@ -10,10 +10,10 @@ import { TextToolHandler } from '@/tools/shared/text/text-tool-handler.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TrInput } from './tr-input.js';
-import type { TrSetExpansion } from './tr-set.js';
-import { TrSetParser } from './parse-tr-set.js';
+import type { TrSetExpansion } from './tr-set-expansion.js';
+import { TrSetParser } from './tr-set-parser.js';
 import type { TrTextTranslation } from './tr-text-translation.js';
-import { TrTextTranslator } from './translate-tr-text.js';
+import { TrTextTranslator } from './tr-text-translator.js';
 import { UnicodeTextUtilities } from '@/core/support/text/unicode-text-utilities.js';
 
 /** Executes tr calls by translating or deleting characters per line. */

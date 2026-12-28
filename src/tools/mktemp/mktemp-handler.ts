@@ -3,7 +3,7 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { MktempInput } from './mktemp-input.js';
-import { MktempPathCreator } from './create-mktemp-path.js';
+import { MktempPathCreator } from './mktemp-path-creator.js';
 import type { MktempPathRequest } from './mktemp-path-request.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

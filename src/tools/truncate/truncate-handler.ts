@@ -4,7 +4,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TruncateApplier } from './truncate-applier.js';
-import { TruncateFileOperator } from './truncate-file.js';
+import { TruncateFileOperator } from './truncate-file-operator.js';
 import type { TruncateInput } from './truncate-input.js';
 import { ZERO } from '@/core/support/numbers/zero.js';
 

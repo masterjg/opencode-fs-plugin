@@ -1,5 +1,5 @@
 import { DiffDirectoryTree } from './diff-directory-tree.js';
-import type { DiffEntry } from './diff-line.js';
+import type { DiffEntry } from './diff-entry.js';
 import type { DiffFormatter } from './diff-formatter.js';
 import type { DiffInput } from './diff-input.js';
 import type { DiffPair } from './diff-pair.js';

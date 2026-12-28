@@ -5,10 +5,10 @@ import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
 import type { TrashInput } from './trash-input.js';
 import type { TrashMover } from './trash-mover.js';
-import { TrashPathMover } from './move-to-trash.js';
+import { TrashPathMover } from './trash-path-mover.js';
 import type { TrashPathProvider } from './trash-path-provider.js';
-import { TrashPathResolver } from './resolve-trash-path.js';
-import type { TrashPaths } from './trash-path.js';
+import { TrashPathResolver } from './trash-path-resolver.js';
+import type { TrashPaths } from './trash-paths.js';
 
 /** Handler implementing the `trash` tool. */
 export class TrashHandler implements ToolHandler<TrashInput> {

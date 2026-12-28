@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { executionSupport } from '@support/execution/execution-support.js';
-import { HostToolRegistrar } from '@/plugin/register-tool.js';
+import { HostToolRegistrar } from '@/plugin/host-tool-registrar.js';
 import { ONE } from '@/core/support/numbers/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import { RecordingSchemaDecorator } from '@support/plugin/recording-schema-decorator.js';
@@ -9,7 +9,7 @@ import { RecordingToolEditor } from '@support/plugin/recording-tool-editor.js';
 import { RecordingToolInvoker } from '@support/plugin/recording-tool-invoker.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { schema } from '@support/schema/schema-fixtures.js';
+import { schema } from '@support/schema/schema.js';
 import type { ToolEditorWriter } from '@/plugin/tool-editor-writer.js';
 import type { TSchema } from '@sinclair/typebox';
 import { ZERO } from '@/core/support/numbers/zero.js';

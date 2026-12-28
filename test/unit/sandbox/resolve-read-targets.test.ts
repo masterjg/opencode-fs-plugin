@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ONE } from '@/core/support/numbers/one.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/resolve-read-targets.js';
+import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { sandboxSupport } from '@support/sandbox/sandbox-support.js';

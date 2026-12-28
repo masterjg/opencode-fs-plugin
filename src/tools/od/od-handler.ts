@@ -1,4 +1,4 @@
-import { BlockResultBuilder } from '@/tools/shared/text/block-result.js';
+import { BlockResultBuilder } from '@/tools/shared/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FormatOdDump } from './format-od-dump.js';

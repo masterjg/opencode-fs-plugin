@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Base64LineWrapper } from '@/tools/base64/wrap-base64.js';
+import { Base64LineWrapper } from '@/tools/base64/base64-line-wrapper.js';
 import { Base64Tool } from '@/tools/base64-tool.js';
 import { FIVE } from '@/core/support/numbers/five.js';
 import { FOUR } from '@/core/support/numbers/four.js';
