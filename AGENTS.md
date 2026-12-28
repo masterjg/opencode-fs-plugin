@@ -102,15 +102,13 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 Run from the repository root before committing:
 
 ```bash
-npm run code:lint
-npm run code:types
-npm run code:test
-npm run code:dry
+npm run code:all
 ```
 
-`code:test` enforces 100% coverage. Every behavior change or bugfix needs
-focused regression tests and a final adversarial review of the diff. Report the
-exact commands and results.
+`code:all` runs lint, typecheck, dead-code checks, pack dry-run, dependency
+audit, tests, and clone checks. `code:test` enforces 100% coverage. Every
+behavior change or bugfix needs focused regression tests and a final
+adversarial review of the diff. Report the exact commands and results.
 
 ## Docs and commits
 
