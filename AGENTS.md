@@ -77,8 +77,6 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 - `src/plugin/` — plugin integration.
 - `src/tools/` — one `*-tool.ts` spec per tool plus its matching per-tool
   folder for tool-specific implementations; shared logic lives in `src/core/`.
-- `src.old/` and `test.old/` — reference copies of the previous
-  implementation during the rewrite. Do not edit them.
 - `test/unit/` — mirrors `src/core/`; `test/support/` — shared fixtures and
   lifecycle helpers; `test/setup-runtime.ts` — global test setup.
 - `.config/` — ESLint, Vitest, jscpd, and knip configuration.
@@ -107,7 +105,7 @@ Run from the repository root before committing:
 npm run code:lint
 npm run code:types
 npm run code:test
-npx --no-install jscpd --ignore "**/src.old/**,**/test.old/**"
+npm run code:dry
 ```
 
 `code:test` enforces 100% coverage. Every behavior change or bugfix needs
