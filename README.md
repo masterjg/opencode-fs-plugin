@@ -904,10 +904,8 @@ advice needs `npm audit --include=dev`.
 | `code:dry` | jscpd clone gate: four lines / 20 tokens, comments and imports ignored, identifiers/literals/case normalized, whole-function similarity at 0.75; fails on any clone |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
 | `code:security` | Production dependency audit at every severity: `npm audit` (uses `.npmrc` `omit=dev` and `audit-level=info`) |
-| `code:standards` | Placeholder; the standards checker is not implemented |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` over the single strict project (source, tests, configs) |
-| `code:upgrade` | Placeholder; the upgrade checker is not implemented |
 
 `code:all` runs the checks in order; `code:test` is the single test gate and runs
 with coverage. `npm run code:test` enforces 100% statements, branches, functions
