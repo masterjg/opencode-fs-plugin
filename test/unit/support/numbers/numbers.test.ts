@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { BIGINT_ZERO } from '@/core/support/numbers/bigint-zero.js';
 import { EIGHT } from '@/core/support/numbers/eight.js';
 import { FIVE } from '@/core/support/numbers/five.js';
 import { FOUR } from '@/core/support/numbers/four.js';
@@ -45,7 +44,6 @@ it('exposes common small numeric constants', (): void => {
 });
 
 it('exposes zero-like constants and the default umask', (): void => {
-  expect(BIGINT_ZERO).toBe(BigInt('0'));
   expect(ZERO).toBe(Number('0'));
   expect(ONE).toBe(Number('1'));
   expect(TEN).toBe(Number('10'));

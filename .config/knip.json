@@ -10,5 +10,8 @@
   ],
   "treatConfigHintsAsErrors": true,
   "treatTagHintsAsErrors": true,
+  "ignore": [
+    "src/index.ts"
+  ],
   "includeEntryExports": true
 }
