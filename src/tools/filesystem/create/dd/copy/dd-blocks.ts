@@ -1,26 +1,23 @@
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { DdData as CopyDdData } from './dd-data.js';
-
 import type { Budget as DdCopyBudget } from './budget.js';
 import type { Result as DdCopyResult } from './result.js';
-
 import type { Input as DdInput } from '../input.js';
 import type { Paths as DdPaths } from '../paths.js';
 import type { Run as DdRun } from '../run.js';
 import type { RunState as DdRunState } from '../run-state.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Writer as OutputWriter } from '@/core/fs/output/writer.js';
-
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { ParseDdCount } from '../parse-dd-count.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_BLOCK_SIZE = 512;
 
@@ -38,7 +35,7 @@ export class DdBlocks {
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Copies dd input blocks and writes or streams the result. */
   public async run(

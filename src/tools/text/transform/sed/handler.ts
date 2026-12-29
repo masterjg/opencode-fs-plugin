@@ -1,22 +1,19 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { ApplySedCommand } from './apply-sed-command.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { ParseSedScript } from './parse-sed-script.js';
-
 import { RewriteSedFiles } from './rewrite-sed-files.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import type { Input as SedInput } from './input.js';
-
 import type { Substitution as SedSubstitution } from './substitution.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';
 
@@ -32,10 +29,10 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
 
   private readonly transformer: ApplySedCommand = new ApplySedCommand();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   private static assertInPlacePaths(input: Ro<SedInput>, paths: readonly string[]): void {
-    if ((input.inPlace ?? false) && paths.length === ZERO) {
+    if ((input.inPlace ?? false) && paths.length === Digits.zero) {
       throw new FsError('in-place editing requires paths.', 'invalid');
     }
   }

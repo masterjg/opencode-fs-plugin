@@ -1,13 +1,11 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ListedToolCatalog } from '@support/plugin/listed-tool-catalog.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { schema } from '@support/schema.js';
 import type { TSchema } from '@sinclair/typebox';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const bareSchema = (): TSchema => {
   const bare: TSchema = { ...schema };
@@ -21,8 +19,8 @@ const bareTool = (): AnyTool => ({
 });
 
 const onlyEntry = (listed: readonly Ro<AnyTool>[]): Ro<AnyTool> => {
-  expect(listed).toHaveLength(ONE);
-  const first = listed[ZERO];
+  expect(listed).toHaveLength(Digits.one);
+  const first = listed[Digits.zero];
   if (typeof first === 'undefined') {
     throw new Error('missing catalog entry');
   }
@@ -37,7 +35,7 @@ it('starts with an empty tool catalog by default', (): void => {
 it('copies catalog tools and parameter arrays', (): void => {
   const withParams: AnyTool = pluginSupport.demoTool('with-params', {
     ...schema,
-    params: [ONE],
+    params: [Digits.one],
   });
   const catalog = new ListedToolCatalog([withParams]);
   const listed = catalog.all();
@@ -45,7 +43,7 @@ it('copies catalog tools and parameter arrays', (): void => {
   expect(first).not.toBe(withParams);
   expect(first.name).toBe('with-params');
   expect(first.description).toBe('with-params tool.');
-  expect(first.schema.params).toEqual([ONE]);
+  expect(first.schema.params).toEqual([Digits.one]);
   expect(first.schema.params).not.toBe(withParams.schema.params);
   expect(catalog.all()).not.toBe(listed);
 });
@@ -63,7 +61,7 @@ it('returns every tool in order from a multi-tool catalog', (): void => {
     bareTool(),
   ]);
   const listed = catalog.all();
-  expect(listed).toHaveLength(TWO);
-  expect(listed[ZERO]?.name).toBe('first');
-  expect(listed[ONE]?.name).toBe('without-params');
+  expect(listed).toHaveLength(Digits.two);
+  expect(listed[Digits.zero]?.name).toBe('first');
+  expect(listed[Digits.one]?.name).toBe('without-params');
 });

@@ -3,10 +3,10 @@ import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
 import type { NumericStatConverter } from '../../paths/metadata/numeric-stat-converter.js';
-import { OCTAL_7777 } from '../../../support/numbers/values/octal-7777.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { Stats } from 'node:fs';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Preserves file mode, access time, and modification time from source stats. */
 export class ModeTimeMetadataPreserver {
@@ -42,7 +42,7 @@ export class ModeTimeMetadataPreserver {
     }
     const mode: number = this.dependencies.bitwise.and(
       this.dependencies.numbers.toNumber(stats.mode),
-      OCTAL_7777,
+      Values.octal7777,
     );
     await this.dependencies.calls.run(async (): Promise<void> => {
       await this.dependencies.runtime.fs.chmod(dest, mode);

@@ -5,16 +5,14 @@ import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
 import { ArTool } from '@/tools/archive/ar-tool.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-header-formatter.js';
-import { SIXTY } from '@/core/support/numbers/values/sixty.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const OCTAL_644 = 0o644;
 const LONG_NAME = 'this-name-is-way-too-long-for-ar.txt';
-const CORRUPT_HEADER = 'x'.repeat(SIXTY);
+const CORRUPT_HEADER = 'x'.repeat(Values.sixty);
 
 const createLibrary = async (fixture: ArchiveFixture): Promise<ToolResult> => {
   await fixture.write('a.txt', 'alpha\n');
@@ -36,11 +34,11 @@ const createLibrary = async (fixture: ArchiveFixture): Promise<ToolResult> => {
 const truncatedArchive = (): Buffer => {
   const member: ArchiveMember = {
     data: Buffer.from('abcde'),
-    gid: ZERO,
+    gid: Digits.zero,
     mode: OCTAL_644,
-    mtime: ZERO,
+    mtime: Digits.zero,
     name: 'trunc.txt',
-    uid: ZERO,
+    uid: Digits.zero,
   };
   const header = new ShortNameArHeaderFormatter().format(member);
   return Buffer.concat([
@@ -68,7 +66,7 @@ it('lists and filters ar members', async (): Promise<void> => {
     await createLibrary(fixture);
     const listed = await fixture.invoke(new ArTool(), { archive: 'lib.a', mode: 'list' });
     expect(fixture.text(listed)).toBe('a.txt\nb.txt\nodd.txt\nc.txt\n');
-    expect(listed.metadata).toEqual({ members: FOUR });
+    expect(listed.metadata).toEqual({ members: Digits.four });
     const filtered = await fixture.invoke(new ArTool(), {
       archive: 'lib.a',
       members: ['b.txt'],
@@ -97,7 +95,7 @@ it('extracts ar members with selection', async (): Promise<void> => {
       members: ['a.txt'],
       mode: 'extract',
     });
-    expect(selected.metadata).toEqual({ extracted: ONE });
+    expect(selected.metadata).toEqual({ extracted: Digits.one });
     expect(await fixture.read('one/a.txt')).toBe('alpha\n');
     const empty = await fixture.invoke(new ArTool(), {
       archive: 'lib.a',
@@ -105,7 +103,7 @@ it('extracts ar members with selection', async (): Promise<void> => {
       members: ['missing.txt'],
       mode: 'extract',
     });
-    expect(empty.metadata).toEqual({ extracted: ZERO });
+    expect(empty.metadata).toEqual({ extracted: Digits.zero });
   });
 });
 

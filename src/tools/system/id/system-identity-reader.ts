@@ -1,7 +1,6 @@
-
 import type { CredentialReader } from './credential-reader.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
 import type { Group as IdentityGroup } from './identity/group.js';
 import type { Reader as IdentityReader } from './identity/reader.js';
 import type { State as IdentityState } from './identity/state.js';
@@ -11,15 +10,12 @@ import type { ProcessCredentials } from './process-credentials.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_GROUP_FILE = '/etc/group';
-const GID_FIELD = TWO;
-const MEMBER_FIELD = THREE;
-const MINIMUM_GROUP_FIELDS = FOUR;
-const NAME_FIELD = ZERO;
+const GID_FIELD = Digits.two;
+const MEMBER_FIELD = Digits.three;
+const MINIMUM_GROUP_FIELDS = Digits.four;
+const NAME_FIELD = Digits.zero;
 
 interface GroupSink {
   readonly set: (gid: number, name: string) => void;
@@ -90,7 +86,7 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
       entries.set(primary, await this.identity.lookupGroup(primary));
     }
     return [...entries.entries()]
-      .sort((left: Ro<[number, string]>, right: Ro<[number, string]>): number => left[ZERO] - right[ZERO])
+      .sort((left: Ro<[number, string]>, right: Ro<[number, string]>): number => left[Digits.zero] - right[Digits.zero])
       .map(([gid, name]: Ro<[number, string]>): IdentityGroup => ({ gid, name }));
   }
 }

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { invocationSupport } from '@support/execution/invocation-support.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 it('renders validation failures without invoking tools', async (): Promise<void> => {
   await invocationSupport.invokeFixture((fixture, result): void => {
@@ -13,7 +13,7 @@ it('renders validation failures without invoking tools', async (): Promise<void>
     });
     expect(fixture.calls).toEqual([]);
     expect(fixture.gateActions).toEqual([]);
-  }, { input: { value: ONE } });
+  }, { input: { value: Digits.one } });
 });
 
 it('authorizes and executes valid foreground tool calls', async (): Promise<void> => {
@@ -64,12 +64,12 @@ it('starts and completes background tool invocations', async (): Promise<void> =
     }
     const waited = await fixture.jobs.wait(
       jobId,
-      THOUSAND,
+      Values.thousand,
       'session',
     );
     expect(waited.status.state).toBe('completed');
     expect(waited.result?.content).toBe('bg');
-    expect(fixture.calls).toHaveLength(ONE);
+    expect(fixture.calls).toHaveLength(Digits.one);
     expect(fixture.gateActions).toEqual(['fs_demo']);
   }, {
     input: {

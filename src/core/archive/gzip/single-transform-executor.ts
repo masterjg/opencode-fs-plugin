@@ -1,8 +1,7 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
-
 import type { TransformInput as GzipTransformInput } from './transform-input.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -11,15 +10,13 @@ import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/s
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 import type { Task as TransformTask } from './transform/task.js';
 
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
-
 /** Reads, transforms, writes, and optionally removes one gzip-style task source. */
 export class SingleTransformExecutor {
   private readonly fs: FsErrorNormalizingRunner;
 
   private readonly output: SafeArchiveOutputWriter;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(
     output: SafeArchiveOutputWriter = new SafeArchiveOutputWriter(),

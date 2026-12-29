@@ -1,7 +1,6 @@
-
 import type { Radix as CpioRadix } from './radix.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const HEX_FIELD: RegExp = /^[0-9a-fA-F]{8}$/u;
 const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;
@@ -10,7 +9,7 @@ const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;
 export class NumberCpioFieldParser {
   private readonly hexPattern: RegExp = HEX_FIELD;
 
-  private readonly hexRadix: typeof SIXTEEN = SIXTEEN;
+  private readonly hexRadix: typeof Values.sixteen = Values.sixteen;
 
   private readonly octalPattern: RegExp = OCTAL_FIELD;
 

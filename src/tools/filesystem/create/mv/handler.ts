@@ -1,20 +1,18 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
 import { CopyFallback as MvCopyFallback } from './copy-fallback.js';
 import type { Input as MvInput } from './input.js';
 import type { Job as MvJob } from './job.js';
-
 import { PathMover as MvPathMover } from './path-mover.js';
 import type { Plan as MvPlan } from './plan.js';
 import { PlanBuilder as MvPlanBuilder } from './plan-builder.js';
-
 import type { Source as MvSource } from './source.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -24,7 +22,6 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file
 import { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/runtime-parent-directory-ensurer.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface MvServices {
   readonly mover: MvPathMover;
@@ -78,7 +75,7 @@ export class Handler implements ToolHandler<MvInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<MvInput>): Promise<ToolResult> {
     const requestedSources: readonly string[] = this.aliases.sourcesFrom(input);
-    if (requestedSources.length === ZERO) {
+    if (requestedSources.length === Digits.zero) {
       throw new FsError('mv needs sources: [...]', 'invalid');
     }
     const services: MvServices = Handler.createServices(ctx.runtime);

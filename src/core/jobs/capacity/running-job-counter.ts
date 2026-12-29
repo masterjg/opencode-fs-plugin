@@ -1,13 +1,11 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Registry as JobRegistry } from '../persistence/registry.js';
-
-import { ONE } from '../../support/numbers/digits/one.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Counts running jobs in a job record map. */
 export class RunningJobCounter {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public count(jobs: JobRegistry): number {
     let count: number = this.zero;

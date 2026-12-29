@@ -1,9 +1,9 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
 import { findSupport } from '@support/tools/search/find-support.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { trashSupport } from '@support/tools/filesystem/trash-support.js';
 
 it('trashes matched files into the XDG trash and asserts trusted access', async (): Promise<void> => {
@@ -18,7 +18,7 @@ it('trashes matched files into the XDG trash and asserts trusted access', async 
     const full = findSupport.path(fixture, 'tree/a.txt');
     expect(result.metadata).toMatchObject({
       action: 'trash',
-      found: ONE,
+      found: Digits.one,
       trash: root,
     });
     expect(result.metadata.trashed).toEqual([full]);

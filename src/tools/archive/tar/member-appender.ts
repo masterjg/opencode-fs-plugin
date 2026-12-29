@@ -1,12 +1,10 @@
 import type * as tar from 'tar-stream';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NormalizedSourceMemberReader } from '@/core/archive/members/normalized-source-member-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
-
 import type { Stats } from 'node:fs';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface MemberHeaderFields {
   readonly gid: number;
@@ -23,7 +21,7 @@ interface MemberHeaderFields {
 export class MemberAppender {
   private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   private static memberKind(stats: Ro<Stats>): 'file' | 'directory' | 'symlink' {
     if (stats.isDirectory()) {

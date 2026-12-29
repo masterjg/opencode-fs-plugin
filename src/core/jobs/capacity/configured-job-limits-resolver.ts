@@ -1,19 +1,14 @@
-import { EIGHT } from '../../support/numbers/digits/eight.js';
-import { FOUR } from '../../support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Limits as JobLimits } from './limits.js';
-
 import type { Options as JobManagerOptions } from '../manager/options.js';
-import { KIBIBYTE } from '../../support/numbers/values/kibibyte.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import { SIXTEEN } from '../../support/numbers/values/sixteen.js';
-import { SIXTY } from '../../support/numbers/values/sixty.js';
-import { THOUSAND } from '../../support/numbers/values/thousand.js';
+import { Values } from '@/core/support/numbers/values.js';
 
-const DEFAULT_LIMIT = EIGHT;
-const DEFAULT_MAX_RESULT_BYTES = KIBIBYTE * KIBIBYTE;
+const DEFAULT_LIMIT = Digits.eight;
+const DEFAULT_MAX_RESULT_BYTES = Values.kibibyte * Values.kibibyte;
 const DEFAULT_NOW: () => number = Date.now;
-const DEFAULT_RETAINED_LIMIT = SIXTEEN * FOUR;
-const DEFAULT_TTL_MS = SIXTY * SIXTY * THOUSAND;
+const DEFAULT_RETAINED_LIMIT = Values.sixteen * Digits.four;
+const DEFAULT_TTL_MS = Values.sixty * Values.sixty * Values.thousand;
 
 /** Resolves job limits from options with bounded default settings. */
 export class ConfiguredJobLimitsResolver {

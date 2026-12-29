@@ -1,22 +1,20 @@
 import type { Range as CutRange } from './range.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const RANGE_PATTERN = /^(?<start>\d+)(?:-(?<end>\d*))?$/u;
 
 /** Parses comma-separated cut ranges and validates their bounds. */
 export class RangeParser {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly pattern: RegExp = RANGE_PATTERN;
 
   private readonly regexGroups: Ro<NamedRegexGroups>;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(regexGroups: Ro<NamedRegexGroups>) {
     this.regexGroups = regexGroups;

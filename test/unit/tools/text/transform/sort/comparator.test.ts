@@ -1,54 +1,51 @@
 import { expect, it } from 'vitest';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('applies reverse, stable, and whole-line comparisons', (): void => {
   const comparator = new SortComparator();
-  expect(comparator.applyReverse(THREE, { reverse: true })).toBe(-THREE);
-  expect(comparator.applyReverse(THREE, {})).toBe(THREE);
+  expect(comparator.applyReverse(Digits.three, { reverse: true })).toBe(-Digits.three);
+  expect(comparator.applyReverse(Digits.three, {})).toBe(Digits.three);
   expect(comparator.compareWholeLine(
     'a',
     'b',
     {},
-  )).toBeLessThan(ZERO);
+  )).toBeLessThan(Digits.zero);
   expect(comparator.compareWholeLine(
     'a',
     'a',
     {},
-  )).toBe(ZERO);
+  )).toBe(Digits.zero);
   expect(comparator.compareWholeLine(
     'a',
     'b',
     { stable: true },
-  )).toBe(ZERO);
+  )).toBe(Digits.zero);
 });
 
 it('extracts default and field sort keys', (): void => {
   const comparator = new SortComparator();
   expect(comparator.key('  a b', { ignoreLeadingBlanks: true })).toBe('a b');
   expect(comparator.key(' a', {})).toBe(' a');
-  expect(comparator.key('a b', { field: TWO })).toBe('b');
-  expect(comparator.key('a', { field: TWO })).toBe('');
-  expect(comparator.key('a,b', { field: TWO, separator: ',' })).toBe('b');
+  expect(comparator.key('a b', { field: Digits.two })).toBe('b');
+  expect(comparator.key('a', { field: Digits.two })).toBe('');
+  expect(comparator.key('a,b', { field: Digits.two, separator: ',' })).toBe('b');
 });
 
 it('extracts key ranges with character, blank, and separator rules', (): void => {
   const comparator = new SortComparator();
-  const blankSpec = { modifiers: new Set(['b']), startField: ONE };
+  const blankSpec = { modifiers: new Set(['b']), startField: Digits.one };
   expect(comparator.keyText(
     '  a b',
     blankSpec,
     {},
   )).toBe('a b');
   const rangeSpec = {
-    endChar: THREE,
-    endField: THREE,
+    endChar: Digits.three,
+    endField: Digits.three,
     modifiers: new Set<string>(),
-    startChar: TWO,
-    startField: TWO,
+    startChar: Digits.two,
+    startField: Digits.two,
   };
   expect(comparator.keyText(
     'a,b,c',
@@ -57,6 +54,6 @@ it('extracts key ranges with character, blank, and separator rules', (): void =>
   )).toBe(',c');
   expect(comparator.keyText('  a', {
     modifiers: new Set<string>(),
-    startField: ONE,
+    startField: Digits.one,
   }, { ignoreLeadingBlanks: true })).toBe('a');
 });

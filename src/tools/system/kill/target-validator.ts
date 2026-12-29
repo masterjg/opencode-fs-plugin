@@ -1,6 +1,5 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MINIMUM_PID = 2;
 
@@ -8,7 +7,7 @@ const MINIMUM_PID = 2;
 export class TargetValidator {
   private readonly minimumPid: number = MINIMUM_PID;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public validate(pids: readonly number[]): void {
     const invalid: boolean = pids.some(

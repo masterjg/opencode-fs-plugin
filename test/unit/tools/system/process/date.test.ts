@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { TextFormatter as DateTextFormatter } from '@/tools/system/date/text-formatter.js';
 import { DateTool } from '@/tools/system/date-tool.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 
 const OFFSET_EAST = -330;
 const OFFSET_WEST = 120;
@@ -26,7 +26,7 @@ it('formats UTC, Unix, RFC, date, and default current values', async (): Promise
       { utc: true, value: '@0' },
     );
     expect(curlSystemSupport.text(iso)).toBe('1970-01-01T00:00:00.000Z\n');
-    expect(iso.metadata).toEqual({ epoch: ZERO });
+    expect(iso.metadata).toEqual({ epoch: Digits.zero });
     const unix = await curlSystemSupport.invoke(
       new DateTool(),
       fixture,

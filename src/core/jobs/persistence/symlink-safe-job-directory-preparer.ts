@@ -1,11 +1,10 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 const OCTAL_700 = 0o700;
 
@@ -77,7 +76,7 @@ export class SymlinkSafeJobDirectoryPreparer {
     return await this.missingAt(
       next,
       parts,
-      index + ONE,
+      index + Digits.one,
     );
   }
 
@@ -86,7 +85,7 @@ export class SymlinkSafeJobDirectoryPreparer {
     return await this.missingAt(
       root,
       parts,
-      ZERO,
+      Digits.zero,
     );
   }
 }

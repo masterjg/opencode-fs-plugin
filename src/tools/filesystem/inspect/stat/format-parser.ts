@@ -1,7 +1,7 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const EMPTY = '';
 const FORMAT_PATTERN: RegExp = /\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu;
@@ -22,12 +22,12 @@ export class FormatParser {
   /** Renders a format string with escapes and token substitutions. */
   public render(format: string, values: Ro<ReadonlyMap<string, string>>): string {
     let output: string = EMPTY;
-    let index: number = ZERO;
+    let index: number = Digits.zero;
     for (const match of format.matchAll(FORMAT_PATTERN)) {
       const start: number = match.index;
       output += format.slice(index, start);
       output += this.renderMatch(match, values);
-      index = start + match[ZERO].length;
+      index = start + match[Digits.zero].length;
     }
     return output + format.slice(index);
   }

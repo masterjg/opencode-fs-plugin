@@ -1,9 +1,9 @@
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { DfTool } from '@/tools/filesystem/inspect/df-tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BLOCKS = 1000;
 const BLOCK_SIZE = 1024;
@@ -27,11 +27,11 @@ const STATS = {
 
 const ZERO_STATS = {
   ...STATS,
-  bavail: ZERO,
-  bfree: ZERO,
-  blocks: ZERO,
-  ffree: ZERO,
-  files: ZERO,
+  bavail: Digits.zero,
+  bfree: Digits.zero,
+  blocks: Digits.zero,
+  ffree: Digits.zero,
+  files: Digits.zero,
 };
 
 interface DfFixture {

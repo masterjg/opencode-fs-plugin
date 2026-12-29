@@ -1,7 +1,6 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NULL_BYTE = '\0';
 const PARENT_SEGMENT = '..';
@@ -10,7 +9,7 @@ const PARENT_SEGMENT = '..';
 export class RelativeLinkTargetChecker {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public check(linkname: string): void {
     if (linkname.length === this.zero || linkname.includes(NULL_BYTE)) {

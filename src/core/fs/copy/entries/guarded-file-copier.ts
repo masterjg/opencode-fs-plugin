@@ -1,12 +1,11 @@
 import { constants as fsConstants, type Stats } from 'node:fs';
 import type { DestinationServices as CopyDestinationServices } from '../policy/destination-services.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '../../../support/errors/normalizer.js';
 import type { FileJob } from './file-job.js';
 import { FsError } from '../../../support/errors/fs-error.js';
-import { ONE } from '../../../support/numbers/digits/one.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { RuntimeParentDirectoryEnsurer } from '../operations/runtime-parent-directory-ensurer.js';
-import { ZERO } from '../../../support/numbers/digits/zero.js';
 
 const EXCLUSIVE_COPY_FLAGS: number = fsConstants.COPYFILE_EXCL;
 
@@ -16,7 +15,7 @@ export class GuardedFileCopier {
 
   private readonly exclusiveFlags: number = EXCLUSIVE_COPY_FLAGS;
 
-  private readonly overwriteFlags: number = ZERO;
+  private readonly overwriteFlags: number = Digits.zero;
 
   public constructor(dependencies: Ro<GuardedFileCopierDependencies>) {
     this.dependencies = dependencies;
@@ -31,7 +30,7 @@ export class GuardedFileCopier {
       job.limit,
     );
     if (this.dependencies.policy.skipNoClobber(job.options, existing)) {
-      return ZERO;
+      return Digits.zero;
     }
     this.dependencies.policy.assertNotSymlink(job.dest, existing);
     this.dependencies.policy.assertDistinctFiles(
@@ -62,7 +61,7 @@ export class GuardedFileCopier {
         job.limit,
       );
     }
-    return ONE;
+    return Digits.one;
   }
 
   private copyFlags(job: Ro<FileJob>): number {
@@ -77,7 +76,7 @@ export class GuardedFileCopier {
       throw this.dependencies.errors.from(error);
     }
     job.options.onSkip?.();
-    return ZERO;
+    return Digits.zero;
   }
 }
 

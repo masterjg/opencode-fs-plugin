@@ -1,6 +1,5 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '../readonly/ro.js';
-import { ZERO } from '../numbers/digits/zero.js';
 
 const EMPTY_GROUPS: Record<string, string> = {};
 
@@ -8,7 +7,7 @@ const EMPTY_GROUPS: Record<string, string> = {};
 export class NamedRegexGroups {
   private readonly emptyGroups: Record<string, string> = EMPTY_GROUPS;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public match(match: Ro<Pick<RegExpExecArray, 'groups'>>): Record<string, string> {
     return { ...match.groups ?? this.emptyGroups };

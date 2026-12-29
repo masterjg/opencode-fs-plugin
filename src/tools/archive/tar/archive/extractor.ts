@@ -1,10 +1,8 @@
 import type * as tar from 'tar-stream';
-
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
-
 import type { Buf } from '@/core/support/readonly/buf.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
-
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NormalizingArchiveDirectoryMaker } from '@/core/archive/extraction/normalizing-archive-directory-maker.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
@@ -16,14 +14,11 @@ import {
 import {
   ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,
 } from '@/core/archive/safe/archive-member-path-resolver.js';
-
 import { EntryIterator as TarEntryIterator } from '../entry-iterator.js';
-
 import type { Input as TarInput } from '../input.js';
 import type { PlannedEntry as TarPlannedEntry } from '../planned-entry.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DIRECTORY = 'directory';
 const SYMLINK = 'symlink';
@@ -46,7 +41,7 @@ export class Extractor {
 
   private readonly symlinkKind = SYMLINK;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public async extract(
     ctx: Ro<RunContext>,

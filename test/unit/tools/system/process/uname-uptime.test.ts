@@ -1,12 +1,8 @@
 import { expect, it } from 'vitest';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NodeUnameReader } from '@/tools/system/uname/node-uname-reader.js';
 import { NodeUptimeReader } from '@/tools/system/uptime/node-uptime-reader.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SIXTY } from '@/core/support/numbers/values/sixty.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWENTY_FOUR } from '@/core/support/numbers/values/twenty-four.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { Handler as UnameHandler } from '@/tools/system/uname/handler.js';
 import type { Info as UnameInfo } from '@/tools/system/uname/info.js';
 import type { Reader as UnameReader } from '@/tools/system/uname/reader.js';
@@ -15,14 +11,14 @@ import { Handler as UptimeHandler } from '@/tools/system/uptime/handler.js';
 import type { Metrics as UptimeMetrics } from '@/tools/system/uptime/metrics.js';
 import type { Reader as UptimeReader } from '@/tools/system/uptime/reader.js';
 import { UptimeTool } from '@/tools/system/uptime-tool.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
-const MINUTE = SIXTY;
-const HOUR = SIXTY * SIXTY;
-const DAY = HOUR * TWENTY_FOUR;
-const TWO_DAYS = TWO * DAY;
-const TWO_HOURS = TWO * HOUR;
-const TWO_MINUTES = TWO * MINUTE;
+const MINUTE = Values.sixty;
+const HOUR = Values.sixty * Values.sixty;
+const DAY = HOUR * Values.twentyFour;
+const TWO_DAYS = Digits.two * DAY;
+const TWO_HOURS = Digits.two * HOUR;
+const TWO_MINUTES = Digits.two * MINUTE;
 const UNAME: UnameInfo = {
   kernel: 'Linux',
   machine: 'x86_64',
@@ -31,9 +27,9 @@ const UNAME: UnameInfo = {
   version: '#1',
 };
 const LOAD: readonly number[] = [
-  ONE,
-  TWO,
-  THREE,
+  Digits.one,
+  Digits.two,
+  Digits.three,
 ];
 const UNAME_READER: UnameReader = { read: (): UnameInfo => UNAME };
 const PRETTY_CASES: readonly (readonly [number, string])[] = [
@@ -53,7 +49,7 @@ it('reads OS info through injected sources and defaults', (): void => {
   };
   expect(new NodeUnameReader(source).read()).toEqual(UNAME);
   const defaults = new NodeUnameReader().read();
-  expect(defaults.kernel.length).toBeGreaterThan(ZERO);
+  expect(defaults.kernel.length).toBeGreaterThan(Digits.zero);
 });
 
 it('reads uptime through injected sources and defaults', (): void => {
@@ -63,7 +59,7 @@ it('reads uptime through injected sources and defaults', (): void => {
   };
   expect(new NodeUptimeReader(source).read()).toEqual({ load: LOAD, seconds: HOUR });
   const defaults = new NodeUptimeReader().read();
-  expect(defaults.load).toHaveLength(THREE);
+  expect(defaults.load).toHaveLength(Digits.three);
 });
 
 it('runs uname default, explicit flags, and false flags', async (): Promise<void> => {
@@ -88,7 +84,7 @@ it('exposes uname tool metadata and runs with the default reader', async (): Pro
   expect(tool.schema).toMatchObject({ type: 'object' });
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const output = await curlSystemSupport.calls(tool, fixture).text({ kernel: true });
-    expect(output.trim().length).toBeGreaterThan(ZERO);
+    expect(output.trim().length).toBeGreaterThan(Digits.zero);
   });
 });
 

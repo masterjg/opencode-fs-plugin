@@ -1,8 +1,7 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NULL_BYTE = '\0';
 const SLASH = '/';
@@ -12,7 +11,7 @@ const PARENT_SEGMENT = '..';
 export class ArchiveMemberPathResolver {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public resolve(name: string, strip: number = this.zero): string | undefined {
     if (name.includes(NULL_BYTE) || path.isAbsolute(name)) {

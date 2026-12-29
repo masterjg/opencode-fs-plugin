@@ -1,6 +1,6 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NodeUnameReader } from './node-uname-reader.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
@@ -8,7 +8,6 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Info as UnameInfo } from './info.js';
 import type { Input as UnameInput } from './input.js';
 import type { Reader as UnameReader } from './reader.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type UnameColumn = readonly [keyof UnameInput, string];
 
@@ -47,8 +46,8 @@ export class Handler implements ToolHandler<UnameInput> {
   private static values(info: Ro<UnameInfo>, input: Ro<UnameInput>): string[] {
     const all: boolean = Handler.allFalse(input);
     return Handler.columns(info)
-      .filter((entry: Ro<UnameColumn>): boolean => all || (input[entry[ZERO]] ?? false))
-      .map((entry: Ro<UnameColumn>): string => entry[ONE]);
+      .filter((entry: Ro<UnameColumn>): boolean => all || (input[entry[Digits.zero]] ?? false))
+      .map((entry: Ro<UnameColumn>): string => entry[Digits.one]);
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<UnameInput>): Promise<ToolResult> {

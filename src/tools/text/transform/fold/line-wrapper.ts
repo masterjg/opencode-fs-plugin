@@ -1,6 +1,4 @@
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 
 const LEADING_SPACES = /^ +/u;
 const SPACE = ' ';
@@ -9,11 +7,11 @@ const SPACE = ' ';
 export class LineWrapper {
   private readonly leadingSpaces: RegExp = LEADING_SPACES;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly space: string = SPACE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public wrap(text: string, width: number, spaces: boolean): string[] {
     if (text.length === this.zero) {

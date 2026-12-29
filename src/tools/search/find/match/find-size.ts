@@ -1,31 +1,23 @@
-
-import { FIVE } from '@/core/support/numbers/digits/five.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
-
-import { SIX } from '@/core/support/numbers/digits/six.js';
 import type { Stats } from 'node:fs';
-
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const SIZE_PATTERN: RegExp = /^(?<number>\d+(?:\.\d+)?)(?<unit>[cwbkMGTPE]?)$/u;
 
 const SIZE_UNITS: ReadonlyMap<string, number> = new Map<string, number>([
-  ['b', KIBIBYTE / TWO],
-  ['c', ONE],
-  ['E', KIBIBYTE ** SIX],
-  ['G', KIBIBYTE ** THREE],
-  ['k', KIBIBYTE],
-  ['M', KIBIBYTE ** TWO],
-  ['P', KIBIBYTE ** FIVE],
-  ['T', KIBIBYTE ** FOUR],
-  ['w', TWO],
+  ['b', Values.kibibyte / Digits.two],
+  ['c', Digits.one],
+  ['E', Values.kibibyte ** Digits.six],
+  ['G', Values.kibibyte ** Digits.three],
+  ['k', Values.kibibyte],
+  ['M', Values.kibibyte ** Digits.two],
+  ['P', Values.kibibyte ** Digits.five],
+  ['T', Values.kibibyte ** Digits.four],
+  ['w', Digits.two],
 ]);
 
 /** Parses and evaluates GNU `-size` expressions against entry sizes. */
@@ -68,6 +60,6 @@ export class FindSize {
       '0',
     );
     const amount: number = Number(numberText);
-    return Math.ceil(amount * (this.units.get(unit) ?? ONE));
+    return Math.ceil(amount * (this.units.get(unit) ?? Digits.one));
   }
 }

@@ -1,9 +1,8 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Input as GrepInput } from './input.js';
 import type { Options as GrepOptions } from './options.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ValidatedPatternCompiler } from './criteria/validated-pattern-compiler.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const EMPTY = '';
 const FIXED_META: RegExp = /[.*+?^${}()|[\]\\]/gu;
@@ -39,7 +38,7 @@ export class BuildGrepOptions {
 
   private readonly wordSuffix: string = WORD_SUFFIX;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Builds regex and search options for one validated grep input. */
   public build(input: Ro<GrepInput>, showName: boolean): GrepOptions {

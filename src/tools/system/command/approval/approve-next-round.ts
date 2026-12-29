@@ -3,14 +3,13 @@ import type { Approver as AttemptApprover } from '../attempt/approver.js';
 import type { Executor as AttemptExecutor } from '../attempt/executor.js';
 import type { Input as CagedInput } from '../caged/input.js';
 import type { DeniedPathApprover } from './denied-path-approver.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Approvals as NetworkApprovals } from '../network/approvals.js';
 import type { Attempt as NetworkAttempt } from '../network/attempt.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TWELVE } from '@/core/support/numbers/values/twelve.js';
 import type { UnapprovedPathFinder } from './unapproved-path-finder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 interface RoundRequest {
   readonly base: Ro<Omit<CagedInput, 'network'>>;
@@ -75,7 +74,7 @@ export class ApproveNextRound implements AttemptApprover {
       readonly round: number;
     }>,
   ): Promise<NetworkAttempt> {
-    if (state.added.length === ZERO || state.round === TWELVE) {
+    if (state.added.length === Digits.zero || state.round === Values.twelve) {
       return state.attempt;
     }
     const nextAttempt: NetworkAttempt = await this.collaborators.executor.execute(
@@ -88,7 +87,7 @@ export class ApproveNextRound implements AttemptApprover {
       request.base,
       state.network,
       nextAttempt,
-      state.round + ONE,
+      state.round + Digits.one,
     );
   }
 }

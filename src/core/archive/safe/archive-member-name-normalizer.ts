@@ -1,6 +1,5 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 
 const BACKSLASH = '\\';
 const SLASH = '/';
@@ -11,7 +10,7 @@ const EMPTY = '';
 
 /** Normalizes archive member names and rejects unsafe paths. */
 export class ArchiveMemberNameNormalizer {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly parentSegment: string = PARENT_SEGMENT;
 

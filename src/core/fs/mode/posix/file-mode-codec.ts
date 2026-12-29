@@ -1,11 +1,7 @@
-
 import type { FileModeCodec as BaseFileModeCodec } from '../file-mode-codec.js';
-import { EIGHT } from '../../../support/numbers/digits/eight.js';
-import { FOUR } from '../../../support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
-
 import { NamedRegexGroups } from '../../../support/regex/named-regex-groups.js';
-import { OCTAL_022 } from '../../../support/numbers/values/octal-022.js';
 import { ModeClauseApplier as PosixModeClauseApplier } from './mode-clause-applier.js';
 import { ModeParser as PosixModeParser } from './mode-parser.js';
 import { PermissionBitsResolver as PosixPermissionBitsResolver } from './permission-bits-resolver.js';
@@ -13,9 +9,7 @@ import { WhoMaskResolver as PosixWhoMaskResolver } from './who-mask-resolver.js'
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { SIX } from '../../../support/numbers/digits/six.js';
-import { THREE } from '../../../support/numbers/digits/three.js';
-import { ZERO } from '../../../support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const OCTAL_1 = 0o1;
 const OCTAL_2 = 0o2;
@@ -47,13 +41,13 @@ const TYPE_CHARS: ReadonlyMap<number, string> = new Map<number, string>([
 export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
   private readonly bitwise: IntegerBitwiseOperations;
 
-  private readonly defaultUmask: number = OCTAL_022;
+  private readonly defaultUmask: number = Values.octal022;
 
   private readonly modeMask: number = OCTAL_7777;
 
   private readonly parser: PosixModeParser;
 
-  private readonly radix: number = EIGHT;
+  private readonly radix: number = Digits.eight;
 
   private readonly typeChars: ReadonlyMap<number, string> = TYPE_CHARS;
 
@@ -77,19 +71,19 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
     const type: string = this.typeChars.get(this.bitwise.and(mode, OCTAL_170000)) ?? '-';
     const user: string = this.triplet(
       mode,
-      SIX,
+      Digits.six,
       OCTAL_4000,
       's',
     );
     const group: string = this.triplet(
       mode,
-      THREE,
+      Digits.three,
       OCTAL_2000,
       's',
     );
     const other: string = this.triplet(
       mode,
-      ZERO,
+      Digits.zero,
       OCTAL_1000,
       't',
     );
@@ -98,7 +92,7 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
 
   public formatOctal(mode: number): string {
     const digits: string = this.bitwise.and(mode, this.modeMask).toString(this.radix);
-    return digits.padStart(FOUR, '0');
+    return digits.padStart(Digits.four, '0');
   }
 
   public parse(mode: string, base: number, isDirectory: boolean, umask?: number): number {
@@ -134,16 +128,16 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
     specialChar: string,
   ): string {
     const bits: number = this.bitwise.and(this.bitwise.shiftRight(mode, shift), OCTAL_7);
-    const execute: boolean = this.bitwise.and(bits, OCTAL_1) !== ZERO;
-    const specialSet: boolean = this.bitwise.and(mode, special) !== ZERO;
+    const execute: boolean = this.bitwise.and(bits, OCTAL_1) !== Digits.zero;
+    const specialSet: boolean = this.bitwise.and(mode, special) !== Digits.zero;
     let executeChar: string = '-';
     if (specialSet) {
       executeChar = execute ? specialChar : specialChar.toUpperCase();
     } else if (execute) {
       executeChar = 'x';
     }
-    const readChar: string = this.bitwise.and(bits, OCTAL_4) === ZERO ? '-' : 'r';
-    const writeChar: string = this.bitwise.and(bits, OCTAL_2) === ZERO ? '-' : 'w';
+    const readChar: string = this.bitwise.and(bits, OCTAL_4) === Digits.zero ? '-' : 'r';
+    const writeChar: string = this.bitwise.and(bits, OCTAL_2) === Digits.zero ? '-' : 'w';
     return `${readChar}${writeChar}${executeChar}`;
   }
 }

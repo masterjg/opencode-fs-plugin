@@ -1,13 +1,10 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Parser as EnvFileParser } from './parser.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { NO_VALUE } from '../../support/no-value.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { ShellEnvNameValidator } from '../env-vars/shell-env-name-validator.js';
-import { SIX } from '../../support/numbers/digits/six.js';
-import { TWO } from '../../support/numbers/digits/two.js';
 import type { ValidatedCommandEnvVarsResolver } from '../env-vars/validated-command-env-vars-resolver.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 interface LineReference {
   readonly label: string;
@@ -36,7 +33,7 @@ export class StrictEnvFileParser implements EnvFileParser {
 
   private static assertTrailing(at: Ro<LineReference>, tail: string): void {
     const rest: string = tail.trimStart();
-    if (rest.length > ZERO && !rest.startsWith('#')) {
+    if (rest.length > Digits.zero && !rest.startsWith('#')) {
       throw StrictEnvFileParser.invalidLine(at, 'unexpected characters after a quoted value.');
     }
   }
@@ -57,46 +54,46 @@ export class StrictEnvFileParser implements EnvFileParser {
   }
 
   private static parseDoubleQuoted(at: Ro<LineReference>, raw: string): string {
-    let rest: string = raw.slice(ONE);
+    let rest: string = raw.slice(Digits.one);
     let value: string = '';
-    while (rest.length > ZERO) {
-      const char: string = rest.charAt(ZERO);
+    while (rest.length > Digits.zero) {
+      const char: string = rest.charAt(Digits.zero);
       if (char === DOUBLE_QUOTE) {
-        StrictEnvFileParser.assertTrailing(at, rest.slice(ONE));
+        StrictEnvFileParser.assertTrailing(at, rest.slice(Digits.one));
         return value;
       }
       if (char !== BACKSLASH) {
         value += char;
-        rest = rest.slice(ONE);
+        rest = rest.slice(Digits.one);
         continue;
       }
-      value += StrictEnvFileParser.decodeEscape(rest.charAt(ONE), at);
-      rest = rest.slice(TWO);
+      value += StrictEnvFileParser.decodeEscape(rest.charAt(Digits.one), at);
+      rest = rest.slice(Digits.two);
     }
     throw StrictEnvFileParser.invalidLine(at, 'unterminated double-quoted value.');
   }
 
   private static parseSingleQuoted(at: Ro<LineReference>, raw: string): string {
-    const close: number = raw.indexOf(SINGLE_QUOTE, ONE);
-    if (close < ZERO) {
+    const close: number = raw.indexOf(SINGLE_QUOTE, Digits.one);
+    if (close < Digits.zero) {
       throw StrictEnvFileParser.invalidLine(at, 'unterminated single-quoted value.');
     }
-    StrictEnvFileParser.assertTrailing(at, raw.slice(close + ONE));
-    return raw.slice(ONE, close);
+    StrictEnvFileParser.assertTrailing(at, raw.slice(close + Digits.one));
+    return raw.slice(Digits.one, close);
   }
 
   private static parseUnquoted(raw: string): string {
     let end: number = raw.length;
-    for (let index: number = ZERO; index < raw.length; index += ONE) {
+    for (let index: number = Digits.zero; index < raw.length; index += Digits.one) {
       if (raw.charAt(index) !== '#') {
         continue;
       }
-      if (index === ZERO || WHITESPACE.test(raw.charAt(index - ONE))) {
+      if (index === Digits.zero || WHITESPACE.test(raw.charAt(index - Digits.one))) {
         end = index;
         break;
       }
     }
-    return raw.slice(ZERO, end).trimEnd();
+    return raw.slice(Digits.zero, end).trimEnd();
   }
 
   private static parseValue(at: Ro<LineReference>, raw: string): string {
@@ -115,24 +112,24 @@ export class StrictEnvFileParser implements EnvFileParser {
     validator: Ro<ShellEnvNameValidator>,
   ): [string, string] {
     const equals: number = body.indexOf('=');
-    if (equals < ZERO) {
+    if (equals < Digits.zero) {
       throw StrictEnvFileParser.invalidLine(at, 'expected KEY=VALUE.');
     }
-    const name: string = body.slice(ZERO, equals).trim();
+    const name: string = body.slice(Digits.zero, equals).trim();
     if (!validator.isValid(name)) {
       throw StrictEnvFileParser.invalidLine(at, 'invalid environment variable name.');
     }
-    return [name, body.slice(equals + ONE).trimStart()];
+    return [name, body.slice(equals + Digits.one).trimStart()];
   }
 
   private static stripExport(at: Ro<LineReference>, body: string): string {
     const hasExportPrefix: boolean = body.startsWith('export');
-    const hasExportBoundary: boolean = body.length === SIX || WHITESPACE.test(body.charAt(SIX));
+    const hasExportBoundary: boolean = body.length === Digits.six || WHITESPACE.test(body.charAt(Digits.six));
     if (!hasExportPrefix || !hasExportBoundary) {
       return body;
     }
-    const rest: string = body.slice(SIX).trimStart();
-    if (rest.length === ZERO || rest.startsWith('#')) {
+    const rest: string = body.slice(Digits.six).trimStart();
+    if (rest.length === Digits.zero || rest.startsWith('#')) {
       throw StrictEnvFileParser.invalidLine(at, 'expected KEY=VALUE after export.');
     }
     return rest;
@@ -142,11 +139,11 @@ export class StrictEnvFileParser implements EnvFileParser {
     const entries: Map<string, string> = new Map<string, string>();
     const lines: Iterable<[number, string]> = text.split('\n').entries();
     for (const [index, raw] of lines) {
-      const line: string = raw.endsWith('\r') ? raw.slice(ZERO, raw.length - ONE) : raw;
-      const at: LineReference = { label, line: index + ONE };
+      const line: string = raw.endsWith('\r') ? raw.slice(Digits.zero, raw.length - Digits.one) : raw;
+      const at: LineReference = { label, line: index + Digits.one };
       const parsed: [string, string] | undefined = this.parseLine(at, line);
       if (typeof parsed !== 'undefined') {
-        entries.set(parsed[ZERO], parsed[ONE]);
+        entries.set(parsed[Digits.zero], parsed[Digits.one]);
       }
     }
     return this.dependencies.commandEnvVars.resolve(Object.fromEntries(entries), label);
@@ -167,7 +164,7 @@ export class StrictEnvFileParser implements EnvFileParser {
 
   private parseLine(at: Ro<LineReference>, text: string): [string, string] | undefined {
     const trimmed: string = text.trimStart();
-    if (trimmed.length === ZERO || trimmed.startsWith('#')) {
+    if (trimmed.length === Digits.zero || trimmed.startsWith('#')) {
       return NO_VALUE;
     }
     return this.parseAssignment(at, StrictEnvFileParser.stripExport(at, trimmed));

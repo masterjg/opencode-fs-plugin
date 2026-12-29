@@ -3,13 +3,12 @@ import type { Child as CagedChild } from '@/tools/system/command/caged/child.js'
 import type { Factory as CageFactory } from '@/tools/system/command/cage/factory.js';
 import { commandFixtures } from './command-fixtures.js';
 import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Module as ProcageModule } from '@/tools/system/command/procage/module.js';
 import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/policy/policy.js';
 import type { SpawnOptions as ProcageSpawnOptions } from '@/tools/system/command/procage/spawn-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface FakeRunParts {
   readonly close?: () => void;
@@ -31,16 +30,16 @@ interface FakeProcageOptions {
 }
 
 class FakeCalls {
-  public cages: number = ZERO;
+  public cages: number = Digits.zero;
 
-  public withProxy: number = ZERO;
+  public withProxy: number = Digits.zero;
 
   public addCage(): void {
-    this.cages += ONE;
+    this.cages += Digits.one;
   }
 
   public addProxy(): void {
-    this.withProxy += ONE;
+    this.withProxy += Digits.one;
   }
 }
 

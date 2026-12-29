@@ -3,9 +3,8 @@ import { expect, it } from 'vitest';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const URL_TEXT = 'http://example.test/text';
 const TEXT = 'hello world\n';
@@ -100,8 +99,8 @@ it('sends HEAD requests and returns empty bodies', async (): Promise<void> => {
       method: 'HEAD',
       url: URL_TEXT,
     });
-    expect(head.stdout).toHaveLength(ZERO);
-    expect(head.metadata).toMatchObject({ bytes: ZERO, checksum: NO_VALUE });
+    expect(head.stdout).toHaveLength(Digits.zero);
+    expect(head.metadata).toMatchObject({ bytes: Digits.zero, checksum: NO_VALUE });
     expect(scripted.requests).toEqual([{
       body: null,
       headers: {},
@@ -147,7 +146,7 @@ it('enforces maxBytes limits while streaming response chunks', async (): Promise
     });
     expect(curlSystemSupport.text(exact)).toBe(TEXT);
     await expect(curlSystemSupport.invoke(tool, fixture, {
-      maxBytes: FIVE,
+      maxBytes: Digits.five,
       url: URL_TEXT,
     })).rejects.toMatchObject({
       code: 'invalid',

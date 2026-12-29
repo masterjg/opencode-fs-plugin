@@ -3,19 +3,12 @@ import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { FieldRecordParser as CpioFieldRecordParser } from '@/tools/archive/cpio/records/field-record-parser.js';
 import { cpioFixtureSupport } from '@support/tools/archive/cpio-fixture-support.js';
 import { HexFieldFormatter as CpioHexFieldFormatter } from '@/tools/archive/cpio/records/hex-field-formatter.js';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { CpioDecoder as NewcCpioDecoder } from '@/tools/archive/cpio/newc/cpio-decoder.js';
 import { CpioEncoder as NewcCpioEncoder } from '@/tools/archive/cpio/newc/cpio-encoder.js';
 import { CpioHeaderEncoder as NewcCpioHeaderEncoder } from '@/tools/archive/cpio/newc/cpio-header-encoder.js';
 import { NumberCpioFieldParser } from '@/tools/archive/cpio/records/number-cpio-field-parser.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const FIFTEEN = 15;
 const FRACTION = 1.5;
@@ -36,43 +29,43 @@ const {
 
 const member = (name: string, data: string): ArchiveMember => ({
   data: Buffer.from(data),
-  gid: ZERO,
+  gid: Digits.zero,
   mode: OCTAL_FILE_MODE,
-  mtime: ZERO,
+  mtime: Digits.zero,
   name,
-  uid: ZERO,
+  uid: Digits.zero,
 });
 
 const memberFields = (nameSize: number, size: number): number[] => [
-  ONE,
+  Digits.one,
   OCTAL_FILE_MODE,
-  ZERO,
-  ZERO,
-  ONE,
-  ZERO,
+  Digits.zero,
+  Digits.zero,
+  Digits.one,
+  Digits.zero,
   size,
-  ZERO,
-  ZERO,
-  ZERO,
-  ZERO,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
   nameSize,
-  ZERO,
+  Digits.zero,
 ];
 
 const trailerFields = (nameSize: number): number[] => [
-  ZERO,
-  ZERO,
-  ZERO,
-  ZERO,
-  ONE,
-  ZERO,
-  ZERO,
-  ZERO,
-  ZERO,
-  ZERO,
-  ZERO,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
+  Digits.one,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
+  Digits.zero,
   nameSize,
-  ZERO,
+  Digits.zero,
 ];
 
 const legacyArchive = (name: string, content: string): Buffer => {
@@ -82,12 +75,12 @@ const legacyArchive = (name: string, content: string): Buffer => {
   return Buffer.concat([
     headerFields(memberFields(nameBytes.length, data.length)),
     nameBytes,
-    Buffer.alloc(align4(nameBytes.length), ZERO),
+    Buffer.alloc(align4(nameBytes.length), Digits.zero),
     data,
-    Buffer.alloc(align4(data.length), ZERO),
+    Buffer.alloc(align4(data.length), Digits.zero),
     headerFields(trailerFields(trailer.length)),
     trailer,
-    Buffer.alloc(align4(trailer.length), ZERO),
+    Buffer.alloc(align4(trailer.length), Digits.zero),
   ]);
 };
 
@@ -97,11 +90,11 @@ it('formats and parses cpio hex and octal fields', (): void => {
   expect(() => formatter.format(NEGATIVE_ONE)).toThrow('out of range');
   expect(() => formatter.format(OVERFLOW)).toThrow('out of range');
   const parser = new NumberCpioFieldParser();
-  expect(parser.parse('00000010', SIXTEEN)).toBe(SIXTEEN);
-  expect(parser.parse('00000010', EIGHT)).toBe(EIGHT);
-  expect(() => parser.parse('zzzzzzzz', SIXTEEN)).toThrow('Invalid cpio numeric field');
-  expect(() => parser.parse('00000008', EIGHT)).toThrow('Invalid cpio numeric field');
-  expect(new NewcCpioHeaderEncoder().encode([ONE])
+  expect(parser.parse('00000010', Values.sixteen)).toBe(Values.sixteen);
+  expect(parser.parse('00000010', Digits.eight)).toBe(Digits.eight);
+  expect(() => parser.parse('zzzzzzzz', Values.sixteen)).toThrow('Invalid cpio numeric field');
+  expect(() => parser.parse('00000008', Digits.eight)).toThrow('Invalid cpio numeric field');
+  expect(new NewcCpioHeaderEncoder().encode([Digits.one])
     .toString('ascii'))
     .toBe('07070100000001');
 });
@@ -109,18 +102,18 @@ it('formats and parses cpio hex and octal fields', (): void => {
 it('encodes and decodes newc members with trailer and padding', (): void => {
   const encoder = new NewcCpioEncoder();
   const members: ArchiveMember[] = [member('a.txt', 'hi'), member('b.txt', 'odd')];
-  const encoded = encoder.encode(members, ZERO);
+  const encoded = encoder.encode(members, Digits.zero);
   const decoded = new NewcCpioDecoder().decode(encoded);
   const [first, second] = decoded.entries;
   expect(first?.name).toBe('a.txt');
   expect(second?.name).toBe('b.txt');
   expect(first?.data.toString()).toBe('hi');
-  expect(encoder.encode([]).length > ZERO).toBe(true);
+  expect(encoder.encode([]).length > Digits.zero).toBe(true);
   const legacyDecoded = new NewcCpioDecoder().decode(legacyArchive('legacy.txt', 'hello'));
   const [legacy] = legacyDecoded.entries;
-  expect(legacyDecoded.entries).toHaveLength(ONE);
+  expect(legacyDecoded.entries).toHaveLength(Digits.one);
   expect(legacy?.data.toString()).toBe('hello');
-  const trailing = Buffer.concat([encoded, Buffer.from([ONE])]);
+  const trailing = Buffer.concat([encoded, Buffer.from([Digits.one])]);
   expect(() => new NewcCpioDecoder().decode(trailing)).toThrow('Trailing cpio data');
   expect(() => new NewcCpioDecoder().decode(Buffer.alloc(HEADER_LENGTH)))
     .toThrow('Unsupported cpio format');
@@ -129,71 +122,71 @@ it('encodes and decodes newc members with trailer and padding', (): void => {
 it('detects hex and octal cpio radix fields', (): void => {
   const parser = new CpioFieldRecordParser();
   const hexFields = blankFields();
-  hexFields[ONE] = '000081a4';
-  expect(parser.parse(rawHeader(hexFields), ZERO).radix).toBe(SIXTEEN);
+  hexFields[Digits.one] = '000081a4';
+  expect(parser.parse(rawHeader(hexFields), Digits.zero).radix).toBe(Values.sixteen);
   const octalFields = blankFields();
-  octalFields[ONE] = '00040755';
-  expect(parser.parse(rawHeader(octalFields), ZERO).radix).toBe(EIGHT);
+  octalFields[Digits.one] = '00040755';
+  expect(parser.parse(rawHeader(octalFields), Digits.zero).radix).toBe(Digits.eight);
   expect(parser.parse(
     rawHeader(blankFields()),
-    ZERO,
-    SIXTEEN,
-  ).radix).toBe(SIXTEEN);
+    Digits.zero,
+    Values.sixteen,
+  ).radix).toBe(Values.sixteen);
   expect(parser.parse(
     rawHeader(blankFields()),
-    ZERO,
-    EIGHT,
-  ).radix).toBe(EIGHT);
+    Digits.zero,
+    Digits.eight,
+  ).radix).toBe(Digits.eight);
 });
 
 it('detects radix from zero modes using name sizes', (): void => {
   const parser = new CpioFieldRecordParser();
   const zeroOctal = blankFields();
   zeroOctal[NAME_INDEX] = '00000010';
-  const octalBody = Buffer.concat([rawHeader(zeroOctal), Buffer.alloc(EIGHT)]);
-  expect(parser.parse(octalBody, ZERO).radix).toBe(EIGHT);
+  const octalBody = Buffer.concat([rawHeader(zeroOctal), Buffer.alloc(Digits.eight)]);
+  expect(parser.parse(octalBody, Digits.zero).radix).toBe(Digits.eight);
   const zeroHex = blankFields();
   zeroHex[NAME_INDEX] = '00000005';
-  const hexBody = Buffer.concat([rawHeader(zeroHex), Buffer.alloc(FIVE)]);
-  expect(parser.parse(hexBody, ZERO).radix).toBe(SIXTEEN);
+  const hexBody = Buffer.concat([rawHeader(zeroHex), Buffer.alloc(Digits.five)]);
+  expect(parser.parse(hexBody, Digits.zero).radix).toBe(Values.sixteen);
 });
 
 it('rejects invalid cpio modes and truncated names', (): void => {
   const parser = new CpioFieldRecordParser();
   const badMode = blankFields();
-  badMode[ONE] = '00000755';
-  expect(() => parser.parse(rawHeader(badMode), ZERO)).toThrow('Invalid cpio mode field');
+  badMode[Digits.one] = '00000755';
+  expect(() => parser.parse(rawHeader(badMode), Digits.zero)).toThrow('Invalid cpio mode field');
   const notOctal = blankFields();
   notOctal[NAME_INDEX] = 'ffffffff';
-  expect(() => parser.parse(rawHeader(notOctal), ZERO)).toThrow('Truncated cpio name');
+  expect(() => parser.parse(rawHeader(notOctal), Digits.zero)).toThrow('Truncated cpio name');
   const zeroMode = blankFields();
   zeroMode[NAME_INDEX] = '00000010';
-  expect(() => parser.parse(rawHeader(zeroMode), ZERO)).toThrow('Truncated cpio name');
+  expect(() => parser.parse(rawHeader(zeroMode), Digits.zero)).toThrow('Truncated cpio name');
 });
 
 it('checks cpio name fit boundaries', (): void => {
   const parser = new CpioFieldRecordParser();
   const header = rawHeader(blankFields());
   expect(parser.nameFits(
-    Buffer.alloc(HEADER_LENGTH + TEN),
-    ZERO,
-    ZERO,
+    Buffer.alloc(HEADER_LENGTH + Values.ten),
+    Digits.zero,
+    Digits.zero,
   )).toBe(false);
   expect(parser.nameFits(
-    Buffer.alloc(HEADER_LENGTH + TWO),
-    ZERO,
+    Buffer.alloc(HEADER_LENGTH + Digits.two),
+    Digits.zero,
     NAME_SIZE,
   )).toBe(false);
-  const nonTerminated = Buffer.concat([header, Buffer.alloc(SIX)]);
-  nonTerminated[HEADER_LENGTH + FOUR] = ONE;
+  const nonTerminated = Buffer.concat([header, Buffer.alloc(Digits.six)]);
+  nonTerminated[HEADER_LENGTH + Digits.four] = Digits.one;
   expect(parser.nameFits(
     nonTerminated,
-    ZERO,
+    Digits.zero,
     NAME_SIZE,
   )).toBe(false);
   expect(parser.nameFits(
-    Buffer.alloc(HEADER_LENGTH + FIVE),
-    ZERO,
+    Buffer.alloc(HEADER_LENGTH + Digits.five),
+    Digits.zero,
     NAME_SIZE,
   )).toBe(true);
 });

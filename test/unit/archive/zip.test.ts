@@ -2,8 +2,8 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 import { zipEntryFixtureSupport } from '@support/tools/archive/zip-entry-fixture-support.js';
 
 const OCTAL_755 = 0o755;
@@ -61,7 +61,7 @@ it('plans zip directory entries with default modes', async (): Promise<void> => 
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const { entry, zip } = await zipEntryFixtureSupport.createEntry(fixture);
     entry.fileName = 'dir/';
-    entry.externalFileAttributes = ZERO;
+    entry.externalFileAttributes = Digits.zero;
     const plans = await zipEntryFixtureSupport.plan(
       fixture,
       zip,
@@ -76,7 +76,7 @@ it('plans zip directory entries with default modes', async (): Promise<void> => 
 it('plans zip file entries and skips empty names', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const { entry, zip } = await zipEntryFixtureSupport.createEntry(fixture);
-    entry.externalFileAttributes = ZERO;
+    entry.externalFileAttributes = Digits.zero;
     entry.fileName = 'plain.txt';
     const plans = await zipEntryFixtureSupport.plan(
       fixture,
@@ -84,7 +84,7 @@ it('plans zip file entries and skips empty names', async (): Promise<void> => {
       [entry],
       POLICY_INPUT,
     );
-    expect(plans.at(ZERO)).toMatchObject({ kind: 'file', mode: OCTAL_644 });
+    expect(plans.at(Digits.zero)).toMatchObject({ kind: 'file', mode: OCTAL_644 });
     entry.fileName = '';
     expect(await zipEntryFixtureSupport.plan(
       fixture,

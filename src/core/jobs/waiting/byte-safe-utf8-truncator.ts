@@ -1,6 +1,4 @@
-import { ONE } from '../../support/numbers/digits/one.js';
-
-import { ZERO } from '../../support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 
 const HEX_80 = 0x80;
 const HEX_C0 = 0xc0;
@@ -11,9 +9,9 @@ export class ByteSafeUtf8Truncator {
 
   private readonly continuationStart: number = HEX_80;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public truncate(text: string, maxBytes: number): string {
     const bytes: Buffer = Buffer.from(text, 'utf8');

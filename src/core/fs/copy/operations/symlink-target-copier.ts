@@ -1,12 +1,10 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '../../../support/errors/normalizer.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import type { LinkJob } from '../entries/link-job.js';
-import { ONE } from '../../../support/numbers/digits/one.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
-import { ZERO } from '../../../support/numbers/digits/zero.js';
 
 /** Copies symbolic links by recreating their targets and handling existing links. */
 export class SymlinkTargetCopier {
@@ -22,9 +20,9 @@ export class SymlinkTargetCopier {
     ));
     await this.dependencies.ensureParent.ensureParent(job.dest, job.limit);
     if (await this.attemptSymlink(job, target)) {
-      return ONE;
+      return Digits.one;
     }
-    return ZERO;
+    return Digits.zero;
   }
 
   private async attemptSymlink(job: Ro<LinkJob>, target: string): Promise<boolean> {

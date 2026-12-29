@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { chunkStream } from '@support/chunk-stream.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { GunzipTool } from '@/tools/archive/gunzip-tool.js';
 import { GzipTool } from '@/tools/archive/gzip-tool.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('compresses files with keep and force', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
@@ -31,12 +31,12 @@ it('prints compressed bytes to stdout at level zero', async (): Promise<void> =>
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('b.txt', 'beta\n');
     const stdout = await fixture.invoke(new GzipTool(), {
-      level: ZERO,
+      level: Digits.zero,
       paths: ['b.txt'],
       stdout: true,
     });
     expect(stdout.metadata).toMatchObject({ files: ['b.txt'] });
-    expect(stdout.stdout.length > ZERO).toBe(true);
+    expect(stdout.stdout.length > Digits.zero).toBe(true);
     expect(await fixture.exists('b.txt')).toBe(true);
   });
 });

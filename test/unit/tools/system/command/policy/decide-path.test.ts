@@ -4,12 +4,11 @@ import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TestRuntime } from '@support/test-runtime.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface OutsideFixture {
   readonly ctx: Ro<RunContext>;
@@ -27,13 +26,13 @@ const readRequest = function readRequest(
     access: 'read',
     creates,
     path: target,
-    run: ONE,
+    run: Digits.one,
   };
 };
 
 /** Extracts asserted permission entries from a recording gate. */
 const entriesOf = function entriesOf(gate: Ro<RecordingPermissionGate>): unknown[] {
-  return gate.requests.map((request): unknown => request[ZERO]);
+  return gate.requests.map((request): unknown => request[Digits.zero]);
 };
 
 /** Runs with a real external directory and a recording permission gate. */
@@ -65,7 +64,7 @@ it('allows internal opens without an external-directory request', async (): Prom
   }): Promise<void> => {
     const decider = new DecidePath().create(ctx);
     expect(await decider(readRequest(path.join(root, 'inside.txt')))).toBe(true);
-    expect(gate.requests).toHaveLength(ZERO);
+    expect(gate.requests).toHaveLength(Digits.zero);
   });
 });
 
@@ -110,14 +109,14 @@ it('asks for missing and created paths using their parent boundary', async (): P
     expect(await decider(readRequest(missing))).toBe(true);
     expect(await decider(readRequest(created, true))).toBe(true);
     const entries = entriesOf(gate);
-    expect(entries[ZERO]).toMatchObject({
+    expect(entries[Digits.zero]).toMatchObject({
       boundary: outside,
       target: {
         full: missing,
         outside: true,
       },
     });
-    expect(entries[ONE]).toMatchObject({
+    expect(entries[Digits.one]).toMatchObject({
       boundary: outside,
       target: {
         full: created,

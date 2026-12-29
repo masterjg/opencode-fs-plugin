@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { fileMetadataSupport } from '@support/fs/file-metadata-support.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NotFoundTolerantStatsReader } from '@/core/fs/paths/metadata/not-found-tolerant-stats-reader.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('reads existence, optional lstat, and maps lookup failures', async (): Promise<void> => {
   await fileMetadataSupport.withMetadataReader(async ({
@@ -74,7 +74,7 @@ it('asserts reference metadata and reads symlink referent ids', async (): Promis
       'target.txt',
     );
     expect(stats.isFile()).toBe(true);
-    expect(gate.requests[ZERO]?.[ZERO]).toMatchObject({
+    expect(gate.requests[Digits.zero]?.[Digits.zero]).toMatchObject({
       boundary: root,
       target: { full: file },
     });

@@ -1,13 +1,12 @@
 import * as path from 'node:path';
 import type { Gate as BasePermissionGate } from '../gate/gate.js';
-import { ONE } from '../../support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { AssertInput as PermissionAssertInput } from '../assert-input.js';
 import type { Context as PermissionContext } from '../context.js';
 import type { Entry as PermissionEntry } from '../entry.js';
 import type { Services as PermissionGateServices } from '../gate/services.js';
 import type { Rules as PermissionRules } from '../rule/rules.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 interface PermissionCaller {
   readonly agent: string;
@@ -42,7 +41,7 @@ export class PermissionGate implements BasePermissionGate {
   }
 
   public async assert(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
-    if (entries.length === ZERO) {
+    if (entries.length === Digits.zero) {
       await this.assertAction(['*']);
       return;
     }
@@ -61,14 +60,14 @@ export class PermissionGate implements BasePermissionGate {
     );
     const boundaries: ReadonlyMap<string, readonly string[]> = await this.collectBoundaries(
       external,
-      ZERO,
+      Digits.zero,
       new Map<string, readonly string[]>(),
     );
-    await this.assertBoundaries([...boundaries.entries()], ZERO);
+    await this.assertBoundaries([...boundaries.entries()], Digits.zero);
   }
 
   public async assertTrusted(resources: readonly string[]): Promise<void> {
-    await this.assertAction(resources.length === ZERO ? ['*'] : [...resources]);
+    await this.assertAction(resources.length === Digits.zero ? ['*'] : [...resources]);
   }
 
   public async rules(): Promise<PermissionRules> {
@@ -98,7 +97,7 @@ export class PermissionGate implements BasePermissionGate {
       [`${PermissionGate.slash(dir)}/*`],
       roots.map((root: string): string => `${PermissionGate.slash(root)}/*`),
     );
-    await this.assertBoundaries(entries, index + ONE);
+    await this.assertBoundaries(entries, index + Digits.one);
   }
 
   private base(): PermissionCaller {
@@ -130,7 +129,7 @@ export class PermissionGate implements BasePermissionGate {
     next.set(dir, nextSaves);
     return await this.collectBoundaries(
       entries,
-      index + ONE,
+      index + Digits.one,
       next,
     );
   }

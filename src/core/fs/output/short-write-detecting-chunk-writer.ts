@@ -1,10 +1,10 @@
 import type { Buf } from '../../support/readonly/buf.js';
 import type { ChunkWriter } from './chunk-writer.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { FsCallRunner } from '../paths/operations/fs-call-runner.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { NO_VALUE } from '../../support/no-value.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
 /** Chunk writer that maps errors and rejects zero-byte writes. */
@@ -29,7 +29,7 @@ export class ShortWriteDetectingChunkWriter implements ChunkWriter {
         typeof position === 'undefined' ? NO_VALUE : position + offset,
       ),
     );
-    if (step.bytesWritten < ONE) {
+    if (step.bytesWritten < Digits.one) {
       throw new FsError('Short write: no bytes written.', 'io');
     }
     return step.bytesWritten;

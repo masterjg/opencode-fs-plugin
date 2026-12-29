@@ -27,6 +27,10 @@ export const TYPESCRIPT_RULES_B: readonly RuleRow[] = [
     ],
   ],
   [
+    '@typescript-eslint/no-extraneous-class',
+    ['error', { allowStaticOnly: true }],
+  ],
+  [
     '@typescript-eslint/no-floating-promises',
     ['error', { checkThenables: true, ignoreVoid: false }],
   ],

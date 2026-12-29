@@ -1,14 +1,13 @@
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
 import type { Budget as DdCopyBudget } from './budget.js';
 import type { Result as DdCopyResult } from './result.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type OpenedFile = Awaited<ReturnType<RunContext['runtime']['fs']['open']>>;
 
@@ -18,7 +17,7 @@ export class DdData {
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Copies chunks from a source according to skip and count budgets. */
   public async copy(

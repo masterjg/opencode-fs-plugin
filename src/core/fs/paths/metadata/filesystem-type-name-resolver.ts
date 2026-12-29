@@ -1,4 +1,4 @@
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const FS_EXT4 = 0xef53;
 const FS_XFS = 0x58465342;
@@ -44,7 +44,7 @@ const FILESYSTEM_TYPES: ReadonlyMap<number, string> = new Map<number, string>([
 export class FilesystemTypeNameResolver {
   private readonly names: ReadonlyMap<number, string> = FILESYSTEM_TYPES;
 
-  private readonly sixteen: number = SIXTEEN;
+  private readonly sixteen: number = Values.sixteen;
 
   /** Returns the type name for a statfs magic value, falling back to hex. */
   public resolve(type: number | bigint): string {

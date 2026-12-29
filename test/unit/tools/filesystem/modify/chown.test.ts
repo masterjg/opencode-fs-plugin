@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { ChownTool } from '@/tools/filesystem/modify/chown-tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('changes ownership by numeric and named ids', async (): Promise<void> => {
@@ -14,7 +13,7 @@ it('changes ownership by numeric and named ids', async (): Promise<void> => {
       uid: stats.uid,
     });
     expect(owner.metadata).toEqual({
-      changed: ONE,
+      changed: Digits.one,
       gid: null,
       uid: stats.uid,
     });
@@ -23,7 +22,7 @@ it('changes ownership by numeric and named ids', async (): Promise<void> => {
       paths: ['file.txt'],
     });
     expect(group.metadata).toEqual({
-      changed: ONE,
+      changed: Digits.one,
       gid: stats.gid,
       uid: null,
     });
@@ -41,7 +40,7 @@ it('resolves numeric names and group-only requests', async (): Promise<void> => 
       user: String(stats.uid),
     });
     expect(named.metadata).toEqual({
-      changed: ONE,
+      changed: Digits.one,
       gid: stats.gid,
       uid: stats.uid,
     });
@@ -62,7 +61,7 @@ it('walks recursive directories skipping symlinks by default', async (): Promise
       uid: ids.uid,
     });
     expect(recursive.metadata).toEqual({
-      changed: FOUR,
+      changed: Digits.four,
       gid: ids.gid,
       uid: ids.uid,
     });
@@ -81,7 +80,7 @@ it('handles no-dereference symlinks and regular files', async (): Promise<void> 
       uid: ids.uid,
     });
     expect(linked.metadata).toEqual({
-      changed: ONE,
+      changed: Digits.one,
       gid: ids.gid,
       uid: ids.uid,
     });
@@ -91,7 +90,7 @@ it('handles no-dereference symlinks and regular files', async (): Promise<void> 
       paths: ['target.txt'],
       uid: ids.uid,
     });
-    expect(direct.metadata.changed).toBe(ONE);
+    expect(direct.metadata.changed).toBe(Digits.one);
   });
 });
 

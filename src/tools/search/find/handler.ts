@@ -3,20 +3,16 @@ import { ApplyFindAction } from './traversal/apply-find-action.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildFindPatterns } from './build-find-patterns.js';
 import { CheckFindEntry } from './traversal/check-find-entry.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { Action as FindAction } from './action.js';
-
 import type { Entry as FindEntry } from './entry.js';
-
 import type { Input as FindInput } from './input.js';
 import type { Options as FindOptions } from './options.js';
-
 import type { Patterns as FindPatterns } from './patterns.js';
-
 import { FormatFindPrintf } from './expressions/format-find-printf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import { FindTime as MatchFindTime } from './match/find-time.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -31,7 +27,6 @@ import { ScanFindDirectory } from './traversal/scan-find-directory.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WalkFindTree } from './traversal/walk-find-tree.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes find scans, printing, and destructive actions. */
 export class Handler implements ToolHandler<FindInput> {
@@ -95,7 +90,7 @@ export class Handler implements ToolHandler<FindInput> {
       return this.results.text(rendered.join(''), { found: rendered.length });
     }
     const separator: string = input.print0 ?? false ? '\0' : '\n';
-    const content: string = rendered.length === ZERO ? '' : `${rendered.join(separator)}${separator}`;
+    const content: string = rendered.length === Digits.zero ? '' : `${rendered.join(separator)}${separator}`;
     return this.results.text(content, { found: rendered.length });
   }
 

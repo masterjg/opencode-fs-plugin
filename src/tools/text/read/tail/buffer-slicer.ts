@@ -1,9 +1,7 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-
 import type { Range as TailRange } from './range.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';
 
@@ -11,9 +9,9 @@ const NEWLINE = '\n';
 export class BufferSlicer {
   private readonly newline: string = NEWLINE;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public slice(data: Buf, view: Ro<TailRange>): Buffer {
     const { count, input } = view;

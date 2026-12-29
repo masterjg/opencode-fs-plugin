@@ -1,14 +1,13 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ProbeExecutable } from '@/tools/system/command/execution/probe-executable.js';
 import { Executable as ResolveExecutable } from '@/tools/system/command/resolve/executable.js';
 import { WorkingDirectory as ResolveWorkingDirectory } from '@/tools/system/command/resolve/working-directory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '@support/test-runtime.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const EXEC_MODE = 0o755;
 
@@ -24,7 +23,7 @@ it('probes executable candidates until a regular file is found', async (): Promi
     const found = await probe.probe(
       'tool',
       [emptyDirectory, directory],
-      ZERO,
+      Digits.zero,
     );
     expect(found).toEqual({
       path: target,
@@ -40,12 +39,12 @@ it('rejects missing executables and empty probe directories', async (): Promise<
     await expect(probe.probe(
       'missing',
       [directory],
-      ZERO,
+      Digits.zero,
     )).rejects.toMatchObject({ code: 'not-found' });
     await expect(probe.probe(
       'tool',
       [],
-      ZERO,
+      Digits.zero,
     )).rejects.toMatchObject({ code: 'not-found' });
   });
 });
@@ -84,7 +83,7 @@ it('resolves and authorizes valid command directories', async (): Promise<void> 
     const resolver = new ResolveWorkingDirectory(new IsAborted());
     const target = await resolver.resolve(parts.ctx, { command: 'tool' });
     expect(target.full).toBe(await parts.runtime.fs.realpath(parts.root));
-    expect(parts.gate.requests).toHaveLength(ONE);
+    expect(parts.gate.requests).toHaveLength(Digits.one);
   });
 });
 

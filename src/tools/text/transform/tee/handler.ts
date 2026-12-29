@@ -1,18 +1,16 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Input as TeeInput } from './input.js';
-
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WriteTeeOutput } from './write-tee-output.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes tee calls by resolving data and writing outputs. */
 export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<TeeInput> {
@@ -29,7 +27,7 @@ export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<Te
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const paths: string[] = this.aliases.pathsFrom(input) ?? [];
-    if (paths.length === ZERO
+    if (paths.length === Digits.zero
       && typeof input.content === 'undefined'
       && typeof io.stdin === 'undefined') {
       throw new FsError('tee needs files, content, or stdin.', 'invalid');

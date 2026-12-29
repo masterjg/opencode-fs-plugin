@@ -1,17 +1,14 @@
 import { Buffer } from 'node:buffer';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-
 import { Accumulator as CurlBodyAccumulator } from '../body/accumulator.js';
-
 import type { Digests as CurlBodyDigests } from '../body/digests.js';
 import type { ReadRequest as CurlBodyReadRequest } from '../body/read-request.js';
 import type { CollectedBody as CurlCollectedBody } from '../collected-body.js';
 import type { DigestingStream as CurlDigestingStream } from '../transfer/digesting-stream.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Collects or streams response chunks with hashing and byte limits. */
 export class BodyReader {
@@ -49,7 +46,7 @@ export class BodyReader {
     if (body === null) {
       return;
     }
-    let total: number = ZERO;
+    let total: number = Digits.zero;
     try {
       for await (const chunk of body) {
         const data: Buffer = Buffer.from(chunk);

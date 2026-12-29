@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
 import { MountpointTool } from '@/tools/filesystem/inspect/mountpoint-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('reports non-mount paths with exit code one', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
@@ -13,8 +12,8 @@ it('reports non-mount paths with exit code one', async (): Promise<void> => {
     });
     expect(writeFixtureSupport.text(result)).toBe('file.txt is not a mountpoint\n');
     expect(result.metadata).toEqual({ mountpoints: false });
-    expect(result.exitCode).toBe(ONE);
-    expect(fixture.permission.requests).toHaveLength(ONE);
+    expect(result.exitCode).toBe(Digits.one);
+    expect(fixture.permission.requests).toHaveLength(Digits.one);
   });
 });
 
@@ -25,7 +24,7 @@ it('treats the filesystem root as a mountpoint', async (): Promise<void> => {
     });
     expect(writeFixtureSupport.text(result)).toBe('/ is a mountpoint\n');
     expect(result.metadata).toEqual({ mountpoints: true });
-    expect(result.exitCode).toBe(ZERO);
+    expect(result.exitCode).toBe(Digits.zero);
   });
 });
 
@@ -50,14 +49,14 @@ it('reports multiple paths and honors quiet mode', async (): Promise<void> => {
       + 'file.txt is not a mountpoint\n',
     );
     expect(mixed.metadata).toEqual({ mountpoints: false });
-    expect(mixed.exitCode).toBe(ONE);
+    expect(mixed.exitCode).toBe(Digits.one);
     const quiet = await writeFixtureSupport.invoke(new MountpointTool(), fixture, {
       paths: ['file.txt'],
       quiet: true,
     });
     expect(writeFixtureSupport.text(quiet)).toBe('');
     expect(quiet.metadata).toEqual({ mountpoints: false });
-    expect(quiet.exitCode).toBe(ONE);
+    expect(quiet.exitCode).toBe(Digits.one);
   });
 });
 

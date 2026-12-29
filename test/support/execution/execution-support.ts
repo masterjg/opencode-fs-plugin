@@ -5,6 +5,7 @@ import {
 } from '@/core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InvokerFixture } from './invoker-fixture.js';
@@ -12,7 +13,6 @@ import { JobBackgroundRunner } from '@/core/execution/background/job-background-
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/factory.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingInvocationLog } from '@support/execution/recording-invocation-log.js';
@@ -76,12 +76,12 @@ const createRegistration = (
   commandEnvFiles: [],
   commandEnvVars: {},
   commandPaths: [],
-  concurrency: ONE,
+  concurrency: Digits.one,
   jobs,
   permissionGates: gates,
   runtime: fixture.runtime,
   sandbox: fixture.sandbox,
-  tasks: new BoundedConcurrencyController(ONE),
+  tasks: new BoundedConcurrencyController(Digits.one),
 });
 
 const createSpecInvoker = (

@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
 import type { Document as CatalogDocument } from '@/core/schema/catalog/document.js';
 import { Schema as CatalogSchema } from '@/core/schema/catalog/schema.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const builder = new TypeBoxSchemaBuilder();
 
@@ -25,8 +24,8 @@ const fullSchema: CatalogDocument['schema'] = {
       optional: true,
     },
     boolean: { kind: 'Boolean' },
-    integer: { kind: 'Integer', options: { minimum: ZERO } },
-    literal: { constValue: THREE, kind: 'Literal' },
+    integer: { kind: 'Integer', options: { minimum: Digits.zero } },
+    literal: { constValue: Digits.three, kind: 'Literal' },
     record: {
       kind: 'Record',
       pattern: '^x$',

@@ -1,9 +1,7 @@
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-
 import type { Input as SortInput } from './input.js';
 import type { KeySpec as SortKeySpec } from './key-spec.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const WHITESPACE_FIELDS: RegExp = /\s+/u;
 const FIELD_JOINER = ' ';
@@ -12,11 +10,11 @@ const FIELD_JOINER = ' ';
 export class Comparator {
   private readonly fieldJoiner: string = FIELD_JOINER;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly whitespaceFields: RegExp = WHITESPACE_FIELDS;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   private static trimIgnoredBlanks(
     text: string,

@@ -1,13 +1,11 @@
 import { expect, it } from 'vitest';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('resolves read targets in order and asserts permission entries', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
@@ -29,14 +27,14 @@ it('resolves read targets in order and asserts permission entries', async (): Pr
       `${fixture.sandbox.root}/first.txt`,
       `${fixture.sandbox.root}/second.txt`,
     ]);
-    expect(permission.requests).toHaveLength(ONE);
-    const entries = permission.requests.at(ZERO);
+    expect(permission.requests).toHaveLength(Digits.one);
+    const entries = permission.requests.at(Digits.zero);
     if (typeof entries === 'undefined') {
       throw new Error('missing permission entries');
     }
-    expect(entries).toHaveLength(TWO);
-    expect(entries.at(ZERO)?.boundary).toBe(targets.at(ZERO)?.full);
-    expect(entries.at(ZERO)?.target).toBe(targets.at(ZERO)?.target);
+    expect(entries).toHaveLength(Digits.two);
+    expect(entries.at(Digits.zero)?.boundary).toBe(targets.at(Digits.zero)?.full);
+    expect(entries.at(Digits.zero)?.target).toBe(targets.at(Digits.zero)?.target);
   });
 });
 

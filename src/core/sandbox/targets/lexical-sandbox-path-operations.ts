@@ -1,10 +1,9 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
-
 import type { Roots as SandboxRoots } from '../workspace/roots.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 const NUL_BYTE = '\0';
 
@@ -14,7 +13,7 @@ export class LexicalSandboxPathOperations {
 
   private readonly nulByte: string = NUL_BYTE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public absolute(sandbox: Ro<SandboxRoots>, target: string): string {
     this.assertTarget(target);

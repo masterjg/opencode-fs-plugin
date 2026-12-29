@@ -1,5 +1,5 @@
-import type { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import type { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
+import type { Digits } from '@/core/support/numbers/digits.js';
+import type { Values } from '@/core/support/numbers/values.js';
 
 /** Numeric radix accepted by legacy cpio header fields. */
-export type Radix = typeof EIGHT | typeof SIXTEEN;
+export type Radix = typeof Digits.eight | typeof Values.sixteen;

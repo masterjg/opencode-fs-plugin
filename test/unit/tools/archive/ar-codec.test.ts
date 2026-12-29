@@ -2,18 +2,9 @@ import { expect, it } from 'vitest';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { HeaderParser as ArHeaderParser } from '@/tools/archive/ar/header-parser.js';
 import { MemberDecoder as ArMemberDecoder } from '@/tools/archive/ar/member-decoder.js';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-header-formatter.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { SIXTY } from '@/core/support/numbers/values/sixty.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWELVE } from '@/core/support/numbers/values/twelve.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const OCTAL_600 = 0o600;
 const OCTAL_644 = 0o644;
@@ -35,11 +26,11 @@ const padField = (text: string, width: number): string => text.padStart(width, '
 
 const headerString = (fields: HeaderFields): string => [
   fields.name,
-  padField(fields.mtime, TWELVE),
-  padField(fields.uid, SIX),
-  padField(fields.gid, SIX),
-  padField(fields.mode, EIGHT),
-  padField(fields.size, TEN),
+  padField(fields.mtime, Values.twelve),
+  padField(fields.uid, Digits.six),
+  padField(fields.gid, Digits.six),
+  padField(fields.mode, Digits.eight),
+  padField(fields.size, Values.ten),
   fields.end,
 ].join('');
 
@@ -48,19 +39,19 @@ const blankHeader = (overrides: Partial<HeaderFields> = {}): string => headerStr
   gid: '',
   mode: '',
   mtime: '',
-  name: 'a.txt/'.padEnd(SIXTEEN, ' '),
-  size: String(THREE),
+  name: 'a.txt/'.padEnd(Values.sixteen, ' '),
+  size: String(Digits.three),
   uid: '',
   ...overrides,
-}).slice(ZERO, SIXTY);
+}).slice(Digits.zero, Values.sixty);
 
 const member = (name: string): ArchiveMember => ({
-  data: Buffer.alloc(ZERO),
-  gid: ZERO,
+  data: Buffer.alloc(Digits.zero),
+  gid: Digits.zero,
   mode: OCTAL_644,
-  mtime: ZERO,
+  mtime: Digits.zero,
   name,
-  uid: ZERO,
+  uid: Digits.zero,
 });
 
 const encoded = (name: string): Buffer => Buffer.from(formatter.format(member(name)), 'ascii');
@@ -71,12 +62,12 @@ const sized = (name: string, size: number): ArchiveMember => ({
 });
 
 const DEFAULT_HEADER = {
-  gid: ZERO,
+  gid: Digits.zero,
   mode: OCTAL_644,
-  mtime: ZERO,
+  mtime: Digits.zero,
   name: 'a.txt',
-  size: THREE,
-  uid: ZERO,
+  size: Digits.three,
+  uid: Digits.zero,
 };
 const EXPLICIT_OVERRIDES: Partial<HeaderFields> = {
   gid: '2',
@@ -86,12 +77,12 @@ const EXPLICIT_OVERRIDES: Partial<HeaderFields> = {
   uid: '1',
 };
 const EXPLICIT_HEADER = {
-  gid: TWO,
+  gid: Digits.two,
   mode: OCTAL_600,
-  mtime: TEN,
+  mtime: Values.ten,
   name: 'a.txt',
-  size: FOUR,
-  uid: ONE,
+  size: Digits.four,
+  uid: Digits.one,
 };
 const SKIPPED_MEMBERS = [
   '',
@@ -124,10 +115,10 @@ it('decodes ar members and rejects truncated payloads', (): void => {
     encoded('real.txt'),
     Buffer.from('x', 'ascii'),
   ]);
-  expect(decoder.decode(payload)).toHaveLength(ONE);
+  expect(decoder.decode(payload)).toHaveLength(Digits.one);
   const truncated = Buffer.concat([
     MAGIC,
-    Buffer.from(formatter.format(sized('trunc.txt', SIZE_SLICE + THREE)), 'ascii'),
+    Buffer.from(formatter.format(sized('trunc.txt', SIZE_SLICE + Digits.three)), 'ascii'),
     Buffer.from('ab', 'ascii'),
   ]);
   expect(() => decoder.decode(truncated)).toThrow('Truncated ar member');

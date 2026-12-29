@@ -1,10 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Input as NlInput } from './input.js';
 import { LineFormatter as NlLineFormatter } from './line-formatter.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
@@ -16,7 +14,7 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 export class Handler extends TextToolHandler<NlInput> implements ToolHandler<NlInput> {
   private readonly formatter: NlLineFormatter = new NlLineFormatter();
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 

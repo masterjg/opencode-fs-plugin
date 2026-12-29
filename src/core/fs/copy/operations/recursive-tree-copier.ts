@@ -3,6 +3,7 @@ import type { BoundedDirectoryCopier } from './bounded-directory-copier.js';
 import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
 import type { Limiter as CopyLimiter } from '../policy/limiter.js';
 import type { Options as CopyOptions } from '../policy/options.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileJob } from '../entries/file-job.js';
 import type { GuardedFileCopier } from '../entries/guarded-file-copier.js';
 import type { LinkJob } from '../entries/link-job.js';
@@ -13,7 +14,6 @@ import type { SkipRequest } from '../policy/skip-request.js';
 import type { Stats } from 'node:fs';
 import type { SymlinkTargetCopier } from './symlink-target-copier.js';
 import type { TreeCopier } from './tree-copier.js';
-import { ZERO } from '../../../support/numbers/digits/zero.js';
 
 interface TreeEntryRequest extends SkipRequest {
   readonly src: string;
@@ -50,7 +50,7 @@ export class RecursiveTreeCopier implements TreeCopier {
 
   private async copyEntry(request: Ro<TreeEntryRequest>): Promise<number> {
     if (await this.dependencies.policy.shouldSkipExisting(request)) {
-      return ZERO;
+      return Digits.zero;
     }
     if (this.dependencies.policy.isLinkCopy(request.stats, request.options)) {
       const linkJob: Ro<LinkJob> = request;

@@ -1,6 +1,5 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const ROOT = '/';
 const STAR = '*';
@@ -33,7 +32,7 @@ export class GlobPatternTranslator {
     if (!resource.startsWith(this.root) || !resource.endsWith(this.star)) {
       return NO_VALUE;
     }
-    const segments: string[] = resource.slice(ONE).split(this.root);
+    const segments: string[] = resource.slice(Digits.one).split(this.root);
     const translated: string[] = [];
     for (const segment of segments) {
       const output: string | undefined = this.segment(segment);
@@ -46,7 +45,7 @@ export class GlobPatternTranslator {
   }
 
   private segment(value: string): string | undefined {
-    if (value.length === ZERO || value === this.dot || value === this.dotDot) {
+    if (value.length === Digits.zero || value === this.dot || value === this.dotDot) {
       return NO_VALUE;
     }
     if (this.allStars.test(value)) {

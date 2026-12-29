@@ -1,11 +1,9 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { NormalizedSourceMemberReader } from '@/core/archive/members/normalized-source-member-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
-
 import type { Writer as ZipWriter } from './writer.js';
 
 const OCTAL_120777 = 0o120777;
@@ -16,7 +14,7 @@ export class MemberAppender {
 
   private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public readonly add: (
     ctx: Ro<RunContext>,

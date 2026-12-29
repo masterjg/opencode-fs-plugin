@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { modeSupport } from '@support/fs/mode-support.js';
-import { OCTAL_022 } from '@/core/support/numbers/values/octal-022.js';
 import { WhoMaskResolver as PosixWhoMaskResolver } from '@/core/fs/mode/posix/who-mask-resolver.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 it('parses octal and symbolic modes', async (): Promise<void> => {
   await modeSupport.withModeCodec((codec): void => {
@@ -94,7 +94,7 @@ it('masks safe file and directory modes with explicit and runtime umasks', async
 
 it('resolves who masks including unknown selectors', (): void => {
   const resolver = new PosixWhoMaskResolver(new IntegerBitwiseOperations());
-  expect(resolver.mask('', OCTAL_022)).toBe(modeSupport.mode755);
-  expect(resolver.mask('ugo', OCTAL_022)).toBe(modeSupport.mode777);
-  expect(resolver.mask('z', OCTAL_022)).toBe(ZERO);
+  expect(resolver.mask('', Values.octal022)).toBe(modeSupport.mode755);
+  expect(resolver.mask('ugo', Values.octal022)).toBe(modeSupport.mode777);
+  expect(resolver.mask('z', Values.octal022)).toBe(Digits.zero);
 });

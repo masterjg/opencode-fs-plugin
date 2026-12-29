@@ -4,23 +4,20 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildGrepOptions } from './build-grep-options.js';
 import { CollectGrepTargets } from './collect-grep-targets.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Input as GrepInput } from './input.js';
 import type { Match as GrepMatch } from './criteria/match.js';
 import type { Options as GrepOptions } from './options.js';
 import type { Target as GrepTarget } from './target.js';
-
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { RenderGrepMatch } from './criteria/render-grep-match.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SearchGrepBuffer } from './search-grep-buffer.js';
-
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes grep requests over files, directories, or standard input. */
 export class Handler implements ToolHandler<GrepInput> {
@@ -28,7 +25,7 @@ export class Handler implements ToolHandler<GrepInput> {
 
   private readonly collector: CollectGrepTargets = new CollectGrepTargets();
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly optionsBuilder: BuildGrepOptions = new BuildGrepOptions();
 
@@ -38,7 +35,7 @@ export class Handler implements ToolHandler<GrepInput> {
 
   private readonly searcher: SearchGrepBuffer = new SearchGrepBuffer();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Executes one grep call and renders matching output lines. */
   public async execute(

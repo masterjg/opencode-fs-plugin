@@ -3,10 +3,9 @@ import { Policy as BuildPolicy } from '@/tools/system/command/build/policy.js';
 import { OptionsFor as CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { SIXTY } from '@/core/support/numbers/values/sixty.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
+import { Values } from '@/core/support/numbers/values.js';
 
-const DECIDE_TIMEOUT_MS = SIXTY * THOUSAND;
+const DECIDE_TIMEOUT_MS = Values.sixty * Values.thousand;
 
 const expectedRules = [
   {

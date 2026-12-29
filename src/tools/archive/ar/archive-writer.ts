@@ -1,28 +1,21 @@
 import * as path from 'node:path';
-
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-
 import type { Input as ArInput } from './input.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 import { ShortNameArHeaderFormatter } from './short-name-ar-header-formatter.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 import type { Stats } from 'node:fs';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
+import { Values } from '@/core/support/numbers/values.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MAGIC = '!<arch>\n';
 const PADDING_BYTE = '\n';
@@ -39,25 +32,25 @@ export class ArchiveWriter {
 
   private readonly magic: Buffer = Buffer.from(MAGIC, 'ascii');
 
-  private readonly memberModeMask: number = OCTAL_7777;
+  private readonly memberModeMask: number = Values.octal7777;
 
-  private readonly nameLimit: number = SIXTEEN;
+  private readonly nameLimit: number = Values.sixteen;
 
   private readonly nodePath: typeof path = path;
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly outputs: SafeArchiveOutputWriter = new SafeArchiveOutputWriter();
 
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
-  private readonly thousand: number = THOUSAND;
+  private readonly thousand: number = Values.thousand;
 
-  private readonly two: number = TWO;
+  private readonly two: number = Digits.two;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public async create(
     ctx: Ro<RunContext>,

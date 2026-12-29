@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { ChmodTool } from '@/tools/filesystem/modify/chmod-tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { modeSupport } from '@support/fs/mode-support.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
@@ -56,7 +56,7 @@ it('applies recursive modes and skips symlinks by default', async (): Promise<vo
       recursive: true,
     });
     expect(recursive.metadata.changed).toContain('tree');
-    expect(recursive.metadata.changed).toHaveLength(FOUR);
+    expect(recursive.metadata.changed).toHaveLength(Digits.four);
   });
 });
 

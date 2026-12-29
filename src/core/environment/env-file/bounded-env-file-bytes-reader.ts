@@ -1,10 +1,8 @@
 import type { Buf } from '../../support/readonly/buf.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Reader as EnvFileReader } from './reader.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Reads env files in async chunks and rejects content over the byte cap. */
 export class BoundedEnvFileBytesReader {
@@ -13,16 +11,16 @@ export class BoundedEnvFileBytesReader {
     maxBytes: number,
     label: string,
   ): Promise<Buffer> {
-    const buffer: Buffer = Buffer.allocUnsafe(maxBytes + ONE);
+    const buffer: Buffer = Buffer.allocUnsafe(maxBytes + Digits.one);
     const total: number = await this.readChunk(
       handle,
       buffer,
-      ZERO,
+      Digits.zero,
     );
     if (total > maxBytes) {
       throw new FsError(`${label}: env file exceeds ${String(maxBytes)} bytes.`, 'invalid');
     }
-    return buffer.subarray(ZERO, total);
+    return buffer.subarray(Digits.zero, total);
   }
 
   private async readChunk(
@@ -39,7 +37,7 @@ export class BoundedEnvFileBytesReader {
       buffer.length - total,
       total,
     );
-    if (bytesRead === ZERO) {
+    if (bytesRead === Digits.zero) {
       return total;
     }
     return await this.readChunk(

@@ -2,19 +2,18 @@ import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../../../runtime/concurrency/bounded-concurrency-controller.js';
 import type { DestinationServices as CopyDestinationServices } from '../policy/destination-services.js';
 import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import { FsError } from '../../../support/errors/fs-error.js';
-import { ONE } from '../../../support/numbers/digits/one.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '../../../support/numbers/digits/zero.js';
 
 /** Copies directories recursively with bounded parallel child copies. */
 export class BoundedDirectoryCopier {
   private readonly dependencies: Ro<BoundedDirectoryCopierDependencies>;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(dependencies: Ro<BoundedDirectoryCopierDependencies>) {
     this.dependencies = dependencies;
@@ -44,7 +43,7 @@ export class BoundedDirectoryCopier {
         request.limit,
       );
     }
-    return ONE + copied;
+    return Digits.one + copied;
   }
 
   private async copyEntries(
@@ -52,7 +51,7 @@ export class BoundedDirectoryCopier {
     entries: readonly string[],
   ): Promise<number> {
     const controller: BoundedConcurrencyController = new BoundedConcurrencyController(
-      Math.max(ONE, request.options.concurrency),
+      Math.max(Digits.one, request.options.concurrency),
     );
     const results: number[] = await controller.map({
       items: entries,

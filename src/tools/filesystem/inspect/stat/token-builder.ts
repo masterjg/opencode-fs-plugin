@@ -1,15 +1,12 @@
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import type { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 import type { FileStats as StatFileStats } from './file-stats.js';
 import type { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import type { View as StatView } from './view.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const BYTE_COUNT = 256;
 type Token = readonly [string, string];
@@ -66,7 +63,7 @@ export class TokenBuilder {
   /** Formats the birth timestamp or a dash when unavailable. */
   private birthTime(stats: Ro<StatFileStats>): string {
     const { numbers } = this.services;
-    if (numbers.toNumber(stats.birthtimeMs) === ZERO) {
+    if (numbers.toNumber(stats.birthtimeMs) === Digits.zero) {
       return '-';
     }
     return stats.birthtime.toISOString();
@@ -81,7 +78,7 @@ export class TokenBuilder {
       ['B', String(numbers.toNumber(view.stats.blksize))],
       ['C', '?'],
       ['d', String(numbers.toNumber(view.stats.dev))],
-      ['D', numbers.toNumber(view.stats.dev).toString(SIXTEEN)],
+      ['D', numbers.toNumber(view.stats.dev).toString(Values.sixteen)],
       ['F', this.services.typeNames.resolve(view.stats)],
       ['g', String(numbers.toNumber(view.stats.gid))],
       ['h', String(numbers.toNumber(view.stats.nlink))],
@@ -90,10 +87,10 @@ export class TokenBuilder {
       ['n', view.requested],
       ['N', TokenBuilder.linkName(view)],
       ['o', String(numbers.toNumber(view.stats.blksize))],
-      ['r', numbers.toNumber(view.stats.rdev).toString(SIXTEEN)],
+      ['r', numbers.toNumber(view.stats.rdev).toString(Values.sixteen)],
       ['s', String(numbers.toNumber(view.stats.size))],
-      ['t', Math.floor(numbers.toNumber(view.stats.rdev) / BYTE_COUNT).toString(SIXTEEN)],
-      ['T', (numbers.toNumber(view.stats.rdev) % BYTE_COUNT).toString(SIXTEEN)],
+      ['t', Math.floor(numbers.toNumber(view.stats.rdev) / BYTE_COUNT).toString(Values.sixteen)],
+      ['T', (numbers.toNumber(view.stats.rdev) % BYTE_COUNT).toString(Values.sixteen)],
       ['u', String(numbers.toNumber(view.stats.uid))],
     ];
   }
@@ -106,9 +103,9 @@ export class TokenBuilder {
       numbers,
     } = this.services;
     return [
-      ['a', bitwise.and(numbers.toNumber(view.stats.mode), OCTAL_7777).toString(EIGHT)],
+      ['a', bitwise.and(numbers.toNumber(view.stats.mode), Values.octal7777).toString(Digits.eight)],
       ['A', modeFormatter.format(view.stats)],
-      ['f', numbers.toNumber(view.stats.mode).toString(SIXTEEN)],
+      ['f', numbers.toNumber(view.stats.mode).toString(Values.sixteen)],
     ];
   }
 
@@ -117,13 +114,13 @@ export class TokenBuilder {
     const { numbers } = this.services;
     return [
       ['w', this.birthTime(stats)],
-      ['W', String(Math.floor(numbers.toNumber(stats.birthtimeMs) / THOUSAND))],
+      ['W', String(Math.floor(numbers.toNumber(stats.birthtimeMs) / Values.thousand))],
       ['x', stats.atime.toISOString()],
-      ['X', String(Math.floor(numbers.toNumber(stats.atimeMs) / THOUSAND))],
+      ['X', String(Math.floor(numbers.toNumber(stats.atimeMs) / Values.thousand))],
       ['y', stats.mtime.toISOString()],
-      ['Y', String(Math.floor(numbers.toNumber(stats.mtimeMs) / THOUSAND))],
+      ['Y', String(Math.floor(numbers.toNumber(stats.mtimeMs) / Values.thousand))],
       ['z', stats.ctime.toISOString()],
-      ['Z', String(Math.floor(numbers.toNumber(stats.ctimeMs) / THOUSAND))],
+      ['Z', String(Math.floor(numbers.toNumber(stats.ctimeMs) / Values.thousand))],
     ];
   }
 }

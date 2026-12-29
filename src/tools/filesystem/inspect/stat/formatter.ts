@@ -1,26 +1,21 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
-
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { FormatParser as StatFormatParser } from './format-parser.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import type { MountPointResolver as StatMountPointResolver } from './mount-point-resolver.js';
-
 import { TerseFormatter as StatTerseFormatter } from './terse-formatter.js';
 import { TokenBuilder as StatTokenBuilder } from './token-builder.js';
 import type { View as StatView } from './view.js';
-
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Formats stat targets using default, terse, or printf-style output. */
 export class Formatter {
@@ -81,6 +76,13 @@ export class Formatter {
     return this.parser.render(format, await this.formatValues(view));
   }
 
+  /** Formats the birth timestamp or a dash when unavailable. */
+  private birth(view: Ro<StatView>): string {
+    return this.numbers.toNumber(view.stats.birthtimeMs) === Digits.zero
+      ? '-'
+      : view.stats.birthtime.toISOString();
+  }
+
   /** Renders the default multi-line stat report. */
   private async defaultFormat(view: Ro<StatView>): Promise<string> {
     const {
@@ -91,7 +93,7 @@ export class Formatter {
     const user: string = await this.identity.lookupUser(this.numbers.toNumber(stats.uid));
     const group: string = await this.identity.lookupGroup(this.numbers.toNumber(stats.gid));
     const name: string = typeof link === 'undefined' ? `'${requested}'` : `'${requested}' -> '${link}'`;
-    const birth: string = this.numbers.toNumber(stats.birthtimeMs) === ZERO ? '-' : stats.birthtime.toISOString();
+    const birth: string = this.birth(view);
     const sizeLine: string = `  Size: ${String(this.numbers.toNumber(stats.size))}`
       + `\tBlocks: ${String(this.numbers.toNumber(stats.blocks))}`
       + `\tIO Block: ${String(this.numbers.toNumber(stats.blksize))}  ${this.typeNames.resolve(stats)}`;

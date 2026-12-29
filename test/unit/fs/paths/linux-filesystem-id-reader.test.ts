@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { LinuxFilesystemIdReader } from '@/core/fs/paths/metadata/linux-filesystem-id-reader.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const FSID_HIGH = 0xa47c23e9;
 const FSID_LOW = 0x57fb14f2;
@@ -62,7 +62,7 @@ const writeFsid = function writeFsid(
     FSID_BYTES,
   );
   view.setUint32(
-    ZERO,
+    Digits.zero,
     FSID_HIGH,
     true,
   );

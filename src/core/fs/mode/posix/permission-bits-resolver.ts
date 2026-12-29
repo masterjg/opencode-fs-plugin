@@ -1,9 +1,8 @@
 import type { ClauseBits } from '../clause-bits.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
-
 import type { Ro } from '../../../support/readonly/ro.js';
-import { ZERO } from '../../../support/numbers/digits/zero.js';
 
 const OCTAL_111 = 0o111;
 const OCTAL_222 = 0o222;
@@ -24,7 +23,7 @@ export class PermissionBitsResolver {
 
   private readonly permissionBits: ReadonlyMap<string, number> = PERMISSION_BITS;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(bitwise: IntegerBitwiseOperations) {
     this.bitwise = bitwise;

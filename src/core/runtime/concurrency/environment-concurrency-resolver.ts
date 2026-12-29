@@ -1,10 +1,9 @@
 import * as os from 'node:os';
 import type { Resolver as ConcurrencyResolver } from './resolver.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../runtime.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Resolves concurrency from the runtime environment or available CPU parallelism. */
 export class EnvironmentConcurrencyResolver implements ConcurrencyResolver {
@@ -18,18 +17,18 @@ export class EnvironmentConcurrencyResolver implements ConcurrencyResolver {
     const raw: string | undefined = this.runtime.env.OPENCODE_FS_CONCURRENCY;
     if (typeof raw !== 'undefined') {
       const parsed: number = Number(raw);
-      if (Number.isInteger(parsed) && parsed > ZERO) {
+      if (Number.isInteger(parsed) && parsed > Digits.zero) {
         return parsed;
       }
     }
-    return Math.max(ONE, os.availableParallelism());
+    return Math.max(Digits.one, os.availableParallelism());
   }
 
   public resolve(value: unknown): number {
     if (typeof value === 'undefined') {
       return this.auto();
     }
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < ONE) {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < Digits.one) {
       throw new FsError('concurrency must be a positive integer.', 'invalid');
     }
     return value;

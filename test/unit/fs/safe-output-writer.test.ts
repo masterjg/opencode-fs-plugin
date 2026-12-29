@@ -1,13 +1,10 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { outputWriterSupport } from '@support/fs/output-writer-support.js';
 import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MODE_600 = 0o600;
 const MODE_MASK = 0o1000;
@@ -25,7 +22,7 @@ it('bounds, opens, and writes buffers with final modes', async (): Promise<void>
     );
     expect(await fixture.runtime.fs.readFile(full, 'utf8')).toBe('hello');
     const stats = await fixture.runtime.fs.stat(full);
-    expect((stats.mode % MODE_MASK).toString(EIGHT)).toBe('600');
+    expect((stats.mode % MODE_MASK).toString(Digits.eight)).toBe('600');
   });
 });
 
@@ -81,23 +78,23 @@ it('caches output target resolvers per sandbox', async (): Promise<void> => {
 it('recurses across partial chunk writes and skips empty buffers', async (): Promise<void> => {
   await outputWriterSupport.withOutputWriter(async (fixture): Promise<void> => {
     await outputWriterSupport.withOpenHandle(fixture, 'probe', async (handle): Promise<void> => {
-      const recorded = outputWriterSupport.recordingChunkWriter([TWO, THREE]);
+      const recorded = outputWriterSupport.recordingChunkWriter([Digits.two, Digits.three]);
       const complete = new RecursiveCompleteBufferWriter({
         chunks: recorded.writer,
         signalChecker: fixture.signalChecker,
       });
       await complete.write(handle, Buffer.from('abcdef'));
       expect(recorded.offsets).toEqual([
-        ZERO,
-        TWO,
-        ZERO + TWO + THREE,
+        Digits.zero,
+        Digits.two,
+        Digits.zero + Digits.two + Digits.three,
       ]);
-      const empty = outputWriterSupport.recordingChunkWriter([TWO]);
+      const empty = outputWriterSupport.recordingChunkWriter([Digits.two]);
       const emptyComplete = new RecursiveCompleteBufferWriter({
         chunks: empty.writer,
         signalChecker: fixture.signalChecker,
       });
-      await emptyComplete.write(handle, Buffer.alloc(ZERO));
+      await emptyComplete.write(handle, Buffer.alloc(Digits.zero));
       expect(empty.offsets).toEqual([]);
     });
   });
@@ -143,16 +140,16 @@ it('supports positional chunks', async (): Promise<void> => {
         handle,
         Buffer.from('abc'),
         NO_VALUE,
-        ZERO,
+        Digits.zero,
       );
       const second: number = await fixture.chunks.write(
         handle,
         Buffer.from('de'),
-        ZERO,
-        ZERO,
+        Digits.zero,
+        Digits.zero,
       );
-      expect(first).toBe(THREE);
-      expect(second).toBe(TWO);
+      expect(first).toBe(Digits.three);
+      expect(second).toBe(Digits.two);
     } finally {
       await handle.close();
     }

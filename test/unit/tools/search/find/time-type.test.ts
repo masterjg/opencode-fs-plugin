@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const OLD_DATE = new Date('2020-01-01T00:00:00.000Z');
 const NEWER_DATE = new Date('2020-02-01T00:00:00.000Z');
@@ -49,12 +48,12 @@ it('matches filesystem type predicates', async (): Promise<void> => {
     const stats = await fixture.lstat('tree/a.txt');
     const fsType = await new MatchFindType(fixture.runtime).filesystemType(file, stats.dev);
     const matched = await findSupport.invoke(fixture, { fstype: fsType, paths: ['tree/a.txt'] });
-    expect(matched.metadata).toEqual({ found: ONE });
+    expect(matched.metadata).toEqual({ found: Digits.one });
     const mismatch = await findSupport.invoke(fixture, {
       fstype: 'definitely-not-a-fs',
       paths: ['tree/a.txt'],
     });
-    expect(mismatch.metadata).toEqual({ found: ZERO });
+    expect(mismatch.metadata).toEqual({ found: Digits.zero });
   });
 });
 

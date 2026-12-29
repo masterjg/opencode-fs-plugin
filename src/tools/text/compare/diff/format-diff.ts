@@ -1,11 +1,8 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DIRECTORY_KIND = 'directory';
 
@@ -25,7 +22,7 @@ export class FormatDiff {
     return this.results.text(
       message,
       { differences: !equal },
-      equal ? ZERO : ONE,
+      equal ? Digits.zero : Digits.one,
     );
   }
 }

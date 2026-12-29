@@ -1,15 +1,13 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Usage as DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
 import type { WalkRequest as DuWalkRequest } from '@/tools/filesystem/inspect/du/walk-request.js';
-
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BLOCK_BYTES = 512;
 
@@ -19,11 +17,11 @@ export class Walker {
 
   private readonly numbers: NumericStatConverter;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly walker: TreeWalker;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Creates a walker backed by the injected tree walker and stat converter. */
   public constructor(walker: TreeWalker, numbers: NumericStatConverter) {

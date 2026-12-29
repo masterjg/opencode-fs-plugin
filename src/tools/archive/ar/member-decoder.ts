@@ -1,12 +1,10 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type { Header as ArHeader } from './header.js';
 import { HeaderParser as ArHeaderParser } from './header-parser.js';
-
 import type { Buf } from '@/core/support/readonly/buf.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MAGIC = '!<arch>\n';
 const HEADER_LENGTH = 60;
@@ -28,9 +26,9 @@ export class MemberDecoder {
 
   private readonly magicLength: number = MAGIC.length;
 
-  private readonly two: number = TWO;
+  private readonly two: number = Digits.two;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   private static memberFor(
     header: ArHeader,

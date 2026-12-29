@@ -1,19 +1,16 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { DirectoryCreator as MkdirDirectoryCreator } from './directory-creator.js';
 import type { Input as MkdirInput } from './input.js';
 import type { Outcome as MkdirOutcome } from './outcome.js';
 import { PathResolver as MkdirPathResolver } from './path-resolver.js';
-
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BASE_MODE = 0o777;
 
@@ -49,13 +46,13 @@ export class Handler implements ToolHandler<MkdirInput> {
         mode,
       );
       createdAny ||= outcome.created;
-      if (outcome.summary.length > ZERO) {
+      if (outcome.summary.length > Digits.zero) {
         summaries.push(outcome.summary);
       }
     });
     return this.results.text(summaries.join(''), {
       created: createdAny,
-      ...directories.length === ONE ? { path: directories[ZERO] } : {},
+      ...directories.length === Digits.one ? { path: directories[Digits.zero] } : {},
       mode: mode ?? null,
       paths: directories,
     });

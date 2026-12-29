@@ -1,10 +1,10 @@
 import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Assert as PermissionAssert } from '@/core/permissions/assert.js';
 import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/factory.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
@@ -16,7 +16,6 @@ import type { SetupContext } from '@/plugin/setup-context.js';
 import type { EditorHost as ToolEditorHost } from '@/plugin/tool/editor-host.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { TSchema } from '@sinclair/typebox';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface SetupContextOverrides {
   readonly agent?: AgentInfoSource;
@@ -94,18 +93,18 @@ const registration = (parts: Ro<RegistrationParts>): RegistrationContext => ({
   commandEnvFiles: [],
   commandEnvVars: {},
   commandPaths: [],
-  concurrency: ONE,
+  concurrency: Digits.one,
   jobs: parts.jobs,
   permissionGates: parts.gates,
   runtime: parts.runtime,
   sandbox: parts.sandbox,
-  tasks: new BoundedConcurrencyController(ONE),
+  tasks: new BoundedConcurrencyController(Digits.one),
 });
 
 const demoTool = (name: string, toolSchema: Ro<TSchema>): AnyTool => {
   const result: ToolResult = {
     metadata: {},
-    stdout: Buffer.alloc(ZERO),
+    stdout: Buffer.alloc(Digits.zero),
   };
   return {
     description: `${name} tool.`,

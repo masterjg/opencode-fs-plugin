@@ -1,13 +1,10 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { PrintfValues } from './printf-values.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 type PrintfTimeField = 'A' | 'C' | 'T';
 
@@ -22,9 +19,9 @@ export class RenderFindPrintfTemplate {
 
   private readonly texts: Ro<UnicodeTextUtilities>;
 
-  private readonly thousand: number = THOUSAND;
+  private readonly thousand: number = Values.thousand;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Creates a template renderer from text utilities. */
   public constructor(texts: Ro<UnicodeTextUtilities>) {
@@ -42,8 +39,8 @@ export class RenderFindPrintfTemplate {
     while (index < format.length) {
       const char: string = format.charAt(index);
       if (char === '\\') {
-        output += this.escapeChar(format[index + ONE]);
-        index += TWO;
+        output += this.escapeChar(format[index + Digits.one]);
+        index += Digits.two;
       } else if (char === '%') {
         const rendered: DirectiveResult = this.directive(
           format,
@@ -52,10 +49,10 @@ export class RenderFindPrintfTemplate {
           values,
         );
         output += rendered.text;
-        index = rendered.index + ONE;
+        index = rendered.index + Digits.one;
       } else {
         output += char;
-        index += ONE;
+        index += Digits.one;
       }
     }
     return output;
@@ -68,21 +65,21 @@ export class RenderFindPrintfTemplate {
     stats: Ro<Stats>,
     values: Ro<PrintfValues>,
   ): DirectiveResult {
-    const next: string | undefined = format[index + ONE];
+    const next: string | undefined = format[index + Digits.one];
     if (typeof next === 'undefined') {
       return { index, text: '%' };
     }
     if (next === '%') {
-      return { index: index + ONE, text: '%' };
+      return { index: index + Digits.one, text: '%' };
     }
     const time: PrintfTimeField | undefined = this.timeField(next);
-    if (typeof time !== 'undefined' && format[index + TWO] === '@') {
+    if (typeof time !== 'undefined' && format[index + Digits.two] === '@') {
       return {
-        index: index + TWO,
+        index: index + Digits.two,
         text: this.epochSeconds(stats, time),
       };
     }
-    return { index: index + ONE, text: values.get(next) ?? `%${next}` };
+    return { index: index + Digits.one, text: values.get(next) ?? `%${next}` };
   }
 
   /** Formats an epoch-seconds directive. */

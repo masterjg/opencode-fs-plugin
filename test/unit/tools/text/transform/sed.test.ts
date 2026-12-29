@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { SedTool } from '@/tools/text/transform/sed-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('transforms stdin scripts and quiet mode', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
@@ -15,7 +15,7 @@ it('transforms stdin scripts and quiet mode', async (): Promise<void> => {
       textToolSupport.stdin('a a\n'),
     );
     expect(textToolSupport.text(scripted)).toBe('b b\n');
-    expect(scripted.metadata).toEqual({ lines: TWO });
+    expect(scripted.metadata).toEqual({ lines: Digits.two });
     const quiet = await textToolSupport.run(
       tool,
       ctx,

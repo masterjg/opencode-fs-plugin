@@ -1,14 +1,12 @@
-import { ONE } from '../../support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { WalkEntry } from './walk-entry.js';
 
-import { ZERO } from '../../support/numbers/digits/zero.js';
-
 /** Ordered merger for resolved entries and recursive subtrees. */
 export class OrderedWalkEntryMerger {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public merge(
     resolved: Ro<readonly (WalkEntry | undefined)[]>,

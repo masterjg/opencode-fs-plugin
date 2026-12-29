@@ -1,9 +1,6 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '../../support/no-value.js';
-
-import { THREE } from '../../support/numbers/digits/three.js';
-import { TWO } from '../../support/numbers/digits/two.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 const ROOT = '/';
 const STAR = '*';
@@ -22,10 +19,10 @@ export class RootPatternExtractor {
       return NO_VALUE;
     }
     if (resource.endsWith(STAR_STAR_SUFFIX)) {
-      return resource.slice(ZERO, resource.length - THREE);
+      return resource.slice(Digits.zero, resource.length - Digits.three);
     }
     if (resource.endsWith(STAR_SUFFIX)) {
-      return resource.slice(ZERO, resource.length - TWO);
+      return resource.slice(Digits.zero, resource.length - Digits.two);
     }
     return NO_VALUE;
   }
@@ -35,7 +32,7 @@ export class RootPatternExtractor {
     if (typeof prefix === 'undefined' || prefix.includes(STAR) || prefix.includes('?')) {
       return NO_VALUE;
     }
-    if (prefix.length === ZERO) {
+    if (prefix.length === Digits.zero) {
       return this.rootPath;
     }
     const root: string = path.resolve(prefix);

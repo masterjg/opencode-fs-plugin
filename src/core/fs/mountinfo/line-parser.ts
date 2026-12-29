@@ -1,17 +1,12 @@
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const OCTAL_ESCAPE: RegExp = /\\(?<octal>[0-7]{3})/gu;
 
 /** Parser for mountinfo rows with octal-escaped target and source paths. */
 export class LineParser {
-  private readonly eight: number = EIGHT;
+  private readonly eight: number = Digits.eight;
 
   private readonly octalEscape: RegExp = OCTAL_ESCAPE;
 
@@ -19,17 +14,17 @@ export class LineParser {
     const fields: string[] = line.split(' ');
     const separator: number = fields.indexOf('-');
     return {
-      fsType: String(fields[separator + ONE]),
-      options: String(fields[FIVE]),
-      source: this.decode(String(fields[separator + TWO])),
-      target: this.decode(String(fields[FOUR])),
+      fsType: String(fields[separator + Digits.one]),
+      options: String(fields[Digits.five]),
+      source: this.decode(String(fields[separator + Digits.two])),
+      target: this.decode(String(fields[Digits.four])),
     };
   }
 
   private decode(value: string): string {
     return value.replaceAll(
       this.octalEscape,
-      (...args: Ro<[string, string]>): string => String.fromCharCode(Number.parseInt(args[ONE], this.eight)),
+      (...args: Ro<[string, string]>): string => String.fromCharCode(Number.parseInt(args[Digits.one], this.eight)),
     );
   }
 }

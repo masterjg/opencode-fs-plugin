@@ -1,13 +1,9 @@
 import type { Column as CommColumn } from './column.js';
-
 import type { Options as CommOptions } from './options.js';
 import type { Rows as CommRows } from './rows.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_DELIMITER = '\t';
 
@@ -22,27 +18,27 @@ export class CompareCommLines {
   private readonly defaultDelimiter: string = DEFAULT_DELIMITER;
 
   private static columnSuppressed(options: Ro<CommOptions>, column: CommColumn): boolean {
-    if (column === ONE) {
+    if (column === Digits.one) {
       return options.suppress1 ?? false;
     }
-    return column === TWO ? options.suppress2 ?? false : options.suppress3 ?? false;
+    return column === Digits.two ? options.suppress2 ?? false : options.suppress3 ?? false;
   }
 
   private static stepsFor(column: CommColumn): [number, number] {
-    if (column === ONE) {
-      return [ONE, ZERO];
+    if (column === Digits.one) {
+      return [Digits.one, Digits.zero];
     }
-    if (column === TWO) {
-      return [ZERO, ONE];
+    if (column === Digits.two) {
+      return [Digits.zero, Digits.one];
     }
-    return [ONE, ONE];
+    return [Digits.one, Digits.one];
   }
 
   /** Merges rows and their column prefixes into output lines. */
   public merge(rows: Ro<CommRows>, options: Ro<CommOptions>): string[] {
     const output: string[] = [];
-    let leftIndex: number = ZERO;
-    let rightIndex: number = ZERO;
+    let leftIndex: number = Digits.zero;
+    let rightIndex: number = Digits.zero;
     while (leftIndex < rows.left.length || rightIndex < rows.right.length) {
       const step: CommStep = this.compareRows(
         rows.left[leftIndex],
@@ -66,10 +62,10 @@ export class CompareCommLines {
   }
 
   private columnPrefix(options: Ro<CommOptions>, column: CommColumn): string {
-    if (column === ONE) {
+    if (column === Digits.one) {
       return '';
     }
-    return column === TWO ? this.rowPrefix(options, ONE) : this.rowPrefix(options, TWO);
+    return column === Digits.two ? this.rowPrefix(options, Digits.one) : this.rowPrefix(options, Digits.two);
   }
 
   private columnValue(
@@ -91,20 +87,20 @@ export class CompareCommLines {
     if (typeof leftValue !== 'undefined' && (typeof rightValue === 'undefined' || leftValue < rightValue)) {
       return this.makeStep(
         leftValue,
-        ONE,
+        Digits.one,
         options,
       );
     }
     if (typeof rightValue !== 'undefined' && (typeof leftValue === 'undefined' || rightValue < leftValue)) {
       return this.makeStep(
         rightValue,
-        TWO,
+        Digits.two,
         options,
       );
     }
     return this.makeStep(
       String(leftValue),
-      THREE,
+      Digits.three,
       options,
     );
   }
@@ -125,7 +121,7 @@ export class CompareCommLines {
   private rowPrefix(options: Ro<CommOptions>, columns: CommColumn): string {
     const delimiter: string = options.outputDelimiter ?? this.defaultDelimiter;
     const first: string = options.suppress1 ?? false ? '' : delimiter;
-    if (columns === ONE) {
+    if (columns === Digits.one) {
       return first;
     }
     return `${first}${options.suppress2 ?? false ? '' : delimiter}`;

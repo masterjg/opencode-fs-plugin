@@ -1,15 +1,14 @@
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Permission gate double recording assertion entries and calls. */
 export class RecordingPermissionGate implements PermissionGate {
   public readonly requests: (readonly Ro<PermissionEntry>[])[] = [];
 
-  public rulesCalls: number = ZERO;
+  public rulesCalls: number = Digits.zero;
 
   public readonly trusted: (readonly string[])[] = [];
 
@@ -31,7 +30,7 @@ export class RecordingPermissionGate implements PermissionGate {
 
   public async rules(): Promise<PermissionRules> {
     await Promise.resolve();
-    this.rulesCalls += ONE;
+    this.rulesCalls += Digits.one;
     return [];
   }
 }

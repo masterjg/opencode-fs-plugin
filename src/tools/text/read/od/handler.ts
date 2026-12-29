@@ -1,16 +1,14 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
-
 import { FormatOdDump } from './format-od-dump.js';
-
 import type { Input as OdInput } from './input.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Executes od requests by reading bytes and formatting dump lines. */
 export class Handler extends TextToolHandler<OdInput> implements ToolHandler<OdInput> {
@@ -18,9 +16,9 @@ export class Handler extends TextToolHandler<OdInput> implements ToolHandler<OdI
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly sixteen: number = SIXTEEN;
+  private readonly sixteen: number = Values.sixteen;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Executes one od request and returns formatted dump lines. */
   public readonly execute: ToolHandler<OdInput>['execute'] = async (

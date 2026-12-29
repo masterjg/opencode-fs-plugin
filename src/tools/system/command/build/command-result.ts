@@ -6,13 +6,11 @@ import type { Body as CommandBody } from '../surface/body.js';
 import type { Metadata as CommandMetadata } from '../surface/metadata.js';
 import type { Report as CommandReport } from '../execution/report.js';
 import type { ResultBuilder as CommandResultBuilder } from '../execution/result-builder.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
 import type { IsSandboxBlocked } from '../surface/is-sandbox-blocked.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Builds direct JSON or raw-stdout pipe results for a command report. */
 export class CommandResult implements CommandResultBuilder {
@@ -38,7 +36,7 @@ export class CommandResult implements CommandResultBuilder {
   }
 
   private static exitCode(outcome: Ro<ExecOutcome>): ToolExitCode {
-    return outcome.exitCode === ZERO ? ZERO : ONE;
+    return outcome.exitCode === Digits.zero ? Digits.zero : Digits.one;
   }
 
   private static pipedResult(
@@ -74,7 +72,7 @@ export class CommandResult implements CommandResultBuilder {
       JSON.stringify(
         body,
         null,
-        TWO,
+        Digits.two,
       ),
       { ...metadata },
       CommandResult.exitCode(outcome),

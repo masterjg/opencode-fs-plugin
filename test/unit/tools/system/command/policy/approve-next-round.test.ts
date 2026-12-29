@@ -6,15 +6,13 @@ import type { Input as CagedInput } from '@/tools/system/command/caged/input.js'
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TWELVE } from '@/core/support/numbers/values/twelve.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import type { UnapprovedPathFinder } from '@/tools/system/command/approval/unapproved-path-finder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const base: CagedInput = commandFixtures.cagedInput();
 
@@ -47,11 +45,11 @@ it('approves denied paths and reruns until no new approvals are found', async ()
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const first = attemptOf(commandFixtures.outcome());
     const second = attemptOf(commandFixtures.outcome());
-    let roundCalls = ZERO;
+    let roundCalls = Digits.zero;
     const finder: UnapprovedPathFinder = {
       find: (): string[] => {
-        roundCalls += ONE;
-        return roundCalls === ONE ? ['/denied'] : [];
+        roundCalls += Digits.one;
+        return roundCalls === Digits.one ? ['/denied'] : [];
       },
     };
     const executor = simpleExecutor(second);
@@ -66,10 +64,10 @@ it('approves denied paths and reruns until no new approvals are found', async ()
       base,
       network,
       first,
-      ONE,
+      Digits.one,
     );
     expect(result).toBe(second);
-    expect(roundCalls).toBe(TWO);
+    expect(roundCalls).toBe(Digits.two);
     expect(network.approved).toEqual([{ full: '/denied' }]);
   });
 });
@@ -91,7 +89,7 @@ it('stops after twelve approval rounds even when paths were added', async (): Pr
       base,
       network,
       attempt,
-      TWELVE,
+      Values.twelve,
     );
     expect(result).toBe(attempt);
     expect(network.approved).toEqual([{ full: '/denied' }]);

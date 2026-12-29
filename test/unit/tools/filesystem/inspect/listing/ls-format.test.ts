@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 import { NameClassifier as LsNameClassifier } from '@/tools/filesystem/inspect/ls/name-classifier.js';
 import { OwnerFormatter as LsOwnerFormatter } from '@/tools/filesystem/inspect/ls/owner-formatter.js';
@@ -9,7 +10,6 @@ import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-conv
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MODE_FILE = 0o100644;
 const MODE_EXEC = 0o100755;
@@ -19,8 +19,8 @@ const OLD_LOCAL_DATE = new Date('2000-01-05T09:07:00');
 const IDENTITY = {
   lookupGroup: async (): Promise<string> => await Promise.resolve('staff'),
   lookupUser: async (): Promise<string> => await Promise.resolve('alice'),
-  resolveGid: async (): Promise<number> => await Promise.resolve(ZERO),
-  resolveUid: async (): Promise<number> => await Promise.resolve(ZERO),
+  resolveGid: async (): Promise<number> => await Promise.resolve(Digits.zero),
+  resolveUid: async (): Promise<number> => await Promise.resolve(Digits.zero),
 };
 
 /** Builds a synthetic classification stat view. */
@@ -98,8 +98,8 @@ it('formats owner columns and block sizes', async (): Promise<void> => {
   );
   const stats = {
     blocks: BLOCKS,
-    gid: ZERO,
-    uid: ZERO,
+    gid: Digits.zero,
+    uid: Digits.zero,
   };
   expect(owner.blockSize(stats, {})).toBe('4');
   expect(owner.blockSize(stats, { human: true })).toBe('4.0K');

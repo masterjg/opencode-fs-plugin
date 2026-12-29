@@ -1,24 +1,18 @@
 import type { Buf } from '../support/readonly/buf.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileType } from './file-type.js';
-
-import { FIVE } from '../support/numbers/digits/five.js';
-import { FOUR } from '../support/numbers/digits/four.js';
-import { KIBIBYTE } from '../support/numbers/values/kibibyte.js';
 import { NO_VALUE } from '../support/no-value.js';
-import { ONE } from '../support/numbers/digits/one.js';
-import { SEVEN } from '../support/numbers/digits/seven.js';
-import { TWO } from '../support/numbers/digits/two.js';
-import { ZERO } from '../support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 interface MagicSignature {
   readonly signature: Buffer;
   readonly type: FileType;
 }
 
-const ASCII_LIMIT: number = TWO ** SEVEN;
-const QUARTER_KIBIBYTE: number = KIBIBYTE / FOUR;
-const TAR_OFFSET: number = QUARTER_KIBIBYTE + ONE;
-const TAR_END: number = TAR_OFFSET + FIVE;
+const ASCII_LIMIT: number = Digits.two ** Digits.seven;
+const QUARTER_KIBIBYTE: number = Values.kibibyte / Digits.four;
+const TAR_OFFSET: number = QUARTER_KIBIBYTE + Digits.one;
+const TAR_END: number = TAR_OFFSET + Digits.five;
 
 const MAGIC_TEXT = `
 7f454c46|ELF executable|application/x-elf
@@ -73,7 +67,7 @@ export class MagicFileTypeDetector {
   private readonly tarOffset: number = TAR_OFFSET;
 
   public detect(data: Buf): FileType {
-    if (data.length === ZERO) {
+    if (data.length === Digits.zero) {
       return EMPTY_TYPE;
     }
     const magic: FileType | undefined = this.matchMagic(data);
@@ -90,7 +84,7 @@ export class MagicFileTypeDetector {
   private matchMagic(data: Buf): FileType | undefined {
     for (const entry of this.magic) {
       if (data.length >= entry.signature.length
-        && data.subarray(ZERO, entry.signature.length).equals(entry.signature)) {
+        && data.subarray(Digits.zero, entry.signature.length).equals(entry.signature)) {
         return entry.type;
       }
     }
@@ -106,7 +100,7 @@ export class MagicFileTypeDetector {
   }
 
   private matchText(data: Buf): FileType {
-    if (data.includes(ZERO) || data.toString('utf8').includes('\uFFFD')) {
+    if (data.includes(Digits.zero) || data.toString('utf8').includes('\uFFFD')) {
       return DATA_TYPE;
     }
     const ascii: boolean = data.every((byte: number): boolean => byte < this.asciiLimit);

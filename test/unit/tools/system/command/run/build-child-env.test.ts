@@ -3,9 +3,8 @@ import { ChildEnv as BuildChildEnv } from '@/tools/system/command/build/child-en
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { CreateAbortWatch } from '@/tools/system/command/guards/create-abort-watch.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const TIMEOUT_MS = 1_000;
 
@@ -60,14 +59,14 @@ it('watches abort signals and removes listeners', async (): Promise<void> => {
   const controller = new AbortController();
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     await Promise.resolve();
-    let aborts = ZERO;
+    let aborts = Digits.zero;
     const watch = new CreateAbortWatch(new IsAborted()).watch(ctx, (): void => {
-      aborts += ONE;
+      aborts += Digits.one;
     });
     expect(watch.aborted()).toBe(false);
     controller.abort();
     expect(watch.aborted()).toBe(true);
-    expect(aborts).toBe(ONE);
+    expect(aborts).toBe(Digits.one);
     watch.stop();
   }, { signal: controller.signal });
 });
@@ -76,11 +75,11 @@ it('reports pre-aborted signals without firing callbacks', async (): Promise<voi
   const early = new AbortController();
   early.abort();
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
-    let callbacks = ZERO;
+    let callbacks = Digits.zero;
     const watch = new CreateAbortWatch(new IsAborted()).watch(ctx, (): void => {
-      callbacks += ONE;
+      callbacks += Digits.one;
     });
-    expect(callbacks).toBe(ZERO);
+    expect(callbacks).toBe(Digits.zero);
     expect(watch.aborted()).toBe(true);
     watch.stop();
     await Promise.resolve();

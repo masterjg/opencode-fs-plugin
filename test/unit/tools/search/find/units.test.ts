@@ -1,70 +1,68 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { EvalFindExpression } from '@/tools/search/find/expressions/eval-find-expression.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { SignedNumberMatcher } from '@/tools/search/find/expressions/signed-number-matcher.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const TMPFS_MAGIC = 0x01021994;
 const UNKNOWN_MAGIC = 0x1234;
 const TWO_POINT_FIVE = 2.5;
 const FAKE_STATS_FS = {
-  bavail: ZERO,
-  bfree: ZERO,
-  blocks: ZERO,
-  bsize: ZERO,
-  ffree: ZERO,
-  files: ZERO,
-  frsize: ZERO,
+  bavail: Digits.zero,
+  bfree: Digits.zero,
+  blocks: Digits.zero,
+  bsize: Digits.zero,
+  ffree: Digits.zero,
+  files: Digits.zero,
+  frsize: Digits.zero,
   type: TMPFS_MAGIC,
 };
 
 it('parses signed numeric expressions', (): void => {
   const matcher = new SignedNumberMatcher();
-  expect(matcher.split('+5')).toEqual({ body: '5', sign: ONE });
-  expect(matcher.split('-5')).toEqual({ body: '5', sign: -ONE });
-  expect(matcher.split('5')).toEqual({ body: '5', sign: ZERO });
+  expect(matcher.split('+5')).toEqual({ body: '5', sign: Digits.one });
+  expect(matcher.split('-5')).toEqual({ body: '5', sign: -Digits.one });
+  expect(matcher.split('5')).toEqual({ body: '5', sign: Digits.zero });
 });
 
 it('compares upper-bound signed expressions', (): void => {
   const matcher = new SignedNumberMatcher();
   expect(matcher.compare(
-    TWO,
-    ONE,
-    ONE,
+    Digits.two,
+    Digits.one,
+    Digits.one,
   )).toBe(true);
   expect(matcher.compare(
-    ONE,
-    ONE,
-    ONE,
+    Digits.one,
+    Digits.one,
+    Digits.one,
   )).toBe(false);
   expect(matcher.compare(
-    ZERO,
-    -ONE,
-    ONE,
+    Digits.zero,
+    -Digits.one,
+    Digits.one,
   )).toBe(true);
 });
 
 it('compares lower-bound signed expressions', (): void => {
   const matcher = new SignedNumberMatcher();
   expect(matcher.compare(
-    ONE,
-    -ONE,
-    ONE,
+    Digits.one,
+    -Digits.one,
+    Digits.one,
   )).toBe(false);
   expect(matcher.compare(
-    ONE,
-    ZERO,
-    ONE,
+    Digits.one,
+    Digits.zero,
+    Digits.one,
   )).toBe(true);
   expect(matcher.compare(
-    TWO,
-    ZERO,
-    ONE,
+    Digits.two,
+    Digits.zero,
+    Digits.one,
   )).toBe(false);
 });
 
@@ -161,7 +159,7 @@ it('evaluates same-file predicates', async (): Promise<void> => {
     })).toBe(true);
     expect(expressions.ownerMatches(stats, {
       ...base,
-      samefile: { dev: stats.dev, ino: stats.ino + ONE },
+      samefile: { dev: stats.dev, ino: stats.ino + Digits.one },
     })).toBe(false);
     expect(expressions.ownerMatches(stats, { ...base, gid: null })).toBe(false);
   });

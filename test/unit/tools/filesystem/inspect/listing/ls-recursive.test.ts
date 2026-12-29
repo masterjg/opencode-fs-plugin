@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 
 it('lists subdirectories recursively with requested path headers', async (): Promise<void> => {
   await lsSupport.withFixture(async (fixture): Promise<void> => {
@@ -11,7 +11,7 @@ it('lists subdirectories recursively with requested path headers', async (): Pro
     const tree = lsSupport.text(await fixture.run(tool, { paths: ['tree'], recursive: true }));
     expect(tree).toContain('tree:');
     expect(tree).toContain('tree/sub:');
-    expect(tree.match(/tree\/sub:/gu)).toHaveLength(ONE);
+    expect(tree.match(/tree\/sub:/gu)).toHaveLength(Digits.one);
     expect(tree).toContain('leaf');
     const root = lsSupport.text(await fixture.run(tool, { paths: ['.'], recursive: true }));
     expect(root).toContain('.:');

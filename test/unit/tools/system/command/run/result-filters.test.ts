@@ -1,12 +1,10 @@
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-external-paths.js';
 import { FilterViolations } from '@/tools/system/command/guards/filter-violations.js';
 import { IsSandboxBlocked } from '@/tools/system/command/surface/is-sandbox-blocked.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('keeps network and absolute violation targets', (): void => {
   const kept = new FilterViolations().filter([
@@ -19,9 +17,9 @@ it('keeps network and absolute violation targets', (): void => {
     }),
     commandFixtures.violation({ target: 'relative' }),
   ]);
-  expect(kept).toHaveLength(TWO);
-  expect(kept[ZERO]?.target).toBeNull();
-  expect(kept[ONE]?.target).toBe('/abs/path');
+  expect(kept).toHaveLength(Digits.two);
+  expect(kept[Digits.zero]?.target).toBeNull();
+  expect(kept[Digits.one]?.target).toBe('/abs/path');
 });
 
 it('keeps inet violation targets and drops relative ones', (): void => {
@@ -39,16 +37,16 @@ it('keeps inet violation targets and drops relative ones', (): void => {
 it('detects sandbox block state from violations, exit code, and stderr', (): void => {
   const checker = new IsSandboxBlocked();
   expect(checker.blocked(commandFixtures.outcome({
-    exitCode: ZERO,
+    exitCode: Digits.zero,
     violations: [commandFixtures.violation()],
   }))).toBe(true);
-  expect(checker.blocked(commandFixtures.outcome({ exitCode: ZERO }))).toBe(false);
+  expect(checker.blocked(commandFixtures.outcome({ exitCode: Digits.zero }))).toBe(false);
   expect(checker.blocked(commandFixtures.outcome({
-    exitCode: TWO,
+    exitCode: Digits.two,
     stderr: Buffer.from('Permission denied'),
   }))).toBe(true);
   expect(checker.blocked(commandFixtures.outcome({
-    exitCode: TWO,
+    exitCode: Digits.two,
     stderr: Buffer.from('other failure'),
   }))).toBe(false);
 });

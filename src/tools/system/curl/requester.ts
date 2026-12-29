@@ -7,8 +7,8 @@ import type { Deliverer as CurlResponseDeliverer } from './response/deliverer.js
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Performs the redirect loop, status validation, and response delivery. */
 export class Requester {
@@ -24,7 +24,7 @@ export class Requester {
       errors: setup.errors,
       followRedirects: setup.input.followRedirects ?? true,
       headers: setup.prepared.headers,
-      maxRedirects: setup.input.maxRedirects ?? TEN,
+      maxRedirects: setup.input.maxRedirects ?? Values.ten,
       method: setup.prepared.method,
       signal: setup.signal,
       url: setup.url,

@@ -1,6 +1,6 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { GapDetector as ProxyGapDetector } from './gap-detector.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_REASON = "procage's egress proxy is unavailable on this host";
 const PROXY_CONSTRUCT = 'net-proxy';
@@ -36,7 +36,7 @@ export class GapReason implements ProxyGapDetector {
       return NO_VALUE;
     }
     const message: string = error.message.trim();
-    return message.length > ZERO ? message : this.defaultReason;
+    return message.length > Digits.zero ? message : this.defaultReason;
   }
 
   private isProxyGap(gap: unknown): boolean {

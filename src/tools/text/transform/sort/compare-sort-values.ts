@@ -1,13 +1,9 @@
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Input as SortInput } from './input.js';
 import type { KeySpec as SortKeySpec } from './key-spec.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const NON_PRINTING_LAST = 31;
 const DELETE_CODEPOINT = 127;
@@ -17,7 +13,7 @@ const HUMAN_PATTERN: RegExp = /^(?<number>[+-]?(?:\d+\.?\d*|\.\d+))\s*(?<suffix>
 const VERSION_PART_PATTERN: RegExp = /\d+|\D+/gu;
 const DIGITS_PATTERN: RegExp = /^\d+$/u;
 const NON_PRINTING: RegExp = new RegExp(
-  `[${String.fromCharCode(ZERO)}-${String.fromCharCode(EIGHT)}`
+  `[${String.fromCharCode(Digits.zero)}-${String.fromCharCode(Digits.eight)}`
   + `${String.fromCharCode(VERTICAL_TAB)}-${String.fromCharCode(NON_PRINTING_LAST)}`
   + `${String.fromCharCode(DELETE_CODEPOINT)}]`,
   'gu',
@@ -50,11 +46,11 @@ type SortValueFlag = 'dictionary' | 'generalNumeric' | 'humanNumeric'
 export class CompareSortValues {
   private readonly empty: string = String();
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   private static flag(input: Ro<SortInput>, key: SortValueFlag): boolean {
     return input[key] ?? false;
@@ -150,7 +146,7 @@ export class CompareSortValues {
     const exponent: number = suffix === ''
       ? this.zero
       : HUMAN_SUFFIXES.indexOf(suffix) + this.one;
-    const factor: number = KIBIBYTE ** exponent;
+    const factor: number = Values.kibibyte ** exponent;
     return Number(groups.number) * factor;
   }
 

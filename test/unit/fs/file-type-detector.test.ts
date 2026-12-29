@@ -1,12 +1,10 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { fileTypeDetectorFixtures } from '@support/fs/file-type-detector-fixtures.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 it('detects empty, magic, and tar files', (): void => {
-  expect(fileTypeDetectorFixtures.detector.detect(Buffer.alloc(ZERO))).toEqual({
+  expect(fileTypeDetectorFixtures.detector.detect(Buffer.alloc(Digits.zero))).toEqual({
     description: 'empty',
     mime: 'inode/x-empty',
   });
@@ -14,11 +12,11 @@ it('detects empty, magic, and tar files', (): void => {
     description: 'PNG image data',
     mime: 'image/png',
   });
-  const tar: Buffer = Buffer.alloc(KIBIBYTE);
-  const offset: number = KIBIBYTE / FOUR;
+  const tar: Buffer = Buffer.alloc(Values.kibibyte);
+  const offset: number = Values.kibibyte / Digits.four;
   tar.write(
     'ustar',
-    offset + ONE,
+    offset + Digits.one,
     'latin1',
   );
   expect(fileTypeDetectorFixtures.detector.detect(tar)).toEqual({
@@ -38,7 +36,7 @@ it('falls back to binary, ASCII, and UTF-8 text detection', (): void => {
     fileTypeDetectorFixtures.detector.detect(Buffer.from('hello')),
   ).toEqual(fileTypeDetectorFixtures.ascii);
   expect(
-    fileTypeDetectorFixtures.detector.detect(Buffer.alloc(KIBIBYTE, 'a')),
+    fileTypeDetectorFixtures.detector.detect(Buffer.alloc(Values.kibibyte, 'a')),
   ).toEqual(fileTypeDetectorFixtures.ascii);
   expect(fileTypeDetectorFixtures.detector.detect(Buffer.from('héllo'))).toEqual({
     description: 'UTF-8 Unicode text',

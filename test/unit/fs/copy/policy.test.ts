@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { copySupport } from '@support/fs/copy-support.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('detects link copies and rejects symlink destinations', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
@@ -10,13 +9,13 @@ it('detects link copies and rejects symlink destinations', async (): Promise<voi
     const stats = await fixture.runtime.fs.lstat(file);
     const link: string = await fixture.symlink('link', file);
     const linkStats = await fixture.runtime.fs.lstat(link);
-    expect(fixture.policy.isLinkCopy(linkStats, { concurrency: ONE })).toBe(false);
+    expect(fixture.policy.isLinkCopy(linkStats, { concurrency: Digits.one })).toBe(false);
     expect(fixture.policy.isLinkCopy(linkStats, {
-      concurrency: ONE,
+      concurrency: Digits.one,
       dereference: false,
     })).toBe(true);
     expect(fixture.policy.isLinkCopy(stats, {
-      concurrency: ONE,
+      concurrency: Digits.one,
       dereference: false,
     })).toBe(false);
     fixture.policy.assertNotSymlink(file, NO_VALUE);
@@ -46,7 +45,7 @@ it('accepts distinct file identities', async (): Promise<void> => {
     Object.defineProperty(
       otherStats,
       'dev',
-      { value: stats.dev + ONE },
+      { value: stats.dev + Digits.one },
     );
     fixture.policy.assertDistinctFiles(
       file,
@@ -74,22 +73,22 @@ it('evaluates no-clobber skip decisions and callbacks', async (): Promise<void> 
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
     const file: string = await fixture.write('file', 'x');
     const stats = await fixture.runtime.fs.lstat(file);
-    let skipped: number = ZERO;
-    expect(fixture.policy.skipNoClobber({ concurrency: ONE }, stats)).toBe(false);
+    let skipped: number = Digits.zero;
+    expect(fixture.policy.skipNoClobber({ concurrency: Digits.one }, stats)).toBe(false);
     expect(fixture.policy.skipNoClobber({
-      concurrency: ONE,
+      concurrency: Digits.one,
       noClobber: true,
     }, NO_VALUE)).toBe(false);
     expect(fixture.policy.skipNoClobber({
-      concurrency: ONE,
+      concurrency: Digits.one,
       noClobber: true,
       onSkip: (): void => {
-        skipped += ONE;
+        skipped += Digits.one;
       },
     }, stats)).toBe(true);
-    expect(skipped).toBe(ONE);
+    expect(skipped).toBe(Digits.one);
     expect(fixture.policy.skipNoClobber({
-      concurrency: ONE,
+      concurrency: Digits.one,
       noClobber: true,
     }, stats)).toBe(true);
   });

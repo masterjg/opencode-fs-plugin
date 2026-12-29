@@ -1,8 +1,7 @@
 import type { Input as CutInput } from './input.js';
 import type { Mode as CutMode } from './mode.js';
 import type { Range as CutRange } from './range.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
@@ -11,7 +10,7 @@ const DEFAULT_DELIMITER = '\t';
 
 /** Selects cut fields, code points, or bytes from decoded input lines. */
 export class LineSelector {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly text: Ro<UnicodeTextUtilities>;
 

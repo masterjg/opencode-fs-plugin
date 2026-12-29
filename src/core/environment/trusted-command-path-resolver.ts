@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '../support/errors/normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from '../runtime/runtime.js';
 import type { Stats } from 'node:fs';
 import type { StrictOptionEntryParser } from './strict-option-entry-parser.js';
-import { ZERO } from '../support/numbers/digits/zero.js';
 
 interface CommandPathFailure {
   readonly error: FsError;
@@ -30,7 +30,7 @@ export class TrustedCommandPathResolver {
 
   private static isWithinRoot(root: string, candidate: string): boolean {
     const relative: string = path.relative(root, candidate);
-    if (relative.length === ZERO) {
+    if (relative.length === Digits.zero) {
       return true;
     }
     return relative !== '..'

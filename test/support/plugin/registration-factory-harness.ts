@@ -1,5 +1,6 @@
 import type { CommandOptionResolver } from '@/core/environment/command-option-resolver.js';
 import type { Resolver as ConcurrencyResolver } from '@/core/runtime/concurrency/resolver.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import type { Source as EnvFileSource } from '@/core/environment/env-file/source.js';
 import type { Factory as JobManagerFactory } from '@/core/jobs/manager/factory.js';
@@ -14,8 +15,6 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeRegistrationContextFactory } from '@/plugin/runtime-registration-context-factory.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Harness recording calls made while building a runtime registration context. */
 export class RegistrationFactoryHarness {
@@ -83,7 +82,7 @@ export class RegistrationFactoryHarness {
       },
       envFiles: (value: unknown, root: string): readonly EnvFileSource[] => {
         this.envFiles.push({ root, value });
-        return [{ index: ZERO, path: '/env-file' }];
+        return [{ index: Digits.zero, path: '/env-file' }];
       },
       envVars: (value: unknown): Readonly<Record<string, string>> => {
         this.envVars.push(value);
@@ -99,7 +98,7 @@ export class RegistrationFactoryHarness {
       },
       resolve: (value: unknown): number => {
         this.concurrency.push(value);
-        return TWO;
+        return Digits.two;
       },
     };
   }

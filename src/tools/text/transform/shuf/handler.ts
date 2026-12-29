@@ -1,17 +1,15 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { IO } from '@/core/contracts/io.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Delimiter as ShufDelimiter } from './delimiter.js';
 import { ShuffleShufLines } from './shuffle-shuf-lines.js';
 import type { Input as ShufInput } from './input.js';
-
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NUL = '\0';
 const NEWLINE = '\n';
@@ -22,7 +20,7 @@ export class Handler extends TextToolHandler<ShufInput> implements ToolHandler<S
 
   private readonly shuffler: ShuffleShufLines = new ShuffleShufLines();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Executes one shuf request and builds delimited output. */
   public async execute(

@@ -1,16 +1,16 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { InputTarget } from './input-target.js';
 import type { Entry as PermissionEntry } from '../../permissions/entry.js';
 import type { ReadTargetResolver } from './read-target-resolver.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { RunContext } from '../../contracts/run-context.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Resolves read targets through the sandbox and asserts permission entries. */
 export class PermissionCheckingReadTargetResolver implements ReadTargetResolver {
   private readonly follow: boolean;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Creates a resolver that can keep or follow final symlinks. */
   public constructor(follow: boolean = true) {

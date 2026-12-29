@@ -8,10 +8,10 @@ import { ArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-pa
 import type { Plan as ArchivePlan } from '@/core/archive/extraction/plan.js';
 import { chunkStream } from '@support/chunk-stream.js';
 import { DeepestDirectoryPlanSelector } from '@/core/archive/extraction/deepest-directory-plan-selector.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import { NameFilterSelector } from '@/core/archive/members/name-filter-selector.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { PlanPermissionChecker } from '@/core/archive/checks/plan-permission-checker.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import { RelativeArchiveSourceNamer } from '@/core/archive/members/relative-archive-source-namer.js';
@@ -19,7 +19,6 @@ import { RelativeLinkTargetChecker } from '@/core/archive/checks/relative-link-t
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import { SymlinkCollisionChecker } from '@/core/archive/checks/symlink-collision-checker.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
 const OCTAL_DIR = 0o040000;
@@ -99,8 +98,8 @@ it('normalizes safe member names and rejects unsafe paths', (): void => {
   expect(() => names.normalize('../escape')).toThrow('Unsafe archive member');
   const paths = new ArchiveMemberPathResolver();
   expect(paths.resolve('a//b.txt')).toBe(path.join('a', 'b.txt'));
-  expect(paths.resolve('a/b', ONE)).toBe('b');
-  expect(paths.resolve('a', TWO)).toBeUndefined();
+  expect(paths.resolve('a/b', Digits.one)).toBe('b');
+  expect(paths.resolve('a', Digits.two)).toBeUndefined();
   expect(() => paths.resolve('bad\0name')).toThrow('Blocked archive path');
   expect(() => paths.resolve('/abs')).toThrow('Blocked archive path');
   expect(() => paths.resolve('a/../b')).toThrow('Blocked archive path');
@@ -194,5 +193,5 @@ it('reads inline and streamed archive input bytes', async (): Promise<void> => {
     stdin: chunkStream([Buffer.from('stdin')]),
   })).toString()).toBe('stdin');
   await expect(reader.read({}, {})).rejects.toMatchObject({ code: 'invalid' });
-  await expect(reader.read({ input: ONE }, {})).rejects.toMatchObject({ code: 'invalid' });
+  await expect(reader.read({ input: Digits.one }, {})).rejects.toMatchObject({ code: 'invalid' });
 });

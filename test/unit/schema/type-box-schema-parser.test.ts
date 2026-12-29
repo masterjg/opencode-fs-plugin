@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { schema } from '@support/schema.js';
 import type { TSchema } from '@sinclair/typebox';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
@@ -13,7 +13,7 @@ it('accepts valid input and copies present parameter lists', (): void => {
     'tool input',
   );
   expect(value).toEqual({ name: 'x' });
-  const withParams: TSchema = { ...schema, params: [ONE] };
+  const withParams: TSchema = { ...schema, params: [Digits.one] };
   expect(parser.parse(
     withParams,
     { name: 'y' },
@@ -23,17 +23,13 @@ it('accepts valid input and copies present parameter lists', (): void => {
 
 it('rejects invalid input with labelled error details', (): void => {
   const parser = new TypeBoxSchemaParser();
-  expect((): unknown => parser.parse(
+  const parseInvalid = (): unknown => parser.parse(
     schema,
-    { name: ONE },
+    { name: Digits.one },
     'tool input',
-  )).toThrow(FsError);
-  expect((): unknown => parser.parse(
-    schema,
-    { name: ONE },
-    'tool input',
-  ))
-    .toThrow(/Invalid tool input/u);
+  );
+  expect(parseInvalid).toThrow(FsError);
+  expect(parseInvalid).toThrow(/Invalid tool input/u);
   expect((): unknown => parser.parse(
     schema,
     {},

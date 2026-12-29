@@ -1,11 +1,9 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FourByteCpioPadding } from '../records/four-byte-cpio-padding.js';
 import { CpioHeaderEncoder as NewcCpioHeaderEncoder } from './cpio-header-encoder.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const HEADER_LENGTH = 110;
 const TRAILER_NAME = 'TRAILER!!!\0';
@@ -16,15 +14,15 @@ export class CpioEncoder {
 
   private readonly headers: NewcCpioHeaderEncoder;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly padding: FourByteCpioPadding = new FourByteCpioPadding();
 
-  private readonly thousand: number = THOUSAND;
+  private readonly thousand: number = Values.thousand;
 
   private readonly trailerName: Buffer = Buffer.from(TRAILER_NAME, 'utf8');
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(headers: NewcCpioHeaderEncoder = new NewcCpioHeaderEncoder()) {
     this.headers = headers;

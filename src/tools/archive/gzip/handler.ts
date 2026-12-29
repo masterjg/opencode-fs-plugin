@@ -1,14 +1,14 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Input as GzipInput } from './input.js';
 import { StyleHandler as GzipStyleHandler } from '@/core/archive/gzip/style-handler.js';
 import { Transform as GzipTransform } from './transform.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 
 /** Handler implementing the `gzip` tool. */
 export class Handler extends GzipStyleHandler<GzipInput> implements ToolHandler<GzipInput> {
-  private readonly defaultLevel: number = SIX;
+  private readonly defaultLevel: number = Digits.six;
 
   protected mode(input: Ro<GzipInput>): TransformMode {
     return new GzipTransform(input.level ?? this.defaultLevel);

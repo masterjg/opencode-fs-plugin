@@ -1,8 +1,6 @@
 import type * as tar from 'tar-stream';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const OCTAL_644 = 0o644;
 
@@ -12,7 +10,7 @@ export class StreamHeaderFactory {
 
   private readonly namer: SlashPathSeparatorNormalizer = new SlashPathSeparatorNormalizer();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public create(name: string, size: number): tar.Header {
     return {

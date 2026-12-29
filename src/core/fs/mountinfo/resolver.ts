@@ -1,9 +1,9 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { MountInfo } from './mount-info.js';
 import { LineParser as MountInfoLineParser } from './line-parser.js';
 import { ProcMountInfoReader } from './proc-mount-info-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const EMPTY = '';
 const NEWLINE = '\n';
@@ -59,7 +59,7 @@ export class Resolver {
     const mounts: MountInfo[] = [];
     for (const line of text.split(NEWLINE)) {
       const fields: string[] = line.split(SPACE);
-      if (fields.indexOf('-') > ZERO) {
+      if (fields.indexOf('-') > Digits.zero) {
         mounts.push(this.parser.parse(line));
       }
     }

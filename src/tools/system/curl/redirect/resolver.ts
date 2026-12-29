@@ -1,10 +1,9 @@
-
 import type { Request as CurlRedirectRequest } from './request.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const GET_METHOD = 'GET';
 const HEAD_METHOD = 'HEAD';
@@ -51,7 +50,7 @@ export class Resolver {
     HTTPS_PROTOCOL,
   ]);
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public headersForRedirect(request: Ro<CurlRedirectRequest>): Record<string, string> {
     const {

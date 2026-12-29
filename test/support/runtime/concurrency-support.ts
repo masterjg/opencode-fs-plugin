@@ -1,21 +1,20 @@
 import * as os from 'node:os';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const CONCURRENCY_ENV = 'OPENCODE_FS_CONCURRENCY';
-const defaultConcurrencyLimit = (): number => Math.max(ONE, os.availableParallelism());
+const defaultConcurrencyLimit = (): number => Math.max(Digits.one, os.availableParallelism());
 const INVALID_ENV_VALUES: readonly string[] = [
-  String(ZERO),
-  String(-ONE),
+  String(Digits.zero),
+  String(-Digits.one),
   'abc',
   '1.5',
 ];
 const INVALID_EXPLICIT_VALUES: readonly unknown[] = [
-  ZERO,
-  -ONE,
-  TEN / (ONE + ONE + ONE),
-  String(TEN),
+  Digits.zero,
+  -Digits.one,
+  Values.ten / (Digits.one + Digits.one + Digits.one),
+  String(Values.ten),
   null,
 ];
 

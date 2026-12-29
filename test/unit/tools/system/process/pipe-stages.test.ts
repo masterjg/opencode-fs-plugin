@@ -1,18 +1,15 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pipeFixtureSupport } from '@support/tools/system/process/pipe-fixture-support.js';
 import { ToolResolver as PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
 import { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
 import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-stages-runner.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('registers and resolves pipe tools', (): void => {
   const defaults = new PipeToolRegistry();
@@ -59,9 +56,9 @@ it('runs an empty pipeline and a source stage', async (): Promise<void> => {
     );
     expect(plain.data?.toString('utf8')).toBe('last');
     expect(plain.stages).toEqual([{
-      bytesIn: ZERO,
-      bytesOut: FOUR,
-      exitCode: ZERO,
+      bytesIn: Digits.zero,
+      bytesOut: Digits.four,
+      exitCode: Digits.zero,
       tool: 'plain',
     }]);
     const args = await runner.run(
@@ -83,9 +80,9 @@ it('runs dd as a pipe stage', async (): Promise<void> => {
     );
     expect(chain.data?.toString('utf8')).toBe('abc');
     expect(chain.stages).toEqual([{
-      bytesIn: THREE,
-      bytesOut: THREE,
-      exitCode: ZERO,
+      bytesIn: Digits.three,
+      bytesOut: Digits.three,
+      exitCode: Digits.zero,
       tool: 'dd',
     }]);
   });
@@ -103,15 +100,15 @@ it('threads buffers through sequential stages with summaries', async (): Promise
     expect(chain.data?.toString('utf8')).toBe('last');
     expect(chain.stages).toEqual([
       {
-        bytesIn: ONE,
-        bytesOut: THREE,
-        exitCode: ONE,
+        bytesIn: Digits.one,
+        bytesOut: Digits.three,
+        exitCode: Digits.one,
         tool: 'numbered',
       },
       {
-        bytesIn: THREE,
-        bytesOut: FOUR,
-        exitCode: ZERO,
+        bytesIn: Digits.three,
+        bytesOut: Digits.four,
+        exitCode: Digits.zero,
         tool: 'plain',
       },
     ]);

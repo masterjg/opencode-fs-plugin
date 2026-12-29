@@ -1,11 +1,9 @@
 import { expect, it } from 'vitest';
 import { DedupeUniqLines } from '@/tools/text/transform/uniq/dedupe-uniq-lines.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UniqTool } from '@/tools/text/transform/uniq-tool.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('deduplicates with counts, repeated, unique, and case-insensitive options', async (): Promise<void> => {
   const deduper = new DedupeUniqLines();
@@ -34,17 +32,17 @@ it('skips fields and characters with zero-value and nonzero variants', async ():
   const deduper = new DedupeUniqLines();
   const reader = textToolSupport.makeReader();
   const fields = await deduper.dedupe(
-    { skipFields: ONE },
+    { skipFields: Digits.one },
     reader.lines(reader.singleChunk(Buffer.from('f a\nf a\nf b\n'))),
   );
   expect(fields).toEqual(['f a', 'f b']);
   const chars = await deduper.dedupe(
-    { skipChars: TWO },
+    { skipChars: Digits.two },
     reader.lines(reader.singleChunk(Buffer.from('xxa\nxxa\nxxb\n'))),
   );
   expect(chars).toEqual(['xxa', 'xxb']);
   const zeros = await deduper.dedupe(
-    { skipChars: ZERO, skipFields: ZERO },
+    { skipChars: Digits.zero, skipFields: Digits.zero },
     reader.lines(reader.singleChunk(Buffer.from('a\na\n'))),
   );
   expect(zeros).toEqual(['a']);
@@ -67,7 +65,7 @@ it('executes uniq through stdin and files', async (): Promise<void> => {
       { paths: ['a.txt'] },
     );
     expect(textToolSupport.text(files)).toBe('y\nz\n');
-    expect(files.metadata).toEqual({ lines: TWO });
+    expect(files.metadata).toEqual({ lines: Digits.two });
     toolMetadataSupport.assert(
       tool,
       'uniq',

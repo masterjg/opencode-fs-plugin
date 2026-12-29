@@ -1,5 +1,4 @@
 import type { Input as ChmodInput } from './input.js';
-
 import type { Target as ChmodTarget } from './target.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
@@ -8,7 +7,6 @@ import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normal
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -16,6 +14,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
+import { Values } from '@/core/support/numbers/values.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Runtime-backed chmod target walker and reference mode reader. */
@@ -51,7 +50,7 @@ export class ModeResolver extends RuntimeService {
       ctx.permission,
       input.reference,
     );
-    return this.bitwise.and(this.numbers.toNumber(stats.mode), OCTAL_7777);
+    return this.bitwise.and(this.numbers.toNumber(stats.mode), Values.octal7777);
   }
 
   public async targets(

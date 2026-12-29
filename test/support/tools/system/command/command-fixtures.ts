@@ -1,10 +1,10 @@
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
 import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
@@ -12,7 +12,6 @@ import type { Rule as ProcagePolicyRule } from '@/tools/system/command/procage/p
 import type { ResolvedExecutable } from '@/tools/system/command/execution/resolved-executable.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type PartialRo<T> = Ro<Partial<T>>;
 
@@ -23,30 +22,37 @@ const violation = (overrides: PartialRo<CommandViolation> = {}): CommandViolatio
   kind: 'write',
   message: 'denied',
   operation: 'file-write-data',
-  pid: ONE,
+  pid: Digits.one,
   process: 'child',
-  repeats: ONE,
+  repeats: Digits.one,
   target: '/tmp/outside',
   ...overrides,
 });
 
-const spawnOutcome = (overrides: PartialRo<SpawnOutcome> = {}): SpawnOutcome => ({
-  exitCode: ZERO,
+/** Builds default spawn outcome fields. */
+const spawnDefaults = (): Readonly<{
+  readonly exitCode: number;
+  readonly signal: null;
+  readonly stderr: Buffer;
+  readonly stdout: Buffer;
+  readonly timedOut: boolean;
+}> => ({
+  exitCode: Digits.zero,
   signal: null,
-  stderr: Buffer.alloc(ZERO),
-  stdout: Buffer.alloc(ZERO),
+  stderr: Buffer.alloc(Digits.zero),
+  stdout: Buffer.alloc(Digits.zero),
   timedOut: false,
+});
+
+const spawnOutcome = (overrides: PartialRo<SpawnOutcome> = {}): SpawnOutcome => ({
+  ...spawnDefaults(),
   ...overrides,
 });
 
 const outcome = (overrides: PartialRo<ExecOutcome> = {}): ExecOutcome => ({
   aborted: false,
-  exitCode: ZERO,
+  ...spawnDefaults(),
   networkMode: 'disabled',
-  signal: null,
-  stderr: Buffer.alloc(ZERO),
-  stdout: Buffer.alloc(ZERO),
-  timedOut: false,
   violations: [],
   ...overrides,
 });

@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
 import { TouchTool } from '@/tools/filesystem/create/touch-tool.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const HUNDRED_SECONDS_MS = 100_000;
 const TWO_HUNDRED_SECONDS_MS = 200_000;
@@ -76,7 +76,7 @@ it('parses all GNU timestamp year spellings and modify-only mode', async (): Pro
       paths: ['data.txt'],
       timestamp: '01020304',
     });
-    expect((await fixture.stat('data.txt')).mtime.getMonth()).toBe(ZERO);
+    expect((await fixture.stat('data.txt')).mtime.getMonth()).toBe(Digits.zero);
     await writeFixtureSupport.invoke(new TouchTool(), fixture, {
       modifyOnly: true,
       paths: ['data.txt'],

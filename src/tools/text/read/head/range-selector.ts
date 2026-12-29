@@ -1,28 +1,25 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import type { Input as HeadInput } from './input.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Selects head bytes or leading lines from streaming input. */
 export class RangeSelector {
   private readonly absent: undefined = NO_VALUE;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly options: CommandRangeOptionValidator = new CommandRangeOptionValidator('head');
 
   private readonly stream: BufferedStreamReader;
 
-  private readonly ten: number = TEN;
+  private readonly ten: number = Values.ten;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(stream: BufferedStreamReader) {
     this.stream = stream;

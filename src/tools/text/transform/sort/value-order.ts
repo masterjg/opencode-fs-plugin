@@ -1,11 +1,11 @@
 import type { CompareSortValues } from './compare-sort-values.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Comparator as SortComparator } from './comparator.js';
 import type { CompareRequest as SortCompareRequest } from './compare-request.js';
 import type { Input as SortInput } from './input.js';
 import type { KeySpec as SortKeySpec } from './key-spec.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface UniqueRowsRequest {
   readonly input: Ro<SortInput>;
@@ -19,7 +19,7 @@ export class ValueOrder {
 
   private readonly values: Ro<CompareSortValues>;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(comparator: Ro<SortComparator>, values: Ro<CompareSortValues>) {
     this.comparator = comparator;

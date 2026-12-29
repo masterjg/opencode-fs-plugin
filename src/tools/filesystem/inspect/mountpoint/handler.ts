@@ -1,21 +1,18 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
-
 import { MountPointDetector } from '@/core/fs/mount-point-detector.js';
 import type { Input as MountpointInput } from '@/tools/filesystem/inspect/mountpoint/input.js';
 import type { Status as MountpointStatus } from '@/tools/filesystem/inspect/mountpoint/status.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes mountpoint checks and reports mount status with quiet support. */
 export class Handler implements ToolHandler<MountpointInput> {
@@ -50,11 +47,11 @@ export class Handler implements ToolHandler<MountpointInput> {
     });
     const allMounted: boolean = checked.every((item: Ro<MountpointStatus>): boolean => item.mounted);
     const lines: string[] = input.quiet ?? false ? [] : Handler.lines(checked);
-    const text: string = lines.length > ZERO ? `${lines.join('\n')}\n` : '';
+    const text: string = lines.length > Digits.zero ? `${lines.join('\n')}\n` : '';
     return this.results.text(
       text,
       { mountpoints: allMounted },
-      allMounted ? ZERO : ONE,
+      allMounted ? Digits.zero : Digits.one,
     );
   }
 }

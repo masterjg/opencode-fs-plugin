@@ -2,9 +2,9 @@ import type { Approver as AttemptApprover } from '../attempt/approver.js';
 import type { Executor as AttemptExecutor } from '../attempt/executor.js';
 import type { Sequence as AttemptSequence } from '../attempt/sequence.js';
 import type { Input as CagedInput } from '../caged/input.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Approvals as NetworkApprovals } from '../network/approvals.js';
 import type { Attempt as NetworkAttempt } from '../network/attempt.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
@@ -34,7 +34,7 @@ export class Attempts implements AttemptSequence {
       base,
       network,
       attempt,
-      ONE,
+      Digits.one,
     );
   }
 }

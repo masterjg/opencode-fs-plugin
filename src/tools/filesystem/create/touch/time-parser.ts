@@ -1,16 +1,14 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 import type { Input as TouchInput } from './input.js';
 import type { Times as TouchTimes } from './times.js';
-import { TWELVE } from '@/core/support/numbers/values/twelve.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const HUNDRED: number = 100;
 const NUMBER_1900: number = 1900;
@@ -40,22 +38,22 @@ export class TimeParser extends RuntimeService {
   }
 
   private static daysInMonth(year: number, month: number): number {
-    const date = new Date(ZERO);
+    const date = new Date(Digits.zero);
     date.setFullYear(
       year,
       month,
-      ZERO,
+      Digits.zero,
     );
     return date.getDate();
   }
 
   private static parseDate(value: string): Date {
     if (value.startsWith('@')) {
-      const seconds: number = Number(value.slice(ONE));
+      const seconds: number = Number(value.slice(Digits.one));
       if (!Number.isFinite(seconds)) {
         throw new FsError(`Invalid date: ${value}`, 'invalid');
       }
-      return new Date(seconds * THOUSAND);
+      return new Date(seconds * Values.thousand);
     }
     const parsed: number = Date.parse(value);
     if (Number.isNaN(parsed)) {
@@ -72,17 +70,17 @@ export class TimeParser extends RuntimeService {
   }
 
   private static validDate(year: number, month: number, day: number): boolean {
-    const monthValid: boolean = month >= ONE && month <= TWELVE;
+    const monthValid: boolean = month >= Digits.one && month <= Values.twelve;
     if (!monthValid) {
       return false;
     }
-    return day >= ONE && day <= TimeParser.daysInMonth(year, month);
+    return day >= Digits.one && day <= TimeParser.daysInMonth(year, month);
   }
 
   private static validTime(hour: number, minute: number, second: number): boolean {
-    const hourValid: boolean = hour >= ZERO && hour < HOURS_PER_DAY;
-    const minuteValid: boolean = minute >= ZERO && minute < MINUTES_PER_HOUR;
-    const secondValid: boolean = second >= ZERO && second <= LAST_VALID_SECOND;
+    const hourValid: boolean = hour >= Digits.zero && hour < HOURS_PER_DAY;
+    const minuteValid: boolean = minute >= Digits.zero && minute < MINUTES_PER_HOUR;
+    const secondValid: boolean = second >= Digits.zero && second <= LAST_VALID_SECOND;
     return hourValid && minuteValid && secondValid;
   }
 
@@ -129,7 +127,7 @@ export class TimeParser extends RuntimeService {
     }
     return new Date(
       year,
-      month - ONE,
+      month - Digits.one,
       day,
       hour,
       minute,

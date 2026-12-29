@@ -1,16 +1,15 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Renders aggregated grep lines into a newline-terminated tool result. */
 export class RenderGrepMatch {
-  private readonly one: ToolExitCode = ONE;
+  private readonly one: ToolExitCode = Digits.one;
 
   private readonly results: BufferResultFactory;
 
-  private readonly zero: ToolExitCode = ZERO;
+  private readonly zero: ToolExitCode = Digits.zero;
 
   /** Creates a renderer backed by the supplied result factory. */
   public constructor(results: BufferResultFactory) {

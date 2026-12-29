@@ -1,21 +1,18 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { PipelineState } from '@/tools/system/pipe/pipeline-state.js';
 import { Executor as PipeStageExecutor } from '@/tools/system/pipe/stage/executor.js';
-
 import type { Input as PipeStageInput } from '@/tools/system/pipe/stage/input.js';
 import type { Outcome as PipeStageOutcome } from '@/tools/system/pipe/stage/outcome.js';
 import type { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Runs all pipe stages in order, accumulating summaries. */
 export class SequentialPipeStagesRunner {
   private readonly executor: PipeStageExecutor;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(catalog: PipeToolRegistry) {
     this.executor = new PipeStageExecutor(catalog);
@@ -60,7 +57,7 @@ export class SequentialPipeStagesRunner {
         data: outcome.stdout,
         stages: [...state.stages, outcome.summary],
       },
-      index + ONE,
+      index + Digits.one,
     );
   }
 }

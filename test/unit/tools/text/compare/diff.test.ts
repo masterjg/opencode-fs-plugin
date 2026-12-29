@@ -1,9 +1,7 @@
 import { expect, it } from 'vitest';
 import { DiffTool } from '@/tools/text/compare/diff-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('compares equal and normalized files and reports permissions', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx, permission): Promise<void> => {
@@ -16,7 +14,7 @@ it('compares equal and normalized files and reports permissions', async (): Prom
       ctx,
       { left: 'same.txt', right: 'same.txt' },
     );
-    expect(equal.exitCode).toBe(ZERO);
+    expect(equal.exitCode).toBe(Digits.zero);
     expect(textToolSupport.text(equal)).toBe('');
     const normalized = await textToolSupport.run(tool, ctx, {
       ignoreCase: true,
@@ -24,9 +22,9 @@ it('compares equal and normalized files and reports permissions', async (): Prom
       left: 'a.txt',
       right: 'b.txt',
     });
-    expect(normalized.exitCode).toBe(ZERO);
+    expect(normalized.exitCode).toBe(Digits.zero);
     expect(normalized.metadata).toEqual({ differences: false });
-    expect(permission.requests.at(ZERO)).toHaveLength(TWO);
+    expect(permission.requests.at(Digits.zero)).toHaveLength(Digits.two);
   });
 });
 
@@ -38,9 +36,9 @@ it('reports differing files and unified patches', async (): Promise<void> => {
     const patch = await textToolSupport.run(tool, ctx, {
       left: 'a.txt',
       right: 'b.txt',
-      unified: ONE,
+      unified: Digits.one,
     });
-    expect(patch.exitCode).toBe(ONE);
+    expect(patch.exitCode).toBe(Digits.one);
     expect(textToolSupport.text(patch)).toContain('--- a.txt');
     expect(textToolSupport.text(patch)).toContain('+b');
     const defaultPatch = await textToolSupport.run(
@@ -48,7 +46,7 @@ it('reports differing files and unified patches', async (): Promise<void> => {
       ctx,
       { left: 'a.txt', right: 'b.txt' },
     );
-    expect(defaultPatch.exitCode).toBe(ONE);
+    expect(defaultPatch.exitCode).toBe(Digits.one);
   });
 });
 

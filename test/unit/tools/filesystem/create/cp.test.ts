@@ -1,11 +1,8 @@
 import { expect, it } from 'vitest';
 import { CpTool } from '@/tools/filesystem/create/cp-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import { toolSupport as writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('copies files with verbose reporting', async (): Promise<void> => {
   await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
@@ -16,9 +13,9 @@ it('copies files with verbose reporting', async (): Promise<void> => {
     });
     expect(writeFixtureSupport.text(file)).toBe(`'alpha.txt' -> '${fixture.root}/out.txt'`);
     expect(file.metadata).toEqual({
-      copied: ONE,
+      copied: Digits.one,
       force: false,
-      jobs: ONE,
+      jobs: Digits.one,
     });
     expect(await fixture.read('out.txt')).toBe('alpha');
   });
@@ -35,9 +32,9 @@ it('copies directories recursively and preserves metadata', async (): Promise<vo
       source: 'tree',
     });
     expect(directory.metadata).toEqual({
-      copied: THREE,
+      copied: Digits.three,
       force: false,
-      jobs: ONE,
+      jobs: Digits.one,
     });
     expect(await fixture.read('copy/sub/file.txt')).toBe('nested');
   });
@@ -53,14 +50,14 @@ it('copies archive directories and dangling symlinks without dereference', async
       destination: 'archive',
       source: 'tree',
     });
-    expect(archive.metadata.copied).toBe(THREE);
+    expect(archive.metadata.copied).toBe(Digits.three);
     expect((await fixture.lstat('archive/link')).isSymbolicLink()).toBe(true);
     const dangling = await cp.invoke({
       dereference: false,
       destination: 'dangling-copy',
       source: 'dangling',
     });
-    expect(dangling.metadata.copied).toBe(ONE);
+    expect(dangling.metadata.copied).toBe(Digits.one);
     expect((await fixture.lstat('dangling-copy')).isSymbolicLink()).toBe(true);
   });
 });
@@ -75,13 +72,13 @@ it('copies regular files and follows symlinks by default', async (): Promise<voi
       recursive: true,
       source: 'tree/file.txt',
     });
-    expect(plain.metadata.copied).toBe(ONE);
+    expect(plain.metadata.copied).toBe(Digits.one);
     const followed = await cp.invoke({
       destination: 'followed',
       recursive: true,
       source: 'tree/link',
     });
-    expect(followed.metadata.copied).toBe(ONE);
+    expect(followed.metadata.copied).toBe(Digits.one);
     expect((await fixture.lstat('followed')).isSymbolicLink()).toBe(false);
   });
 });
@@ -95,9 +92,9 @@ it('copies multiple sources into an existing directory', async (): Promise<void>
       sources: ['alpha.txt', 'beta.txt'],
     });
     expect(multiple.metadata).toEqual({
-      copied: TWO,
+      copied: Digits.two,
       force: true,
-      jobs: TWO,
+      jobs: Digits.two,
     });
     expect(await fixture.read('dest/alpha.txt')).toBe('alpha');
     expect(await fixture.read('dest/beta.txt')).toBe('beta');
@@ -113,7 +110,7 @@ it('honors no-clobber for existing and missing destinations', async (): Promise<
       noClobber: true,
       source: 'alpha.txt',
     });
-    expect(noClobber.metadata.copied).toBe(ZERO);
+    expect(noClobber.metadata.copied).toBe(Digits.zero);
     expect(await fixture.read('existing.txt')).toBe('old');
     const quietVerbose = await cp.invoke({
       destination: 'existing.txt',
@@ -127,7 +124,7 @@ it('honors no-clobber for existing and missing destinations', async (): Promise<
       noClobber: true,
       source: 'alpha.txt',
     });
-    expect(missing.metadata.copied).toBe(ONE);
+    expect(missing.metadata.copied).toBe(Digits.one);
   });
 });
 
@@ -142,7 +139,7 @@ it.each([false, true])('applies update copies when sourceNewer is %s', async (so
       source: 'alpha.txt',
       update: true,
     });
-    expect(result.metadata.copied).toBe(sourceNewer ? ONE : ZERO);
+    expect(result.metadata.copied).toBe(sourceNewer ? Digits.one : Digits.zero);
     expect(await fixture.read('updated.txt')).toBe(sourceNewer ? 'alpha' : 'old-content');
   });
 });
@@ -154,7 +151,7 @@ it('follows internal symlink destinations without replacing the link', async ():
       destination: 'dest-link',
       source: 'alpha.txt',
     });
-    expect(copied.metadata.copied).toBe(ONE);
+    expect(copied.metadata.copied).toBe(Digits.one);
     expect((await fixture.lstat('dest-link')).isSymbolicLink()).toBe(true);
     expect(await fixture.read('victim.txt')).toBe('alpha');
   });

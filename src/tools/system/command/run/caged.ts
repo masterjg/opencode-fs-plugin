@@ -7,16 +7,15 @@ import type { Plan as CagedPlan } from '../caged/plan.js';
 import type { Runner as CagedRunner } from '../caged/runner.js';
 import type { Factory as CageFactory } from '../cage/factory.js';
 import type { CreateAbortWatch } from '../guards/create-abort-watch.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
 import type { FilterViolations } from '../guards/filter-violations.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Mode as NetworkMode } from '../network/mode.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SpawnOutcome } from '../execution/spawn-outcome.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const ABORTED_EXIT_CODE: number = 130;
 const TIMEOUT_EXIT_CODE: number = 124;
@@ -48,8 +47,8 @@ export class Caged implements CagedRunner {
   }
 
   private static failedOutcome(mode: NetworkMode): ExecOutcome {
-    const stderr: Buffer = Buffer.alloc(ZERO);
-    const stdout: Buffer = Buffer.alloc(ZERO);
+    const stderr: Buffer = Buffer.alloc(Digits.zero);
+    const stdout: Buffer = Buffer.alloc(Digits.zero);
     return {
       aborted: true,
       exitCode: ABORTED_EXIT_CODE,
@@ -140,7 +139,7 @@ export class Caged implements CagedRunner {
     state: Ro<{ readonly mode: NetworkMode; readonly watch: Ro<AbortWatch> }>,
   ): Promise<ExecOutcome> {
     const violations = this.violations.filter(await child.violations());
-    let exitCode: number = out.exitCode ?? ONE;
+    let exitCode: number = out.exitCode ?? Digits.one;
     if (out.timedOut) {
       exitCode = TIMEOUT_EXIT_CODE;
     } else if (state.watch.aborted()) {

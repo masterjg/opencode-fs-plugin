@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { support as permissionGateSupport } from '@support/permissions/gate/support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('asserts host permission gate scenarios', async (): Promise<void> => {
   const outcomes = await permissionGateSupport.runAll();
@@ -8,7 +8,7 @@ it('asserts host permission gate scenarios', async (): Promise<void> => {
     expect(item.requests, item.name).toEqual(item.expected);
     expect(item.raw, item.name).toHaveLength(item.expected.length);
   }
-  expect(outcomes[ZERO]?.raw[ZERO]).toMatchObject({
+  expect(outcomes[Digits.zero]?.raw[Digits.zero]).toMatchObject({
     action: 'fs_cp',
     agent: 'a',
     resources: ['dir/file'],

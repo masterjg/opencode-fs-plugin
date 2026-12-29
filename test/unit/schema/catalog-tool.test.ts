@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { Schema as CatalogSchema } from '@/core/schema/catalog/schema.js';
 import { Tool as CatalogTool } from '@/core/schema/catalog/tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -8,7 +9,6 @@ import { runContextSupport } from '@support/tool/run-context-support.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const makeTool = (): CatalogTool<Record<string, never>> => {
   const schema = new CatalogSchema({
@@ -52,6 +52,6 @@ it('exposes schema metadata and delegates tool execution', async (): Promise<voi
       { piped: false },
     );
     expect(result.stdout.toString('utf8')).toBe(fixture.runtime.tmpdir());
-    expect(result.metadata).toEqual({ keys: ZERO, piped: false });
+    expect(result.metadata).toEqual({ keys: Digits.zero, piped: false });
   });
 });

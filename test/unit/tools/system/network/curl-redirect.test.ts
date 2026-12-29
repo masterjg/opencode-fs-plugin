@@ -2,8 +2,7 @@ import { expect, it } from 'vitest';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 
 const URL_ROOT = 'http://example.test/root';
 const URL_TEXT = 'http://example.test/text';
@@ -84,7 +83,7 @@ it('returns redirect responses when followRedirects is false', async (): Promise
       headers: curlFetchSupport.headers([['location', '/text']]),
       status: HTTP_FOUND,
     });
-    expect(scripted.requests).toHaveLength(ONE);
+    expect(scripted.requests).toHaveLength(Digits.one);
     expect(fixture.permission.trusted).toEqual([[URL_ROOT]]);
   });
 });
@@ -97,7 +96,10 @@ it('bounds redirect loops by maxRedirects', async (): Promise<void> => {
   ];
   await curlSystemSupport.withFetch(responses, async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
-    await call.fail({ maxRedirects: TWO, url: URL_LOOP }, { code: 'io', message: 'Too many redirects (max 2).' });
+    await call.fail(
+      { maxRedirects: Digits.two, url: URL_LOOP },
+      { code: 'io', message: 'Too many redirects (max 2).' },
+    );
   });
 });
 
@@ -139,6 +141,6 @@ it('enforces cross-origin redirect header policy through the follower', async ()
   await curlSystemSupport.withFetch(responses, async (fixture, scripted): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
     expect(await call.text({ headers: safe, url: 'http://example.test/root' })).toBe(TEXT);
-    expect(scripted.requests[ONE]?.headers).toEqual(safe);
+    expect(scripted.requests[Digits.one]?.headers).toEqual(safe);
   });
 });

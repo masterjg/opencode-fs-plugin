@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { AdmissionGate as JobAdmissionGate } from '../capacity/admission-gate.js';
 import type { Manager as JobManager } from '../manager/manager.js';
@@ -11,7 +12,6 @@ import { LOCAL_OWNER } from './local-owner.js';
 import { randomUUID } from 'node:crypto';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Persistent job manager owning lifecycle state, persistence, and retention. */
 export class PersistentJobManager implements JobManager {
@@ -96,7 +96,7 @@ export class PersistentJobManager implements JobManager {
   }
 
   private async admit(tool: string, owner: string): Promise<JobRecord> {
-    if (owner.length === ZERO) {
+    if (owner.length === Digits.zero) {
       throw new FsError('job owner is required.', 'invalid');
     }
     return await this.admissionGate.run(async (): Promise<JobRecord> => {

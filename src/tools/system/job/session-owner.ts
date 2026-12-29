@@ -1,10 +1,9 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Resolves and validates the host session id from a run context. */
 export class SessionOwner {
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public resolve(context: Readonly<{ readonly sessionID?: unknown }>): string {
     const value: unknown = context.sessionID;

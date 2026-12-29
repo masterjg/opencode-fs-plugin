@@ -1,12 +1,9 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from './errors/fs-error.js';
-import { KIBIBYTE } from './numbers/values/kibibyte.js';
 import type { NamedRegexGroups } from './regex/named-regex-groups.js';
 import { NamedRegexMatcher } from './regex/named-regex-matcher.js';
-import { ONE } from './numbers/digits/one.js';
 import type { Ro } from './readonly/ro.js';
-import { TEN } from './numbers/values/ten.js';
-
-import { ZERO } from './numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const BACKSLASH = '\\';
 const EMPTY_LIST: readonly string[] = [];
@@ -21,11 +18,11 @@ export class UnicodeTextUtilities {
 
   private readonly emptyList: readonly string[] = EMPTY_LIST;
 
-  private readonly kibibyte: number = KIBIBYTE;
+  private readonly kibibyte: number = Values.kibibyte;
 
   private readonly newline: string = NEWLINE;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly regexGroups: Ro<NamedRegexGroups>;
 
@@ -33,9 +30,9 @@ export class UnicodeTextUtilities {
 
   private readonly tab: string = TAB;
 
-  private readonly ten: number = TEN;
+  private readonly ten: number = Values.ten;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(regexGroups: Ro<NamedRegexGroups>) {
     this.regexGroups = regexGroups;

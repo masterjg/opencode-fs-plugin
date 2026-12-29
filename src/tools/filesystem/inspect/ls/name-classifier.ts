@@ -1,8 +1,8 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const OCTAL_111 = 0o111;
 
@@ -34,7 +34,7 @@ export class NameClassifier {
     if (stats.isSocket()) {
       return `${name}=`;
     }
-    if (this.bitwise.and(this.numbers.toNumber(stats.mode), OCTAL_111) !== ZERO) {
+    if (this.bitwise.and(this.numbers.toNumber(stats.mode), OCTAL_111) !== Digits.zero) {
       return `${name}*`;
     }
     return name;

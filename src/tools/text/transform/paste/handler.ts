@@ -1,21 +1,19 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinPasteLines } from './join-paste-lines.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-
 import type { Input as PasteInput } from './input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
-
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_DELIMITER = '\t';
 
@@ -41,7 +39,7 @@ export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<
       targets,
       io,
     );
-    const delimiters: string = typeof input.delimiters === 'undefined' || input.delimiters.length === ZERO
+    const delimiters: string = typeof input.delimiters === 'undefined' || input.delimiters.length === Digits.zero
       ? this.delimiter
       : input.delimiters;
     const rows: string[] = this.joiner.buildRows(
@@ -58,7 +56,7 @@ export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<
     targets: readonly InputTarget[],
     io: Ro<IO>,
   ): Promise<string[][]> {
-    if (targets.length === ZERO) {
+    if (targets.length === Digits.zero) {
       const data: Buf = await this.readStandardInput(io);
       return [this.textUtilities.splitLines(data.toString('utf8'))];
     }

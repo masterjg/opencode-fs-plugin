@@ -6,13 +6,13 @@ import {
 } from '@/core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { CatalogToolBatchRegistrar } from '@/plugin/catalog-tool-batch-registrar.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { executionSupport } from '@support/execution/execution-support.js';
 import { ListedToolCatalog } from '@support/plugin/listed-tool-catalog.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { ToolEditor as RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
@@ -23,7 +23,6 @@ import type { SetupContext } from '@/plugin/setup-context.js';
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const makeRegistrar = (): CatalogToolBatchRegistrar => {
   const tool: AnyTool = pluginSupport.demoTool('alpha', schema);
@@ -57,11 +56,11 @@ const assertTool = (editor: Ro<RecordingToolEditor>): void => {
     description: 'Linux-style filesystem and text tools with native command semantics.',
     name: 'fs',
   }]);
-  const added = editor.tools[ZERO];
+  const added = editor.tools.at(Digits.zero);
   if (typeof added === 'undefined') {
     throw new Error('missing registered tool');
   }
-  expect(editor.tools).toHaveLength(ONE);
+  expect(editor.tools).toHaveLength(Digits.one);
   expect(added.name).toBe('alpha');
   expect(added.options).toEqual({
     namespace: 'fs',
@@ -73,7 +72,7 @@ const assertInvocation = async (
   editor: Ro<RecordingToolEditor>,
   gates: Ro<RecordingGateFactory>,
 ): Promise<void> => {
-  const added = editor.tools[ZERO];
+  const added = editor.tools.at(Digits.zero);
   if (typeof added === 'undefined') {
     throw new Error('missing registered tool');
   }

@@ -3,6 +3,7 @@ import { expect, it } from 'vitest';
 import { ApproveDeniedPaths } from '@/tools/system/command/approval/approve-denied-paths.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-external-paths.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import { ExistingBoundary } from '@/tools/system/command/surface/existing-boundary.js';
@@ -13,9 +14,7 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnapprovedPaths } from '@/tools/system/command/approval/unapproved-paths.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const findUnapproved = (
   ctx: Ro<RunContext>,
@@ -114,7 +113,7 @@ it('approves directory and file boundaries while skipping failures', async (): P
       { full: await parts.runtime.fs.realpath(dir) },
       { full: await parts.runtime.fs.realpath(parts.root) },
     ]);
-    expect(parts.gate.requests).toHaveLength(TWO);
+    expect(parts.gate.requests).toHaveLength(Digits.two);
   });
 });
 
@@ -138,7 +137,7 @@ it('skips boundaries that are already approved', async (): Promise<void> => {
       existing,
       ['file'],
     )).toEqual([]);
-    expect(gate.requests).toHaveLength(ZERO);
+    expect(gate.requests).toHaveLength(Digits.zero);
   });
 });
 

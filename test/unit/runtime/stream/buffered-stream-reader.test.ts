@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
 import { collectAsync } from '@support/collect-async.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { streamSupport } from '@support/runtime/stream-support.js';
 import type { TextLineChunk } from '@/core/runtime/stream/text-line-chunk.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
@@ -10,11 +10,11 @@ it('collects buffer and string chunks with limits', async (): Promise<void> => {
   const reader = streamSupport.makeReader();
   const combined: Buffer = await reader.collect(chunkStream([Buffer.from('ab'), 'cd']));
   expect(combined.toString('utf8')).toBe('abcd');
-  const exact: Buffer = await reader.collect(chunkStream(['ab', 'cd']), ONE + ONE);
+  const exact: Buffer = await reader.collect(chunkStream(['ab', 'cd']), Digits.one + Digits.one);
   expect(exact.toString('utf8')).toBe('ab');
-  const partial: Buffer = await reader.collect(chunkStream(['ab', 'cd']), ONE + ONE + ONE);
+  const partial: Buffer = await reader.collect(chunkStream(['ab', 'cd']), Digits.one + Digits.one + Digits.one);
   expect(partial.toString('utf8')).toBe('abc');
-  await expect(reader.collect(chunkStream([ONE]))).rejects.toMatchObject({ code: 'io' });
+  await expect(reader.collect(chunkStream([Digits.one]))).rejects.toMatchObject({ code: 'io' });
 });
 
 it('reads configured files, stdin, and reports missing files', async (): Promise<void> => {
@@ -57,6 +57,6 @@ it('yields a single chunk', async (): Promise<void> => {
   const reader = streamSupport.makeReader();
   const single: Buffer = await reader.collect(reader.singleChunk(Buffer.from('one')));
   expect(single.toString('utf8')).toBe('one');
-  const invalid: AsyncIterable<Buffer> = reader.singleChunk(ONE);
+  const invalid: AsyncIterable<Buffer> = reader.singleChunk(Digits.one);
   await expect(reader.collect(invalid)).rejects.toMatchObject({ code: 'io' });
 });

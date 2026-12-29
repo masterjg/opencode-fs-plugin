@@ -1,23 +1,18 @@
-
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { EvalFindExpression } from '../expressions/eval-find-expression.js';
-
 import type { Input as FindInput } from '../input.js';
-
 import type { Options as FindOptions } from '../options.js';
-
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { FindName as MatchFindName } from '../match/find-name.js';
 import { FindSize as MatchFindSize } from '../match/find-size.js';
 import { FindTime as MatchFindTime } from '../match/find-time.js';
 import { FindType as MatchFindType } from '../match/find-type.js';
-import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
-
 import type { Stats } from 'node:fs';
+import { Values } from '@/core/support/numbers/values.js';
 
 const UNCONSTRAINED = true;
 
@@ -138,7 +133,7 @@ export class CheckFindEntry {
   /** Matches optional octal permission bits. */
   private permMatches(stats: Ro<Stats>, input: Ro<FindInput>): boolean {
     return typeof input.perm === 'undefined'
-      || this.bitwise.and(stats.mode, OCTAL_7777) === Number.parseInt(input.perm, EIGHT);
+      || this.bitwise.and(stats.mode, Values.octal7777) === Number.parseInt(input.perm, Digits.eight);
   }
 
   /** Matches all scalar metadata predicates. */

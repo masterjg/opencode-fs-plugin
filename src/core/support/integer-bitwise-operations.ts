@@ -1,8 +1,5 @@
-
-import { ONE } from './numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from './readonly/ro.js';
-import { TWO } from './numbers/digits/two.js';
-import { ZERO } from './numbers/digits/zero.js';
 
 type BitwiseOperation = 'and' | 'or';
 
@@ -14,11 +11,11 @@ interface BitwiseFold {
 
 /** Integer bitwise operations without JavaScript bitwise syntax. */
 export class IntegerBitwiseOperations {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly two: number = TWO;
+  private readonly two: number = Digits.two;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public and(left: number, right: number): number {
     return this.foldBits({

@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
 import { DiffTool } from '@/tools/text/compare/diff-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('compares recursive directories with excludes and patches', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
@@ -15,7 +14,7 @@ it('compares recursive directories with excludes and patches', async (): Promise
       right: 'right',
     });
     const text = textToolSupport.text(result);
-    expect(result.exitCode).toBe(ONE);
+    expect(result.exitCode).toBe(Digits.one);
     expect(result.metadata).toEqual({ differences: true });
     expect(text).toContain(`Only in ${fixture.root}/left: only.txt\n`);
     expect(text).toContain(`Only in ${fixture.root}/right: rightonly.txt\n`);
@@ -35,9 +34,9 @@ it('handles equal directories with explicit unified context', async (): Promise<
       left: 'eqleft',
       recursive: true,
       right: 'eqright',
-      unified: ONE,
+      unified: Digits.one,
     });
-    expect(equal.exitCode).toBe(ZERO);
+    expect(equal.exitCode).toBe(Digits.zero);
     expect(equal.metadata).toEqual({ differences: false });
     expect(textToolSupport.text(equal)).toBe('');
   });
@@ -52,7 +51,7 @@ it('reports top-level non-recursive differences and common subdirectories', asyn
       { left: 'left', right: 'right' },
     );
     const text = textToolSupport.text(nonRecursive);
-    expect(nonRecursive.exitCode).toBe(ONE);
+    expect(nonRecursive.exitCode).toBe(Digits.one);
     expect(text).toContain(
       `Common subdirectories: ${fixture.root}/left/nest and ${fixture.root}/right/nest\n`,
     );
@@ -73,7 +72,7 @@ it('exits zero when non-recursive differences are only common subdirectories', a
       left: 'eqleft',
       right: 'eqright',
     });
-    expect(commonOnly.exitCode).toBe(ZERO);
+    expect(commonOnly.exitCode).toBe(Digits.zero);
     expect(textToolSupport.text(commonOnly)).toBe(
       `Common subdirectories: ${fixture.root}/eqleft/sub and ${fixture.root}/eqright/sub\n`,
     );

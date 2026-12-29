@@ -2,9 +2,9 @@ import * as path from 'node:path';
 import * as yauzl from 'yauzl';
 import type { Fixture as ArchiveFixture } from './fixture.js';
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
 import type { OverwriteOptions as ZipOverwriteOptions } from '@/core/archive/zip/writing/overwrite-options.js';
@@ -23,7 +23,7 @@ const createEntry = async (
   await fixture.write('a.txt', 'alpha\n');
   await fixture.invoke(new ZipTool(), { archive: 'a.zip', paths: ['a.txt'] });
   const zip: ZipContents = await new BufferZipOpener().open(await fixture.readBytes('a.zip'));
-  const stored: Ro<yauzl.Entry> | undefined = zip.entries.at(ZERO);
+  const stored: Ro<yauzl.Entry> | undefined = zip.entries.at(Digits.zero);
   if (typeof stored === 'undefined') {
     throw new Error('missing zip entry');
   }

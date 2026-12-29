@@ -1,12 +1,10 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Input as GrepInput } from '@/tools/search/grep/input.js';
 import { grepSupport } from '@support/tools/search/grep-support.js';
 import { GrepTool } from '@/tools/search/grep-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { resultCaseSupport } from '@support/tool/result-case-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 interface SummaryCase {
   readonly exitCode?: number;
@@ -21,11 +19,11 @@ const CASES: readonly Ro<SummaryCase>[] = [
     files: [['main.txt', 'hit\nhit\nhit\n'], ['second.txt', 'none\n']],
     input: {
       count: true,
-      maxCount: TWO,
+      maxCount: Digits.two,
       paths: ['second.txt', 'main.txt'],
       pattern: 'hit',
     },
-    metadata: { files: TWO, matched: true },
+    metadata: { files: Digits.two, matched: true },
     text: 'second.txt:0\nmain.txt:2\n',
   },
   {
@@ -35,7 +33,7 @@ const CASES: readonly Ro<SummaryCase>[] = [
       path: 'main.txt',
       pattern: 'hit',
     },
-    metadata: { files: ONE, matched: true },
+    metadata: { files: Digits.one, matched: true },
     text: '2\n',
   },
   {
@@ -45,34 +43,34 @@ const CASES: readonly Ro<SummaryCase>[] = [
       paths: ['main.txt', 'second.txt'],
       pattern: 'hit',
     },
-    metadata: { files: TWO, matched: true },
+    metadata: { files: Digits.two, matched: true },
     text: 'main.txt\n',
   },
   {
     files: [['main.txt', 'hit\nhit\n']],
     input: {
-      maxCount: THREE,
+      maxCount: Digits.three,
       path: 'main.txt',
       pattern: 'hit',
     },
-    metadata: { files: ONE, matched: true },
+    metadata: { files: Digits.one, matched: true },
     text: 'hit\nhit\n',
   },
   {
     files: [['ctx.txt', 'zero\nhit1\nhit2\nthree\n']],
     input: {
-      context: ONE,
+      context: Digits.one,
       lineNumbers: true,
       path: 'ctx.txt',
       pattern: 'hit',
     },
-    metadata: { files: ONE, matched: true },
+    metadata: { files: Digits.one, matched: true },
     text: '1-zero\n2:hit1\n3-hit2\n4-three\n',
   },
   {
     files: [['ctx.txt', 'zero\nhit\nthree\n']],
     input: {
-      after: ONE,
+      after: Digits.one,
       path: 'ctx.txt',
       pattern: 'hit',
     },
@@ -81,17 +79,17 @@ const CASES: readonly Ro<SummaryCase>[] = [
   {
     files: [['ctx.txt', 'zero\nhit\nthree\n']],
     input: {
-      before: ONE,
+      before: Digits.one,
       path: 'ctx.txt',
       pattern: 'hit',
     },
     text: 'zero\nhit\n',
   },
   {
-    exitCode: ONE,
+    exitCode: Digits.one,
     files: [['plain.txt', 'nothing\n']],
     input: { path: 'plain.txt', pattern: 'hit' },
-    metadata: { files: ONE, matched: false },
+    metadata: { files: Digits.one, matched: false },
     text: '',
   },
 ];
@@ -125,6 +123,6 @@ it('reports files without matches', async (): Promise<void> => {
       pattern: 'hit',
     });
     expect(grepSupport.text(result)).toBe('second.txt\n');
-    expect(result.metadata).toEqual({ files: TWO, matched: true });
+    expect(result.metadata).toEqual({ files: Digits.two, matched: true });
   });
 });

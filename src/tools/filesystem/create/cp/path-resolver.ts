@@ -2,6 +2,7 @@ import type { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import type { Flags as CpFlags } from './flags.js';
 import type { Input as CpInput } from './input.js';
 import type { Source as CpSource } from './source.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -9,7 +10,6 @@ import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Sandbox-backed cp source resolver with symlink referent capture. */
 export class PathResolver {
@@ -25,7 +25,7 @@ export class PathResolver {
     flags: Ro<CpFlags>,
   ): Promise<CpSource[]> {
     const requestedSources: readonly string[] = this.dependencies.aliases.sourcesFrom(input);
-    if (requestedSources.length === ZERO) {
+    if (requestedSources.length === Digits.zero) {
       throw new FsError('cp needs sources: [...]', 'invalid');
     }
     const sources: CpSource[] = [];

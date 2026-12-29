@@ -1,12 +1,11 @@
 import type { Document as CatalogDocument } from './document.js';
 import type { NodeData as CatalogNodeData } from './node-data.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TSchema } from '@sinclair/typebox';
-
 import type { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Schema provider built from a JSON tool schema document. */
 export class Schema {
@@ -63,7 +62,7 @@ export class Schema {
   }
 
   private buildBranches(node: CatalogNodeData): TSchema[] {
-    if (typeof node.anyOf === 'undefined' || node.anyOf.length === ZERO) {
+    if (typeof node.anyOf === 'undefined' || node.anyOf.length === Digits.zero) {
       throw new FsError('Catalog union schema is missing branches.', 'invalid');
     }
     return node.anyOf.map((branch: CatalogNodeData): TSchema => this.buildNode(branch));

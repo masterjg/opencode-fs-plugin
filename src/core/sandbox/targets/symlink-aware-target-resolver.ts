@@ -1,19 +1,17 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { ErrorMappingMetadataReader } from './error-mapping-metadata-reader.js';
 import type { ExistingAncestor } from './existing-ancestor.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { LexicalSandboxPathOperations } from './lexical-sandbox-path-operations.js';
 import { NO_VALUE } from '../../support/no-value.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { RealpathExistingAncestorResolver } from './realpath-existing-ancestor-resolver.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Context as SandboxContext } from '../lifecycle/context.js';
 import type { ResolveOptions as SandboxResolveOptions } from '../workspace/resolve-options.js';
-
 import type { Stats } from 'node:fs';
 import type { WriteState } from '../lifecycle/write-state.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 const MAX_SYMLINK_HOPS = 40;
 
@@ -27,11 +25,11 @@ export class SymlinkAwareTargetResolver {
 
   private readonly noStats: Stats | undefined = NO_VALUE;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly pathOps: LexicalSandboxPathOperations;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(
     pathOps: LexicalSandboxPathOperations,

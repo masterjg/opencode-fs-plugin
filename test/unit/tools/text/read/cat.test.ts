@@ -4,10 +4,9 @@ import { Formatter as CatLineFormatter } from '@/tools/text/read/cat/line/format
 import { Numberer as CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
 import { Renderer as CatLineRenderer } from '@/tools/text/read/cat/line/renderer.js';
 import { CatTool } from '@/tools/text/read/cat-tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const SEVEN = 7;
 const TWO_FILES = 2;
@@ -100,8 +99,8 @@ it('concatenates raw files, stdin, and path aliases with permissions', async ():
     );
     expect(textToolSupport.text(multiple)).toBe('alphabeta');
     expect(multiple.metadata).toEqual({ paths: ['a.txt', 'b.txt'] });
-    expect(fixture.permission.requests).toHaveLength(ONE);
-    expect(fixture.permission.requests[ZERO]).toHaveLength(TWO_FILES);
+    expect(fixture.permission.requests).toHaveLength(Digits.one);
+    expect(fixture.permission.requests[Digits.zero]).toHaveLength(TWO_FILES);
     const aliased = await textToolSupport.invoke(
       tool,
       fixture,

@@ -1,11 +1,8 @@
-import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { ColumnSpec as PsColumnSpec } from '@/tools/system/ps/column-spec.js';
 import type { Row as PsRow } from '@/tools/system/ps/row.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const ALIGN_LEFT = 'left';
 const ALIGN_RIGHT = 'right';
@@ -19,37 +16,37 @@ export class RowFormatter {
       align: ALIGN_RIGHT,
       header: 'PID',
       value: (row: Ro<PsRow>): string => String(row.pid),
-      width: SIX,
+      width: Digits.six,
     },
     {
       align: ALIGN_RIGHT,
       header: 'PPID',
       value: (row: Ro<PsRow>): string => String(row.ppid),
-      width: SIX,
+      width: Digits.six,
     },
     {
       align: ALIGN_LEFT,
       header: 'USER',
       value: (row: Ro<PsRow>): string => row.user,
-      width: TEN,
+      width: Values.ten,
     },
     {
       align: ALIGN_LEFT,
       header: 'STAT',
       value: (row: Ro<PsRow>): string => row.state,
-      width: FOUR,
+      width: Digits.four,
     },
     {
       align: ALIGN_RIGHT,
       header: 'RSS',
       value: (row: Ro<PsRow>): string => String(row.rssBytes),
-      width: TEN,
+      width: Values.ten,
     },
     {
       align: ALIGN_LEFT,
       header: 'COMMAND',
       value: (row: Ro<PsRow>): string => row.command,
-      width: ZERO,
+      width: Digits.zero,
     },
   ];
 

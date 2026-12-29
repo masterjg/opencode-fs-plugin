@@ -1,25 +1,20 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';
-
 import { Follower as TailFollower } from './follower.js';
-
 import type { Input as TailInput } from './input.js';
 import type { Range as TailRange } from './range.js';
-
 import { RangeSelector as TailRangeSelector } from './range-selector.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes tail calls over resolved files or stdin, including bounded follow mode. */
 export class Handler extends TextToolHandler<TailInput> implements ToolHandler<TailInput> {
@@ -33,7 +28,7 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
 
   private static followTarget(targets: readonly InputTarget[]): InputTarget {
     const [target] = targets;
-    if (typeof target === 'undefined' || targets.length !== ONE) {
+    if (typeof target === 'undefined' || targets.length !== Digits.one) {
       throw new FsError('follow requires exactly one file.', 'invalid');
     }
     return target;
@@ -73,7 +68,7 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
       ),
       signal: ctx.signal,
     });
-    if (targets.length > ZERO) {
+    if (targets.length > Digits.zero) {
       await ctx.permission.assert(targets.map(
         (target: Ro<InputTarget>): PermissionEntry => ({
           boundary: target.target.full,
@@ -114,7 +109,7 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
     view: Ro<TailRange>,
     io: Ro<IO>,
   ): Promise<Buffer[]> {
-    if (targets.length === ZERO) {
+    if (targets.length < Digits.one) {
       const data: Buffer = await this.inputs.stream.collect(
         this.inputs.stream.inputStream([], io.stdin),
       );

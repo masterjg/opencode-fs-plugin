@@ -1,17 +1,14 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import { Installer as LinkInstaller } from './link/installer.js';
 import { PathResolver as LinkPathResolver } from './link/path-resolver.js';
-
 import type { Input as LnInput } from './input.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Handler implementing the `ln` tool. */
 export class Handler implements ToolHandler<LnInput> {
@@ -27,16 +24,16 @@ export class Handler implements ToolHandler<LnInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<LnInput>): Promise<ToolResult> {
     const sourcePaths: readonly string[] = this.aliases.sourcesFrom(input);
-    if (sourcePaths.length === ZERO) {
+    if (sourcePaths.length === Digits.zero) {
       throw new FsError('ln needs sources: [...]', 'invalid');
     }
     const destTarget = await ctx.sandbox.resolveForCreate(input.destination);
     const resolver: LinkPathResolver = new LinkPathResolver(ctx.runtime);
     const destIsDirectory: boolean = await resolver.isDirectory(destTarget.full);
-    if (sourcePaths.length > ONE && !destIsDirectory) {
+    if (sourcePaths.length > Digits.one && !destIsDirectory) {
       throw new FsError('Multiple sources require an existing directory destination.', 'not-directory');
     }
-    const joinInto: boolean = destIsDirectory || sourcePaths.length > ONE;
+    const joinInto: boolean = destIsDirectory || sourcePaths.length > Digits.one;
     const creator: LinkInstaller = new LinkInstaller(ctx.runtime, resolver);
     const created: string[] = await creator.createAll({
       ctx,

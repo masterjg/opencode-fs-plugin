@@ -1,11 +1,9 @@
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildGrepOptions } from '@/tools/search/grep/build-grep-options.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { RenderGrepMatch } from '@/tools/search/grep/criteria/render-grep-match.js';
 import { SearchGrepBuffer } from '@/tools/search/grep/search-grep-buffer.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('derives default and configured regex options', (): void => {
   const builder = new BuildGrepOptions();
@@ -14,25 +12,25 @@ it('derives default and configured regex options', (): void => {
   expect(defaults.regex.flags).toBe('');
   expect(defaults.summary).toBe(false);
   expect(typeof defaults.maxCount).toBe('undefined');
-  const contextual = builder.build({ context: ONE, pattern: 'a' }, true);
-  expect(contextual.after).toBe(ONE);
-  expect(contextual.before).toBe(ONE);
+  const contextual = builder.build({ context: Digits.one, pattern: 'a' }, true);
+  expect(contextual.after).toBe(Digits.one);
+  expect(contextual.before).toBe(Digits.one);
   expect(contextual.showName).toBe(true);
   const configured = builder.build({
-    after: TWO,
-    before: TWO,
-    context: ONE,
-    maxCount: ONE,
+    after: Digits.two,
+    before: Digits.two,
+    context: Digits.one,
+    maxCount: Digits.one,
     pattern: 'a',
     word: true,
   }, false);
   expect(configured).toMatchObject({
-    after: TWO,
-    before: TWO,
-    maxCount: ONE,
+    after: Digits.two,
+    before: Digits.two,
+    maxCount: Digits.one,
   });
-  const limited = builder.build({ limit: TWO, pattern: 'a' }, false);
-  expect(limited.maxCount).toBe(TWO);
+  const limited = builder.build({ limit: Digits.two, pattern: 'a' }, false);
+  expect(limited.maxCount).toBe(Digits.two);
 });
 
 it('compiles fixed word line and flag combinations', (): void => {
@@ -76,7 +74,7 @@ it('searches text buffers with prefixes and overlapping context', (): void => {
   );
   expect(match).toEqual({ lines: ['a.txt:2:hit'], matched: true });
   const options = new BuildGrepOptions().build({
-    context: ONE,
+    context: Digits.one,
     lineNumbers: true,
     pattern: 'hit',
   }, true);
@@ -145,13 +143,13 @@ it('renders matched grep results', (): void => {
   const renderer = new RenderGrepMatch(results);
   const matched = renderer.render(
     ['a'],
-    ONE,
+    Digits.one,
     true,
   );
   expect(matched).toEqual(results.text(
     'a\n',
-    { files: ONE, matched: true },
-    ZERO,
+    { files: Digits.one, matched: true },
+    Digits.zero,
   ));
 });
 
@@ -160,13 +158,13 @@ it('renders unmatched grep results', (): void => {
   const renderer = new RenderGrepMatch(results);
   const missed = renderer.render(
     [],
-    ONE,
+    Digits.one,
     false,
   );
   expect(missed).toEqual(results.text(
     '',
-    { files: ONE, matched: false },
-    ONE,
+    { files: Digits.one, matched: false },
+    Digits.one,
   ));
 });
 
@@ -175,7 +173,7 @@ it('renders empty grep results', (): void => {
   const renderer = new RenderGrepMatch(results);
   expect(renderer.empty()).toEqual(results.text(
     '',
-    { files: ZERO, matched: false },
-    ONE,
+    { files: Digits.zero, matched: false },
+    Digits.one,
   ));
 });

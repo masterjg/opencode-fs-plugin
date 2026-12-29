@@ -1,11 +1,10 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Input as DuInput } from '@/tools/filesystem/inspect/du/input.js';
 import type { Measurement as DuMeasurement } from '@/tools/filesystem/inspect/du/measurement.js';
-
 import { OptionResolver as DuOptionResolver } from '@/tools/filesystem/inspect/du/option-resolver.js';
 import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
 import { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
@@ -17,13 +16,11 @@ import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RootDuMeasurer } from '@/tools/filesystem/inspect/du/root-du-measurer.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_PATH = '.';
 
@@ -35,7 +32,7 @@ export class Handler implements ToolHandler<DuInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Builds a root measurer backed by the concurrent tree walker. */
   private static measurer(ctx: Ro<RunContext>): RootDuMeasurer {
@@ -105,7 +102,7 @@ export class Handler implements ToolHandler<DuInput> {
     return this.results.text(
       text,
       { total: grand },
-      ZERO,
+      Digits.zero,
     );
   }
 }

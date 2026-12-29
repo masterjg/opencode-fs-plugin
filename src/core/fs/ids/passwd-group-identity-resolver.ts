@@ -1,12 +1,10 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileIdentityResolver } from './file-identity-resolver.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { NO_VALUE } from '../../support/no-value.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { THREE } from '../../support/numbers/digits/three.js';
-import { TWO } from '../../support/numbers/digits/two.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 interface IdTable {
   readonly byId: Map<number, string>;
@@ -64,9 +62,9 @@ export class PasswdGroupIdentityResolver extends RuntimeService implements FileI
     const table: IdTable = { byId: new Map<number, string>(), byName: new Map<string, number>() };
     for (const line of text.split('\n')) {
       const fields: string[] = line.split(':');
-      if (fields.length >= THREE) {
-        table.byId.set(Number(fields[TWO]), String(fields[ZERO]));
-        table.byName.set(String(fields[ZERO]), Number(fields[TWO]));
+      if (fields.length >= Digits.three) {
+        table.byId.set(Number(fields[Digits.two]), String(fields[Digits.zero]));
+        table.byName.set(String(fields[Digits.zero]), Number(fields[Digits.two]));
       }
     }
     this.tables.set(file, table);

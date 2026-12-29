@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Input as MktempInput } from './input.js';
 import { PathCreator as MktempPathCreator } from './path-creator.js';
@@ -7,10 +8,8 @@ import type { PathRequest as MktempPathRequest } from './path-request.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_TEMPLATE = 'tmp.XXXXXXXXXX';
 
@@ -54,8 +53,8 @@ export class Handler implements ToolHandler<MktempInput> {
   }
 
   private static templateTail(template: string): string {
-    const tail: string = (/X+$/u).exec(template)?.[ZERO] ?? '';
-    if (tail.length < THREE) {
+    const tail: string = (/X+$/u).exec(template)?.[Digits.zero] ?? '';
+    if (tail.length < Digits.three) {
       throw new FsError('template must end with at least three X characters.', 'invalid');
     }
     return tail;
@@ -74,7 +73,7 @@ export class Handler implements ToolHandler<MktempInput> {
     const request: MktempPathRequest = {
       dir,
       directory,
-      prefix: template.slice(ZERO, -tail.length),
+      prefix: template.slice(Digits.zero, -tail.length),
       suffix: input.suffix,
       tail,
     };

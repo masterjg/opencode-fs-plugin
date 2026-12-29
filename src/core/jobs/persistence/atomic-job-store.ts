@@ -1,8 +1,8 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
 import type { Status as JobStatus } from './status.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
-import { SIX } from '../../support/numbers/digits/six.js';
 import type { SymlinkSafeJobDirectoryPreparer } from './symlink-safe-job-directory-preparer.js';
 
 const OCTAL_600 = 0o600;
@@ -28,7 +28,7 @@ export class AtomicJobStore {
     status: Ro<JobStatus> & { readonly hasResult?: boolean },
   ): Promise<void> {
     await this.dependencies.preparer.prepare(this.directory);
-    const suffix: string = this.dependencies.runtime.randomBytes(SIX).toString('hex');
+    const suffix: string = this.dependencies.runtime.randomBytes(Digits.six).toString('hex');
     const temp: string = `${status.statusPath}.${String(process.pid)}.${suffix}.tmp`;
     const payload = {
       ...typeof status.finishedAt === 'undefined' ? {} : { finishedAt: status.finishedAt },

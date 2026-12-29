@@ -1,13 +1,12 @@
 import { expect, it } from 'vitest';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('builds primitive and literal schema nodes with options', (): void => {
   const builder = new TypeBoxSchemaBuilder();
-  expect(builder.string({ minLength: ONE })).toMatchObject({ minLength: ONE, type: 'string' });
+  expect(builder.string({ minLength: Digits.one })).toMatchObject({ minLength: Digits.one, type: 'string' });
   expect(builder.boolean()).toMatchObject({ type: 'boolean' });
-  expect(builder.integer({ minimum: ZERO })).toMatchObject({ minimum: ZERO, type: 'integer' });
+  expect(builder.integer({ minimum: Digits.zero })).toMatchObject({ minimum: Digits.zero, type: 'integer' });
   expect(builder.unknown({ description: 'any' })).toMatchObject({ description: 'any' });
   expect(builder.literal('mode', { description: 'kind' })).toMatchObject({
     const: 'mode',

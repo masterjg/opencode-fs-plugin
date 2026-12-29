@@ -1,21 +1,20 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Line as GrepLine } from '../line.js';
 import type { Run as GrepRun } from '../run.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const SEPARATOR = ':';
 
 /** Applies row matching, context, summary, and limit rules to one buffer. */
 export class MatchGrepLine {
-  private readonly initialPrinted: number = ZERO - ONE;
+  private readonly initialPrinted: number = Digits.zero - Digits.one;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly separator: string = SEPARATOR;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Scans every row and returns the accumulated match state. */
   public run(line: Ro<GrepLine>): GrepRun {

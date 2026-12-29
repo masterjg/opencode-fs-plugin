@@ -2,7 +2,7 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { RowFormatter as DfRowFormatter } from '@/tools/filesystem/inspect/df/row-formatter.js';
 import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
@@ -13,13 +13,11 @@ import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { StatsFs } from 'node:fs';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const ACCESS_FALLBACK = 'access';
 const DEFAULT_PATH = '.';
@@ -61,7 +59,7 @@ export class Handler implements ToolHandler<DfInput> {
     return this.results.text(
       `${rows.join('\n')}\n`,
       { paths },
-      ZERO,
+      Digits.zero,
     );
   }
 

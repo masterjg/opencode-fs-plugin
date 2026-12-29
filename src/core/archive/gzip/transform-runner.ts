@@ -1,24 +1,19 @@
 import * as path from 'node:path';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
 import type { IO } from '@/core/contracts/io.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SingleTransformExecutor } from './single-transform-executor.js';
-
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Mode as TransformMode } from './transform/mode.js';
 import type { Request as TransformRequest } from './transform/request.js';
 import { TargetPlanner as TransformTargetPlanner } from './transform/target-planner.js';
-
 import type { Task as TransformTask } from './transform/task.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface FileResults {
   readonly results: readonly Buffer[];
@@ -37,7 +32,7 @@ export class TransformRunner {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public async run(
     ctx: Ro<RunContext>,

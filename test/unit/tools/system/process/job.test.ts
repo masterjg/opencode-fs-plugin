@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { CommandDispatcher as JobCommandDispatcher } from '@/tools/system/job/command-dispatcher.js';
 import { FaultGuard as JobFaultGuard } from '@/tools/system/job/fault-guard.js';
 import { Handler as JobHandler } from '@/tools/system/job/handler.js';
@@ -8,17 +9,16 @@ import { jobManagerSupport } from '@support/tools/system/process/job-manager-sup
 import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
 import { JobTool } from '@/tools/system/job-tool.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import { values as processValues } from '@support/tools/system/process/values.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SessionOwner } from '@/tools/system/job/session-owner.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+
 const runningStatus = (): JobStatus => ({
   id: 'job_one',
-  startedAt: ZERO,
+  startedAt: Digits.zero,
   state: 'running',
   statusPath: '/tmp/job_one.json',
   tool: 'demo',
@@ -53,10 +53,10 @@ it('resolves session owners and guards failures', async (): Promise<void> => {
   const owner = new SessionOwner();
   expect(owner.resolve({ sessionID: 'session-a' })).toBe('session-a');
   expect((): string => owner.resolve({ sessionID: '' })).toThrow('non-empty session id');
-  expect((): string => owner.resolve({ sessionID: ONE })).toThrow('non-empty session id');
+  expect((): string => owner.resolve({ sessionID: Digits.one })).toThrow('non-empty session id');
   expect((): string => owner.resolve({})).toThrow('non-empty session id');
   const guard = new JobFaultGuard();
-  expect(await guard.guard(async (): Promise<number> => await Promise.resolve(ONE))).toBe(ONE);
+  expect(await guard.guard(async (): Promise<number> => await Promise.resolve(Digits.one))).toBe(Digits.one);
   await expect(guard.guard(async (): Promise<never> => {
     await Promise.resolve();
     throw new Error('boom');

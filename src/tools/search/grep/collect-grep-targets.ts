@@ -1,11 +1,11 @@
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Input as GrepInput } from './input.js';
 import type { Target as GrepTarget } from './target.js';
-
 import { NO_VALUE } from '@/core/support/no-value.js';
 import picomatch from 'picomatch';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
@@ -14,7 +14,6 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Per-call collaborators used while resolving grep paths. */
 interface CollectionContext {
@@ -33,7 +32,7 @@ interface GrepPathResolution {
 export class CollectGrepTargets {
   private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Collects every included file target for the requested paths. */
   public async collect(

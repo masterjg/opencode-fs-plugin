@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { mktempSupport } from '@support/tools/filesystem/mktemp-support.js';
 import { MktempTool } from '@/tools/filesystem/create/mktemp-tool.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const OCTAL_600 = 0o600;
 const OCTAL_700 = 0o700;
@@ -54,7 +54,7 @@ it('uses an existing tmpdir and asserts its wildcard resource', async (): Promis
     const dir: string = path.join(fixture.root, 'sub');
     expect(path.dirname(candidate)).toBe(dir);
     expect(fixture.permission.trusted).toEqual([]);
-    const entry = fixture.permission.requests.at(ZERO)?.at(ZERO);
+    const entry = fixture.permission.requests.at(Digits.zero)?.at(Digits.zero);
     expect(entry?.boundary).toBe(dir);
     expect(entry?.resource).toBe('sub/*');
   });
@@ -73,7 +73,7 @@ it('fails when an explicit tmpdir does not exist', async (): Promise<void> => {
 it('maps a root tmpdir to the root wildcard resource', async (): Promise<void> => {
   await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
     await mktempSupport.invoke(fixture, { tmpdir: '.' });
-    const entry = fixture.permission.requests.at(ZERO)?.at(ZERO);
+    const entry = fixture.permission.requests.at(Digits.zero)?.at(Digits.zero);
     expect(entry?.resource).toBe('./*');
   });
 });

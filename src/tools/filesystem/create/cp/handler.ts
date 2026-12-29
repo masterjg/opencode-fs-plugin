@@ -1,6 +1,5 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
 import type { Flags as CpFlags } from './flags.js';
 import type { Input as CpInput } from './input.js';
 import type { JobOutcome as CpJobOutcome } from './job-outcome.js';
@@ -8,9 +7,8 @@ import { PathResolver as CpPathResolver } from './path-resolver.js';
 import type { Plan as CpPlan } from './plan/plan.js';
 import { Builder as CpPlanBuilder } from './plan/builder.js';
 import { Executor as CpPlanExecutor } from './plan/executor.js';
-
 import { SourceCopier as CpSourceCopier } from './source-copier.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
@@ -20,7 +18,6 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface CpServices {
   readonly executor: CpPlanExecutor;
@@ -62,7 +59,7 @@ export class Handler implements ToolHandler<CpInput> {
     }
     const lines: string[] = [];
     for (const outcome of outcomes) {
-      if (outcome.copied > ZERO) {
+      if (outcome.copied > Digits.zero) {
         lines.push(`'${outcome.job.source.requested}' -> '${outcome.job.destination.full}'`);
       }
     }
@@ -90,7 +87,7 @@ export class Handler implements ToolHandler<CpInput> {
     });
     const total: number = outcomes.reduce(
       (sum: number, outcome: CpJobOutcome): number => sum + outcome.copied,
-      ZERO,
+      Digits.zero,
     );
     return this.results.text(Handler.report(outcomes, input), {
       copied: total,

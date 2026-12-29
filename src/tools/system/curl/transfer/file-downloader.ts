@@ -3,8 +3,8 @@ import type { Digests as CurlBodyDigests } from '../body/digests.js';
 import type { DigestingStream as CurlDigestingStream } from './digesting-stream.js';
 import type { Downloaded as CurlDownloaded } from './downloaded.js';
 import type { DownloadRequest as CurlDownloadRequest } from './download-request.js';
-
 import { BodyReader as CurlResponseBodyReader } from '../response/body-reader.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -13,7 +13,6 @@ import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mappe
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
 
 interface DownloadFailureSink {
   readonly fail: (error: Ro<FsError>) => void;
@@ -75,7 +74,7 @@ export class FileDownloader extends RuntimeService {
 
   private tempPath(full: string): string {
     const directory: string = path.dirname(full);
-    const name: string = `.${path.basename(full)}.${this.runtime.randomBytes(SIX).toString('hex')}.part`;
+    const name: string = `.${path.basename(full)}.${this.runtime.randomBytes(Digits.six).toString('hex')}.part`;
     return path.join(directory, name);
   }
 

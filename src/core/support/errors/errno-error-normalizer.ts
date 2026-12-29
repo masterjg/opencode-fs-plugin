@@ -1,10 +1,10 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from './code-property.js';
 import type { Normalizer as ErrorNormalizer } from './normalizer.js';
 import { FsError } from './fs-error.js';
 import type { FsErrorCode } from './fs-error-code.js';
 import { NO_VALUE } from '../no-value.js';
 import type { Ro } from '../readonly/ro.js';
-import { ZERO } from '../numbers/digits/zero.js';
 
 /** Normalizes errno values and arbitrary thrown values into FsError. */
 export class ErrnoErrorNormalizer implements ErrorNormalizer {
@@ -22,7 +22,7 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
     ['EXDEV', 'cross-device'],
   ]);
 
-  private readonly minimumMessageLength: number = ZERO;
+  private readonly minimumMessageLength: number = Digits.zero;
 
   private readonly scalarTypes: ReadonlySet<string> = new Set([
     'bigint',

@@ -1,10 +1,9 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ReadlinkTool } from '@/tools/filesystem/inspect/readlink-tool.js';
 import { readToolSupport } from '@support/tools/filesystem/read-tool-support.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('exposes readlink tool metadata and schema', (): void => {
   const tool = new ReadlinkTool();
@@ -103,7 +102,7 @@ it('resolves missing paths and asserts permissions', async (): Promise<void> => 
     expect(writeFixtureSupport.text(result)).toBe(`${expected}\n`);
     expect(result.metadata).toEqual({ mode: 'missing', paths: ['new/link'] });
     const { requests } = fixture.permission;
-    expect(requests).toHaveLength(ONE);
-    expect(requests.at(ZERO)?.at(ZERO)?.boundary).toBe(expected);
+    expect(requests).toHaveLength(Digits.one);
+    expect(requests.at(Digits.zero)?.at(Digits.zero)?.boundary).toBe(expected);
   });
 });

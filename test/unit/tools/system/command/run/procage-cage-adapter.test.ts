@@ -1,9 +1,8 @@
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { CageAdapter as ProcageCageAdapter } from '@/tools/system/command/procage/cage-adapter.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 interface FakeCage {
   readonly commands: readonly string[];
@@ -79,10 +78,10 @@ it('adapts cage spawning, child control, output, and violations', async (): Prom
     stdin: true,
   });
   expect(cage.commands).toEqual(['true', 'echo']);
-  expect(cage.options).toHaveLength(TWO);
+  expect(cage.options).toHaveLength(Digits.two);
   child.close();
   child.kill();
-  expect(await child.output({ timeout: ONE })).toEqual(outcome());
+  expect(await child.output({ timeout: Digits.one })).toEqual(outcome());
   expect(await child.violations()).toEqual([]);
   full.close();
   expect(calls).toEqual([

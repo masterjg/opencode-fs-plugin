@@ -1,7 +1,6 @@
 import type { Header as ArHeader } from './header.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const HEADER_END = '`\n';
 const NAME_WIDTH = 16;
@@ -55,7 +54,7 @@ export class HeaderParser {
 
   private readonly uidRange: readonly [number, number] = [UID_START, UID_END];
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public parse(header: string): ArHeader {
     if (header.slice(...this.endRange) !== this.headerEnd) {

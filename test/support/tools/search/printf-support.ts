@@ -1,20 +1,18 @@
 import { BuildFindPatterns } from '@/tools/search/find/build-find-patterns.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { MatchView as FindMatchView } from '@/tools/search/find/match-view.js';
 import { findSupport } from './find-support.js';
 import { FormatFindPrintf } from '@/tools/search/find/expressions/format-find-printf.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Stats } from 'node:fs';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const FILE_MODE = 0o644;
 const PASSWD_USER = 'tester';
 const PASSWD_GROUP = 'testers';
-const USER_ID = process.getuid?.() ?? ZERO;
-const GROUP_ID = process.getgid?.() ?? ZERO;
+const USER_ID = process.getuid?.() ?? Digits.zero;
+const GROUP_ID = process.getgid?.() ?? Digits.zero;
 const PASSWD_TEXT = `${PASSWD_USER}:x:${String(USER_ID)}:${String(GROUP_ID)}::/home/tester:/bin/sh\n`;
 const GROUP_TEXT = `${PASSWD_GROUP}:x:${String(GROUP_ID)}:\n`;
 
@@ -44,7 +42,7 @@ const view = (
   full: string,
   root: string,
 ): FindMatchView => ({
-  depth: ONE,
+  depth: Digits.one,
   display,
   full,
   input: {},
@@ -64,7 +62,7 @@ const timeValues = (stats: Ro<Stats>): string => {
     stats.atimeMs,
     stats.ctimeMs,
     stats.mtimeMs,
-  ].map((value: number): string => String(Math.floor(value / THOUSAND)));
+  ].map((value: number): string => String(Math.floor(value / Values.thousand)));
   return [
     ...iso,
     ...iso,
@@ -84,7 +82,7 @@ const statValues = (stats: Ro<Stats>, fstype: string): string => [
   String(stats.ino),
   String(stats.nlink),
   String(stats.blocks),
-  String(Math.ceil(stats.blocks / TWO)),
+  String(Math.ceil(stats.blocks / Digits.two)),
   String(stats.dev),
   fstype,
 ].join('|');
@@ -104,11 +102,11 @@ const contextFor = (
 
 type FindArguments = Parameters<typeof findSupport.withFixture>;
 
-type Fixture = Parameters<FindArguments[typeof ZERO]>[typeof ZERO];
+type Fixture = Parameters<FindArguments[typeof Digits.zero]>[typeof Digits.zero];
 
 type PrintfRun = (context: Ro<PrintfContext>) => void | Promise<void>;
 
-type FixtureOptions = Parameters<typeof findSupport.withFixture>[typeof ONE];
+type FixtureOptions = Parameters<typeof findSupport.withFixture>[typeof Digits.one];
 
 type Prepared = Readonly<{ readonly full: string; readonly stats: Stats }>;
 

@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { Handler as KillHandler } from '@/tools/system/kill/handler.js';
 import { SignalResolver as KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
@@ -6,11 +7,9 @@ import { TargetValidator as KillTargetValidator } from '@/tools/system/kill/targ
 import { KillTool } from '@/tools/system/kill-tool.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import { values as processValues } from '@support/tools/system/process/values.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('resolves, validates, and sends kill signals', (): void => {
   const resolver = new KillSignalResolver();
@@ -18,10 +17,11 @@ it('resolves, validates, and sends kill signals', (): void => {
   expect(resolver.resolve('CONT')).toEqual({ name: 'CONT', signal: 'SIGCONT' });
   expect((): unknown => resolver.resolve('BOGUS')).toThrow('Unknown signal: BOGUS.');
   const validator = new KillTargetValidator();
-  validator.validate([TWO]);
+  validator.validate([Digits.two]);
   expect((): void => validator.validate([])).toThrow('Pid must be an integer of at least 2.');
-  expect((): void => validator.validate([ONE])).toThrow('Pid must be an integer of at least 2.');
-  expect((): void => validator.validate([(TWO + ONE) / TWO])).toThrow('Pid must be an integer of at least 2.');
+  expect((): void => validator.validate([Digits.one])).toThrow('Pid must be an integer of at least 2.');
+  expect((): void => validator.validate([(Digits.two + Digits.one) / Digits.two]))
+    .toThrow('Pid must be an integer of at least 2.');
   const sender = new NodeSignalSender(new ErrnoErrorNormalizer());
   sender.send(process.pid, 'SIGCONT');
   expect((): void => sender.send(processValues.pidMissing, 'SIGTERM')).toThrow();
@@ -63,7 +63,7 @@ it('sends signals and maps failures in the kill handler', async (): Promise<void
       pids: [processValues.pidMissing],
       signal: 'TERM',
     })).rejects.toMatchObject({ code: 'not-found' });
-    await expect(handler.execute(ctx, { pids: [ONE] })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(handler.execute(ctx, { pids: [Digits.one] })).rejects.toMatchObject({ code: 'invalid' });
   });
 });
 

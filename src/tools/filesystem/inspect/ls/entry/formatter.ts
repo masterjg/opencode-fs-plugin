@@ -1,10 +1,9 @@
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as LsEntry } from './entry.js';
 import { NameClassifier as LsNameClassifier } from '../name-classifier.js';
 import type { Options as LsOptions } from '../options.js';
 import { OwnerFormatter as LsOwnerFormatter } from '../owner-formatter.js';
 import { TimeFormatter as LsTimeFormatter } from '../time-formatter.js';
-
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
@@ -13,8 +12,6 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
-
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 /** Formats ls entries in short or long form with classified names and owner columns. */
@@ -146,11 +143,11 @@ export class Formatter {
     const parts: string[] = this.optionalColumns(entry, options);
     parts.push(
       this.modeFormatter.format(entry.stats),
-      String(this.numbers.toNumber(entry.stats.nlink)).padStart(TWO),
+      String(this.numbers.toNumber(entry.stats.nlink)).padStart(Digits.two),
     );
     parts.push(...await this.owner.columns(entry.stats, options));
     parts.push(
-      this.displaySize(entry, options).padStart(EIGHT),
+      this.displaySize(entry, options).padStart(Digits.eight),
       this.time.format(entry.stats.mtime, options),
     );
     return `${parts.join(' ')} ${name}${Formatter.linkSuffix(entry)}`;

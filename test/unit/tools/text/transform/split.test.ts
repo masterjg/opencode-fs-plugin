@@ -1,14 +1,11 @@
 import { expect, it } from 'vitest';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ChunkPlanner as SplitChunkPlanner } from '@/tools/text/transform/split/chunk-planner.js';
 import { SplitTool } from '@/tools/text/transform/split-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { WriteSplitChunks } from '@/tools/text/transform/split/write-split-chunks.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NAME_COUNT = 27;
 const OVER_CAPACITY = 11;
@@ -24,73 +21,73 @@ const linesOf = async function linesOf(
 
 it('plans byte chunks and line chunks', async (): Promise<void> => {
   const planner = new SplitChunkPlanner();
-  const bytes = planner.bytes(Buffer.from('abcde'), TWO);
+  const bytes = planner.bytes(Buffer.from('abcde'), Digits.two);
   expect(bytes.map((chunk: Buf): string => chunk.toString())).toEqual([
     'ab',
     'cd',
     'e',
   ]);
-  expect(planner.bytes(Buffer.alloc(ZERO), TWO)).toEqual([Buffer.alloc(ZERO)]);
+  expect(planner.bytes(Buffer.alloc(Digits.zero), Digits.two)).toEqual([Buffer.alloc(Digits.zero)]);
   expect(await linesOf(
     planner,
     'a\nb\n',
-    ONE,
+    Digits.one,
   )).toEqual(['a\n', 'b\n']);
   expect(await linesOf(
     planner,
     'a\nb',
-    TWO,
+    Digits.two,
   )).toEqual(['a\nb']);
   expect(await linesOf(
     planner,
     'a\nb\nc\n',
-    TWO,
+    Digits.two,
   )).toEqual(['a\nb\n', 'c\n']);
   expect(await linesOf(
     planner,
     '',
-    ONE,
+    Digits.one,
   )).toEqual(['']);
 });
 
 it('builds alphabetic and numeric chunk names', (): void => {
   const planner = new SplitChunkPlanner();
-  const alphabetic = planner.names(TWO, {
+  const alphabetic = planner.names(Digits.two, {
     additional: '--',
     numeric: false,
     prefix: 'p',
-    suffixLength: ONE,
+    suffixLength: Digits.one,
   });
   expect(alphabetic).toEqual(['pa--', 'pb--']);
-  expect(planner.names(TWO, {
+  expect(planner.names(Digits.two, {
     additional: '',
     numeric: true,
     prefix: '',
-    suffixLength: TWO,
+    suffixLength: Digits.two,
   })).toEqual(['00', '01']);
   expect(planner.names(NAME_COUNT, {
     additional: '',
     numeric: false,
     prefix: '',
-    suffixLength: TWO,
-  }).at(-ONE)).toBe('ba');
+    suffixLength: Digits.two,
+  }).at(-Digits.one)).toBe('ba');
 });
 
 it('validates chunk capacity for alphabetic and numeric suffixes', (): void => {
   const planner = new SplitChunkPlanner();
   expect(() => planner.validateCapacity(
-    TWO,
-    ONE,
+    Digits.two,
+    Digits.one,
     false,
   )).not.toThrow();
   expect(() => planner.validateCapacity(
-    THREE,
-    ONE,
+    Digits.three,
+    Digits.one,
     false,
   )).not.toThrow();
   expect(() => planner.validateCapacity(
     OVER_CAPACITY,
-    ONE,
+    Digits.one,
     true,
   )).toThrow();
 });
@@ -102,16 +99,16 @@ it('splits stdin lines into numeric chunk files', async (): Promise<void> => {
       ctx,
       {
         additionalSuffix: '.txt',
-        lines: TWO,
+        lines: Digits.two,
         numeric: true,
         prefix: 'p',
-        suffixLength: TWO,
+        suffixLength: Digits.two,
       },
       textToolSupport.stdin('a\nb\nc\n'),
     );
     expect(textToolSupport.text(piped)).toBe('');
     expect(piped.metadata).toEqual({
-      chunks: TWO,
+      chunks: Digits.two,
       files: ['p00.txt', 'p01.txt'],
     });
     expect(await fixture.runtime.fs.readFile(`${fixture.root}/p00.txt`, 'utf8')).toBe('a\nb\n');
@@ -123,12 +120,12 @@ it('splits input files into byte chunks with default names', async (): Promise<v
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('in.txt', 'abcde');
     const bytes = await textToolSupport.run(new SplitTool(), ctx, {
-      bytes: TWO,
+      bytes: Digits.two,
       input: 'in.txt',
       prefix: 'x',
     });
     expect(bytes.metadata).toEqual({
-      chunks: THREE,
+      chunks: Digits.three,
       files: [
         'xaa',
         'xab',
@@ -150,15 +147,15 @@ it('validates split arguments and capacity limits', async (): Promise<void> => {
     await textToolSupport.rejects(
       tool,
       ctx,
-      { bytes: ONE, lines: ONE },
+      { bytes: Digits.one, lines: Digits.one },
     );
     await textToolSupport.rejects(
       tool,
       ctx,
       {
-        bytes: ONE,
+        bytes: Digits.one,
         numeric: true,
-        suffixLength: ONE,
+        suffixLength: Digits.one,
       },
       'invalid',
       textToolSupport.stdin('abcdefghijk'),

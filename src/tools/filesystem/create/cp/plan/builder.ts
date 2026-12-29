@@ -5,12 +5,12 @@ import type { Flags as CpFlags } from '../flags.js';
 import type { Input as CpInput } from '../input.js';
 import type { Plan as CpPlan } from './plan.js';
 import type { Source as CpSource } from '../source.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+
 const DEFAULT_DEREFERENCE: boolean = true;
 const DISABLED: boolean = false;
 
@@ -67,7 +67,7 @@ export class Builder {
     const destination: CpDestination = {
       directory,
       full: destinationTarget.full,
-      multiple: sources.length > ONE,
+      multiple: sources.length > Digits.one,
       noClobber: input.noClobber ?? false,
       unfollowed: unfollowedTarget.full,
     };

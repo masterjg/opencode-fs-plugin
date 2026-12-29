@@ -1,4 +1,5 @@
 import { constants as fsConstants, type Stats } from 'node:fs';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -7,12 +8,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
-
 import type { Input as TruncateInput } from './input.js';
 import { SizeParser as TruncateSizeParser } from './size-parser.js';
-
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const OPEN_FLAGS: number = fsConstants.O_WRONLY + fsConstants.O_NOFOLLOW;
 
@@ -80,7 +78,7 @@ export class FileOperator extends RuntimePathOperator {
       referenceSize,
       input.size,
     );
-    if (desired < ZERO) {
+    if (desired < Digits.zero) {
       throw new FsError(`Size is negative: ${String(desired)}`, 'invalid');
     }
     return desired;

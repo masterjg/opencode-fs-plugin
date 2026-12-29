@@ -1,10 +1,9 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { SortTool } from '@/tools/text/transform/sort-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('sorts stdin and NUL-separated records', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
@@ -16,7 +15,7 @@ it('sorts stdin and NUL-separated records', async (): Promise<void> => {
       textToolSupport.stdin('b\na\n'),
     );
     expect(textToolSupport.text(sorted)).toBe('a\nb\n');
-    expect(sorted.metadata).toEqual({ lines: TWO });
+    expect(sorted.metadata).toEqual({ lines: Digits.two });
     const nul = await textToolSupport.run(
       tool,
       ctx,
@@ -63,7 +62,7 @@ it('deduplicates normalized equal keys when unique is enabled', async (): Promis
       textToolSupport.stdin('a\u0001b\nab\n'),
     );
     expect(textToolSupport.text(nonPrinting).trimEnd()
-      .split('\n')).toHaveLength(ONE);
+      .split('\n')).toHaveLength(Digits.one);
     const cased = await textToolSupport.run(
       tool,
       ctx,
@@ -72,7 +71,7 @@ it('deduplicates normalized equal keys when unique is enabled', async (): Promis
     );
     const lines = textToolSupport.text(cased).trimEnd()
       .split('\n');
-    expect(lines).toHaveLength(TWO);
+    expect(lines).toHaveLength(Digits.two);
   });
 });
 
@@ -85,9 +84,9 @@ it('checks sortedness with check and quiet modes', async (): Promise<void> => {
       { check: true },
       textToolSupport.stdin('b\na\n'),
     );
-    expect(disorder.exitCode).toBe(ONE);
+    expect(disorder.exitCode).toBe(Digits.one);
     expect(textToolSupport.text(disorder)).toBe('sort: disorder at line 2\n');
-    expect(disorder.metadata).toEqual({ checked: false, line: TWO });
+    expect(disorder.metadata).toEqual({ checked: false, line: Digits.two });
     const quiet = await textToolSupport.run(
       tool,
       ctx,

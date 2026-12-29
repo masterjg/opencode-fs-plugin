@@ -4,14 +4,12 @@ import { Tree as DiffDirectoryTree } from './tree.js';
 import type { Entry as DiffEntry } from '../entry.js';
 import type { Input as DiffInput } from '../input.js';
 import type { Targets as DiffTargets } from '../targets.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FormatDiff } from '../format-diff.js';
-
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { PathPair } from '@/core/contracts/path-pair.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 interface RenderedDiffEntry {
@@ -148,7 +146,7 @@ export class Directory {
     input: Ro<DiffInput>,
     items: Ro<DiffEntry[]>,
   ): Promise<RenderedDiffEntry[]> {
-    const unified: number = input.unified ?? THREE;
+    const unified: number = input.unified ?? Digits.three;
     return await ctx.tasks.map({
       items,
       mapper: async (item: Ro<DiffEntry>): Promise<RenderedDiffEntry> => await this.renderItem(

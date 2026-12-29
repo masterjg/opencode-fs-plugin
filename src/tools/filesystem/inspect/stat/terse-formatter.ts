@@ -1,8 +1,7 @@
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 import type { View as StatView } from './view.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Formats stat output as one terse space-separated line. */
 export class TerseFormatter {
@@ -20,17 +19,17 @@ export class TerseFormatter {
       requested,
       String(this.numbers.toNumber(stats.size)),
       String(this.numbers.toNumber(stats.blocks)),
-      this.numbers.toNumber(stats.mode).toString(SIXTEEN),
+      this.numbers.toNumber(stats.mode).toString(Values.sixteen),
       String(this.numbers.toNumber(stats.uid)),
       String(this.numbers.toNumber(stats.gid)),
       String(this.numbers.toNumber(stats.dev)),
       String(this.numbers.toNumber(stats.ino)),
       String(this.numbers.toNumber(stats.nlink)),
-      this.numbers.toNumber(stats.rdev).toString(SIXTEEN),
-      String(Math.floor(this.numbers.toNumber(stats.atimeMs) / THOUSAND)),
-      String(Math.floor(this.numbers.toNumber(stats.mtimeMs) / THOUSAND)),
-      String(Math.floor(this.numbers.toNumber(stats.ctimeMs) / THOUSAND)),
-      String(Math.floor(this.numbers.toNumber(stats.birthtimeMs) / THOUSAND)),
+      this.numbers.toNumber(stats.rdev).toString(Values.sixteen),
+      String(Math.floor(this.numbers.toNumber(stats.atimeMs) / Values.thousand)),
+      String(Math.floor(this.numbers.toNumber(stats.mtimeMs) / Values.thousand)),
+      String(Math.floor(this.numbers.toNumber(stats.ctimeMs) / Values.thousand)),
+      String(Math.floor(this.numbers.toNumber(stats.birthtimeMs) / Values.thousand)),
       String(this.numbers.toNumber(stats.blksize)),
     ].join(' ');
   }

@@ -1,11 +1,10 @@
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';
 import { runCagedSupport } from '@support/tools/system/command/run-caged-support.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const TIMEOUT_MS = 500;
 
@@ -27,14 +26,14 @@ it('runs a caged child with disabled networking and filtered violations', async 
   });
   expect(result).toMatchObject({
     aborted: false,
-    exitCode: ZERO,
+    exitCode: Digits.zero,
     networkMode: 'disabled',
     signal: null,
     stderr: Buffer.from('err'),
     stdout: Buffer.from('out'),
     timedOut: false,
   });
-  expect(result.violations).toHaveLength(ONE);
+  expect(result.violations).toHaveLength(Digits.one);
 });
 
 it('passes input to proxied children and normalizes null exit codes', async (): Promise<void> => {
@@ -51,7 +50,7 @@ it('passes input to proxied children and normalizes null exit codes', async (): 
   });
   const result = await runCagedSupport.run(runner, { input });
   expect(result).toMatchObject({
-    exitCode: ONE,
+    exitCode: Digits.one,
     networkMode: 'proxy',
     stdout: Buffer.from('proxied'),
   });

@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
@@ -6,7 +7,6 @@ import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-
 import type { Job as MvJob } from './job.js';
 import type { Plan as MvPlan } from './plan.js';
 import type { Source as MvSource } from './source.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -62,7 +62,7 @@ export class PlanBuilder {
   ): Promise<MvPlan> {
     const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
     const joinInto: boolean = await this.dependencies.support.destinationDirectory(destTarget.full, sources.length)
-      || sources.length > ONE;
+      || sources.length > Digits.one;
     const jobs: MvJob[] = sources.map((source: Ro<MvSource>): MvJob => ({
       ...source,
       destination: joinInto

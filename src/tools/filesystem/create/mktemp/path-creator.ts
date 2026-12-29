@@ -1,13 +1,12 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PathRequest as MktempPathRequest } from './path-request.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { UniqueSuffixMaker } from './unique-suffix-maker.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MAX_UNIQUE_ATTEMPTS = 20;
 const OCTAL_600 = 0o600;
@@ -30,7 +29,7 @@ export class PathCreator {
   }
 
   public async create(request: MktempPathRequest): Promise<string> {
-    return await this.createStep(request, ZERO);
+    return await this.createStep(request, Digits.zero);
   }
 
   private candidate(request: MktempPathRequest): string {
@@ -63,7 +62,7 @@ export class PathCreator {
       return candidate;
     } catch (error: unknown) {
       if (this.errors.code(error) === 'EEXIST') {
-        return await this.createStep(request, attempt + ONE);
+        return await this.createStep(request, attempt + Digits.one);
       }
       throw this.errors.from(error);
     }

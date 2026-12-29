@@ -1,8 +1,6 @@
-
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const HEX_FFFFFFFF = 0xffffffff;
 
@@ -10,11 +8,11 @@ const HEX_FFFFFFFF = 0xffffffff;
 export class HexFieldFormatter {
   private readonly maximum: number = HEX_FFFFFFFF;
 
-  private readonly minimum: number = ZERO;
+  private readonly minimum: number = Digits.zero;
 
-  private readonly radix: number = SIXTEEN;
+  private readonly radix: number = Values.sixteen;
 
-  private readonly width: number = EIGHT;
+  private readonly width: number = Digits.eight;
 
   public format(value: number): string {
     if (!Number.isInteger(value) || value < this.minimum || value > this.maximum) {

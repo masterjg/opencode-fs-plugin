@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { ApplySedCommand } from './apply-sed-command.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
@@ -8,13 +8,11 @@ import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js'
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import type { RewriteRequest as SedRewriteRequest } from './rewrite-request.js';
 import type { Substitution as SedSubstitution } from './substitution.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const TEMP_PREFIX = '.opencode-sed-';
 
@@ -28,7 +26,7 @@ export class RewriteSedFiles {
 
   private readonly errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
 
-  private readonly six: number = SIX;
+  private readonly six: number = Digits.six;
 
   private readonly tempPrefix: string = TEMP_PREFIX;
 
@@ -58,7 +56,7 @@ export class RewriteSedFiles {
     const stats = await this.calls.run(
       async (): Promise<{ readonly mode: number }> => await ctx.runtime.fs.stat(target.full),
     );
-    const mode: number = this.bitwise.and(stats.mode, OCTAL_7777);
+    const mode: number = this.bitwise.and(stats.mode, Values.octal7777);
     await ctx.runtime.fs.chmod(temp, mode).catch((): undefined => NO_VALUE);
     await this.calls.run(
       async (): Promise<void> => {

@@ -1,9 +1,8 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Patterns as FindPatterns } from '../patterns.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Same-device and inode pair used by `-samefile`. */
 interface SameFile {
@@ -13,7 +12,7 @@ interface SameFile {
 
 /** Evaluates owner, same-file, and empty-entry find expressions. */
 export class EvalFindExpression {
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Reports whether a directory has no entries or a file has zero bytes. */
   public async isEmpty(

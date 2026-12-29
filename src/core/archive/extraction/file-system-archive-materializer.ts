@@ -1,14 +1,12 @@
 import * as path from 'node:path';
-
 import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
 import type { MaterializedEntry } from './materialized-entry.js';
 import { ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter } from '../mode/applying-archive-file-writer.js';
 import { NormalizingArchiveDirectoryMaker } from './normalizing-archive-directory-maker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DIRECTORY = 'directory';
 const SYMLINK = 'symlink';
@@ -52,7 +50,7 @@ export class FileSystemArchiveMaterializer {
     await this.files.write(
       ctx,
       entry.target.full,
-      entry.data ?? Buffer.alloc(ZERO),
+      entry.data ?? Buffer.alloc(Digits.zero),
       entry.mode,
     );
   }

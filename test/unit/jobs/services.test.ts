@@ -4,50 +4,36 @@ import { BoundedJobResultBounder } from '@/core/jobs/capacity/bounded-job-result
 import { ByteSafeUtf8Truncator } from '@/core/jobs/waiting/byte-safe-utf8-truncator.js';
 import { CleanupErrorTolerator } from '@/core/jobs/waiting/cleanup-error-tolerator.js';
 import { ConfiguredJobLimitsResolver } from '@/core/jobs/capacity/configured-job-limits-resolver.js';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { support as jobSupport } from '@support/jobs/support.js';
-import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
 import { LimitJobAdmissionPolicy } from '@/core/jobs/capacity/limit-job-admission-policy.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { JobDirectoryResolver as RuntimeJobDirectoryResolver } from '@/core/jobs/runtime/job-directory-resolver.js';
 import { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { SIXTY } from '@/core/support/numbers/values/sixty.js';
 import { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/persistence/symlink-safe-job-directory-preparer.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 it('resolves default and configured job limits', (): void => {
   const resolver = new ConfiguredJobLimitsResolver();
   const defaults = resolver.resolve({});
   expect(defaults).toMatchObject({
-    limit: EIGHT,
-    maxResultBytes: KIBIBYTE * KIBIBYTE,
-    retainedLimit: SIXTEEN * FOUR,
-    ttlMs: SIXTY * SIXTY * THOUSAND,
+    limit: Digits.eight,
+    maxResultBytes: Values.kibibyte * Values.kibibyte,
+    retainedLimit: Values.sixteen * Digits.four,
+    ttlMs: Values.sixty * Values.sixty * Values.thousand,
   });
   expect(defaults.now()).toBeTypeOf('number');
-  const fixed = (): number => TEN;
-  const custom = resolver.resolve({
-    limit: TWO,
-    maxResultBytes: SIXTEEN,
+  const fixed = (): number => Values.ten;
+  const configured = {
+    limit: Digits.two,
+    maxResultBytes: Values.sixteen,
     now: fixed,
-    retainedLimit: TEN,
-    ttlMs: ONE,
-  });
-  expect(custom).toEqual({
-    limit: TWO,
-    maxResultBytes: SIXTEEN,
-    now: fixed,
-    retainedLimit: TEN,
-    ttlMs: ONE,
-  });
+    retainedLimit: Values.ten,
+    ttlMs: Digits.one,
+  };
+  const custom = resolver.resolve(configured);
+  expect(custom).toEqual(configured);
 });
 
 it('resolves configured and runtime default job directories', async (): Promise<void> => {
@@ -66,47 +52,47 @@ it('resolves configured and runtime default job directories', async (): Promise<
 
 it('truncates UTF-8 text without splitting multibyte code points', (): void => {
   const truncator = new ByteSafeUtf8Truncator();
-  expect(truncator.truncate('aébc', ONE)).toBe('a');
-  expect(truncator.truncate('aébc', TWO)).toBe('a');
-  expect(truncator.truncate('aébc', THREE)).toBe('aé');
-  expect(truncator.truncate('abc', ZERO)).toBe('');
+  expect(truncator.truncate('aébc', Digits.one)).toBe('a');
+  expect(truncator.truncate('aébc', Digits.two)).toBe('a');
+  expect(truncator.truncate('aébc', Digits.three)).toBe('aé');
+  expect(truncator.truncate('abc', Digits.zero)).toBe('');
 });
 
 it('bounds text and base64 job results with truncation metadata', (): void => {
   const bounder = new BoundedJobResultBounder({
-    maxResultBytes: TEN + TEN,
+    maxResultBytes: Values.ten + Values.ten,
     truncator: new ByteSafeUtf8Truncator(),
   });
   const small = bounder.bound({ content: 'small', metadata: { ok: true } });
   expect(small).toEqual({ content: 'small', metadata: { ok: true } });
-  const large = { content: 'x'.repeat(TEN + TEN + TEN), metadata: { ok: true } };
+  const large = { content: 'x'.repeat(Values.ten + Values.ten + Values.ten), metadata: { ok: true } };
   const bounded = bounder.bound(large);
   expect(bounded.content.endsWith('\n[truncated]')).toBe(true);
   expect(bounded.metadata).toMatchObject({
-    originalBytes: TEN + TEN + TEN,
+    originalBytes: Values.ten + Values.ten + Values.ten,
     truncated: true,
   });
   const binary = bounder.bound({
-    content: 'A'.repeat(TEN + TEN + TEN),
+    content: 'A'.repeat(Values.ten + Values.ten + Values.ten),
     metadata: { encoding: 'base64' },
   });
   expect(binary).toEqual({
     content: '',
     metadata: {
       encoding: 'base64',
-      originalBytes: TEN + TEN + TEN,
+      originalBytes: Values.ten + Values.ten + Values.ten,
       truncated: true,
     },
   });
 });
 
 it('enforces job admission capacity and tolerates cleanup failures', async (): Promise<void> => {
-  const policy = new LimitJobAdmissionPolicy(TWO);
+  const policy = new LimitJobAdmissionPolicy(Digits.two);
   expect(() => {
-    policy.assertCapacity(ONE);
+    policy.assertCapacity(Digits.one);
   }).not.toThrow();
   expect(() => {
-    policy.assertCapacity(TWO);
+    policy.assertCapacity(Digits.two);
   }).toThrow();
   const cleaner = new CleanupErrorTolerator();
   await expect(cleaner.tolerate(async (): Promise<void> => await Promise.resolve()))
@@ -120,24 +106,24 @@ it('enforces job admission capacity and tolerates cleanup failures', async (): P
 it('schedules, replaces, and cancels runtime job timers', async (): Promise<void> => {
   await jobSupport.withManager({}, async (fixture): Promise<void> => {
     const timer = new RuntimeJobTimer(fixture.runtime);
-    let first: number = ZERO;
-    let second: number = ZERO;
-    timer.schedule('job', TEN, (): void => {
-      first += ONE;
+    let first: number = Digits.zero;
+    let second: number = Digits.zero;
+    timer.schedule('job', Values.ten, (): void => {
+      first += Digits.one;
     });
-    timer.schedule('job', TEN, (): void => {
-      second += ONE;
+    timer.schedule('job', Values.ten, (): void => {
+      second += Digits.one;
     });
-    await jobSupport.sleep(fixture.runtime, TEN * FOUR);
-    expect(first).toBe(ZERO);
-    expect(second).toBe(ONE);
-    timer.schedule('other', TEN, (): void => {
-      first += ONE;
+    await jobSupport.sleep(fixture.runtime, Values.ten * Digits.four);
+    expect(first).toBe(Digits.zero);
+    expect(second).toBe(Digits.one);
+    timer.schedule('other', Values.ten, (): void => {
+      first += Digits.one;
     });
     timer.cancel('other');
     timer.cancel('missing');
-    await jobSupport.sleep(fixture.runtime, TEN * FOUR);
-    expect(first).toBe(ZERO);
+    await jobSupport.sleep(fixture.runtime, Values.ten * Digits.four);
+    expect(first).toBe(Digits.zero);
   });
 });
 

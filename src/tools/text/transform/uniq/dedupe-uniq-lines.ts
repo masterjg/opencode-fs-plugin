@@ -1,12 +1,8 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SEVEN } from '@/core/support/numbers/digits/seven.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-
 import type { Input as UniqInput } from './input.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const FIELD_SEPARATOR: RegExp = /\s+/u;
 
@@ -22,13 +18,13 @@ interface UniqLineState {
 export class DedupeUniqLines {
   private readonly fieldSeparator: RegExp = FIELD_SEPARATOR;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly seven: number = SEVEN;
+  private readonly seven: number = Digits.seven;
 
-  private readonly two: number = TWO;
+  private readonly two: number = Digits.two;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Deduplicates and formats rows from a decoded line stream. */
   public async dedupe(

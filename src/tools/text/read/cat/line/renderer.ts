@@ -1,11 +1,9 @@
 import type { Input as CatInput } from '../input.js';
 import type { Formatter as CatLineFormatter } from './formatter.js';
 import type { Numberer as CatLineNumberer } from './numberer.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';
 
@@ -22,9 +20,9 @@ export class Renderer {
 
   private readonly numberer: CatLineNumberer;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(formatter: CatLineFormatter, numberer: CatLineNumberer) {
     this.formatter = formatter;

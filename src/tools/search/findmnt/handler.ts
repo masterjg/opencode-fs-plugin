@@ -1,19 +1,15 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { Filter as FindmntFilter } from '@/tools/search/findmnt/filter.js';
-
 import type { Input as FindmntInput } from '@/tools/search/findmnt/input.js';
 import { TableFormatter as FindmntTableFormatter } from '@/tools/search/findmnt/table-formatter.js';
-
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import { LineParser as MountInfoLineParser } from '@/core/fs/mountinfo/line-parser.js';
-
 import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes findmnt requests by reading, filtering, and formatting mounts. */
 export class Handler implements ToolHandler<FindmntInput> {
@@ -27,7 +23,7 @@ export class Handler implements ToolHandler<FindmntInput> {
 
   private readonly rowsFilter: FindmntFilter = new FindmntFilter();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Executes one findmnt request and returns newline-terminated rows. */
   public async execute(ctx: Ro<RunContext>, input: Ro<FindmntInput>): Promise<ToolResult> {
@@ -39,7 +35,7 @@ export class Handler implements ToolHandler<FindmntInput> {
     return this.results.text(
       output,
       { mounts: rows.length },
-      ZERO,
+      Digits.zero,
     );
   }
 

@@ -1,21 +1,20 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { expect } from 'vitest';
 import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { FindTool } from '@/tools/search/find-tool.js';
 import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
-import type { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type FindArguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;
 
-type FindFixture = Parameters<FindArguments[typeof ZERO]>[typeof ZERO];
+type FindFixture = Parameters<FindArguments[typeof Digits.zero]>[typeof Digits.zero];
 
-type FindFixtureOptions = Exclude<FindArguments[typeof ONE], undefined>;
+type FindFixtureOptions = Exclude<FindArguments[typeof Digits.one], undefined>;
 
 /** Sets both access and modification times on one fixture file. */
 const setTime = async (
@@ -48,7 +47,7 @@ const lines = function lines(result: Ro<ToolResult>): string[] {
   if (output === '') {
     return [];
   }
-  return output.split('\n').filter((line: string): boolean => line.length > ZERO);
+  return output.split('\n').filter((line: string): boolean => line.length > Digits.zero);
 };
 
 /** Joins a fixture root and relative path. */

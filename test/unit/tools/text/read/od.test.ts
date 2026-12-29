@@ -1,11 +1,9 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FormatOdDump } from '@/tools/text/read/od/format-od-dump.js';
 import { OdTool } from '@/tools/text/read/od-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BYTE_A = 0x41;
 const BYTE_LOW = 0x01;
@@ -21,8 +19,8 @@ it('formats od rows with padding, offsets, and printable ASCII', (): void => {
       BYTE_DEL,
       BYTE_B,
     ]),
-    ZERO,
-    TWO,
+    Digits.zero,
+    Digits.two,
   );
   expect(lines).toEqual([
     '00000000: 4101   A.',
@@ -30,13 +28,13 @@ it('formats od rows with padding, offsets, and printable ASCII', (): void => {
   ]);
   expect(dumper.format(
     Buffer.from('B'),
-    ZERO,
-    TWO,
+    Digits.zero,
+    Digits.two,
   )).toEqual(['00000000: 42     B']);
   expect(dumper.format(
-    Buffer.alloc(ZERO),
-    ZERO,
-    TWO,
+    Buffer.alloc(Digits.zero),
+    Digits.zero,
+    Digits.two,
   )).toEqual([]);
 });
 
@@ -49,7 +47,7 @@ it('dumps stdin with default width and offset', async (): Promise<void> => {
       textToolSupport.stdin('AB'),
     );
     expect(textToolSupport.text(piped)).toMatch(/^00000000: 4142 +AB\n$/u);
-    expect(piped.metadata).toEqual({ bytes: TWO });
+    expect(piped.metadata).toEqual({ bytes: Digits.two });
   });
 });
 
@@ -58,16 +56,16 @@ it('dumps files with offsets, lengths, and clamped slices', async (): Promise<vo
     await fixture.write('data.bin', 'ABCDE');
     const tool = new OdTool();
     const sliced = await textToolSupport.run(tool, ctx, {
-      length: TWO,
-      offset: ONE,
+      length: Digits.two,
+      offset: Digits.one,
       paths: ['data.bin'],
-      width: TWO,
+      width: Digits.two,
     });
     expect(textToolSupport.text(sliced)).toBe('00000001: 4243   BC\n');
-    expect(sliced.metadata).toEqual({ bytes: TWO });
+    expect(sliced.metadata).toEqual({ bytes: Digits.two });
     const clamped = await textToolSupport.run(tool, ctx, {
-      length: TWO + TWO,
-      offset: TWO + ONE,
+      length: Digits.two + Digits.two,
+      offset: Digits.two + Digits.one,
       paths: ['data.bin'],
     });
     expect(textToolSupport.text(clamped)).toMatch(/^00000003: 4445 +DE\n$/u);

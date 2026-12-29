@@ -1,5 +1,4 @@
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 
 const NEWLINE = '\n';
 
@@ -7,7 +6,7 @@ const NEWLINE = '\n';
 export class LineWrapper {
   private readonly newline: string = NEWLINE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public wrap(encoded: string, width: number): string {
     if (width > this.zero) {

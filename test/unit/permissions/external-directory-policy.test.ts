@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { externalDirectoryPolicySupport } from '@support/permissions/external-directory-policy-support.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('derives existing external roots from permission rules', async (): Promise<void> => {
   await externalDirectoryPolicySupport.withSeededPolicy(async (policy, root): Promise<void> => {
@@ -13,7 +13,7 @@ it('derives existing external roots from permission rules', async (): Promise<vo
       ]): Promise<void> => {
         const rules: PermissionRule[] = externalDirectoryPolicySupport.expandRules(specs, root);
         const expanded: string[] = externalDirectoryPolicySupport.expandExpectedList(expected, root);
-        expect(await policy.roots(rules, TWO), name).toEqual(expanded);
+        expect(await policy.roots(rules, Digits.two), name).toEqual(expanded);
       },
     ));
   });
@@ -27,7 +27,7 @@ it('filters permission roots to existing canonical directories', async (): Promi
       externalDirectoryPolicySupport.rule('allow', `${fixture.link}/**`),
       externalDirectoryPolicySupport.rule('allow', `${fixture.missing}/**`),
     ];
-    expect(await policy.roots(rules, TWO)).toEqual([fixture.dir]);
-    expect(await policy.roots([], TWO)).toEqual([]);
+    expect(await policy.roots(rules, Digits.two)).toEqual([fixture.dir]);
+    expect(await policy.roots([], Digits.two)).toEqual([]);
   });
 });

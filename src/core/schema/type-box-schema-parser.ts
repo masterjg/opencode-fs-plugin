@@ -1,13 +1,11 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../support/errors/fs-error.js';
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
-import { ONE } from '../support/numbers/digits/one.js';
 import type { Ro } from '../support/readonly/ro.js';
-
 import type { SchemaParser } from '../contracts/schema-parser.js';
 import type { TSchema } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import type { ValueError } from '@sinclair/typebox/errors';
-import { ZERO } from '../support/numbers/digits/zero.js';
 
 const { Check: checkSchema, Errors: schemaErrors } = Value;
 
@@ -27,7 +25,7 @@ export class TypeBoxSchemaParser implements SchemaParser {
       return raw;
     }
     const details: string = Array.from(schemaErrors(checkedSchema, raw))
-      .slice(ZERO, ONE)
+      .slice(Digits.zero, Digits.one)
       .map((first: Ro<ValueError>): string => `: ${first.path}: ${first.message}`)
       .join('');
     throw new FsError(`Invalid ${label}${details}`, 'invalid');

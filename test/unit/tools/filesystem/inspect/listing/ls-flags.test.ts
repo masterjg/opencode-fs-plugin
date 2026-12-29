@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const MODE_EXEC = 0o755;
 
@@ -51,7 +51,7 @@ it('filters names with hide and ignore patterns', async (): Promise<void> => {
 
 it('formats long listings with size, inode, and human columns', async (): Promise<void> => {
   await lsSupport.withFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha', 'x'.repeat(KIBIBYTE));
+    await fixture.write('alpha', 'x'.repeat(Values.kibibyte));
     const tool = new LsTool();
     const long = await fixture.run(tool, {
       long: true,

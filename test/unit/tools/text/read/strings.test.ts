@@ -1,16 +1,14 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ExtractStrings } from '@/tools/text/read/strings/extract-strings.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { StringsTool } from '@/tools/text/read/strings-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('extracts printable ASCII runs and handles no matches', (): void => {
   const extractor = new ExtractStrings();
-  expect(extractor.extract(Buffer.from([ZERO, ONE]), TWO)).toBe('');
-  expect(extractor.extract(Buffer.from('\x00ab\x01abc'), TWO)).toBe('ab\nabc\n');
+  expect(extractor.extract(Buffer.from([Digits.zero, Digits.one]), Digits.two)).toBe('');
+  expect(extractor.extract(Buffer.from('\x00ab\x01abc'), Digits.two)).toBe('ab\nabc\n');
 });
 
 it('extracts strings from stdin with default length', async (): Promise<void> => {
@@ -23,7 +21,7 @@ it('extracts strings from stdin with default length', async (): Promise<void> =>
       textToolSupport.stdin('abcd'),
     );
     expect(textToolSupport.text(piped)).toBe('abcd\n');
-    expect(piped.metadata).toEqual({ files: ZERO });
+    expect(piped.metadata).toEqual({ files: Digits.zero });
   });
 });
 
@@ -33,11 +31,11 @@ it('extracts strings from files and exposes tool metadata', async (): Promise<vo
     await fixture.write('b.bin', 'abcdef');
     const tool = new StringsTool();
     const files = await textToolSupport.run(tool, ctx, {
-      minLength: TWO,
+      minLength: Digits.two,
       paths: ['a.bin', 'b.bin'],
     });
     expect(textToolSupport.text(files)).toBe('xy\nabcdef\n');
-    expect(files.metadata).toEqual({ files: TWO });
+    expect(files.metadata).toEqual({ files: Digits.two });
     toolMetadataSupport.assert(
       tool,
       'strings',

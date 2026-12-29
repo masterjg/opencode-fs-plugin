@@ -1,9 +1,5 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BYTE_COUNT = 256;
 const DIGIT_END = 57;
@@ -32,21 +28,21 @@ export class SetParser {
 
   private readonly lowerStart: number = LOWER_START;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly spaceEnd: number = SPACE_END;
 
   private readonly spaceStart: number = SPACE_START;
 
-  private readonly three: number = THREE;
+  private readonly three: number = Digits.three;
 
-  private readonly two: number = TWO;
+  private readonly two: number = Digits.two;
 
   private readonly upperEnd: number = UPPER_END;
 
   private readonly upperStart: number = UPPER_START;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public complement(set: readonly string[]): string[] {
     const output: string[] = [];

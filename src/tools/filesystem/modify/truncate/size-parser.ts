@@ -1,10 +1,8 @@
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
-
-const NEGATIVE_ONE: number = -ONE;
+const NEGATIVE_ONE: number = -Digits.one;
 
 /** Parses absolute and relative truncate size strings. */
 export class SizeParser {
@@ -22,10 +20,10 @@ export class SizeParser {
     if (typeof size === 'undefined') {
       return referenceSize;
     }
-    const first: string = size.slice(ZERO, ONE);
+    const first: string = size.slice(Digits.zero, Digits.one);
     const signed: boolean = first === '+' || first === '-';
-    const sign: number = first === '-' ? NEGATIVE_ONE : ONE;
-    const magnitude: number = this.text.parseSize(signed ? size.slice(ONE) : size);
+    const sign: number = first === '-' ? NEGATIVE_ONE : Digits.one;
+    const magnitude: number = this.text.parseSize(signed ? size.slice(Digits.one) : size);
     const delta: number = sign * magnitude;
     return signed ? current + delta : magnitude;
   }

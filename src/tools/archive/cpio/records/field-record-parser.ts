@@ -1,25 +1,13 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-
 import type { FieldRecord as CpioFieldRecord } from './field-record.js';
-
 import type { Fields as CpioHeaderFields } from '../header/fields.js';
 import type { Radix as CpioRadix } from './radix.js';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NumberCpioFieldParser } from './number-cpio-field-parser.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SEVEN } from '@/core/support/numbers/digits/seven.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWELVE } from '@/core/support/numbers/values/twelve.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const FIELD_WIDTH = 8;
 const NINE = 9;
@@ -36,7 +24,7 @@ const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;
 export class FieldRecordParser {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
-  private readonly eight: typeof EIGHT = EIGHT;
+  private readonly eight: typeof Digits.eight = Digits.eight;
 
   private readonly eleven: number = ELEVEN;
 
@@ -60,11 +48,11 @@ export class FieldRecordParser {
 
   private readonly octalMask: number = OCTAL_170000;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly sixteen: typeof SIXTEEN = SIXTEEN;
+  private readonly sixteen: typeof Values.sixteen = Values.sixteen;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public nameFits(data: Buf, offset: number, size: number): boolean {
     const start: number = offset + this.headerLength;
@@ -77,19 +65,19 @@ export class FieldRecordParser {
     const radix: CpioRadix = preferred ?? this.detectRadix(data, offset);
     const read = this.fieldReader(data, offset);
     const fields: CpioHeaderFields = [
-      read(radix, ZERO),
-      read(radix, ONE),
-      read(radix, TWO),
-      read(radix, THREE),
-      read(radix, FOUR),
-      read(radix, FIVE),
-      read(radix, SIX),
-      read(radix, SEVEN),
-      read(radix, EIGHT),
+      read(radix, Digits.zero),
+      read(radix, Digits.one),
+      read(radix, Digits.two),
+      read(radix, Digits.three),
+      read(radix, Digits.four),
+      read(radix, Digits.five),
+      read(radix, Digits.six),
+      read(radix, Digits.seven),
+      read(radix, Digits.eight),
       read(radix, this.nine),
-      read(radix, TEN),
+      read(radix, Values.ten),
       read(radix, this.eleven),
-      read(radix, TWELVE),
+      read(radix, Values.twelve),
     ];
     return {
       fields,

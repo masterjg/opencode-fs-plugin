@@ -1,12 +1,11 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import { SetParser as TrSetParser } from '@/tools/text/transform/tr/set-parser.js';
 import { TextTranslator as TrTextTranslator } from '@/tools/text/transform/tr/text-translator.js';
 import { TrTool } from '@/tools/text/transform/tr-tool.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const COMPLEMENT_LENGTH = 254;
 
@@ -54,8 +53,8 @@ it('expands tr character classes and complements', (): void => {
   expect(parser.expand('[:lower:]').join('')).toBe('abcdefghijklmnopqrstuvwxyz');
   expect(parser.expand('[:upper:]').join('')).toBe('ABCDEFGHIJKLMNOPQRSTUVWXYZ');
   const spaces = parser.expand('[:space:]');
-  expect(spaces.at(ZERO)).toBe('\t');
-  expect(spaces.at(-ONE)).toBe(' ');
+  expect(spaces.at(Digits.zero)).toBe('\t');
+  expect(spaces.at(-Digits.one)).toBe(' ');
   expect(parser.complement(['a', 'b'])).toHaveLength(COMPLEMENT_LENGTH);
   expect(parser.complement(['a', 'b'])).not.toContain('a');
 });
@@ -127,7 +126,7 @@ it('translates tr files with replacement sets', async (): Promise<void> => {
       set2: 'x-z',
     });
     expect(textToolSupport.text(result)).toBe('xyz\n');
-    expect(result.metadata).toEqual({ lines: ONE });
+    expect(result.metadata).toEqual({ lines: Digits.one });
   });
 });
 

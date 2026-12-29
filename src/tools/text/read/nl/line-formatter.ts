@@ -1,9 +1,7 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Input as NlInput } from './input.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BLANK = ' ';
 const DEFAULT_SEPARATOR = '\t';
@@ -15,11 +13,11 @@ export class LineFormatter {
 
   private readonly defaultSeparator: string = DEFAULT_SEPARATOR;
 
-  private readonly defaultWidth: number = SIX;
+  private readonly defaultWidth: number = Digits.six;
 
   private readonly newline: string = NEWLINE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public format(
     line: Ro<TextLine>,

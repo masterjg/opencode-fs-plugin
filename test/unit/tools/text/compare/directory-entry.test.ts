@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { Entry as DiffDirectoryEntry } from '@/tools/text/compare/diff/directory/entry.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('collects directory names with and without excludes', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
@@ -15,15 +14,15 @@ it('collects directory names with and without excludes', async (): Promise<void>
       ctx,
       {
         exclude: ['s*'],
-        left: dirs[ZERO] ?? '',
-        right: dirs[ONE] ?? '',
+        left: dirs[Digits.zero] ?? '',
+        right: dirs[Digits.one] ?? '',
       },
       dirs,
     );
     expect([...filtered]).toEqual(['a.txt', 'b.txt']);
     const all = await entries.collectNames(
       ctx,
-      { left: dirs[ZERO] ?? '', right: dirs[ONE] ?? '' },
+      { left: dirs[Digits.zero] ?? '', right: dirs[Digits.one] ?? '' },
       dirs,
     );
     expect([...all].sort()).toEqual([
@@ -56,7 +55,7 @@ it('reads regular files and authorizes symlink referents', async (): Promise<voi
     expect((await entries.readFile(ctx, `${fixture.root}/left/a.txt`)).toString()).toBe('a');
     const link = await fixture.link('link.txt', 'left/a.txt');
     expect((await entries.readFile(ctx, link)).toString()).toBe('a');
-    expect(permission.requests).toHaveLength(ONE);
-    expect(permission.requests.at(ZERO)?.at(ZERO)?.boundary).toBe(`${fixture.root}/left`);
+    expect(permission.requests).toHaveLength(Digits.one);
+    expect(permission.requests.at(Digits.zero)?.at(Digits.zero)?.boundary).toBe(`${fixture.root}/left`);
   });
 });

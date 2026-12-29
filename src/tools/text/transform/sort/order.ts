@@ -1,6 +1,6 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ParseSortKey } from './parse-sort-key.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Input as SortInput } from './input.js';
@@ -9,7 +9,6 @@ import type { OrderServices as SortOrderServices } from './order-services.js';
 import type { RowsFunction as SortRowsFunction } from './rows-function.js';
 import { ValueOrder as SortValueOrder } from './value-order.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Reads sort records and orders or checks them. */
 export class Order {
@@ -19,7 +18,7 @@ export class Order {
 
   private readonly results: Ro<BufferResultFactory>;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(services: Ro<SortOrderServices>) {
     this.keyParser = services.keyParser;
@@ -33,19 +32,19 @@ export class Order {
     input: Ro<SortInput>,
     keys: Ro<SortKeySpec[]> | undefined,
   ): ToolResult {
-    for (let index: number = ONE; index < rows.length; index += ONE) {
+    for (let index: number = Digits.one; index < rows.length; index += Digits.one) {
       if (this.orderer.compare(
-        String(rows[index - ONE]),
+        String(rows[index - Digits.one]),
         String(rows[index]),
         input,
         keys,
       ) > this.zero) {
-        const line: number = index + ONE;
+        const line: number = index + Digits.one;
         const message: string = input.checkQuiet ?? false ? '' : `sort: disorder at line ${String(line)}\n`;
         return this.results.text(message, {
           checked: false,
           line,
-        }, ONE);
+        }, Digits.one);
       }
     }
     return this.results.text('', { checked: true });

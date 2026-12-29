@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { LineWrapper as FoldLineWrapper } from '@/tools/text/transform/fold/line-wrapper.js';
 import { FoldTool } from '@/tools/text/transform/fold-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 const WIDTH_TEN = 10;
@@ -74,7 +74,7 @@ it('wraps fold files with default options', async (): Promise<void> => {
       paths: ['lines.txt'],
     });
     expect(textToolSupport.text(result)).toBe('hello\n');
-    expect(result.metadata).toEqual({ lines: ONE });
+    expect(result.metadata).toEqual({ lines: Digits.one });
   });
 });
 

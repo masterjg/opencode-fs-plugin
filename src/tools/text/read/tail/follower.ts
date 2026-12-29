@@ -1,18 +1,17 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
-import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Stats } from 'node:fs';
 import type { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';
-
 import type { Options as TailFollowOptions } from './follow/options.js';
 import type { Run as TailFollowRun } from './follow/run.js';
 import type { State as TailFollowState } from './follow/state.js';
 import type { Input as TailInput } from './input.js';
 import type { Range as TailRange } from './range.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const DEFAULT_INTERVAL_MS = 250;
 const DEFAULT_TIMEOUT_MS = 10000;
@@ -25,7 +24,7 @@ const MIN_TIMEOUT_MS = 100;
 export class Follower {
   private readonly buffer: TailBufferSlicer;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(buffer: TailBufferSlicer) {
     this.buffer = buffer;
@@ -45,7 +44,7 @@ export class Follower {
         MAX_INTERVAL_MS,
         Math.max(MIN_INTERVAL_MS, input.intervalMs ?? DEFAULT_INTERVAL_MS),
       ),
-      maxBytes: input.maxBytes ?? KIBIBYTE * KIBIBYTE,
+      maxBytes: input.maxBytes ?? Values.kibibyte * Values.kibibyte,
       timeoutMs: Math.min(
         MAX_TIMEOUT_MS,
         Math.max(MIN_TIMEOUT_MS, input.timeoutMs ?? DEFAULT_TIMEOUT_MS),

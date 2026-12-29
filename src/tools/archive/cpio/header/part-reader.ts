@@ -1,12 +1,10 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FieldRecordParser as CpioFieldRecordParser } from '../records/field-record-parser.js';
-
 import type { Parts as CpioHeaderParts } from './parts.js';
 import type { Span as CpioMemberSpan } from '../member/span.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FourByteCpioPadding } from '../records/four-byte-cpio-padding.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 
 const HEADER_LENGTH = 110;
 
@@ -16,7 +14,7 @@ export class PartReader {
 
   private readonly headerLength: number = HEADER_LENGTH;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly padding: FourByteCpioPadding = new FourByteCpioPadding();
 

@@ -1,6 +1,5 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../support/errors/fs-error.js';
-
-import { ZERO } from '../support/numbers/digits/zero.js';
 
 const NUL_BYTE = '\0';
 
@@ -10,7 +9,7 @@ export class StrictOptionEntryParser {
 
   private readonly nulByte: string = NUL_BYTE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public entries(raw: unknown, message: string): readonly unknown[] {
     if (typeof raw === 'undefined') {

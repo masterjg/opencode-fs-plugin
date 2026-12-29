@@ -1,23 +1,21 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { findSupport } from '@support/tools/search/find-support.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('applies maxDepth, minDepth, root matching', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const base = { paths: ['tree'] };
-    const rootOnly = await findSupport.invoke(fixture, { ...base, maxDepth: ZERO });
+    const rootOnly = await findSupport.invoke(fixture, { ...base, maxDepth: Digits.zero });
     expect(findSupport.text(rootOnly)).toBe('tree\n');
-    expect(rootOnly.metadata).toEqual({ found: ONE });
+    expect(rootOnly.metadata).toEqual({ found: Digits.one });
     const rootMissBase = { ...base, name: 'none' };
-    const rootMiss = await findSupport.invoke(fixture, { ...rootMissBase, maxDepth: ZERO });
+    const rootMiss = await findSupport.invoke(fixture, { ...rootMissBase, maxDepth: Digits.zero });
     expect(findSupport.text(rootMiss)).toBe('');
-    const shallow = await findSupport.invoke(fixture, { ...base, maxDepth: ONE });
+    const shallow = await findSupport.invoke(fixture, { ...base, maxDepth: Digits.one });
     const shallowLines = findSupport.lines(shallow);
     expect(shallowLines).toContain(findSupport.path(fixture, 'tree/a.txt'));
     expect(shallowLines).not.toContain(findSupport.path(fixture, 'tree/sub/c.txt'));
-    const deep = await findSupport.invoke(fixture, { ...base, minDepth: TWO });
+    const deep = await findSupport.invoke(fixture, { ...base, minDepth: Digits.two });
     const deepLines = findSupport.lines(deep);
     expect(deepLines).toContain(findSupport.path(fixture, 'tree/sub/c.txt'));
     expect(deepLines).not.toContain(findSupport.path(fixture, 'tree/a.txt'));
@@ -40,7 +38,7 @@ it('supports path aliases, default paths, and print0 output', async (): Promise<
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const single = await findSupport.invoke(fixture, { path: 'tree/a.txt' });
     expect(findSupport.text(single)).toBe('tree/a.txt\n');
-    expect(single.metadata).toEqual({ found: ONE });
+    expect(single.metadata).toEqual({ found: Digits.one });
     const defaultPaths = await findSupport.invoke(fixture, { name: 'a.txt' });
     expect(findSupport.lines(defaultPaths)).toContain(findSupport.path(fixture, 'tree/a.txt'));
     const filePath = findSupport.path(fixture, 'tree/a.txt');
@@ -58,9 +56,9 @@ it('supports printf and explicit print output', async (): Promise<void> => {
     const base = { name: 'a.txt', paths: ['tree'] };
     const printf = await findSupport.invoke(fixture, { ...base, printf: '%p\n' });
     expect(findSupport.text(printf)).toBe(`${filePath}\n`);
-    expect(printf.metadata).toEqual({ found: ONE });
+    expect(printf.metadata).toEqual({ found: Digits.one });
     const explicitPrint = await findSupport.invoke(fixture, { ...base, action: 'print' });
-    expect(explicitPrint.metadata).toEqual({ found: ONE });
+    expect(explicitPrint.metadata).toEqual({ found: Digits.one });
   });
 });
 

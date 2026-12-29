@@ -6,11 +6,10 @@ import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-suppo
 import { PermissionFailure as CurlPermissionFailure } from '@/tools/system/curl/transfer/permission-failure.js';
 import { RequestBuilder as CurlRequestBuilder } from '@/tools/system/curl/request-builder.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const DATA = Buffer.from('hello world\n');
 const SHA256 = crypto.createHash('sha256').update(DATA)
@@ -56,7 +55,7 @@ it('builds JSON bodies and preserves explicit content types', (): void => {
   const customHeaders = curlFetchSupport.headers([['Content-Type', 'application/vnd.test+json']]);
   const custom = builder.prepare({
     headers: customHeaders,
-    json: [ONE, TWO],
+    json: [Digits.one, Digits.two],
     method: 'POST',
     url: 'http://example.test/',
   });

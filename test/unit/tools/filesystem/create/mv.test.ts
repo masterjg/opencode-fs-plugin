@@ -1,10 +1,8 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { MvTool } from '@/tools/filesystem/create/mv-tool.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import { toolSupport as writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('moves files into nested paths with verbose reporting', async (): Promise<void> => {
   await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
@@ -14,7 +12,7 @@ it('moves files into nested paths with verbose reporting', async (): Promise<voi
       verbose: true,
     });
     expect(writeFixtureSupport.text(nested)).toBe(`'alpha.txt' -> '${fixture.root}/nested/out.txt'`);
-    expect(nested.metadata).toEqual({ moved: ONE });
+    expect(nested.metadata).toEqual({ moved: Digits.one });
     expect(await fixture.exists('alpha.txt')).toBe(false);
     expect(await fixture.read('nested/out.txt')).toBe('alpha');
   });
@@ -29,7 +27,7 @@ it('moves single and multiple sources into a directory', async (): Promise<void>
       destination: 'folder',
       source: 'alpha.txt',
     });
-    expect(single.metadata).toEqual({ moved: ONE });
+    expect(single.metadata).toEqual({ moved: Digits.one });
     expect(await fixture.read('folder/alpha.txt')).toBe('alpha');
     await fixture.write('beta.txt', 'beta');
     await fixture.write('gamma.txt', 'gamma');
@@ -37,7 +35,7 @@ it('moves single and multiple sources into a directory', async (): Promise<void>
       destination: 'folder',
       sources: ['beta.txt', 'gamma.txt'],
     });
-    expect(multiple.metadata).toEqual({ moved: TWO });
+    expect(multiple.metadata).toEqual({ moved: Digits.two });
     expect(await fixture.read('folder/beta.txt')).toBe('beta');
     expect(await fixture.read('folder/gamma.txt')).toBe('gamma');
   });
@@ -51,7 +49,7 @@ it('skips existing destinations under no-clobber', async (): Promise<void> => {
       noClobber: true,
       source: 'alpha.txt',
     });
-    expect(skipped.metadata).toEqual({ moved: ZERO });
+    expect(skipped.metadata).toEqual({ moved: Digits.zero });
     expect(await fixture.read('existing.txt')).toBe('old');
     expect(await fixture.read('alpha.txt')).toBe('alpha');
   });
@@ -68,7 +66,7 @@ it.each([false, true])('handles update moves when sourceNewer is %s', async (sou
       source: 'alpha.txt',
       update: true,
     });
-    expect(result.metadata).toEqual({ moved: sourceNewer ? ONE : ZERO });
+    expect(result.metadata).toEqual({ moved: sourceNewer ? Digits.one : Digits.zero });
     expect(await fixture.read('existing.txt')).toBe(sourceNewer ? 'alpha' : 'old-content');
   });
 });
@@ -84,7 +82,7 @@ it('filters verbose output to moved paths and silences non-verbose runs', async 
       sources: ['beta.txt', 'alpha.txt'],
       verbose: true,
     });
-    expect(partial.metadata).toEqual({ moved: ONE });
+    expect(partial.metadata).toEqual({ moved: Digits.one });
     expect(writeFixtureSupport.text(partial)).toBe(`'alpha.txt' -> '${fixture.root}/dest/alpha.txt'`);
     const quiet = await mv.invoke({
       destination: 'quiet.txt',
@@ -104,13 +102,13 @@ it('replaces existing files and moves dangling symlink sources', async (): Promi
       destination: 'replaced.txt',
       source: 'alpha.txt',
     });
-    expect(replaced.metadata).toEqual({ moved: ONE });
+    expect(replaced.metadata).toEqual({ moved: Digits.one });
     expect(await fixture.read('replaced.txt')).toBe('alpha');
     const dangling = await mv.invoke({
       destination: 'replaced.txt',
       source: 'dangling',
     });
-    expect(dangling.metadata).toEqual({ moved: ONE });
+    expect(dangling.metadata).toEqual({ moved: Digits.one });
     expect((await fixture.lstat('replaced.txt')).isSymbolicLink()).toBe(true);
   });
 });

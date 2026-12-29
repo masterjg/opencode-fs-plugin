@@ -3,22 +3,15 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import type { DecodedMember as CpioDecodedMember } from '../decoded-member.js';
 import type { FieldRecord as CpioFieldRecord } from '../records/field-record.js';
 import { FieldRecordParser as CpioFieldRecordParser } from '../records/field-record-parser.js';
-
 import type { Header as CpioHeader } from '../header/header.js';
 import { PartReader as CpioHeaderPartReader } from '../header/part-reader.js';
-
 import type { Parts as CpioHeaderParts } from '../header/parts.js';
-
 import type { Radix as CpioRadix } from '../records/radix.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const HEADER_LENGTH = 110;
 const MAGIC = '070701';
@@ -34,7 +27,7 @@ export class RecordDecoder {
 
   private readonly fields: CpioFieldRecordParser = new CpioFieldRecordParser();
 
-  private readonly five: typeof FIVE = FIVE;
+  private readonly five: typeof Digits.five = Digits.five;
 
   private readonly headerLength: number = HEADER_LENGTH;
 
@@ -46,19 +39,19 @@ export class RecordDecoder {
 
   private readonly octalFileTypeMask: number = FILE_TYPE_MASK;
 
-  private readonly one: typeof ONE = ONE;
+  private readonly one: typeof Digits.one = Digits.one;
 
   private readonly parts: CpioHeaderPartReader = new CpioHeaderPartReader();
 
   private readonly sizeIndex: typeof SIZE_INDEX = SIZE_INDEX;
 
-  private readonly three: typeof THREE = THREE;
+  private readonly three: typeof Digits.three = Digits.three;
 
   private readonly trailer: string = TRAILER;
 
-  private readonly two: typeof TWO = TWO;
+  private readonly two: typeof Digits.two = Digits.two;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public decode(
     data: Buf,

@@ -1,11 +1,9 @@
 import { expect, it } from 'vitest';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ShuffleShufLines } from '@/tools/text/transform/shuf/shuffle-shuf-lines.js';
 import { ShufTool } from '@/tools/text/transform/shuf-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('splits and shuffles delimited records with optional head limits', (): void => {
   const shuffler = new ShuffleShufLines();
@@ -17,9 +15,9 @@ it('splits and shuffles delimited records with optional head limits', (): void =
   expect(shuffler.shuffle(
     'a\nb\nc\n',
     '\n',
-    TWO,
-  )).toHaveLength(TWO);
-  expect(shuffler.shuffle('a\nb', '\n')).toHaveLength(TWO);
+    Digits.two,
+  )).toHaveLength(Digits.two);
+  expect(shuffler.shuffle('a\nb', '\n')).toHaveLength(Digits.two);
   expect([...shuffler.shuffle('a\0b\0', '\0')].sort()).toEqual(['a', 'b']);
   expect(shuffler.shuffle('', '\n')).toEqual([]);
 });
@@ -36,15 +34,15 @@ it('shuffles stdin and NUL records', async (): Promise<void> => {
     const rows = textToolSupport.text(piped).trimEnd()
       .split('\n');
     expect(rows.sort()).toEqual(['a', 'b']);
-    expect(piped.metadata).toEqual({ lines: TWO });
+    expect(piped.metadata).toEqual({ lines: Digits.two });
     const nul = await textToolSupport.run(
       tool,
       ctx,
-      { headCount: ONE, zeroTerminated: true },
+      { headCount: Digits.one, zeroTerminated: true },
       textToolSupport.stdin('a\0b\0'),
     );
     expect(['a\0', 'b\0']).toContain(textToolSupport.text(nul));
-    expect(nul.metadata).toEqual({ lines: ONE });
+    expect(nul.metadata).toEqual({ lines: Digits.one });
   });
 });
 
@@ -58,7 +56,7 @@ it('shuffles empty input and exposes tool metadata', async (): Promise<void> => 
       textToolSupport.stdin(''),
     );
     expect(textToolSupport.text(empty)).toBe('');
-    expect(empty.metadata).toEqual({ lines: ZERO });
+    expect(empty.metadata).toEqual({ lines: Digits.zero });
     toolMetadataSupport.assert(
       tool,
       'shuf',

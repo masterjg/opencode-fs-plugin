@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
 import { Order as SortOrder } from '@/tools/text/transform/sort/order.js';
@@ -19,7 +19,7 @@ const makeOrder = function makeOrder(): SortOrder {
 
 it('parses keys and reads separated records across chunks', async (): Promise<void> => {
   const order = makeOrder();
-  expect(order.parseKeys({ keys: ['2,2n'] })).toHaveLength(ONE);
+  expect(order.parseKeys({ keys: ['2,2n'] })).toHaveLength(Digits.one);
   expect(order.parseKeys({})).toBe(NO_VALUE);
   const split = textToolSupport.streamChunks([Buffer.from('a\nb'), Buffer.from('\nc\n')]);
   expect(await order.readRecords(split, '\n')).toEqual([
@@ -113,8 +113,10 @@ it('checks sortedness with success, disorder, and quiet output', (): void => {
     {},
     NO_VALUE,
   );
-  expect(disorder.exitCode).toBe(ONE);
-  expect(textToolSupport.text(disorder)).toBe('sort: disorder at line 2\n');
+  expect([disorder.exitCode, textToolSupport.text(disorder)]).toEqual([
+    Digits.one,
+    'sort: disorder at line 2\n',
+  ]);
   const quiet = order.checkRows(
     ['b', 'a'],
     { checkQuiet: true },

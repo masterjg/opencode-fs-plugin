@@ -1,27 +1,20 @@
 import { expect, it } from 'vitest';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SEVEN } from '@/core/support/numbers/digits/seven.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const bitwise = new IntegerBitwiseOperations();
 
 it('computes bitwise AND and OR for non-negative integers', (): void => {
-  expect(bitwise.and(SIX, THREE)).toBe(TWO);
-  expect(bitwise.and(ONE, ZERO)).toBe(ZERO);
-  expect(bitwise.or(FOUR, THREE)).toBe(SEVEN);
-  expect(bitwise.or(TWO, TWO)).toBe(TWO);
+  expect(bitwise.and(Digits.six, Digits.three)).toBe(Digits.two);
+  expect(bitwise.and(Digits.one, Digits.zero)).toBe(Digits.zero);
+  expect(bitwise.or(Digits.four, Digits.three)).toBe(Digits.seven);
+  expect(bitwise.or(Digits.two, Digits.two)).toBe(Digits.two);
 });
 
 it('computes masked complements and right shifts', (): void => {
-  expect(bitwise.complement(SEVEN, SEVEN)).toBe(ZERO);
-  expect(bitwise.complement(TWO, THREE)).toBe(ONE);
-  expect(bitwise.shiftRight(EIGHT, ONE)).toBe(FOUR);
-  expect(bitwise.shiftRight(TEN, TWO)).toBe(TWO);
+  expect(bitwise.complement(Digits.seven, Digits.seven)).toBe(Digits.zero);
+  expect(bitwise.complement(Digits.two, Digits.three)).toBe(Digits.one);
+  expect(bitwise.shiftRight(Digits.eight, Digits.one)).toBe(Digits.four);
+  expect(bitwise.shiftRight(Values.ten, Digits.two)).toBe(Digits.two);
 });

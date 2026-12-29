@@ -1,18 +1,16 @@
 import { createReadStream } from 'node:fs';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
-
-import { TEN } from '../../support/numbers/values/ten.js';
 import type { TextLineChunk } from './text-line-chunk.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Stream reader that collects, splits, and concatenates async buffer sources. */
 export class BufferedStreamReader {
   private readonly errors: ErrorNormalizer;
 
-  private readonly newline: string = String.fromCharCode(TEN);
+  private readonly newline: string = String.fromCharCode(Values.ten);
 
   public constructor(errors: ErrorNormalizer) {
     this.errors = errors;
@@ -23,11 +21,11 @@ export class BufferedStreamReader {
     limit: number = Number.POSITIVE_INFINITY,
   ): Promise<Buffer> {
     const chunks: Buffer[] = [];
-    let total: number = ZERO;
+    let total: number = Digits.zero;
     for await (const chunk of stream) {
       const data: Buffer = this.asBufferChunk(chunk);
       if (total + data.length > limit) {
-        chunks.push(data.subarray(ZERO, Math.max(ZERO, limit - total)));
+        chunks.push(data.subarray(Digits.zero, Math.max(Digits.zero, limit - total)));
         break;
       }
       chunks.push(data);
@@ -40,7 +38,7 @@ export class BufferedStreamReader {
     paths: readonly string[],
     stdin?: Ro<AsyncIterable<Buffer>>,
   ): AsyncGenerator<Buffer> {
-    if (paths.length > ZERO) {
+    if (paths.length > Digits.zero) {
       yield *this.readFiles(paths);
       return;
     }
@@ -56,15 +54,15 @@ export class BufferedStreamReader {
       buffer += chunk.toString('utf8');
       for (;;) {
         const index: number = buffer.indexOf(this.newline);
-        if (index < ZERO) {
+        if (index < Digits.zero) {
           break;
         }
-        const line: Ro<TextLineChunk> = { newline: true, text: buffer.slice(ZERO, index) };
+        const line: Ro<TextLineChunk> = { newline: true, text: buffer.slice(Digits.zero, index) };
         yield line;
-        buffer = buffer.slice(index + ONE);
+        buffer = buffer.slice(index + Digits.one);
       }
     }
-    if (buffer.length > ZERO) {
+    if (buffer.length > Digits.zero) {
       const tail: Ro<TextLineChunk> = { newline: false, text: buffer };
       yield tail;
     }

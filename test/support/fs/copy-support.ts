@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { BoundedDirectoryCopier } from '@/core/fs/copy/operations/bounded-directory-copier.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { errorSupport } from '@support/error-support.js';
@@ -10,7 +11,6 @@ import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operati
 import { LimitedOptionalLstatReader } from '@/core/fs/copy/policy/limited-optional-lstat-reader.js';
 import { ModeTimeMetadataPreserver } from '@/core/fs/copy/entries/mode-time-metadata-preserver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { RecursiveTreeCopier } from '@/core/fs/copy/operations/recursive-tree-copier.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -20,7 +20,6 @@ import { RuntimeSourceStatsReader } from '@/core/fs/copy/entries/runtime-source-
 import { SafeCopyPolicy } from '@/core/fs/copy/policy/safe-copy-policy.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SymlinkTargetCopier } from '@/core/fs/copy/operations/symlink-target-copier.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface CopyStorageServices {
   readonly calls: ErrorMappingFsCallRunner;
@@ -157,11 +156,11 @@ const withCopyFixture = async (
 };
 
 const counter = (): { readonly count: () => number; readonly onSkip: () => void } => {
-  let count: number = ZERO;
+  let count: number = Digits.zero;
   return {
     count: (): number => count,
     onSkip: (): void => {
-      count += ONE;
+      count += Digits.one;
     },
   };
 };

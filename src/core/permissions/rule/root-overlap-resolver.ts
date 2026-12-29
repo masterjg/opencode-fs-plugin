@@ -1,6 +1,5 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { RootPatternExtractor as WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 const ROOT_PATH = '/';
 const GLOB_SUFFIX: RegExp = /[?*][\s\S]*$/u;
@@ -25,7 +24,7 @@ export class RootOverlapResolver {
   }
 
   private static prefixOverlap(prefix: string, root: string): boolean {
-    if (prefix.length === ZERO) {
+    if (prefix.length === Digits.zero) {
       return true;
     }
     const rooted: string = root === ROOT_PATH ? ROOT_PATH : `${root}${ROOT_PATH}`;

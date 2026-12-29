@@ -1,10 +1,9 @@
 import type { Result as CurlHttpResult } from './result.js';
 import type { Input as CurlInput } from '../input.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const HTTP_REDIRECT_MAX = 400;
 const HTTP_REDIRECT_MIN = 300;
@@ -37,7 +36,7 @@ export class StatusChecker {
       response.statusText,
       `for ${result.finalUrl}`,
     ].join(' ');
-    const message: string = snippet.length > ZERO ? `${base}: ${snippet}` : base;
+    const message: string = snippet.length > Digits.zero ? `${base}: ${snippet}` : base;
     throw new FsError(message, 'io');
   }
 
@@ -60,12 +59,11 @@ export class StatusChecker {
     errors: Ro<FsErrorMapper>,
   ): Promise<string> {
     const chunks: Buffer[] = [];
-    let total: number = ZERO;
+    let total: number = Digits.zero;
     try {
       for await (const chunk of body) {
-        const data: Buffer = Buffer.from(chunk);
-        chunks.push(data);
-        total += data.length;
+        chunks.push(Buffer.from(chunk));
+        total += chunk.byteLength;
         if (total >= this.snippetBytes) {
           break;
         }
@@ -73,7 +71,7 @@ export class StatusChecker {
     } catch (error: unknown) {
       throw errors.map(error);
     }
-    return Buffer.concat(chunks).subarray(ZERO, this.snippetBytes)
+    return Buffer.concat(chunks).subarray(Digits.zero, this.snippetBytes)
       .toString('utf8')
       .trim();
   }

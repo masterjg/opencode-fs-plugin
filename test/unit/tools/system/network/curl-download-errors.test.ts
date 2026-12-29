@@ -2,9 +2,8 @@ import { expect, it } from 'vitest';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const URL_TEXT = 'http://example.test/text';
 const TEXT = 'hello world\n';
@@ -49,7 +48,7 @@ it('cleans temporary files when downloaded bodies exceed maxBytes', async (): Pr
     const directory: string = await fixture.mkdir('out');
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
     await call.fail({
-      maxBytes: FIVE,
+      maxBytes: Digits.five,
       output: 'out/big.txt',
       url: URL_TEXT,
     }, { code: 'invalid' });
@@ -65,7 +64,7 @@ it('cleans temporary files when response streams fail during downloads', async (
     const failure = await call.error({ output: 'out/file.txt', url: URL_TEXT });
     expect(failure).toMatchObject({ code: 'io' });
     expect(failure.message).toContain('download broke');
-    expect(await fixture.runtime.fs.readdir(directory)).toHaveLength(ZERO);
+    expect(await fixture.runtime.fs.readdir(directory)).toHaveLength(Digits.zero);
   });
 });
 

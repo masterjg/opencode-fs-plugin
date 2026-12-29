@@ -1,10 +1,8 @@
-
 import type { Input as ChmodInput } from './input.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -12,6 +10,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Runtime-backed chmod mode computation and quiet application. */
 export class ModeApplier extends RuntimeService {
@@ -102,7 +101,7 @@ export class ModeApplier extends RuntimeService {
   private currentMode(stats: Ro<Stats>): number {
     return this.bitwise.and(
       this.numbers.toNumber(stats.mode),
-      OCTAL_7777,
+      Values.octal7777,
     );
   }
 

@@ -1,15 +1,13 @@
-import { ONE } from '@/core/support/numbers/digits/one.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { MatchOptions as PgrepMatchOptions } from '@/tools/system/pgrep/match-options.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Matches and orders processes for pgrep. */
 export class ProcessMatcher {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public match(rows: readonly ProcessInfo[], options: Ro<PgrepMatchOptions>): ProcessInfo[] {
     const found: ProcessInfo[] = rows

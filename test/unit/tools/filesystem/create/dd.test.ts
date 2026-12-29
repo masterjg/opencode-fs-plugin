@@ -3,33 +3,35 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { DdData as CopyDdData } from '@/tools/filesystem/create/dd/copy/dd-data.js';
 import { ddSupport } from '@support/tools/filesystem/dd-support.js';
 import { DdTool } from '@/tools/filesystem/create/dd-tool.js';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ParseDdCount } from '@/tools/filesystem/create/dd/parse-dd-count.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+
+/** Expected metadata for two-byte stdin streams. */
+const STDIN_METADATA = {
+  blockSize: Digits.two,
+  bytes: Digits.two,
+  records: Digits.one,
+};
 
 const DEFAULT_BLOCK_SIZE = 512;
 
 it('calculates dd budgets with defaults and explicit options', (): void => {
   const calculator = new ParseDdCount();
-  expect(calculator.budget({}, FOUR)).toEqual({
+  expect(calculator.budget({}, Digits.four)).toEqual({
     maxBytes: Number.POSITIVE_INFINITY,
-    seekBytes: ZERO,
-    skipBytes: ZERO,
+    seekBytes: Digits.zero,
+    skipBytes: Digits.zero,
   });
   expect(calculator.budget({
-    count: TWO,
-    seek: ONE,
-    skip: TWO,
-  }, FOUR)).toEqual({
-    maxBytes: EIGHT,
-    seekBytes: FOUR,
-    skipBytes: EIGHT,
+    count: Digits.two,
+    seek: Digits.one,
+    skip: Digits.two,
+  }, Digits.four)).toEqual({
+    maxBytes: Digits.eight,
+    seekBytes: Digits.four,
+    skipBytes: Digits.eight,
   });
 });
 
@@ -38,13 +40,13 @@ it('copies with skip and max limits', async (): Promise<void> => {
   const limited = await copier.copy(
     textToolSupport.streamChunks([Buffer.from('ab'), Buffer.from('cdefgh')]),
     {
-      maxBytes: FOUR,
-      seekBytes: ZERO,
-      skipBytes: TWO,
+      maxBytes: Digits.four,
+      seekBytes: Digits.zero,
+      skipBytes: Digits.two,
     },
     new AbortController().signal,
   );
-  expect(limited.copied).toBe(FOUR);
+  expect(limited.copied).toBe(Digits.four);
   expect(limited.chunks.map((chunk: Buf): string => chunk.toString()).join('')).toBe('cdef');
 });
 
@@ -54,18 +56,18 @@ it('copies unbounded data and aborts on a cancelled signal', async (): Promise<v
     textToolSupport.streamChunks([Buffer.from('xyz')]),
     {
       maxBytes: Number.POSITIVE_INFINITY,
-      seekBytes: ZERO,
-      skipBytes: ZERO,
+      seekBytes: Digits.zero,
+      skipBytes: Digits.zero,
     },
     new AbortController().signal,
   );
-  expect(unbounded.copied).toBe(THREE);
+  expect(unbounded.copied).toBe(Digits.three);
   await expect(copier.copy(
     textToolSupport.streamChunks([Buffer.from('a')]),
     {
-      maxBytes: ONE,
-      seekBytes: ZERO,
-      skipBytes: ZERO,
+      maxBytes: Digits.one,
+      seekBytes: Digits.zero,
+      skipBytes: Digits.zero,
     },
     AbortSignal.abort(),
   )).rejects.toMatchObject({ code: 'interrupted' });
@@ -74,17 +76,13 @@ it('copies unbounded data and aborts on a cancelled signal', async (): Promise<v
 it('copies stdin to stdout with seek padding', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const result = await ddSupport.runStdin(ctx, {
-      blockSize: TWO,
-      count: ONE,
-      seek: ONE,
-      skip: ONE,
+      blockSize: Digits.two,
+      count: Digits.one,
+      seek: Digits.one,
+      skip: Digits.one,
     }, 'abcdef');
-    expect(result.stdout.equals(Buffer.concat([Buffer.alloc(TWO), Buffer.from('cd')]))).toBe(true);
-    expect(result.metadata).toEqual({
-      blockSize: TWO,
-      bytes: TWO,
-      records: ONE,
-    });
+    expect(result.stdout.equals(Buffer.concat([Buffer.alloc(Digits.two), Buffer.from('cd')]))).toBe(true);
+    expect(result.metadata).toEqual(STDIN_METADATA);
   });
 });
 
@@ -92,15 +90,11 @@ it('copies stdin without seek padding', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const plain = await ddSupport.runStdin(
       ctx,
-      { blockSize: TWO },
+      { blockSize: Digits.two },
       'xy',
     );
     expect(textToolSupport.text(plain)).toBe('xy');
-    expect(plain.metadata).toMatchObject({
-      blockSize: TWO,
-      bytes: TWO,
-      records: ONE,
-    });
+    expect(plain.metadata).toMatchObject(STDIN_METADATA);
   });
 });
 
@@ -108,17 +102,17 @@ it('copies files to outputs with transfer summaries', async (): Promise<void> =>
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('in.txt', 'abcde');
     const status = await textToolSupport.run(new DdTool(), ctx, {
-      blockSize: TWO,
+      blockSize: Digits.two,
       input: 'in.txt',
       output: 'out.txt',
-      skip: ONE,
+      skip: Digits.one,
       status: true,
     });
     expect(textToolSupport.text(status)).toBe('2+0 records in\n2+0 records out\n3 bytes copied\n');
     expect(status.metadata).toEqual({
-      blockSize: TWO,
-      bytes: THREE,
-      records: TWO,
+      blockSize: Digits.two,
+      bytes: Digits.three,
+      records: Digits.two,
     });
     expect(await fixture.runtime.fs.readFile(`${fixture.root}/out.txt`, 'utf8')).toBe('cde');
   });
@@ -130,11 +124,11 @@ it('honors output seek and empty input with empty output', async (): Promise<voi
     await fixture.write('empty.txt', '');
     const tool = new DdTool();
     const seek = await textToolSupport.run(tool, ctx, {
-      blockSize: TWO,
-      count: ONE,
+      blockSize: Digits.two,
+      count: Digits.one,
       input: 'in.txt',
       output: 'seek.txt',
-      seek: ONE,
+      seek: Digits.one,
     });
     expect(textToolSupport.text(seek)).toBe('');
     expect(await fixture.runtime.fs.readFile(`${fixture.root}/seek.txt`, 'utf8'))
@@ -145,8 +139,8 @@ it('honors output seek and empty input with empty output', async (): Promise<voi
     });
     expect(empty.metadata).toEqual({
       blockSize: DEFAULT_BLOCK_SIZE,
-      bytes: ZERO,
-      records: ZERO,
+      bytes: Digits.zero,
+      records: Digits.zero,
     });
     expect(await fixture.runtime.fs.readFile(`${fixture.root}/empty-out.txt`, 'utf8')).toBe('');
   });

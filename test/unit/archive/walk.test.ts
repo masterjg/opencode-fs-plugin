@@ -4,14 +4,11 @@ import type { Fixture as ArchiveFixture } from '@support/tools/archive/fixture.j
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const sourceMember = async (
   fixture: Ro<ArchiveFixture>,
@@ -27,7 +24,7 @@ it('walks archive members with bounded concurrency', async (): Promise<void> => 
     await archiveToolSupport.seedWalk(fixture);
     const walker = new ConcurrentArchiveMemberWalker(fixture.runtime);
     const all = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
-      concurrency: ONE,
+      concurrency: Digits.one,
       signal: fixture.ctx.signal,
     });
     const names = all.map((entry: Ro<SourceMember>): string => entry.name);
@@ -44,8 +41,9 @@ it('filters walked archive members', async (): Promise<void> => {
     const walker = new ConcurrentArchiveMemberWalker(fixture.runtime);
     await archiveToolSupport.seedWalk(fixture);
     const filtered = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
-      concurrency: ONE,
-      include: (entry: Ro<WalkEntry>, member: string): boolean => entry.path.length > ZERO && !member.endsWith('b.txt'),
+      concurrency: Digits.one,
+      include: (entry: Ro<WalkEntry>, member: string): boolean => entry.path.length > Digits.zero
+        && !member.endsWith('b.txt'),
       signal: fixture.ctx.signal,
     });
     const names = filtered.map((entry: Ro<SourceMember>): string => entry.name);
@@ -68,10 +66,10 @@ it('checks source permissions with archive boundaries', async (): Promise<void> 
       archive,
     );
     const { requests } = fixture.permission;
-    const last = requests[requests.length - ONE] ?? [];
-    expect(last).toHaveLength(THREE);
-    expect(last.at(ZERO)?.boundary).toBe(path.join(fixture.root, 'walk'));
-    expect(last.at(ONE)?.boundary).toBe(path.join(fixture.root, 'walk'));
-    expect(last.at(TWO)?.boundary).toBe(fixture.root);
+    const last = requests[requests.length - Digits.one] ?? [];
+    expect(last).toHaveLength(Digits.three);
+    expect(last.at(Digits.zero)?.boundary).toBe(path.join(fixture.root, 'walk'));
+    expect(last.at(Digits.one)?.boundary).toBe(path.join(fixture.root, 'walk'));
+    expect(last.at(Digits.two)?.boundary).toBe(fixture.root);
   });
 });

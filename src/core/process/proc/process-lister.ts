@@ -1,7 +1,6 @@
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-
 import type { ProcessReader as ProcProcessReader } from '@/core/process/proc/process-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -23,7 +22,7 @@ export class ProcessLister extends RuntimeService {
     const pids: number[] = entries
       .filter((name: string): boolean => PID_PATTERN.test(name))
       .map(Number);
-    const tasks: BoundedConcurrencyController = new BoundedConcurrencyController(Math.max(ONE, concurrency));
+    const tasks: BoundedConcurrencyController = new BoundedConcurrencyController(Math.max(Digits.one, concurrency));
     const rows: (ProcessInfo | undefined)[] = await tasks.map({
       ...typeof signal === 'undefined' ? {} : { signal },
       items: pids,

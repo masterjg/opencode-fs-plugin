@@ -1,11 +1,11 @@
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import type { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { StatsFs } from 'node:fs';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const HUNDRED = 100;
 
@@ -17,7 +17,7 @@ export class RowFormatter {
 
   private readonly typeNames: FilesystemTypeNameResolver = new FilesystemTypeNameResolver();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Creates a formatter with the shared size formatter. */
   public constructor(sizeFormatter: Ro<DfSizeFormatter>) {

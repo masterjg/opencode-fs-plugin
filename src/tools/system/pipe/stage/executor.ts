@@ -1,22 +1,19 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Input as PipeStageInput } from '@/tools/system/pipe/stage/input.js';
-
 import type { Outcome as PipeStageOutcome } from '@/tools/system/pipe/stage/outcome.js';
 import type { Summary as PipeStageSummary } from '@/tools/system/pipe/stage/summary.js';
-
 import { ToolResolver as PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
 import type { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SchemaParser } from '@/core/contracts/schema-parser.js';
-
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes one pipe stage by parsing its arguments and running the tool. */
 export class Executor {
@@ -30,7 +27,7 @@ export class Executor {
 
   private readonly resolver: PipeStageToolResolver = new PipeStageToolResolver();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(catalog: PipeToolRegistry) {
     this.catalog = catalog;

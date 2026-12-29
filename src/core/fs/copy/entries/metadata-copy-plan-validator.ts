@@ -1,8 +1,7 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 
@@ -17,7 +16,7 @@ export class MetadataCopyPlanValidator {
   public async destinationDirectory(full: string, sourceCount: number): Promise<boolean> {
     const stats = await this.dependencies.metadata.optionalLstat(full);
     const directory: boolean = stats?.isDirectory() ?? false;
-    if (sourceCount > ONE && !directory) {
+    if (sourceCount > Digits.one && !directory) {
       throw new FsError('Multiple sources require an existing directory destination.', 'not-directory');
     }
     return directory;

@@ -1,16 +1,12 @@
 import type { Input as FindInput } from '../input.js';
 import type { Patterns as FindPatterns } from '../patterns.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
-
-import { SIXTY } from '@/core/support/numbers/values/sixty.js';
 import type { Stats } from 'node:fs';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import { TWENTY_FOUR } from '@/core/support/numbers/values/twenty-four.js';
+import { Values } from '@/core/support/numbers/values.js';
 
-const MILLIS_PER_MINUTE: number = SIXTY * THOUSAND;
-const MILLIS_PER_DAY: number = TWENTY_FOUR * SIXTY * MILLIS_PER_MINUTE;
+const MILLIS_PER_MINUTE: number = Values.sixty * Values.thousand;
+const MILLIS_PER_DAY: number = Values.twentyFour * Values.sixty * MILLIS_PER_MINUTE;
 
 type TimeFieldKey = 'atimeMs' | 'birthtimeMs' | 'ctimeMs' | 'mtimeMs';
 

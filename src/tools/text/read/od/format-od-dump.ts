@@ -1,12 +1,6 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const HEX_20 = 0x20;
 const HEX_7E = 0x7e;
@@ -16,23 +10,23 @@ const DOT = '.';
 export class FormatOdDump {
   private readonly dot: string = DOT;
 
-  private readonly eight: number = EIGHT;
+  private readonly eight: number = Digits.eight;
 
-  private readonly four: number = FOUR;
+  private readonly four: number = Digits.four;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly printableHigh: number = HEX_7E;
 
   private readonly printableLow: number = HEX_20;
 
-  private readonly sixteen: number = SIXTEEN;
+  private readonly sixteen: number = Values.sixteen;
 
-  private readonly three: number = THREE;
+  private readonly three: number = Digits.three;
 
-  private readonly two: number = TWO;
+  private readonly two: number = Digits.two;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Formats a byte slice into dump output lines. */
   public format(slice: Buf, offset: number, width: number): string[] {

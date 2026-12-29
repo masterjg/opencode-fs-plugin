@@ -4,23 +4,18 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
 import { CountWc } from './count-wc.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
-
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SEVEN } from '@/core/support/numbers/digits/seven.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-
 import type { Counts as WcCounts } from './counts.js';
 import type { Input as WcInput } from './input.js';
 import type { NamedCounts as WcNamedCounts } from './named-counts.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const COUNT_FLAGS: readonly (keyof WcInput)[] = [
   'bytes',
@@ -36,13 +31,13 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
 
   private readonly computer: CountWc = new CountWc();
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly seven: number = SEVEN;
+  private readonly seven: number = Digits.seven;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   private static columns(
     counts: Ro<WcCounts>,

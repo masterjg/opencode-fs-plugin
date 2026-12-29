@@ -1,22 +1,19 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ChunkPlanner as SplitChunkPlanner } from './chunk-planner.js';
-
 import type { Input as SplitInput } from './input.js';
 import type { Options as SplitOptions } from './options.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { WriteSplitChunks } from './write-split-chunks.js';
 
 const DEFAULT_PREFIX = 'x';
@@ -44,7 +41,7 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
       additional: input.additionalSuffix ?? '',
       numeric: input.numeric ?? false,
       prefix: input.prefix ?? DEFAULT_PREFIX,
-      suffixLength: input.suffixLength ?? TWO,
+      suffixLength: input.suffixLength ?? Digits.two,
     };
   }
 

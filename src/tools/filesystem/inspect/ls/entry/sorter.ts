@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as LsEntry } from './entry.js';
 import type { Options as LsOptions } from '../options.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type LsSortKey = NonNullable<LsOptions['sortBy']>;
 
@@ -72,7 +72,7 @@ export class Sorter {
     return (left: Ro<LsEntry>, right: Ro<LsEntry>): number => {
       if (options.extensionSort ?? false) {
         const extension: number = Sorter.compareByExtension(left, right);
-        if (extension !== ZERO) {
+        if (extension !== Digits.zero) {
           return extension;
         }
       }

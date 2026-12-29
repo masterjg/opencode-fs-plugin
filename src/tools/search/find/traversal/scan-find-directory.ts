@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-
 import type { CheckFindEntry } from './check-find-entry.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as FindEntry } from '../entry.js';
 import type { Input as FindInput } from '../input.js';
 import type { Options as FindOptions } from '../options.js';
@@ -13,7 +13,6 @@ import type { Stats } from 'node:fs';
 import type { WalkedMatchRequest } from './walked-match-request.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import type { WalkFindTree } from './walk-find-tree.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface EntryMatchRequest {
   readonly entry: WalkEntry;
@@ -73,7 +72,7 @@ export class ScanFindDirectory {
     options: Ro<FindOptions>,
     request: Ro<RootMatchRequest>,
   ): Promise<FindEntry[]> {
-    if (!request.rootStats.isDirectory() || options.input.maxDepth === ZERO) {
+    if (!request.rootStats.isDirectory() || options.input.maxDepth === Digits.zero) {
       return await this.rootOnlyMatch(
         ctx,
         request,
@@ -146,7 +145,7 @@ export class ScanFindDirectory {
     options: Ro<FindOptions>,
   ): Promise<FindEntry[]> {
     const minDepth: number | undefined = options.input.minDepth;
-    if (typeof minDepth !== 'undefined' && minDepth > ZERO) {
+    if (typeof minDepth !== 'undefined' && minDepth > Digits.zero) {
       return [];
     }
     const matched: boolean = await this.checker.matches(
@@ -159,7 +158,7 @@ export class ScanFindDirectory {
       return [];
     }
     return [{
-      depth: ZERO,
+      depth: Digits.zero,
       full: request.target.full,
       isRoot: true,
       requested: request.requested,

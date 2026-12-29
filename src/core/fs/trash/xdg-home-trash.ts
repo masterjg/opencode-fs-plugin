@@ -1,15 +1,14 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Batch as TrashBatch } from './batch.js';
 import type { Paths as TrashPaths } from './paths.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DATA_SEGMENTS: readonly string[] = ['.local', 'share'];
 const TRASH_INFO_MODE = 0o600;
@@ -61,7 +60,7 @@ export class XdgHomeTrash {
     const name: string = await this.availableName(
       directories.files,
       path.basename(target.full),
-      ZERO,
+      Digits.zero,
     );
     const infoPath: string = path.join(directories.info, `${name}.trashinfo`);
     await this.writeInfo(infoPath, target.full);
@@ -93,7 +92,7 @@ export class XdgHomeTrash {
   }
 
   private async availableName(dir: string, base: string, suffix: number): Promise<string> {
-    const candidate: string = suffix === ZERO ? base : `${base}.${String(suffix)}`;
+    const candidate: string = suffix === Digits.zero ? base : `${base}.${String(suffix)}`;
     const exists: boolean = await this.runtime.fs.lstat(path.join(dir, candidate))
       .then((): boolean => true, (): boolean => false);
     if (!exists) {
@@ -102,7 +101,7 @@ export class XdgHomeTrash {
     return await this.availableName(
       dir,
       base,
-      suffix + ONE,
+      suffix + Digits.one,
     );
   }
 

@@ -1,7 +1,6 @@
 import { expect, it } from 'vitest';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { treeWalkerSupport } from '@support/fs/tree-walker-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('walks recursively with hidden, maxDepth, and recursion controls', async (): Promise<void> => {
   await treeWalkerSupport.withWalk(treeWalkerSupport.seedWalk, async (walker, dir): Promise<void> => {
@@ -19,7 +18,7 @@ it('walks recursively with hidden, maxDepth, and recursion controls', async (): 
     );
     expect(hidden).toContain('.hidden');
     const limited = treeWalkerSupport.namesOf(
-      await walker.walkAll(dir, { maxDepth: ONE, recursive: true }),
+      await walker.walkAll(dir, { maxDepth: Digits.one, recursive: true }),
     );
     expect(limited).toEqual(expect.arrayContaining(['a', 'sub']));
     const flat = treeWalkerSupport.namesOf(
@@ -44,11 +43,11 @@ it('honors active and aborted signals with bounded concurrency', async (): Promi
   await treeWalkerSupport.withWalk(treeWalkerSupport.seedWalk, async (walker, dir): Promise<void> => {
     const active = new AbortController();
     const entries = await walker.walkAll(dir, {
-      concurrency: ONE,
+      concurrency: Digits.one,
       recursive: true,
       signal: active.signal,
     });
-    expect(entries).not.toHaveLength(ZERO);
+    expect(entries).not.toHaveLength(Digits.zero);
     await expect(walker.walkAll(dir, { signal: AbortSignal.abort() }))
       .rejects.toMatchObject({ code: 'interrupted' });
   });

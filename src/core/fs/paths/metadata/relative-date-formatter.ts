@@ -1,16 +1,12 @@
-
-import { ONE_HUNDRED_EIGHTY_THREE } from '../../../support/numbers/values/one-hundred-eighty-three.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '../../../support/readonly/ro.js';
-import { SIXTY } from '../../../support/numbers/values/sixty.js';
-import { THOUSAND } from '../../../support/numbers/values/thousand.js';
-import { TWENTY_FOUR } from '../../../support/numbers/values/twenty-four.js';
-import { TWO } from '../../../support/numbers/digits/two.js';
+import { Values } from '@/core/support/numbers/values.js';
 
-const RECENT_WINDOW_MS: number = ONE_HUNDRED_EIGHTY_THREE
-  * TWENTY_FOUR
-  * SIXTY
-  * SIXTY
-  * THOUSAND;
+const RECENT_WINDOW_MS: number = Values.oneHundredEightyThree
+  * Values.twentyFour
+  * Values.sixty
+  * Values.sixty
+  * Values.thousand;
 const MONTH_LOCALE = 'en-US';
 const MONTH_FORMAT: Intl.DateTimeFormatOptions['month'] = 'short';
 
@@ -20,7 +16,7 @@ export class RelativeDateFormatter {
 
   private readonly monthFormat: Intl.DateTimeFormatOptions['month'] = MONTH_FORMAT;
 
-  private readonly padWidth: number = TWO;
+  private readonly padWidth: number = Digits.two;
 
   private readonly recentWindow: number = RECENT_WINDOW_MS;
 

@@ -1,11 +1,9 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Config as ProcConfig } from './config.js';
 import type { Seed as ProcSeed } from './seed.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const DEFAULT_PASSWD = 'root:x:0:0:root:/root:/bin/bash\nmarius:x:1000:1000::/home/marius:/bin/bash\n';
 const DEFAULT_PPID = 1;
@@ -40,15 +38,15 @@ const makeStatRow = function makeStatRow(pid: number, seed: Ro<ProcSeed>): strin
 
 const parseProcTarget = function parseProcTarget(target: string): ProcTarget | undefined {
   const parts: string[] = target.split('/');
-  if (parts.length !== FOUR_PARTS || parts[ONE] !== 'proc') {
+  if (parts.length !== FOUR_PARTS || parts[Digits.one] !== 'proc') {
     return NO_VALUE;
   }
-  const pid: number = Number(parts[TWO]);
+  const pid: number = Number(parts[Digits.two]);
   if (!Number.isInteger(pid)) {
     return NO_VALUE;
   }
   return {
-    part: parts[THREE] ?? '',
+    part: parts[Digits.three] ?? '',
     pid,
   };
 };
@@ -109,10 +107,10 @@ const listProc = function listProc(
 
 const parseProcPid = function parseProcPid(target: string): number | undefined {
   const parts: string[] = target.split('/');
-  if (parts.length !== THREE || parts[ONE] !== 'proc') {
+  if (parts.length !== Digits.three || parts[Digits.one] !== 'proc') {
     return NO_VALUE;
   }
-  const pid: number = Number(parts[TWO]);
+  const pid: number = Number(parts[Digits.two]);
   return Number.isInteger(pid) ? pid : NO_VALUE;
 };
 

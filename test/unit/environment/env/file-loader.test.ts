@@ -1,10 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { envFileLoaderSupport } from '@support/environment/env-file-loader-support.js';
 import { MAX_ENV_FILE_BYTES } from '@/core/environment/env-file/max-env-file-bytes.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('loads regular files and symlink targets', async (): Promise<void> => {
   await envFileLoaderSupport.withLoader(async ({
@@ -78,7 +76,7 @@ it('enforces size limits and parser error labels', async (): Promise<void> => {
   await envFileLoaderSupport.withLoader(async ({ loader, write }): Promise<void> => {
     const over: string = await write(
       'over.env',
-      Buffer.alloc(MAX_ENV_FILE_BYTES + ONE, 'a'),
+      Buffer.alloc(MAX_ENV_FILE_BYTES + Digits.one, 'a'),
     );
     await expect(loader.load(over, 'label')).rejects.toMatchObject({
       code: 'invalid',
@@ -96,15 +94,15 @@ it('merges files in order and handles empty or aborted batches', async (): Promi
     const signal: AbortSignal = new AbortController().signal;
     expect(await loader.loadAll(
       [],
-      TWO,
+      Digits.two,
       signal,
     )).toEqual({});
     const first: string = await write('first.env', 'alpha=one\nbeta=first\nkeep=yes\n');
     const second: string = await write('second.env', 'beta=second\ngamma=three\n');
     const merged: Readonly<Record<string, string>> = await loader.loadAll([
-      { index: ZERO, path: first },
-      { index: ONE, path: second },
-    ], TWO, signal);
+      { index: Digits.zero, path: first },
+      { index: Digits.one, path: second },
+    ], Digits.two, signal);
     expect(merged).toEqual({
       alpha: 'one',
       beta: 'second',
@@ -112,8 +110,8 @@ it('merges files in order and handles empty or aborted batches', async (): Promi
       keep: 'yes',
     });
     await expect(loader.loadAll(
-      [{ index: ZERO, path: first }],
-      TWO,
+      [{ index: Digits.zero, path: first }],
+      Digits.two,
       AbortSignal.abort(),
     )).rejects.toMatchObject({ code: 'interrupted' });
   });
@@ -130,19 +128,19 @@ it('reports ordered load failures and non-Fs parser failures', async (): Promise
     const first: string = path.join(dir, 'first.env');
     const second: string = path.join(dir, 'second.env');
     await expect(loader.loadAll([
-      { index: ZERO, path: first },
-      { index: ONE, path: second },
-    ], TWO, signal)).rejects.toThrow(`commandEnvFiles[0] ("${first}"): env file not found.`);
+      { index: Digits.zero, path: first },
+      { index: Digits.one, path: second },
+    ], Digits.two, signal)).rejects.toThrow(`commandEnvFiles[0] ("${first}"): env file not found.`);
     await expect(loader.loadAll(
-      [{ index: TWO, path: first }],
-      TWO,
+      [{ index: Digits.two, path: first }],
+      Digits.two,
       signal,
     ))
       .rejects.toThrow(/^commandEnvFiles\[2\] \(/u);
     const raw: string = await write('raw.env', 'alpha=one\n');
     await expect(parserFailingLoader().loadAll(
-      [{ index: ZERO, path: raw }],
-      TWO,
+      [{ index: Digits.zero, path: raw }],
+      Digits.two,
       signal,
     ))
       .rejects.toMatchObject({ code: 'access', message: 'parser failure' });

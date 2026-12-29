@@ -1,11 +1,8 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-
 import type { Counts as WcCounts } from './counts.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';
 const WORD_SEPARATOR: RegExp = /\s+/u;
@@ -14,13 +11,13 @@ const WORD_SEPARATOR: RegExp = /\s+/u;
 export class CountWc {
   private readonly newline: string = NEWLINE;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly textUtilities: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
 
   private readonly wordSeparator: RegExp = WORD_SEPARATOR;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Counts all wc metrics for a buffer. */
   public count(data: Buf): WcCounts {

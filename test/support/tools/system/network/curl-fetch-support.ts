@@ -1,4 +1,4 @@
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
@@ -140,7 +140,7 @@ const scripted = (responses: readonly Ro<Response>[]): ScriptedFetch => {
     if (typeof response === 'undefined') {
       throw new Error('no scripted response');
     }
-    index += ONE;
+    index += Digits.one;
     return response;
   };
   return { fetch, requests };

@@ -1,18 +1,16 @@
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SignedExpression } from './signed-expression.js';
 
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
-
-const NEGATIVE_ONE: number = -ONE;
+const NEGATIVE_ONE: number = -Digits.one;
 
 /** Compares numeric values against GNU `+N`, `-N`, and exact `N` expressions. */
 export class SignedNumberMatcher {
   private readonly negativeOne: number = NEGATIVE_ONE;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Compares an actual value against a parsed sign and expected number. */
   public compare(

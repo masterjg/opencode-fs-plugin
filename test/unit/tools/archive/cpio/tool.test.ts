@@ -3,8 +3,7 @@ import { expect, it } from 'vitest';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
 import { CpioTool } from '@/tools/archive/cpio-tool.js';
-import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 
 it('creates and lists cpio trees', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
@@ -16,7 +15,7 @@ it('creates and lists cpio trees', async (): Promise<void> => {
     });
     const created = await cpio.invoke(input);
     expect(fixture.text(created)).toContain('a.txt');
-    expect(created.metadata).toMatchObject({ archive: 'out.cpio', members: FOUR });
+    expect(created.metadata).toMatchObject({ archive: 'out.cpio', members: Digits.four });
     const listed = await cpio.invoke(archiveToolSupport.listInput('out.cpio'));
     expect(fixture.text(listed)).toContain('dir/sub.txt');
   });
@@ -29,7 +28,7 @@ it('filters cpio list members', async (): Promise<void> => {
     await cpio.invoke(archiveToolSupport.createInput('out.cpio', { paths: ['a.txt', 'dir'] }));
     const filtered = await cpio.invoke(archiveToolSupport.listInput('out.cpio', { members: ['a.txt'] }));
     expect(fixture.text(filtered)).toBe('a.txt\n');
-    expect(filtered.metadata).toMatchObject({ archive: 'out.cpio', members: ONE });
+    expect(filtered.metadata).toMatchObject({ archive: 'out.cpio', members: Digits.one });
     const none = await cpio.invoke(archiveToolSupport.listInput('out.cpio', { members: ['missing'] }));
     expect(fixture.text(none)).toBe('\n');
   });
@@ -61,7 +60,7 @@ it('extracts selected verbose cpio members', async (): Promise<void> => {
       verbose: true,
     });
     expect(fixture.text(selected)).toBe('a.txt\n');
-    expect(selected.metadata).toMatchObject({ extracted: ONE });
+    expect(selected.metadata).toMatchObject({ extracted: Digits.one });
     expect(await fixture.read('one/a.txt')).toBe('alpha\n');
   });
 });
@@ -76,7 +75,7 @@ it('creates cpio archives relative to a base directory', async (): Promise<void>
       mode: 'create',
       paths: ['inner.txt'],
     });
-    expect(based.metadata).toMatchObject({ archive: 'base.cpio', members: ONE });
+    expect(based.metadata).toMatchObject({ archive: 'base.cpio', members: Digits.one });
   });
 });
 
@@ -112,7 +111,7 @@ it('creates cpio archives from inline input', async (): Promise<void> => {
       input: 'stdin',
       paths: [],
     }));
-    expect(defaulted.metadata).toMatchObject({ archive: 'default.cpio', members: ONE });
+    expect(defaulted.metadata).toMatchObject({ archive: 'default.cpio', members: Digits.one });
   });
 });
 
@@ -138,7 +137,7 @@ it('reports missing, corrupt, and trailing cpio data', async (): Promise<void> =
     const bytes = await fixture.readBytes('stream.cpio');
     await fixture.runtime.fs.writeFile(
       path.join(fixture.root, 'trail.cpio'),
-      Buffer.concat([bytes, Buffer.from([ONE])]),
+      Buffer.concat([bytes, Buffer.from([Digits.one])]),
     );
     await cpio.rejects(archiveToolSupport.listInput('trail.cpio'), 'archive');
   });

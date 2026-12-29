@@ -1,17 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DeleteFindEntry } from './delete-find-entry.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Action as FindAction } from '../action.js';
-
 import type { Entry as FindEntry } from '../entry.js';
-
 import type { Input as FindInput } from '../input.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Batch as TrashBatch } from '@/core/fs/trash/batch.js';
 import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface TrashResult {
   readonly root: string;
@@ -28,7 +25,7 @@ export class ApplyFindAction {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Prepares the trash root and moves every unique entry into it. */
   private static async trashAll(ctx: Ro<RunContext>, entries: readonly Ro<FindEntry>[]): Promise<TrashResult> {

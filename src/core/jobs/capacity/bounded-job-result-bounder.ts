@@ -1,9 +1,8 @@
-
 import type { ByteSafeUtf8Truncator } from '../waiting/byte-safe-utf8-truncator.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { TRUNCATION_MARKER } from '../waiting/truncation-marker.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Bounds job results by byte length and marks truncated metadata. */
 export class BoundedJobResultBounder {
@@ -30,7 +29,7 @@ export class BoundedJobResultBounder {
       return { content: '', metadata };
     }
     const markerBytes: number = Buffer.byteLength(TRUNCATION_MARKER, 'utf8');
-    const limit: number = Math.max(ZERO, this.dependencies.maxResultBytes - markerBytes);
+    const limit: number = Math.max(Digits.zero, this.dependencies.maxResultBytes - markerBytes);
     const content: string = this.dependencies.truncator.truncate(result.content, limit);
     return { content: `${content}${TRUNCATION_MARKER}`, metadata };
   }

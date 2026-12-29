@@ -1,14 +1,11 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Options as SplitOptions } from './options.js';
-
-import { TEN } from '@/core/support/numbers/values/ten.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const ALPHABET_LENGTH = 26;
 const ASCII_LOWER_A = 97;
@@ -22,13 +19,13 @@ export class ChunkPlanner {
 
   private readonly newline: string = NEWLINE;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
-  private readonly ten: number = TEN;
+  private readonly ten: number = Values.ten;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Splits data into fixed-size byte chunks. */
   public bytes(data: Buf, size: number): Buffer[] {

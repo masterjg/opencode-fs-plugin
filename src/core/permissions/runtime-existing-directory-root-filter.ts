@@ -1,9 +1,7 @@
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
-
-import { ONE } from '../support/numbers/digits/one.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '../support/numbers/digits/zero.js';
 
 /** Filters roots by realpath identity and directory metadata. */
 export class RuntimeExistingDirectoryRootFilter extends RuntimeService {
@@ -14,8 +12,8 @@ export class RuntimeExistingDirectoryRootFilter extends RuntimeService {
       mapper: async (root: string): Promise<readonly [string, boolean]> => await this.check(root),
     });
     return checks
-      .filter((entry: readonly [string, boolean]): boolean => entry[ONE])
-      .map((entry: readonly [string, boolean]): string => entry[ZERO]);
+      .filter((entry: readonly [string, boolean]): boolean => entry[Digits.one])
+      .map((entry: readonly [string, boolean]): string => entry[Digits.zero]);
   }
 
   private async check(root: string): Promise<readonly [string, boolean]> {

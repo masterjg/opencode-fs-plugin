@@ -1,12 +1,11 @@
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const ALIGNMENT = 4;
 const CPIO_FIELDS = 13;
 const PAD = '0';
 
-const field = (value: number): string => value.toString(SIXTEEN).padStart(EIGHT, PAD);
+const field = (value: number): string => value.toString(Values.sixteen).padStart(Digits.eight, PAD);
 
 const align4 = (value: number): number => {
   const remainder: number = value % ALIGNMENT;
@@ -24,7 +23,7 @@ const headerFields = (values: readonly number[]): Buffer => rawHeader(
 
 const blankFields = (): string[] => Array.from(
   { length: CPIO_FIELDS },
-  (): string => field(ZERO),
+  (): string => field(Digits.zero),
 );
 
 /** Shared cpio header fixtures for codec and tool tests. */

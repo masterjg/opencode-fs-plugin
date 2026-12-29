@@ -1,10 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandOptionSupport } from '@support/environment/command-option-support.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('resolves env vars and deduplicated env files', async (): Promise<void> => {
   await commandOptionSupport.withOptions(({
@@ -21,8 +19,8 @@ it('resolves env vars and deduplicated env files', async (): Promise<void> => {
       './a.env',
       absolute,
     ], root)).toEqual([
-      { index: ZERO, path: path.join(root, 'a.env') },
-      { index: TWO, path: absolute },
+      { index: Digits.zero, path: path.join(root, 'a.env') },
+      { index: Digits.two, path: absolute },
     ]);
   });
 });
@@ -32,7 +30,7 @@ it('rejects invalid env-file option values', async (): Promise<void> => {
     expect((): readonly unknown[] => options.envFiles('bad', root)).toThrow(
       /commandEnvFiles must be an array/u,
     );
-    expect((): readonly unknown[] => options.envFiles([ONE], root)).toThrow(
+    expect((): readonly unknown[] => options.envFiles([Digits.one], root)).toThrow(
       /commandEnvFiles entries must be non-empty strings/u,
     );
     expect((): readonly unknown[] => options.envFiles([''], root)).toThrow(
@@ -49,21 +47,21 @@ it('rejects invalid command path option values', async (): Promise<void> => {
     await expect(options.commandPaths(
       'bad',
       root,
-      TWO,
+      Digits.two,
     )).rejects.toThrow(
       /commandPaths must be an array/u,
     );
     await expect(options.commandPaths(
-      [ONE],
+      [Digits.one],
       root,
-      TWO,
+      Digits.two,
     )).rejects.toThrow(
       /commandPaths entries must be non-empty strings/u,
     );
     await expect(options.commandPaths(
       ['relative'],
       root,
-      TWO,
+      Digits.two,
     )).rejects.toThrow(
       /must be an absolute directory path/u,
     );
@@ -81,12 +79,12 @@ it('resolves and deduplicates allowed command paths', async (): Promise<void> =>
     expect(await options.commandPaths(
       NO_VALUE,
       root,
-      TWO,
+      Digits.two,
     )).toEqual([]);
     expect(await options.commandPaths(
       [outside, outside],
       root,
-      TWO,
+      Digits.two,
     )).toEqual([realOutside]);
   });
 });
@@ -102,7 +100,7 @@ it('allows ancestor command paths outside the project', async (): Promise<void> 
     expect(await options.commandPaths(
       [ancestor],
       root,
-      TWO,
+      Digits.two,
     )).toEqual([realAncestor]);
   });
 });
@@ -116,14 +114,14 @@ it('rejects project root and inside command paths', async (): Promise<void> => {
     await expect(options.commandPaths(
       [root],
       root,
-      TWO,
+      Digits.two,
     )).rejects.toMatchObject({
       code: 'invalid',
     });
     await expect(options.commandPaths(
       [inside],
       root,
-      TWO,
+      Digits.two,
     )).rejects.toThrow(
       /project root or inside/u,
     );
@@ -140,19 +138,19 @@ it('rejects root, file, and missing command paths', async (): Promise<void> => {
     await expect(options.commandPaths(
       ['/'],
       root,
-      TWO,
+      Digits.two,
     )).rejects.toThrow(/filesystem root/u);
     await expect(options.commandPaths(
       [outsideFile],
       root,
-      TWO,
+      Digits.two,
     )).rejects.toMatchObject({
       code: 'not-directory',
     });
     await expect(options.commandPaths(
       [path.join(outside, 'missing')],
       root,
-      TWO,
+      Digits.two,
     ))
       .rejects.toMatchObject({ code: 'not-found' });
   });
@@ -173,7 +171,7 @@ it('rejects symlink loops during command path resolution', async (): Promise<voi
     await expect(options.commandPaths(
       [first],
       root,
-      TWO,
+      Digits.two,
     ))
       .rejects.toMatchObject({ code: 'access' });
   });
@@ -188,7 +186,7 @@ it('rejects raw stat failures during command path resolution', async (): Promise
     await expect(statFailingOptions.commandPaths(
       [outside],
       root,
-      TWO,
+      Digits.two,
     )).rejects.toMatchObject({
       code: 'access',
       message: 'stat failure',

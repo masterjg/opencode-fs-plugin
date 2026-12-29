@@ -1,17 +1,12 @@
 import * as path from 'node:path';
-
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
-
 import type { MatchView as FindMatchView } from '../match-view.js';
-
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { FindType as MatchFindType } from '../match/find-type.js';
-
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { PrintfValues } from './printf-values.js';
@@ -20,8 +15,8 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import type { Stats } from 'node:fs';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 interface PrintfStatSources {
   readonly fstype: string;
@@ -107,8 +102,8 @@ export class FormatFindPrintf {
       ['g', String(stats.gid)],
       ['G', sources.group],
       ['i', String(stats.ino)],
-      ['k', String(Math.ceil(stats.blocks / TWO))],
-      ['m', this.bitwise.and(stats.mode, OCTAL_7777).toString(EIGHT)],
+      ['k', String(Math.ceil(stats.blocks / Digits.two))],
+      ['m', this.bitwise.and(stats.mode, Values.octal7777).toString(Digits.eight)],
       ['M', this.modeFormatter.format(stats)],
       ['n', String(stats.nlink)],
       ['s', String(stats.size)],

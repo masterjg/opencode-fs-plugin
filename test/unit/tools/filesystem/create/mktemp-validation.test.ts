@@ -1,9 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
 import { mktempSupport } from '@support/tools/filesystem/mktemp-support.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const FIRST_BYTES = Buffer.from('aabb', 'hex');
 const SECOND_BYTES = Buffer.from('ccdd', 'hex');
@@ -33,11 +32,11 @@ it('rejects multi-component templates and suffixes', async (): Promise<void> => 
 });
 
 it('retries collisions with fresh suffixes', async (): Promise<void> => {
-  let call: number = ZERO;
+  let call: number = Digits.zero;
   const tokens: readonly Buffer[] = [FIRST_BYTES, SECOND_BYTES];
   const randomBytes = (size: number): Buffer => {
     const token: Buffer | undefined = tokens[call];
-    call += ONE;
+    call += Digits.one;
     return token ?? Buffer.alloc(size);
   };
   await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {

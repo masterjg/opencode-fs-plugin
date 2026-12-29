@@ -1,8 +1,8 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface JobManagerControls {
   readonly cancel?: JobStatus;
@@ -18,7 +18,7 @@ interface JobManagerFixture {
 
 const defaultStatus = (): JobStatus => ({
   id: 'job_default',
-  startedAt: ZERO,
+  startedAt: Digits.zero,
   state: 'completed',
   statusPath: '/tmp/job_default.json',
   tool: 'demo',

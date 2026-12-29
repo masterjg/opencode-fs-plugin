@@ -1,6 +1,7 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FormatHash } from './format-hash.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -8,21 +9,17 @@ import type { Algorithm as HashAlgorithm } from './algorithm.js';
 import { File as HashFile } from './file.js';
 import type { Input as HashInput } from './input.js';
 import { Stream as HashStream } from './stream.js';
-
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes hash requests over files or stdin with bounded parallelism. */
 export class Handler implements ToolHandler<HashInput> {
@@ -40,7 +37,7 @@ export class Handler implements ToolHandler<HashInput> {
 
   private readonly streamHasher: HashStream = new HashStream();
 
-  private readonly zero: ToolExitCode = ZERO;
+  private readonly zero: ToolExitCode = Digits.zero;
 
   /** Wires shared streaming, digest, and formatting services. */
   public constructor() {

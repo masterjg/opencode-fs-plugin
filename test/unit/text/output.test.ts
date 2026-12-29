@@ -4,12 +4,10 @@ import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectingTextLineMapper } from '@/core/text/collecting-text-line-mapper.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('maps decoded lines to single or multiple rendered rows', async (): Promise<void> => {
   const reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
@@ -38,12 +36,12 @@ it('builds newline, joined, and block results', (): void => {
   const factory = new BufferResultFactory();
   const newline = new NewlineResultBuilder(factory).build(['a', 'b']);
   expect(newline.stdout.toString('utf8')).toBe('a\nb\n');
-  expect(newline.metadata).toEqual({ lines: TWO });
+  expect(newline.metadata).toEqual({ lines: Digits.two });
   const joined = new JoinedResultBuilder(factory).build(['a', 'b']);
   expect(joined.stdout.toString('utf8')).toBe('ab');
-  expect(joined.metadata).toEqual({ lines: TWO });
-  const custom = new JoinedResultBuilder(factory).build(['x'], { rows: ONE });
-  expect(custom.metadata).toEqual({ rows: ONE });
+  expect(joined.metadata).toEqual({ lines: Digits.two });
+  const custom = new JoinedResultBuilder(factory).build(['x'], { rows: Digits.one });
+  expect(custom.metadata).toEqual({ rows: Digits.one });
 });
 
 it('builds block results with defaults and empty rows', (): void => {
@@ -51,10 +49,10 @@ it('builds block results with defaults and empty rows', (): void => {
   const block = new BlockResultBuilder(factory);
   const content = block.build(['a', 'b']);
   expect(content.stdout.toString('utf8')).toBe('a\nb\n');
-  expect(content.metadata).toEqual({ lines: TWO });
-  const custom = block.build(['x'], { rows: ONE });
-  expect(custom.metadata).toEqual({ rows: ONE });
+  expect(content.metadata).toEqual({ lines: Digits.two });
+  const custom = block.build(['x'], { rows: Digits.one });
+  expect(custom.metadata).toEqual({ rows: Digits.one });
   const empty = block.build([]);
   expect(empty.stdout.toString('utf8')).toBe('');
-  expect(empty.metadata).toEqual({ lines: ZERO });
+  expect(empty.metadata).toEqual({ lines: Digits.zero });
 });

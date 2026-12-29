@@ -1,11 +1,11 @@
-import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const parseOctal = function parseOctal(text: string): number {
-  return Number.parseInt(text, EIGHT);
+  return Number.parseInt(text, Digits.eight);
 };
 
 type ParseCase = readonly [

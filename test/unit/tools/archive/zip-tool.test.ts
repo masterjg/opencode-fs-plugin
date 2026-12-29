@@ -1,8 +1,7 @@
 import { expect, it } from 'vitest';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ZipTool } from '@/tools/archive/zip-tool.js';
 
 const ONE = 1;
@@ -13,7 +12,7 @@ it('creates zip archives from paths and levels', async (): Promise<void> => {
     const zip = archiveToolSupport.bind(fixture, new ZipTool());
     await archiveToolSupport.seedInputs(fixture, true);
     const created = await zip.invoke({ archive: 'out.zip', paths: ['a.txt', 'dir'] });
-    expect(created.metadata).toMatchObject({ archive: 'out.zip', members: FIVE });
+    expect(created.metadata).toMatchObject({ archive: 'out.zip', members: Digits.five });
     expect(await fixture.exists('out.zip')).toBe(true);
     const level = await zip.invoke({
       archive: 'level.zip',
@@ -42,7 +41,7 @@ it('creates zip archives from inline input and member names', async (): Promise<
     const named = await zip.invoke({
       archive: 'named.zip',
       input: 'named',
-      level: ZERO,
+      level: Digits.zero,
       member: 'nested/name.txt',
     });
     expect(named.metadata).toMatchObject({ archive: 'named.zip', members: ONE });

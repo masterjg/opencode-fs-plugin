@@ -1,13 +1,12 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { modeSupport } from '@support/fs/mode-support.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { RelativeDateFormatter } from '@/core/fs/paths/metadata/relative-date-formatter.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const typeNames = new NodeStatTypeNameResolver();
 const numbers = new NumericStatConverter();
@@ -28,8 +27,8 @@ it('resolves every entry type name and the unknown fallback', (): void => {
 });
 
 it('converts numbers and bigints to numbers', (): void => {
-  expect(numbers.toNumber(ONE)).toBe(ONE);
-  expect(numbers.toNumber(BigInt(TWO))).toBe(TWO);
+  expect(numbers.toNumber(Digits.one)).toBe(Digits.one);
+  expect(numbers.toNumber(BigInt(Digits.two))).toBe(Digits.two);
 });
 
 it('formats recent and older dates', (): void => {

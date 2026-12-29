@@ -1,10 +1,7 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MINIMUM_TAIL_FIELDS = 22;
 const PAGE_SIZE = 4096;
@@ -17,7 +14,7 @@ const THREADS_INDEX = 17;
 export class StatLineParser {
   private readonly pageSize: number = PAGE_SIZE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public parse(
     pid: number,
@@ -30,8 +27,8 @@ export class StatLineParser {
     if (open < this.zero || close < open) {
       return NO_VALUE;
     }
-    const comm: string = text.slice(open + ONE, close);
-    const tail: string[] = text.slice(close + TWO).trim()
+    const comm: string = text.slice(open + Digits.one, close);
+    const tail: string[] = text.slice(close + Digits.two).trim()
       .split(/\s+/u);
     if (tail.length < MINIMUM_TAIL_FIELDS) {
       return NO_VALUE;
@@ -43,7 +40,7 @@ export class StatLineParser {
       ppid: Number(tail[PPID_INDEX]),
       rssBytes: Number(tail[RSS_INDEX]) * this.pageSize,
       startTime: Number(tail[START_TIME_INDEX]),
-      state: String(tail[ZERO]),
+      state: String(tail[Digits.zero]),
       threads: Number(tail[THREADS_INDEX]),
       uid,
     };

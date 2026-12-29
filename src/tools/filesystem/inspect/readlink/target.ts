@@ -1,9 +1,9 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -11,7 +11,6 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MAX_SYMLINK_HOPS = 40;
 
@@ -42,7 +41,7 @@ export class Target extends RuntimeService {
     return await this.dangling(
       requested,
       path.join(parent.full, path.basename(full)),
-      ZERO,
+      Digits.zero,
     );
   }
 
@@ -76,7 +75,7 @@ export class Target extends RuntimeService {
     return await this.dangling(
       requested,
       path.resolve(path.dirname(current), link),
-      depth + ONE,
+      depth + Digits.one,
     );
   }
 

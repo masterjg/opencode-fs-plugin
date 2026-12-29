@@ -2,12 +2,12 @@ import * as path from 'node:path';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferOrStreamDataWriter } from '@/core/fs/output/buffer-or-stream-data-writer.js';
 import type { ChunkWriter } from '@/core/fs/output/chunk-writer.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { NodeBufferGuard } from '@/core/support/readonly/node-buffer-guard.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -17,8 +17,6 @@ import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
 import type { TestRuntime } from '@support/test-runtime.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface OutputComponents {
   readonly boundary: ParentDirectoryBoundaryResolver;
@@ -95,17 +93,17 @@ const makeFixture = (
 
 const recordingChunkWriter = (sizes: readonly number[]): RecordingChunkWriter => {
   const offsets: number[] = [];
-  let index: number = ZERO;
+  let index: number = Digits.zero;
   const writer: ChunkWriter = {
     write: async (
       ...args: readonly [...Parameters<ChunkWriter['write']>]
     ): Promise<number> => {
-      const data: Buf = args[ONE];
-      const offset: number = args[THREE];
+      const data: Buf = args[Digits.one];
+      const offset: number = args[Digits.three];
       offsets.push(offset);
       const remaining: number = data.length - offset;
       const requested: number = sizes[index] ?? remaining;
-      index += ONE;
+      index += Digits.one;
       return await Promise.resolve(Math.min(requested, remaining));
     },
   };

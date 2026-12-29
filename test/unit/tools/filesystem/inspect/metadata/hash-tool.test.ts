@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { Stream as HashStream } from '@/tools/filesystem/inspect/hash/stream.js';
 import { hashSupport } from '@support/tools/filesystem/hash-support.js';
 import { HashTool } from '@/tools/filesystem/inspect/hash-tool.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const HELLO_SHA256 = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824';
 const HELLO_MD5 = '5d41402abc4b2a76b9719d911017c592';
@@ -26,7 +26,7 @@ it('exposes hash metadata and hashes a path alias', async (): Promise<void> => {
     );
     expect(hashSupport.text(result)).toBe(`${HELLO_SHA256}  alpha.txt\n`);
     expect(result.metadata).toEqual({ algorithm: 'sha256', files: ['alpha.txt'] });
-    expect(result.exitCode).toBe(ZERO);
+    expect(result.exitCode).toBe(Digits.zero);
   });
 });
 
@@ -77,7 +77,7 @@ it('hashes standard input chunks with sha1', async (): Promise<void> => {
     });
     expect(hashSupport.text(result)).toBe(`${HELLO_SHA1}  -\n`);
     expect(result.metadata).toEqual({ algorithm: 'sha1', stdin: true });
-    expect(result.exitCode).toBe(ZERO);
+    expect(result.exitCode).toBe(Digits.zero);
   });
 });
 

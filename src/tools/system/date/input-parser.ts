@@ -1,13 +1,12 @@
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 /** Parses ISO strings, `@epoch` seconds, or the current runtime time. */
 export class InputParser {
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly thousand: number = THOUSAND;
+  private readonly thousand: number = Values.thousand;
 
   public parse(value: string | undefined, now: number): Date {
     if (typeof value === 'undefined') {

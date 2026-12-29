@@ -2,10 +2,10 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { PrepareCommand } from '@/tools/system/command/execution/prepare-command.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const PLUGIN_ENV = commandFixtures.env([['PLUGIN_VAR', 'plugin']]);
 const SYSTEM_PATH = commandFixtures.env([['PATH', '/usr/bin:/bin']]);
@@ -73,7 +73,7 @@ it('uses configured command paths before PATH', async (): Promise<void> => {
     }
   }, {
     commandPaths: ['/usr/bin'],
-    concurrency: TWO,
+    concurrency: Digits.two,
     env: {},
   });
 });
@@ -84,7 +84,7 @@ it('loads configured env files during preparation', async (): Promise<void> => {
     await parts.runtime.fs.writeFile(envFile, 'FROM_FILE=value\n');
     const prepared = await new PrepareCommand().prepare({
       ...parts.ctx,
-      commandEnvFiles: [{ index: TWO, path: envFile }],
+      commandEnvFiles: [{ index: Digits.two, path: envFile }],
     }, { command: 'true' });
     try {
       expect(prepared.fileEnvVars).toEqual(commandFixtures.env([['FROM_FILE', 'value']]));

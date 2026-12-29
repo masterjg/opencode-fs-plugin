@@ -1,7 +1,7 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Values } from '@/core/support/numbers/values.js';
 
 const BUN_FFI_MODULE = 'bun:ffi';
 const LIBC_LIBRARIES: readonly string[] = ['libc.so.6', 'libc.so'];
@@ -129,10 +129,10 @@ export class LinuxFilesystemIdReader {
       buffer.byteOffset + FSID_OFFSET,
       FSID_BYTES,
     );
-    const high: number = view.getUint32(ZERO, true);
+    const high: number = view.getUint32(Digits.zero, true);
     const low: number = view.getUint32(FSID_WORD_SIZE, true);
     const highPart: bigint = BigInt(high) * FSID_HIGH_MULTIPLIER;
     const combined: bigint = highPart + BigInt(low);
-    return combined.toString(SIXTEEN);
+    return combined.toString(Values.sixteen);
   }
 }

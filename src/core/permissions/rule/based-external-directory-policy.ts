@@ -1,5 +1,5 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '../../support/no-value.js';
-import { ONE } from '../../support/numbers/digits/one.js';
 import type { OverlapRuleInvalidationChecker } from '../overlap-rule-invalidation-checker.js';
 import type { Rule as PermissionRule } from './rule.js';
 import type { Ro } from '../../support/readonly/ro.js';
@@ -31,7 +31,7 @@ export class BasedExternalDirectoryPolicy {
       if (typeof target === 'undefined') {
         continue;
       }
-      const later: readonly PermissionRule[] = relevant.slice(index + ONE);
+      const later: readonly PermissionRule[] = relevant.slice(index + Digits.one);
       if (later.some((candidate: Ro<PermissionRule>): boolean => invalidates(target, candidate))) {
         continue;
       }

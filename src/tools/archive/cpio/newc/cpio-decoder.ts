@@ -2,17 +2,16 @@ import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { Archive as CpioArchive } from '../archive/archive.js';
 import type { DecodedMember as CpioDecodedMember } from '../decoded-member.js';
-
 import { RecordDecoder as CpioMemberRecordDecoder } from '../member/record-decoder.js';
 import type { Radix as CpioRadix } from '../records/radix.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Decodes newc cpio archives with strict and legacy name-padding fallback. */
 export class CpioDecoder {
   private readonly members: CpioMemberRecordDecoder = new CpioMemberRecordDecoder();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public decode(data: Buf): CpioArchive {
     let firstError: unknown;

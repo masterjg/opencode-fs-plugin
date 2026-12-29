@@ -1,10 +1,6 @@
-import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-
 import type { Substitution as SedSubstitution } from './substitution.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BACKSLASH = '\\';
 const GLOBAL_FLAG = 'g';
@@ -23,17 +19,17 @@ export class ParseSedScript {
 
   private readonly flagSeparator: string = FLAG_SEPARATOR;
 
-  private readonly four: number = FOUR;
+  private readonly four: number = Digits.four;
 
   private readonly globalFlag: string = GLOBAL_FLAG;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
   private readonly printFlag: string = PRINT_FLAG;
 
-  private readonly two: number = TWO;
+  private readonly two: number = Digits.two;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Parses one sed substitution script. */
   public parse(script: string, extended: boolean): SedSubstitution {

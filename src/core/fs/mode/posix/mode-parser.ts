@@ -1,10 +1,8 @@
-import { EIGHT } from '../../../support/numbers/digits/eight.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
 import type { ModeClauseApplier as PosixModeClauseApplier } from './mode-clause-applier.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-
-import { ZERO } from '../../../support/numbers/digits/zero.js';
 
 const OCTAL_7777 = 0o7777;
 const OCTAL_PATTERN: RegExp = /^[0-7]{3,4}$/u;
@@ -19,9 +17,9 @@ export class ModeParser {
 
   private readonly octalPattern: RegExp = OCTAL_PATTERN;
 
-  private readonly radix: number = EIGHT;
+  private readonly radix: number = Digits.eight;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(bitwise: Ro<IntegerBitwiseOperations>, clauses: Ro<PosixModeClauseApplier>) {
     this.bitwise = bitwise;

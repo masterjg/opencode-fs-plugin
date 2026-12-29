@@ -1,17 +1,14 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
-
 import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ArchiveCompleter as ZipArchiveCompleter } from './archive-completer.js';
 import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
-
 import { ZipFile } from 'yazl';
 import { MemberAppender as ZipMemberAppender } from './member-appender.js';
-
 import type { Writer as ZipWriter } from './writer.js';
 
 /** Creates ZIP archives from collected filesystem members with permission checks. */
@@ -20,7 +17,7 @@ export class PathArchiveCreator {
 
   private readonly completer: ZipArchiveCompleter = new ZipArchiveCompleter();
 
-  private readonly defaultLevel: number = SIX;
+  private readonly defaultLevel: number = Digits.six;
 
   private readonly permissions: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
 

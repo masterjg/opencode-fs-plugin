@@ -1,6 +1,5 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
-
-import { ZERO } from '../../../support/numbers/digits/zero.js';
 
 const OCTAL_007 = 0o007;
 const OCTAL_070 = 0o070;
@@ -22,7 +21,7 @@ export class WhoMaskResolver {
 
   private readonly whoBits: ReadonlyMap<string, number> = WHO_BITS;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public constructor(bitwise: IntegerBitwiseOperations) {
     this.bitwise = bitwise;

@@ -1,19 +1,16 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Input as HeadInput } from './input.js';
 import { RangeSelector as HeadRangeSelector } from './range-selector.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes head calls over resolved files or stdin. */
 export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<HeadInput> {
@@ -29,7 +26,7 @@ export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<H
     if (input.quiet ?? false) {
       return false;
     }
-    return count > ONE || (input.verbose ?? false);
+    return count > Digits.one || (input.verbose ?? false);
   }
 
   public async execute(
@@ -56,7 +53,7 @@ export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<H
     input: Ro<HeadInput>,
     io: Ro<IO>,
   ): Promise<Buffer[]> {
-    if (targets.length === ZERO) {
+    if (targets.length === Digits.zero) {
       const stream: Ro<AsyncIterable<Buffer>> = this.stream.inputStream([], io.stdin);
       return [await this.selector.select(stream, input)];
     }

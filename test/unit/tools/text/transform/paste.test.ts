@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { JoinPasteLines } from '@/tools/text/transform/paste/join-paste-lines.js';
 import { PasteTool } from '@/tools/text/transform/paste-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('joins tables with delimiter cycles and missing cells', (): void => {
   const joiner = new JoinPasteLines();
@@ -57,7 +57,7 @@ it('merges file tables with custom delimiters and serial mode', async (): Promis
       paths: ['a.txt', 'b.txt'],
     });
     expect(textToolSupport.text(merged)).toBe('a;x\nb;\n');
-    expect(merged.metadata).toEqual({ rows: TWO });
+    expect(merged.metadata).toEqual({ rows: Digits.two });
     const serial = await textToolSupport.run(
       tool,
       ctx,

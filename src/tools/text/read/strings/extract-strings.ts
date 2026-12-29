@@ -1,6 +1,5 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 
 const NEWLINE = '\n';
 
@@ -8,7 +7,7 @@ const NEWLINE = '\n';
 export class ExtractStrings {
   private readonly newline: string = NEWLINE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Extracts printable runs and joins them with newlines. */
   public extract(data: Buf, minLength: number): string {

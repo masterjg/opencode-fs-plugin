@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Ro } from '../../support/readonly/ro.js';
@@ -7,7 +8,6 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Sandbox } from './sandbox.js';
 import type { Factory as SandboxFactory } from './factory.js';
 import { SymlinkAwareSandbox } from './symlink-aware-sandbox.js';
-import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Factory that canonicalizes an existing sandbox root. */
 export class CanonicalSandboxFactory extends RuntimeService implements SandboxFactory {
@@ -19,7 +19,7 @@ export class CanonicalSandboxFactory extends RuntimeService implements SandboxFa
   }
 
   public async create(rawRoot: string): Promise<Sandbox> {
-    if (rawRoot.length === ZERO) {
+    if (rawRoot.length === Digits.zero) {
       throw new FsError('Sandbox root is empty.', 'empty');
     }
     const lexicalRoot: string = path.resolve(rawRoot);

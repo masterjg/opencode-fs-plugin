@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { CollectingTextInputReader } from '@/core/text/collecting-text-input-reader.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { StreamTextInputReader as LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
 import {
@@ -13,7 +14,6 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface TextStackFixture {
   readonly ctx: RunContext;
@@ -52,7 +52,7 @@ it('opens stdin when no paths are supplied and decodes line input', async (): Pr
       [],
       stdin,
     );
-    expect(opened.targets).toHaveLength(ZERO);
+    expect(opened.targets).toHaveLength(Digits.zero);
     const lines: string[] = [];
     for await (const line of opened.stream) {
       lines.push(line.text);

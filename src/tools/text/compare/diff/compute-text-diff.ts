@@ -2,10 +2,9 @@ import { type CreatePatchOptionsNonabortable, createTwoFilesPatch } from 'diff';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { Input as DiffInput } from './input.js';
 import type { PatchRequest as DiffPatchRequest } from './patch-request.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const EMPTY_LABEL = '';
 const HORIZONTAL_WHITESPACE: RegExp = /[^\S\n]+/gu;
@@ -27,7 +26,7 @@ export class ComputeTextDiff {
 
   private readonly newline: string = NEWLINE;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Reports whether either body contains a NUL byte. */
   public looksBinary(leftBody: Buf, rightBody: Buf): boolean {
@@ -58,7 +57,7 @@ export class ComputeTextDiff {
   /** Canonicalizes one diff line while preserving its newline marker. */
   private canonicalLine(line: string, input: Ro<DiffInput>): string {
     const hasNewline: boolean = line.endsWith(this.newline);
-    let content: string = hasNewline ? line.slice(ZERO, -this.newline.length) : line;
+    let content: string = hasNewline ? line.slice(Digits.zero, -this.newline.length) : line;
     if (input.ignoreWhitespace ?? false) {
       content = content.replaceAll(this.lineWhitespace, '');
     }

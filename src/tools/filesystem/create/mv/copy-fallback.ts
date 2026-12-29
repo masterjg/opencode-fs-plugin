@@ -1,10 +1,9 @@
 import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
-
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Input as MvInput } from './input.js';
 import type { Job as MvJob } from './job.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -13,7 +12,6 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 import type { TreeCopier } from '@/core/fs/copy/operations/tree-copier.js';
 import { TreeCopyAssembler } from '@/core/fs/copy/operations/tree-copy-assembler.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Cross-device mv fallback using copy-then-remove with skip guards. */
 export class CopyFallback extends RuntimeService {
@@ -34,10 +32,10 @@ export class CopyFallback extends RuntimeService {
     job: Ro<MvJob>,
     outcome: Ro<{ readonly copied: number; readonly skipped: number }>,
   ): void {
-    if (outcome.copied === ZERO) {
+    if (outcome.copied === Digits.zero) {
       throw new FsError(`Cross-device move did not transfer "${job.requested}"; source preserved.`, 'cross-device');
     }
-    if (outcome.skipped > ZERO) {
+    if (outcome.skipped > Digits.zero) {
       throw new FsError(
         `Cross-device move left a partial destination at "${job.destination}"; source "${job.requested}" preserved.`,
         'cross-device',
@@ -52,14 +50,14 @@ export class CopyFallback extends RuntimeService {
   ): Promise<void> {
     await this.assertDestination(job);
     const limiter: Ro<CopyLimiter> = ctx.tasks.createLimiter();
-    const skipped: { count: number } = { count: ZERO };
+    const skipped: { count: number } = { count: Digits.zero };
     const copied: number = await this.tree.copyTree(job.target.full, job.destination, {
       concurrency: ctx.concurrency,
       dereference: false,
       limiter,
       noClobber: input.noClobber ?? false,
       onSkip: (): void => {
-        skipped.count += ONE;
+        skipped.count += Digits.one;
       },
       preserve: true,
       recursive: true,

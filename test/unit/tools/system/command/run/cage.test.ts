@@ -4,8 +4,8 @@ import { OptionsFor as CageOptionsFor } from '@/tools/system/command/cage/option
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { CreateCage } from '@/tools/system/command/guards/create-cage.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { LoadProcageApi } from '@/tools/system/command/surface/load-procage-api.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import { Policy } from 'procage';
 import type { ApiSource as ProcageApiSource } from '@/tools/system/command/procage/api-source.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';
@@ -14,7 +14,6 @@ import type { GapDetector as ProxyGapDetector } from '@/tools/system/command/pro
 import { GapReason as ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
 import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const decide = async (): Promise<boolean> => await Promise.resolve(true);
 
@@ -34,15 +33,15 @@ const cageFor = (
 
 it('lazily loads and caches the procage module', async (): Promise<void> => {
   const { api } = procageFixtures.fakeProcage();
-  let imports = ZERO;
+  let imports = Digits.zero;
   const loader = new LoadProcageApi(async (): Promise<ProcageModule> => {
-    imports += ONE;
+    imports += Digits.one;
     await Promise.resolve();
     return api;
   });
   expect(await loader.load()).toBe(api);
   expect(await loader.load()).toBe(api);
-  expect(imports).toBe(ONE);
+  expect(imports).toBe(Digits.one);
   const failing = new LoadProcageApi(async (): Promise<ProcageModule> => {
     await Promise.resolve();
     throw new Error('module missing');
@@ -86,7 +85,7 @@ it('creates direct cages without a proxy', async (): Promise<void> => {
       input: commandFixtures.cagedInput(),
     });
     expect(typeof cage.spawn).toBe('function');
-    expect(fake.calls).toEqual({ cages: ONE, withProxy: ZERO });
+    expect(fake.calls).toEqual({ cages: Digits.one, withProxy: Digits.zero });
   });
 });
 
@@ -97,7 +96,7 @@ it('creates proxied cages', async (): Promise<void> => {
       ctx,
       input: commandFixtures.cagedInput({ network: decide }),
     });
-    expect(fake.calls).toEqual({ cages: ONE, withProxy: ONE });
+    expect(fake.calls).toEqual({ cages: Digits.one, withProxy: Digits.one });
   });
 });
 

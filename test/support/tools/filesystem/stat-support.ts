@@ -1,12 +1,11 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import { lsSupport } from './ls-support.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { FileStats as StatFileStats } from '@/tools/filesystem/inspect/stat/file-stats.js';
 import type { Input as StatInput } from '@/tools/filesystem/inspect/stat/input.js';
 import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const MODE_FILE = 0o100644;
 const BLKSIZE = 4096;
@@ -15,23 +14,23 @@ const DEFAULT_DATE = new Date('2024-01-02T03:04:05.000Z');
 const DEFAULTS: StatFileStats = {
   ...statViewSupport.statFor('file'),
   atime: DEFAULT_DATE,
-  atimeMs: ZERO,
+  atimeMs: Digits.zero,
   birthtime: DEFAULT_DATE,
-  birthtimeMs: ZERO,
+  birthtimeMs: Digits.zero,
   blksize: BLKSIZE,
-  blocks: ZERO,
+  blocks: Digits.zero,
   ctime: DEFAULT_DATE,
-  ctimeMs: ZERO,
-  dev: ZERO,
-  gid: ZERO,
-  ino: ZERO,
+  ctimeMs: Digits.zero,
+  dev: Digits.zero,
+  gid: Digits.zero,
+  ino: Digits.zero,
   mode: MODE_FILE,
   mtime: DEFAULT_DATE,
-  mtimeMs: ZERO,
-  nlink: ONE,
-  rdev: ZERO,
-  size: ZERO,
-  uid: ZERO,
+  mtimeMs: Digits.zero,
+  nlink: Digits.one,
+  rdev: Digits.zero,
+  size: Digits.zero,
+  uid: Digits.zero,
 };
 
 /** Builds synthetic stat fields with optional overrides. */

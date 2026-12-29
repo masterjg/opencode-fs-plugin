@@ -1,8 +1,7 @@
+import { Digits } from '@/core/support/numbers/digits.js';
 import type { LineRequest as GrepLineRequest } from './line-request.js';
 import type { Options as GrepOptions } from './options.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const CONTEXT_SEPARATOR = '-';
 const MATCH_SEPARATOR = ':';
@@ -19,9 +18,9 @@ export class Line {
 
   private readonly matchSeparator: string = MATCH_SEPARATOR;
 
-  private readonly one: number = ONE;
+  private readonly one: number = Digits.one;
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   /** Captures the buffer name, resolved options, and input rows. */
   public constructor(request: Ro<GrepLineRequest>) {

@@ -2,15 +2,10 @@ import { expect, it } from 'vitest';
 import { LineSelector as CutLineSelector } from '@/tools/text/transform/cut/line-selector.js';
 import { RangeParser as CutRangeParser } from '@/tools/text/transform/cut/range-parser.js';
 import { CutTool } from '@/tools/text/transform/cut-tool.js';
-import { FIVE } from '@/core/support/numbers/digits/five.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SEVEN } from '@/core/support/numbers/digits/seven.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
-import { THREE } from '@/core/support/numbers/digits/three.js';
-import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const cutLine = (text: string): { readonly newline: boolean; readonly text: string } => ({
   newline: false,
@@ -33,11 +28,11 @@ it('exposes cut tool metadata and schema', (): void => {
 it('parses cut ranges and rejects invalid lists and bounds', (): void => {
   const parser = new CutRangeParser(new NamedRegexGroups());
   expect(parser.parse('1,3-5,7-')).toEqual([
-    { end: ONE, start: ONE },
-    { end: FIVE, start: THREE },
-    { end: Number.POSITIVE_INFINITY, start: SEVEN },
+    { end: Digits.one, start: Digits.one },
+    { end: Digits.five, start: Digits.three },
+    { end: Number.POSITIVE_INFINITY, start: Digits.seven },
   ]);
-  expect(parser.parse(',1,,')).toEqual([{ end: ONE, start: ONE }]);
+  expect(parser.parse(',1,,')).toEqual([{ end: Digits.one, start: Digits.one }]);
   expect(() => parser.parse(',')).toThrow('Invalid field list: ,');
   expect(() => parser.parse('x')).toThrow('Invalid field list: x');
   expect(() => parser.parse('0')).toThrow('Invalid field range: 0');
@@ -50,15 +45,15 @@ it('cuts fields with complements and custom delimiters', (): void => {
     cutLine('a\tb\tc'),
     'fields',
     [
-      { end: ONE, start: ONE },
-      { end: THREE, start: THREE },
+      { end: Digits.one, start: Digits.one },
+      { end: Digits.three, start: Digits.three },
     ],
     {},
   )).toBe('a\tc');
   expect(selector.cutLine(
     cutLine('a,b,c'),
     'fields',
-    [{ end: TWO, start: TWO }],
+    [{ end: Digits.two, start: Digits.two }],
     {
       complement: true,
       delimiter: ',',
@@ -72,13 +67,13 @@ it('cuts only delimited lines and suppresses unseparated input', (): void => {
   expect(selector.cutLine(
     cutLine('abc'),
     'fields',
-    [{ end: ONE, start: ONE }],
+    [{ end: Digits.one, start: Digits.one }],
     { onlyDelimited: true },
   )).toEqual([]);
   expect(selector.cutLine(
     cutLine('a,b'),
     'fields',
-    [{ end: ONE, start: ONE }],
+    [{ end: Digits.one, start: Digits.one }],
     { delimiter: ',', onlyDelimited: true },
   )).toBe('a');
 });
@@ -88,19 +83,19 @@ it('cuts characters and bytes and ignores ranges before the first position', ():
   expect(selector.cutLine(
     cutLine('abcd'),
     'chars',
-    [{ end: TWO, start: ONE }],
+    [{ end: Digits.two, start: Digits.one }],
     {},
   )).toBe('ab');
   expect(selector.cutLine(
     cutLine('ab'),
     'bytes',
-    [{ end: TWO, start: TWO }],
+    [{ end: Digits.two, start: Digits.two }],
     {},
   )).toBe('b');
   expect(selector.cutLine(
     cutLine('a\tb'),
     'fields',
-    [{ end: ZERO, start: ZERO }],
+    [{ end: Digits.zero, start: Digits.zero }],
     {},
   )).toBe('');
 });
@@ -114,7 +109,7 @@ it('cuts fields from files and characters or bytes from stdin', async (): Promis
       paths: ['data.tsv'],
     });
     expect(textToolSupport.text(fileResult)).toBe('a\tc\n');
-    expect(fileResult.metadata).toEqual({ lines: ONE });
+    expect(fileResult.metadata).toEqual({ lines: Digits.one });
     const charsResult = await textToolSupport.invoke(tool, fixture, {
       characters: '1-2',
     }, { stdin: textToolSupport.stdin(fixture, 'abcd') });
@@ -132,7 +127,7 @@ it('suppresses lines without delimiters under onlyDelimited', async (): Promise<
       paths: ['data.txt'],
     });
     expect(textToolSupport.text(result)).toBe('a\nc\n');
-    expect(result.metadata).toEqual({ lines: TWO });
+    expect(result.metadata).toEqual({ lines: Digits.two });
   });
 });
 

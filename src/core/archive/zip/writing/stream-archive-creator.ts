@@ -1,21 +1,15 @@
 import type { Member as ArchiveInlineMember } from '@/core/archive/inline/member.js';
+import { Digits } from '@/core/support/numbers/digits.js';
 import { ArchiveMemberReader as InlineArchiveMemberReader } from '@/core/archive/inline/archive-member-reader.js';
 import type { IO } from '@/core/contracts/io.js';
-import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
-
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SIX } from '@/core/support/numbers/digits/six.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ZERO } from '@/core/support/numbers/digits/zero.js';
 import { ArchiveCompleter as ZipArchiveCompleter } from './archive-completer.js';
 import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
-
 import { ZipFile } from 'yazl';
-
 import type { Writer as ZipWriter } from './writer.js';
 
 const OCTAL_644 = 0o644;
@@ -24,7 +18,7 @@ const OCTAL_644 = 0o644;
 export class StreamArchiveCreator {
   private readonly completer: ZipArchiveCompleter = new ZipArchiveCompleter();
 
-  private readonly defaultLevel: number = SIX;
+  private readonly defaultLevel: number = Digits.six;
 
   private readonly defaultMode: number = OCTAL_644;
 
@@ -32,7 +26,7 @@ export class StreamArchiveCreator {
 
   private readonly namer: SlashPathSeparatorNormalizer = new SlashPathSeparatorNormalizer();
 
-  private readonly zero: number = ZERO;
+  private readonly zero: number = Digits.zero;
 
   public async create(
     ctx: Ro<RunContext>,
@@ -59,7 +53,7 @@ export class StreamArchiveCreator {
       writer,
       archive,
       input,
-      ONE,
+      Digits.one,
     );
   }
 }
