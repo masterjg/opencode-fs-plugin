@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { AST, Rule } from 'eslint';
 import { bindingPatternNames } from './binding-pattern-names.js';
-import { createProgramRule } from './program-rule.js';
+import { createProgramRule } from './create-program-rule.js';
 import type { Ro } from '../../../src/core/readonly/ro.js';
 
 const SINGLE_EXPORT_COUNT = 1;

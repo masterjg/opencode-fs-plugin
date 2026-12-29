@@ -3,7 +3,7 @@ import type {
   Rule,
   SourceCode,
 } from 'eslint';
-import { createProgramRule } from './program-rule.js';
+import { createProgramRule } from './create-program-rule.js';
 import type { Ro } from '../../../src/core/readonly/ro.js';
 import { SequenceIndexes } from '../../../src/core/sequence-indexes.js';
 
