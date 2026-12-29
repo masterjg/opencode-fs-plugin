@@ -1,3 +1,4 @@
+import type { AgentInfoSource } from '../core/permissions/agent-info-source.js';
 import { BackgroundFlagDetector } from '../core/execution/background/background-flag-detector.js';
 import { BackgroundFlagSchemaDecorator } from '../core/execution/background/background-flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '../core/execution/format/binary-aware-result-renderer.js';
@@ -19,6 +20,7 @@ import { ProjectSandboxRootResolver } from './project-sandbox-root-resolver.js';
 import type { Ro } from '../core/support/readonly/ro.js';
 import { RuntimeJobManagerFactory } from '../core/jobs/runtime-job-manager-factory.js';
 import { RuntimeRegistrationContextFactory } from './runtime-registration-context-factory.js';
+import type { SessionInfoSource } from '../core/permissions/session-info-source.js';
 import type { SetupContext } from './setup-context.js';
 import { ShellEnvNameValidator } from '../core/environment/env-vars/shell-env-name-validator.js';
 import { StrictOptionEntryParser } from '../core/environment/strict-option-entry-parser.js';
@@ -33,11 +35,13 @@ import { ValidatedCommandOptionResolver } from '../core/environment/validated-co
 import { VcsMarkerProjectRootLocator } from '../core/sandbox/vcs-marker-project-root-locator.js';
 
 interface HostSetupContext extends OptionsContext {
+  readonly agent?: AgentInfoSource;
   readonly location: {
     readonly directory: string;
     readonly project: { readonly canonical: string };
   };
   readonly permission: Ro<PermissionAssert>;
+  readonly session?: SessionInfoSource;
   readonly tool: Ro<ToolEditorHost>;
 }
 
@@ -117,13 +121,17 @@ export class OpencodePlugin implements Plugin.Plugin {
   }
 
   private static setupContext(context: Ro<HostSetupContext>): SetupContext {
+    const agent: AgentInfoSource | undefined = context.agent;
+    const session: SessionInfoSource | undefined = context.session;
     return {
+      ...typeof agent === 'undefined' ? {} : { agent },
       location: {
         directory: context.location.directory,
         project: { canonical: context.location.project.canonical },
       },
       options: context.options,
       permission: OpencodePlugin.permissionAssert(context.permission),
+      ...typeof session === 'undefined' ? {} : { session },
       tool: {
         transform: async (
           callback: (editor: Ro<ToolEditorWriter>) => void,

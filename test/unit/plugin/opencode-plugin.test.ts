@@ -25,6 +25,13 @@ const permissionInput = (): PermissionAssertInput => ({
   },
 });
 
+const permissionSource = {
+  get: async (): Promise<{ readonly permissions: readonly [] }> => {
+    await Promise.resolve();
+    return { permissions: [] };
+  },
+};
+
 class RecordingPluginHost {
   public context: Ro<SetupContext> | undefined;
 
@@ -115,17 +122,21 @@ it('maps setup permission and tool hooks through the plugin entrypoint', async (
   const host = new RecordingPluginHost();
   const options = {};
   const context = {
+    agent: permissionSource,
     location: {
       directory: '/repo',
       project: { canonical: '/repo' },
     },
     options,
     permission: host.permission(),
+    session: permissionSource,
     tool: host.tool(),
   };
   const cleanup = await new OpencodePlugin(host.plugin()).setup(context);
   expect(host.context?.location.directory).toBe('/repo');
   expect(host.context?.options).toBe(options);
+  expect(host.context?.agent).toBe(permissionSource);
+  expect(host.context?.session).toBe(permissionSource);
   expect(host.permissionCalls).toEqual([permissionInput()]);
   expect(host.writers[ZERO]?.namespaces).toEqual([{ description: 'Tools', name: 'fs' }]);
   expect(host.handleDisposals).toEqual([ONE]);
