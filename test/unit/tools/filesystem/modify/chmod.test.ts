@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { ChmodTool } from '@/tools/filesystem/modify/chmod-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
 import { modeSupport } from '@support/fs/mode-support.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
-const MODE_600 = 0o600;
-const MODE_744 = 0o744;
+const RESTRICTED_FILE_MODE = 0o600;
+const USER_EXECUTABLE_FILE_MODE = 0o744;
+const RECURSIVE_CHANGED_COUNT = 4;
 
 it('changes octal modes with verbose reporting', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
@@ -18,14 +18,14 @@ it('changes octal modes with verbose reporting', async (): Promise<void> => {
     });
     expect(writeFixtureSupport.text(octal)).toBe("mode of 'file.txt' changed");
     expect(octal.metadata).toEqual({ changed: ['file.txt'] });
-    expect(await writeFixtureSupport.mode(fixture, 'file.txt')).toBe(MODE_600);
+    expect(await writeFixtureSupport.mode(fixture, 'file.txt')).toBe(RESTRICTED_FILE_MODE);
   });
 });
 
 it('reports unchanged modes and symbolic changes', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
-    await fixture.chmod('file.txt', MODE_600);
+    await fixture.chmod('file.txt', RESTRICTED_FILE_MODE);
     const unchanged = await writeFixtureSupport.invoke(new ChmodTool(), fixture, {
       changes: true,
       mode: '600',
@@ -40,7 +40,7 @@ it('reports unchanged modes and symbolic changes', async (): Promise<void> => {
       paths: ['file.txt'],
     });
     expect(symbolic.metadata).toEqual({ changed: ['file.txt'] });
-    expect(await writeFixtureSupport.mode(fixture, 'file.txt')).toBe(MODE_744);
+    expect(await writeFixtureSupport.mode(fixture, 'file.txt')).toBe(USER_EXECUTABLE_FILE_MODE);
   });
 });
 
@@ -56,21 +56,21 @@ it('applies recursive modes and skips symlinks by default', async (): Promise<vo
       recursive: true,
     });
     expect(recursive.metadata.changed).toContain('tree');
-    expect(recursive.metadata.changed).toHaveLength(Digits.four);
+    expect(recursive.metadata.changed).toHaveLength(RECURSIVE_CHANGED_COUNT);
   });
 });
 
 it('copies reference modes and supports no-dereference on files', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('ref.txt', 'r');
-    await fixture.chmod('ref.txt', MODE_600);
+    await fixture.chmod('ref.txt', RESTRICTED_FILE_MODE);
     await fixture.write('target.txt', 't');
     const referenced = await writeFixtureSupport.invoke(new ChmodTool(), fixture, {
       paths: ['target.txt'],
       reference: 'ref.txt',
     });
     expect(referenced.metadata).toEqual({ changed: ['target.txt'] });
-    expect(await writeFixtureSupport.mode(fixture, 'target.txt')).toBe(MODE_600);
+    expect(await writeFixtureSupport.mode(fixture, 'target.txt')).toBe(RESTRICTED_FILE_MODE);
     const withoutFollow = await writeFixtureSupport.invoke(new ChmodTool(), fixture, {
       mode: '644',
       noDereference: true,
@@ -93,7 +93,8 @@ it('skips symlinks under no-dereference and requires mode or reference', async (
     });
     expect(skipped.metadata).toEqual({ changed: [] });
     expect(writeFixtureSupport.text(skipped)).toBe('');
-    expect(await writeFixtureSupport.mode(workspace, 'target.txt')).not.toBe(MODE_600);
+    expect(await writeFixtureSupport.mode(workspace, 'target.txt'))
+      .not.toBe(RESTRICTED_FILE_MODE);
     await writeFixtureSupport.bind(workspace, new ChmodTool()).rejects({
       paths: ['target.txt'],
     }, 'invalid');

@@ -5,7 +5,7 @@ import {
 } from '@/core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InvokerFixture } from './invoker-fixture.js';
@@ -76,12 +76,12 @@ const createRegistration = (
   commandEnvFiles: [],
   commandEnvVars: {},
   commandPaths: [],
-  concurrency: Digits.one,
+  concurrency: ConcurrencyLimits.sequential,
   jobs,
   permissionGates: gates,
   runtime: fixture.runtime,
   sandbox: fixture.sandbox,
-  tasks: new BoundedConcurrencyController(Digits.one),
+  tasks: new BoundedConcurrencyController(ConcurrencyLimits.sequential),
 });
 
 const createSpecInvoker = (

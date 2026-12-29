@@ -1,8 +1,9 @@
 import type { Input as CatInput } from '../input.js';
 import type { Formatter as CatLineFormatter } from './formatter.js';
 import type { Numberer as CatLineNumberer } from './numberer.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 
 const NEWLINE = '\n';
@@ -20,10 +21,6 @@ export class Renderer {
 
   private readonly numberer: CatLineNumberer;
 
-  private readonly one: number = Digits.one;
-
-  private readonly zero: number = Digits.zero;
-
   public constructor(formatter: CatLineFormatter, numberer: CatLineNumberer) {
     this.formatter = formatter;
     this.numberer = numberer;
@@ -34,7 +31,7 @@ export class Renderer {
     input: Ro<CatInput>,
   ): Promise<string[]> {
     const rows: string[] = [];
-    let count: number = this.zero;
+    let count: number = CollectionSizes.empty;
     let blank: boolean = false;
     for await (const line of stream) {
       const squeezed: boolean = (input.squeezeBlank ?? false) && line.text === '';
@@ -67,7 +64,7 @@ export class Renderer {
     );
     let next: number = count;
     if (this.formatter.shouldNumber(line.text, input)) {
-      next += this.one;
+      next += SequenceIndexes.next;
       text = this.numberer.number(text, next);
     }
     const suffix: string = line.newline ? this.newline : '';

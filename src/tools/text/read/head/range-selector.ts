@@ -1,25 +1,20 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Input as HeadInput } from './input.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { RangeDefaults } from '../../shared/range-defaults.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 /** Selects head bytes or leading lines from streaming input. */
 export class RangeSelector {
   private readonly absent: undefined = NO_VALUE;
 
-  private readonly one: number = Digits.one;
-
   private readonly options: CommandRangeOptionValidator = new CommandRangeOptionValidator('head');
 
   private readonly stream: BufferedStreamReader;
-
-  private readonly ten: number = Values.ten;
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(stream: BufferedStreamReader) {
     this.stream = stream;
@@ -39,8 +34,8 @@ export class RangeSelector {
     if (input.bytes !== this.absent) {
       return await this.stream.collect(stream, input.bytes);
     }
-    const count: number = input.lines ?? this.ten;
-    const skip: number = input.skip ?? this.zero;
+    const count: number = input.lines ?? RangeDefaults.defaultLineCount;
+    const skip: number = input.skip ?? CollectionSizes.empty;
     return await this.takeLines(
       stream,
       count,
@@ -54,16 +49,16 @@ export class RangeSelector {
     skip: number,
   ): Promise<Buffer> {
     const output: string[] = [];
-    let seen: number = this.zero;
-    let taken: number = this.zero;
+    let seen: number = CollectionSizes.empty;
+    let taken: number = CollectionSizes.empty;
     for await (const line of this.stream.lines(stream)) {
       const lineNumber: number = seen;
-      seen += this.one;
+      seen += SequenceIndexes.next;
       if (lineNumber < skip) {
         continue;
       }
       output.push(`${line.text}${line.newline ? '\n' : ''}`);
-      taken += this.one;
+      taken += SequenceIndexes.next;
       if (taken >= count) {
         break;
       }

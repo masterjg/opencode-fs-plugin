@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Usage as DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
 import type { WalkRequest as DuWalkRequest } from '@/tools/filesystem/inspect/du/walk-request.js';
@@ -17,11 +17,7 @@ export class Walker {
 
   private readonly numbers: NumericStatConverter;
 
-  private readonly one: number = Digits.one;
-
   private readonly walker: TreeWalker;
-
-  private readonly zero: number = Digits.zero;
 
   /** Creates a walker backed by the injected tree walker and stat converter. */
   public constructor(walker: TreeWalker, numbers: NumericStatConverter) {
@@ -31,10 +27,10 @@ export class Walker {
 
   /** Computes usage for one entry, deduplicating non-directory hard links. */
   public usage(stats: Ro<Stats>, seen: Ro<Set<string>>): number {
-    if (!stats.isDirectory() && this.numbers.toNumber(stats.nlink) > this.one) {
+    if (!stats.isDirectory() && this.numbers.toNumber(stats.nlink) > CollectionSizes.single) {
       const key: string = `${String(this.numbers.toNumber(stats.dev))}:${String(this.numbers.toNumber(stats.ino))}`;
       if (seen.has(key)) {
-        return this.zero;
+        return CollectionSizes.empty;
       }
       seen.add(key);
     }
@@ -58,7 +54,7 @@ export class Walker {
   /** Converts walk entries into local rows and a usage total. */
   private collect(entries: readonly Ro<WalkEntry>[], request: Ro<DuWalkRequest>): DuUsage {
     const local: DuEntry[] = [];
-    let total: number = this.zero;
+    let total: number = CollectionSizes.empty;
     for (const entry of entries) {
       if (!this.withinDevice(entry, request)) {
         continue;

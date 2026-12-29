@@ -1,11 +1,16 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const BYTE_COUNT = 256;
+const CHARACTER_CLASS_DELIMITER_LENGTH = 2;
 const DIGIT_END = 57;
 const DIGIT_START = 48;
+const ESCAPE_SEQUENCE_LENGTH = 2;
 const LOWER_END = 122;
 const LOWER_START = 97;
+const RANGE_END_OFFSET = 2;
+const RANGE_SEQUENCE_LENGTH = 3;
+const SINGLE_CHARACTER_LENGTH = 1;
 const SPACE_END = 32;
 const SPACE_START = 9;
 const UPPER_END = 90;
@@ -28,25 +33,19 @@ export class SetParser {
 
   private readonly lowerStart: number = LOWER_START;
 
-  private readonly one: number = Digits.one;
+  private readonly nextCharacterOffset: number = SequenceIndexes.next;
 
   private readonly spaceEnd: number = SPACE_END;
 
   private readonly spaceStart: number = SPACE_START;
 
-  private readonly three: number = Digits.three;
-
-  private readonly two: number = Digits.two;
-
   private readonly upperEnd: number = UPPER_END;
 
   private readonly upperStart: number = UPPER_START;
 
-  private readonly zero: number = Digits.zero;
-
   public complement(set: readonly string[]): string[] {
     const output: string[] = [];
-    for (let code: number = this.zero; code < this.byteCount; code += this.one) {
+    for (let code: number = SequenceIndexes.first; code < this.byteCount; code += SequenceIndexes.next) {
       const char: string = String.fromCharCode(code);
       if (!set.includes(char)) {
         output.push(char);
@@ -57,7 +56,7 @@ export class SetParser {
 
   public expand(value: string): string[] {
     const output: string[] = [];
-    let index: number = this.zero;
+    let index: number = SequenceIndexes.first;
     while (index < value.length) {
       const element: ExpandedElement = this.expandAt(value, index);
       output.push(...element.chars);
@@ -80,7 +79,7 @@ export class SetParser {
     }
     const [start, end] = range;
     const output: string[] = [];
-    for (let code: number = start; code <= end; code += this.one) {
+    for (let code: number = start; code <= end; code += SequenceIndexes.next) {
       if (name === 'alpha' && code > this.upperEnd && code < this.lowerStart) {
         continue;
       }
@@ -90,7 +89,7 @@ export class SetParser {
   }
 
   private escapeAt(value: string, index: number): string {
-    const next: string | undefined = value[index + this.one];
+    const next: string | undefined = value[index + this.nextCharacterOffset];
     if (typeof next === 'undefined') {
       throw new FsError('trailing escape in set.', 'invalid');
     }
@@ -109,24 +108,24 @@ export class SetParser {
   private expandAt(value: string, index: number): ExpandedElement {
     const char: string = value.charAt(index);
     if (char === '\\') {
-      return { chars: [this.escapeAt(value, index)], consumed: this.two };
+      return { chars: [this.escapeAt(value, index)], consumed: ESCAPE_SEQUENCE_LENGTH };
     }
-    if (char === '[' && value[index + this.one] === ':') {
-      const end: number = value.indexOf(':]', index + this.two);
-      if (end < this.zero) {
+    if (char === '[' && value[index + SequenceIndexes.next] === ':') {
+      const end: number = value.indexOf(':]', index + CHARACTER_CLASS_DELIMITER_LENGTH);
+      if (end < SequenceIndexes.first) {
         throw new FsError('unterminated character class.', 'invalid');
       }
       return {
-        chars: this.characterClass(value.slice(index + this.two, end)),
-        consumed: end + this.two - index,
+        chars: this.characterClass(value.slice(index + CHARACTER_CLASS_DELIMITER_LENGTH, end)),
+        consumed: end + CHARACTER_CLASS_DELIMITER_LENGTH - index,
       };
     }
-    if (value[index + this.one] === '-' && typeof value[index + this.two] !== 'undefined') {
+    if (value[index + SequenceIndexes.next] === '-' && typeof value[index + RANGE_END_OFFSET] !== 'undefined') {
       const start: number = Number(value.codePointAt(index));
-      const end: number = Number(value.codePointAt(index + this.two));
-      return { chars: this.expandRange(start, end), consumed: this.three };
+      const end: number = Number(value.codePointAt(index + RANGE_END_OFFSET));
+      return { chars: this.expandRange(start, end), consumed: RANGE_SEQUENCE_LENGTH };
     }
-    return { chars: [char], consumed: this.one };
+    return { chars: [char], consumed: SINGLE_CHARACTER_LENGTH };
   }
 
   private expandRange(start: number, end: number): string[] {
@@ -134,7 +133,7 @@ export class SetParser {
       throw new FsError('invalid set range.', 'invalid');
     }
     const output: string[] = [];
-    for (let code: number = start; code <= end; code += this.one) {
+    for (let code: number = start; code <= end; code += this.nextCharacterOffset) {
       output.push(String.fromCodePoint(code));
     }
     return output;

@@ -1,7 +1,7 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { LineRequest as GrepLineRequest } from './line-request.js';
 import type { Options as GrepOptions } from './options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const CONTEXT_SEPARATOR = '-';
 const MATCH_SEPARATOR = ':';
@@ -17,10 +17,6 @@ export class Line {
   private readonly contextSeparator: string = CONTEXT_SEPARATOR;
 
   private readonly matchSeparator: string = MATCH_SEPARATOR;
-
-  private readonly one: number = Digits.one;
-
-  private readonly zero: number = Digits.zero;
 
   /** Captures the buffer name, resolved options, and input rows. */
   public constructor(request: Ro<GrepLineRequest>) {
@@ -39,7 +35,7 @@ export class Line {
     const separator: string = current === index ? this.matchSeparator : this.contextSeparator;
     const prefix: string = this.options.showName ? `${this.name}${separator}` : '';
     const numberPrefix: string = this.options.input.lineNumbers ?? false
-      ? `${String(current + this.one)}${separator}`
+      ? `${String(current + SequenceIndexes.next)}${separator}`
       : '';
     return `${prefix}${numberPrefix}${String(this.rows[current])}`;
   }
@@ -49,10 +45,10 @@ export class Line {
     const lines: string[] = [];
     const namePrefix: string = this.options.showName ? `${this.name}${this.matchSeparator}` : '';
     const numberPrefix: string = this.options.input.lineNumbers ?? false
-      ? `${String(index + this.one)}${this.matchSeparator}`
+      ? `${String(index + SequenceIndexes.next)}${this.matchSeparator}`
       : '';
     for (const match of row.matchAll(this.freshRegex())) {
-      lines.push(`${namePrefix}${numberPrefix}${String(match[this.zero])}`);
+      lines.push(`${namePrefix}${numberPrefix}${match[SequenceIndexes.first]}`);
     }
     return lines;
   }

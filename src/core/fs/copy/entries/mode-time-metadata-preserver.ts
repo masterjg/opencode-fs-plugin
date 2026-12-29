@@ -1,4 +1,5 @@
 import type { Limiter as CopyLimiter } from '../policy/limiter.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
@@ -6,7 +7,6 @@ import type { NumericStatConverter } from '../../paths/metadata/numeric-stat-con
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { Stats } from 'node:fs';
-import { Values } from '@/core/support/numbers/values.js';
 
 /** Preserves file mode, access time, and modification time from source stats. */
 export class ModeTimeMetadataPreserver {
@@ -42,7 +42,7 @@ export class ModeTimeMetadataPreserver {
     }
     const mode: number = this.dependencies.bitwise.and(
       this.dependencies.numbers.toNumber(stats.mode),
-      Values.octal7777,
+      FileModeMasks.fullPermissions,
     );
     await this.dependencies.calls.run(async (): Promise<void> => {
       await this.dependencies.runtime.fs.chmod(dest, mode);

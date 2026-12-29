@@ -1,19 +1,23 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { WalkEntry } from './walk-entry.js';
 
 /** Ordered merger for resolved entries and recursive subtrees. */
 export class OrderedWalkEntryMerger {
-  private readonly one: number = Digits.one;
+  private readonly indexStep: number = SequenceIndexes.next;
 
-  private readonly zero: number = Digits.zero;
+  private readonly startIndex: number = SequenceIndexes.first;
 
   public merge(
     resolved: Ro<readonly (WalkEntry | undefined)[]>,
     subtrees: Ro<readonly (WalkEntry[] | undefined)[]>,
   ): WalkEntry[] {
     const output: WalkEntry[] = [];
-    for (let index = this.zero; index < resolved.length; index += this.one) {
+    for (
+      let index = this.startIndex;
+      index < resolved.length;
+      index += this.indexStep
+    ) {
       const entry: WalkEntry | undefined = resolved[index];
       if (typeof entry === 'undefined') {
         continue;

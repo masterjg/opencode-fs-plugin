@@ -1,16 +1,18 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { SignedExpression } from './signed-expression.js';
 
-const NEGATIVE_ONE: number = -Digits.one;
+const EXACT_SIGN = 0;
+const NEGATIVE_SIGN = -1;
+const POSITIVE_SIGN = 1;
 
 /** Compares numeric values against GNU `+N`, `-N`, and exact `N` expressions. */
 export class SignedNumberMatcher {
-  private readonly negativeOne: number = NEGATIVE_ONE;
+  private readonly exactSign: number = EXACT_SIGN;
 
-  private readonly one: number = Digits.one;
+  private readonly negativeSign: number = NEGATIVE_SIGN;
 
-  private readonly zero: number = Digits.zero;
+  private readonly positiveSign: number = POSITIVE_SIGN;
 
   /** Compares an actual value against a parsed sign and expected number. */
   public compare(
@@ -18,10 +20,10 @@ export class SignedNumberMatcher {
     sign: number,
     expected: number,
   ): boolean {
-    if (sign === this.one) {
+    if (sign === this.positiveSign) {
       return actual > expected;
     }
-    if (sign === this.negativeOne) {
+    if (sign === this.negativeSign) {
       return actual < expected;
     }
     return actual === expected;
@@ -45,11 +47,11 @@ export class SignedNumberMatcher {
   /** Splits an optional leading sign from an expression. */
   public split(expression: string): SignedExpression {
     if (expression.startsWith('+')) {
-      return { body: expression.slice(this.one), sign: this.one };
+      return { body: expression.slice(SequenceIndexes.next), sign: this.positiveSign };
     }
     if (expression.startsWith('-')) {
-      return { body: expression.slice(this.one), sign: this.negativeOne };
+      return { body: expression.slice(SequenceIndexes.next), sign: this.negativeSign };
     }
-    return { body: expression, sign: this.zero };
+    return { body: expression, sign: this.exactSign };
   }
 }

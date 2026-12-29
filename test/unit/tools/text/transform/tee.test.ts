@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { TeeTool } from '@/tools/text/transform/tee-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
+
+const REQUESTED_PATH_COUNT = 2;
 
 it('exposes tee tool metadata and schema', (): void => {
   toolMetadataSupport.assert(
@@ -30,7 +33,7 @@ it('writes content, appends, and supports path aliases', async (): Promise<void>
     });
     expect(await fixture.runtime.fs.readFile(`${fixture.root}/a.txt`, 'utf8')).toBe('oldnew');
     expect(await fixture.runtime.fs.readFile(`${fixture.root}/b.txt`, 'utf8')).toBe('new');
-    expect(permission.requests.at(Digits.zero)).toHaveLength(Digits.two);
+    expect(permission.requests.at(SequenceIndexes.first)).toHaveLength(REQUESTED_PATH_COUNT);
     const alias = await textToolSupport.run(tool, ctx, {
       content: 'alias',
       path: 'c.txt',
@@ -57,7 +60,7 @@ it('passes stdin through without files and rejects missing data', async (): Prom
       append: false,
       files: [],
     });
-    expect(permission.requests).toHaveLength(Digits.zero);
+    expect(permission.requests).toHaveLength(CollectionSizes.empty);
     await textToolSupport.rejects(
       tool,
       ctx,

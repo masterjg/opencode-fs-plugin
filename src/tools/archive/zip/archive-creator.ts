@@ -1,5 +1,5 @@
 import { TargetModeResolver as ArchiveTargetModeResolver } from '@/core/archive/extraction/target-mode-resolver.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -21,8 +21,6 @@ export class ArchiveCreator {
 
   private readonly streams: ZipStreamArchiveCreator = new ZipStreamArchiveCreator();
 
-  private readonly zero: number = Digits.zero;
-
   public async create(
     ctx: Ro<RunContext>,
     input: Ro<ZipInput>,
@@ -33,7 +31,7 @@ export class ArchiveCreator {
       mode: 'create',
     });
     const paths: readonly string[] = input.paths ?? [];
-    if (paths.length === this.zero) {
+    if (paths.length === CollectionSizes.empty) {
       return await this.streams.create(
         ctx,
         input,

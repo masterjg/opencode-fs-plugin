@@ -1,6 +1,6 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -20,8 +20,6 @@ export class Handler extends TextToolHandler<ShufInput> implements ToolHandler<S
 
   private readonly shuffler: ShuffleShufLines = new ShuffleShufLines();
 
-  private readonly zero: number = Digits.zero;
-
   /** Executes one shuf request and builds delimited output. */
   public async execute(
     ctx: Ro<RunContext>,
@@ -35,7 +33,7 @@ export class Handler extends TextToolHandler<ShufInput> implements ToolHandler<S
       delimiter,
       input.headCount,
     );
-    const text: string = rows.length > this.zero ? `${rows.join(delimiter)}${delimiter}` : '';
+    const text: string = rows.length > CollectionSizes.empty ? `${rows.join(delimiter)}${delimiter}` : '';
     return this.results.text(text, { lines: rows.length });
   }
 }

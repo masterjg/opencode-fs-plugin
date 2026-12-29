@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { copySupport } from '@support/fs/copy-support.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { RecordingCounts } from '@support/recording-counts.js';
+
+const ALTERNATE_DEVICE_OFFSET = 1;
 
 it('detects link copies and rejects symlink destinations', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
@@ -9,13 +13,13 @@ it('detects link copies and rejects symlink destinations', async (): Promise<voi
     const stats = await fixture.runtime.fs.lstat(file);
     const link: string = await fixture.symlink('link', file);
     const linkStats = await fixture.runtime.fs.lstat(link);
-    expect(fixture.policy.isLinkCopy(linkStats, { concurrency: Digits.one })).toBe(false);
+    expect(fixture.policy.isLinkCopy(linkStats, { concurrency: ConcurrencyLimits.sequential })).toBe(false);
     expect(fixture.policy.isLinkCopy(linkStats, {
-      concurrency: Digits.one,
+      concurrency: ConcurrencyLimits.sequential,
       dereference: false,
     })).toBe(true);
     expect(fixture.policy.isLinkCopy(stats, {
-      concurrency: Digits.one,
+      concurrency: ConcurrencyLimits.sequential,
       dereference: false,
     })).toBe(false);
     fixture.policy.assertNotSymlink(file, NO_VALUE);
@@ -45,7 +49,7 @@ it('accepts distinct file identities', async (): Promise<void> => {
     Object.defineProperty(
       otherStats,
       'dev',
-      { value: stats.dev + Digits.one },
+      { value: stats.dev + ALTERNATE_DEVICE_OFFSET },
     );
     fixture.policy.assertDistinctFiles(
       file,
@@ -73,22 +77,22 @@ it('evaluates no-clobber skip decisions and callbacks', async (): Promise<void> 
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
     const file: string = await fixture.write('file', 'x');
     const stats = await fixture.runtime.fs.lstat(file);
-    let skipped: number = Digits.zero;
-    expect(fixture.policy.skipNoClobber({ concurrency: Digits.one }, stats)).toBe(false);
+    let skipped: number = RecordingCounts.initial;
+    expect(fixture.policy.skipNoClobber({ concurrency: ConcurrencyLimits.sequential }, stats)).toBe(false);
     expect(fixture.policy.skipNoClobber({
-      concurrency: Digits.one,
+      concurrency: ConcurrencyLimits.sequential,
       noClobber: true,
     }, NO_VALUE)).toBe(false);
     expect(fixture.policy.skipNoClobber({
-      concurrency: Digits.one,
+      concurrency: ConcurrencyLimits.sequential,
       noClobber: true,
       onSkip: (): void => {
-        skipped += Digits.one;
+        skipped += RecordingCounts.perEvent;
       },
     }, stats)).toBe(true);
-    expect(skipped).toBe(Digits.one);
+    expect(skipped).toBe(CollectionSizes.single);
     expect(fixture.policy.skipNoClobber({
-      concurrency: Digits.one,
+      concurrency: ConcurrencyLimits.sequential,
       noClobber: true,
     }, stats)).toBe(true);
   });

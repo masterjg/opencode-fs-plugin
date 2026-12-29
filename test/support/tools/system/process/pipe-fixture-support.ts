@@ -1,6 +1,6 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
@@ -8,6 +8,7 @@ import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 
 const emptySchema = new TypeBoxSchemaBuilder().object({}, { additionalProperties: false });
 const results: BufferResultFactory = new BufferResultFactory();
+const IO_ARGUMENT_INDEX = 2;
 
 const makeTool = function makeTool(
   name: string,
@@ -19,7 +20,7 @@ const makeTool = function makeTool(
     mutates: false,
     name,
     pipeable,
-    run: async (...args: Ro<Parameters<AnyTool['run']>>): Promise<ToolResult> => await run(args[Digits.two]),
+    run: async (...args: Ro<Parameters<AnyTool['run']>>): Promise<ToolResult> => await run(args[IO_ARGUMENT_INDEX]),
     schema: emptySchema,
   };
 };
@@ -32,7 +33,7 @@ const numberedTool = makeTool('numbered', async (): Promise<ToolResult> => await
   results.text(
     'out',
     {},
-    Digits.one,
+    ExitCodes.failure,
   ),
 ));
 

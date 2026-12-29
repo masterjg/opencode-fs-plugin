@@ -1,10 +1,10 @@
 import { BoundedLimiter } from './bounded-limiter.js';
 import type { Controller as ConcurrencyController } from './controller.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Limiter } from './limiter.js';
 import type { ParallelMapRequest } from './parallel-map-request.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 /** Bounded controller for parallel maps, limiters, and sequential iteration. */
 export class BoundedConcurrencyController implements ConcurrencyController {
@@ -33,7 +33,7 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     await this.sequentialStep(
       items[Symbol.iterator](),
       visitor,
-      Digits.zero,
+      SequenceIndexes.first,
     );
   }
 
@@ -45,7 +45,7 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     } = request;
     const iterator: Iterator<T> = items[Symbol.iterator]();
     const results: R[] = new Array<R>(items.length);
-    let nextIndex: number = Digits.zero;
+    let nextIndex: number = SequenceIndexes.first;
     const worker = async (): Promise<void> => {
       if (signal?.aborted ?? false) {
         throw new FsError('Operation interrupted.', 'interrupted');
@@ -55,13 +55,13 @@ export class BoundedConcurrencyController implements ConcurrencyController {
         return;
       }
       const index: number = nextIndex;
-      nextIndex += Digits.one;
+      nextIndex += SequenceIndexes.next;
       results[index] = await mapper(next.value, index);
       await worker();
     };
     const count: number = Math.min(this.limit, items.length);
     const workers: Promise<void>[] = [];
-    for (let index: number = Digits.zero; index < count; index += Digits.one) {
+    for (let index: number = SequenceIndexes.first; index < count; index += SequenceIndexes.next) {
       workers.push(worker());
     }
     await Promise.all(workers);
@@ -81,7 +81,7 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     await this.sequentialStep(
       iterator,
       visitor,
-      position + Digits.one,
+      position + SequenceIndexes.next,
     );
   }
 }

@@ -1,8 +1,8 @@
 import type { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Flags as CpFlags } from './flags.js';
 import type { Input as CpInput } from './input.js';
 import type { Source as CpSource } from './source.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -25,7 +25,7 @@ export class PathResolver {
     flags: Ro<CpFlags>,
   ): Promise<CpSource[]> {
     const requestedSources: readonly string[] = this.dependencies.aliases.sourcesFrom(input);
-    if (requestedSources.length === Digits.zero) {
+    if (requestedSources.length === CollectionSizes.empty) {
       throw new FsError('cp needs sources: [...]', 'invalid');
     }
     const sources: CpSource[] = [];

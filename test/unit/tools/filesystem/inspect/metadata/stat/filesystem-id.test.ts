@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
@@ -10,14 +9,15 @@ import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const EXT4_MAGIC = 0xef53;
 const FILESYSTEM_ID = 'a47c23e957fb14f2';
+const UNIT_STATFS_VALUE = 1;
 const STATFS = {
-  bavail: Digits.one,
-  bfree: Digits.one,
-  blocks: Digits.one,
-  bsize: Digits.one,
-  ffree: Digits.one,
-  files: Digits.one,
-  frsize: Digits.one,
+  bavail: UNIT_STATFS_VALUE,
+  bfree: UNIT_STATFS_VALUE,
+  blocks: UNIT_STATFS_VALUE,
+  bsize: UNIT_STATFS_VALUE,
+  ffree: UNIT_STATFS_VALUE,
+  files: UNIT_STATFS_VALUE,
+  frsize: UNIT_STATFS_VALUE,
   type: EXT4_MAGIC,
 };
 

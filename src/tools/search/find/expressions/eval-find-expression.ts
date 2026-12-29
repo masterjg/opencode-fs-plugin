@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Patterns as FindPatterns } from '../patterns.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
@@ -12,7 +12,9 @@ interface SameFile {
 
 /** Evaluates owner, same-file, and empty-entry find expressions. */
 export class EvalFindExpression {
-  private readonly zero: number = Digits.zero;
+  private readonly emptyLength: number = CollectionSizes.empty;
+
+  private readonly equalValueDifference: number = CollectionSizes.empty;
 
   /** Reports whether a directory has no entries or a file has zero bytes. */
   public async isEmpty(
@@ -22,9 +24,9 @@ export class EvalFindExpression {
   ): Promise<boolean> {
     if (stats.isDirectory()) {
       const entries = await sandbox.readdir(full);
-      return entries.length === this.zero;
+      return entries.length === this.emptyLength;
     }
-    return stats.size === this.zero;
+    return stats.size === this.emptyLength;
   }
 
   /** Matches same-file, uid, and gid predicates. */
@@ -42,7 +44,7 @@ export class EvalFindExpression {
     if (expected === null) {
       return false;
     }
-    return actual - expected === this.zero;
+    return actual - expected === this.equalValueDifference;
   }
 
   /** Matches optional same device and inode predicates. */
@@ -50,6 +52,7 @@ export class EvalFindExpression {
     if (typeof samefile === 'undefined') {
       return true;
     }
-    return stats.dev - samefile.dev === this.zero && stats.ino - samefile.ino === this.zero;
+    return stats.dev - samefile.dev === this.equalValueDifference
+      && stats.ino - samefile.ino === this.equalValueDifference;
   }
 }

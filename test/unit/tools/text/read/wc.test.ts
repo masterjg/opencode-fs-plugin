@@ -1,35 +1,43 @@
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { CountWc } from '@/tools/text/read/wc/count-wc.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { WcTool } from '@/tools/text/read/wc-tool.js';
 
-const SAMPLE_BYTES = 14;
-const SAMPLE_MAX_LINE = 7;
 const ALPHA_CHARS = 5;
+const OUTPUT_ROW_COUNT = 3;
+const SAMPLE_BYTES = 14;
+const SAMPLE_LINE_COUNT = 2;
+const SAMPLE_MAX_LINE = 7;
+const SAMPLE_WORD_COUNT = 3;
+const WHITESPACE_SAMPLE_BYTE_COUNT = 4;
+const WHITESPACE_SAMPLE_CHAR_COUNT = 4;
+const WHITESPACE_SAMPLE_LINE_COUNT = 1;
+const WHITESPACE_SAMPLE_MAX_LINE = 3;
 
 it('counts empty, whitespace, ascii, unicode, and unterminated text', (): void => {
   const counter = new CountWc();
   expect(counter.count(Buffer.from(''))).toEqual({
-    bytes: Digits.zero,
-    chars: Digits.zero,
-    lines: Digits.zero,
-    maxLine: Digits.zero,
-    words: Digits.zero,
+    bytes: CollectionSizes.empty,
+    chars: CollectionSizes.empty,
+    lines: CollectionSizes.empty,
+    maxLine: CollectionSizes.empty,
+    words: CollectionSizes.empty,
   });
   expect(counter.count(Buffer.from('   \n'))).toEqual({
-    bytes: Digits.four,
-    chars: Digits.four,
-    lines: Digits.one,
-    maxLine: Digits.three,
-    words: Digits.zero,
+    bytes: WHITESPACE_SAMPLE_BYTE_COUNT,
+    chars: WHITESPACE_SAMPLE_CHAR_COUNT,
+    lines: WHITESPACE_SAMPLE_LINE_COUNT,
+    maxLine: WHITESPACE_SAMPLE_MAX_LINE,
+    words: CollectionSizes.empty,
   });
   expect(counter.count(Buffer.from('one two\nthree\n'))).toEqual({
     bytes: SAMPLE_BYTES,
     chars: SAMPLE_BYTES,
-    lines: Digits.two,
+    lines: SAMPLE_LINE_COUNT,
     maxLine: SAMPLE_MAX_LINE,
-    words: Digits.three,
+    words: SAMPLE_WORD_COUNT,
   });
   expect(counter.count(Buffer.from('é two')).chars).toBe(ALPHA_CHARS);
 });
@@ -58,8 +66,8 @@ it('counts multiple files and appends a total row', async (): Promise<void> => {
     );
     const rows = textToolSupport.text(files).trimEnd()
       .split('\n');
-    expect(rows).toHaveLength(Digits.three);
-    expect(rows.at(-Digits.one)).toContain('total');
+    expect(rows).toHaveLength(OUTPUT_ROW_COUNT);
+    expect(rows.at(SequenceIndexes.previous)).toContain('total');
   });
 });
 

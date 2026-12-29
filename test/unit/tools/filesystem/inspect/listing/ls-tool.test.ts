@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 it('exposes ls metadata and schema', (): void => {
   const tool: LsTool = new LsTool();
@@ -21,9 +22,9 @@ it('lists sorted entries and asserts permission entries', async (): Promise<void
     const result = await fixture.run(new LsTool(), {});
     expect(lsSupport.text(result)).toBe('alpha\ndir\nlink');
     expect(result.metadata).toEqual({ paths: ['.'] });
-    expect(fixture.permission.requests).toHaveLength(Digits.one);
-    const entries = fixture.permission.requests.at(Digits.zero);
-    expect(entries?.at(Digits.zero)?.boundary).toBe(fixture.sandbox.root);
+    expect(fixture.permission.requests).toHaveLength(CollectionSizes.single);
+    const entries = fixture.permission.requests.at(SequenceIndexes.first);
+    expect(entries?.at(SequenceIndexes.first)?.boundary).toBe(fixture.sandbox.root);
   });
 });
 
@@ -69,7 +70,7 @@ it('reports a total for populated long listings', async (): Promise<void> => {
     await fixture.write('alpha', 'a');
     const result = await fixture.run(new LsTool(), { long: true, paths: ['.'] });
     const lines = lsSupport.text(result).split('\n');
-    expect(lines.at(Digits.zero)).toMatch(/^total \d+$/u);
+    expect(lines.at(SequenceIndexes.first)).toMatch(/^total \d+$/u);
     expect(lines.join('\n')).toContain('alpha');
   });
 });

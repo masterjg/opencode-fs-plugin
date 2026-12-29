@@ -1,8 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NodeUnameReader } from './node-uname-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Info as UnameInfo } from './info.js';
@@ -46,8 +46,8 @@ export class Handler implements ToolHandler<UnameInput> {
   private static values(info: Ro<UnameInfo>, input: Ro<UnameInput>): string[] {
     const all: boolean = Handler.allFalse(input);
     return Handler.columns(info)
-      .filter((entry: Ro<UnameColumn>): boolean => all || (input[entry[Digits.zero]] ?? false))
-      .map((entry: Ro<UnameColumn>): string => entry[Digits.one]);
+      .filter((entry: Ro<UnameColumn>): boolean => all || (input[entry[SequenceIndexes.first]] ?? false))
+      .map((entry: Ro<UnameColumn>): string => entry[SequenceIndexes.next]);
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<UnameInput>): Promise<ToolResult> {

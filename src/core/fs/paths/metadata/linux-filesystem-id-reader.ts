@@ -1,7 +1,6 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const BUN_FFI_MODULE = 'bun:ffi';
 const LIBC_LIBRARIES: readonly string[] = ['libc.so.6', 'libc.so'];
@@ -13,11 +12,12 @@ const CSTRING_TYPE = 'cstring';
 const PTR_TYPE = 'ptr';
 const I32_TYPE = 'i32';
 const STATFS_BUFFER_SIZE = 120;
+const FSID_HIGH_WORD_OFFSET = 0;
 const FSID_OFFSET = 56;
 const FSID_WORD_SIZE = 4;
 const FSID_BYTES = 8;
 const FSID_HIGH_MULTIPLIER = 4_294_967_296n;
-const SUCCESS = 0;
+const STATFS_SUCCESS = 0;
 const NUL = '\0';
 
 interface StatfsDefinition {
@@ -121,7 +121,7 @@ export class LinuxFilesystemIdReader {
     }
     const buffer: Uint8Array = new Uint8Array(STATFS_BUFFER_SIZE);
     const result: unknown = binding(Buffer.from(`${full}${NUL}`), buffer);
-    if (result !== SUCCESS) {
+    if (result !== STATFS_SUCCESS) {
       return NO_VALUE;
     }
     const view: DataView = new DataView(
@@ -129,10 +129,10 @@ export class LinuxFilesystemIdReader {
       buffer.byteOffset + FSID_OFFSET,
       FSID_BYTES,
     );
-    const high: number = view.getUint32(Digits.zero, true);
+    const high: number = view.getUint32(FSID_HIGH_WORD_OFFSET, true);
     const low: number = view.getUint32(FSID_WORD_SIZE, true);
     const highPart: bigint = BigInt(high) * FSID_HIGH_MULTIPLIER;
     const combined: bigint = highPart + BigInt(low);
-    return combined.toString(Values.sixteen);
+    return combined.toString(NumberRadices.hexadecimal);
   }
 }

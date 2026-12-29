@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { PermissionGateFactory as HostPermissionGateFactory } from '@/core/permissions/host/permission-gate-factory.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
@@ -9,7 +8,10 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
+
+const REGISTRATION_CONCURRENCY = 2;
 
 interface FixtureFields {
   readonly root: string;
@@ -22,7 +24,7 @@ const wiredContext = (harness: Ro<RegistrationFactoryHarness>): SetupContext => 
     commandEnvFiles: ['a.env'],
     commandEnvVars: { key: 'value' },
     commandPaths: ['/bin'],
-    concurrency: Digits.two,
+    concurrency: REGISTRATION_CONCURRENCY,
     jobDir: '/jobs',
   },
   permission: harness.permission(),
@@ -36,22 +38,22 @@ const assertWiring = (
   expect(registration.jobs).toBe(harness.jobManager);
   expect(registration.runtime).toBe(fixture.runtime);
   expect(registration.sandbox).toBe(fixture.sandbox);
-  expect(registration.concurrency).toBe(Digits.two);
-  expect(registration.tasks.limit).toBe(Digits.two);
+  expect(registration.concurrency).toBe(REGISTRATION_CONCURRENCY);
+  expect(registration.tasks.limit).toBe(REGISTRATION_CONCURRENCY);
   expect(registration.permissionGates).toBeInstanceOf(HostPermissionGateFactory);
   expect(harness.jobOptions).toEqual([{ dir: '/jobs' }]);
-  expect(harness.concurrency).toEqual([Digits.two]);
+  expect(harness.concurrency).toEqual([REGISTRATION_CONCURRENCY]);
   expect(harness.envFiles).toEqual([{ root: fixture.root, value: ['a.env'] }]);
   expect(harness.envVars).toEqual([{ key: 'value' }]);
   expect(harness.commandPaths).toEqual([
     {
-      concurrency: Digits.two,
+      concurrency: REGISTRATION_CONCURRENCY,
       root: fixture.root,
       value: ['/bin'],
     },
   ]);
   expect(registration.commandEnvFiles).toEqual([
-    { index: Digits.zero, path: '/env-file' },
+    { index: SequenceIndexes.first, path: '/env-file' },
   ]);
   expect(registration.commandEnvVars).toEqual({ alpha: 'beta' });
   expect(registration.commandPaths).toEqual(['/bin']);
@@ -62,7 +64,7 @@ const assertEmptyOptions = async (
   harness: Ro<RegistrationFactoryHarness>,
   registration: Ro<RegistrationContext>,
 ): Promise<void> => {
-  expect(registration.concurrency).toBe(Digits.two);
+  expect(registration.concurrency).toBe(REGISTRATION_CONCURRENCY);
   expect(harness.jobOptions).toEqual([{}]);
   expect(harness.concurrency).toEqual([NO_VALUE]);
   expect(harness.envFiles).toStrictEqual([
@@ -71,7 +73,7 @@ const assertEmptyOptions = async (
   expect(harness.envVars).toEqual([NO_VALUE]);
   expect(harness.commandPaths).toStrictEqual([
     {
-      concurrency: Digits.two,
+      concurrency: REGISTRATION_CONCURRENCY,
       root: fixture.root,
       value: NO_VALUE,
     },

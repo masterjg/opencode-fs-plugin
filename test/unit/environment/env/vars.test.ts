@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
+
+const NON_STRING_ENV_VALUE = 1;
 
 const validator = new ShellEnvNameValidator();
 const resolver = new ValidatedCommandEnvVarsResolver(validator);
@@ -46,7 +47,7 @@ it('rejects invalid names, managed keys, and non-string or NUL values', (): void
   expect((): Readonly<Record<string, string>> => resolver.resolve(managedTmp)).toThrow(
     /cannot set TMPDIR/u,
   );
-  expect((): Readonly<Record<string, string>> => resolver.resolve({ alpha: Digits.one })).toThrow(
+  expect((): Readonly<Record<string, string>> => resolver.resolve({ alpha: NON_STRING_ENV_VALUE })).toThrow(
     /\.alpha must be a string/u,
   );
   expect((): Readonly<Record<string, string>> => resolver.resolve(nulValue)).toThrow(

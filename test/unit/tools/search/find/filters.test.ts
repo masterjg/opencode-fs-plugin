@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 
+const DIFFERENT_ID_OFFSET = 1;
 const BASE_INPUT = {
   name: 'a.txt',
   paths: ['tree'],
@@ -13,11 +13,17 @@ it('matches uid, gid, user, and group predicates', async (): Promise<void> => {
     const target = [findSupport.path(fixture, 'tree/a.txt')];
     const uid = await findSupport.invoke(fixture, { ...BASE_INPUT, uid: stats.uid });
     expect(findSupport.lines(uid)).toEqual(target);
-    const wrongUid = await findSupport.invoke(fixture, { ...BASE_INPUT, uid: stats.uid + Digits.one });
+    const wrongUid = await findSupport.invoke(fixture, {
+      ...BASE_INPUT,
+      uid: stats.uid + DIFFERENT_ID_OFFSET,
+    });
     expect(findSupport.lines(wrongUid)).toEqual([]);
     const group = await findSupport.invoke(fixture, { ...BASE_INPUT, gid: stats.gid });
     expect(findSupport.lines(group)).toEqual(target);
-    const wrongGid = await findSupport.invoke(fixture, { ...BASE_INPUT, gid: stats.gid + Digits.one });
+    const wrongGid = await findSupport.invoke(fixture, {
+      ...BASE_INPUT,
+      gid: stats.gid + DIFFERENT_ID_OFFSET,
+    });
     expect(findSupport.lines(wrongGid)).toEqual([]);
     const byUser = await findSupport.invoke(fixture, { ...BASE_INPUT, user: String(stats.uid) });
     expect(findSupport.lines(byUser)).toEqual(target);
@@ -38,7 +44,7 @@ it('matches links, inode, and samefile predicates', async (): Promise<void> => {
     expect(findSupport.lines(inode)).toEqual(target);
     const wrongInode = await findSupport.invoke(fixture, {
       ...BASE_INPUT,
-      inum: stats.ino + Digits.one,
+      inum: stats.ino + DIFFERENT_ID_OFFSET,
     });
     expect(findSupport.lines(wrongInode)).toEqual([]);
     const same = await findSupport.invoke(fixture, {

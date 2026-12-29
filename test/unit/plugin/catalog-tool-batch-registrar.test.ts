@@ -6,7 +6,7 @@ import {
 } from '@/core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { CatalogToolBatchRegistrar } from '@/plugin/catalog-tool-batch-registrar.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
@@ -19,6 +19,7 @@ import { ToolEditor as RecordingToolEditor } from '@support/plugin/recording/too
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { schema } from '@support/schema.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
@@ -56,11 +57,11 @@ const assertTool = (editor: Ro<RecordingToolEditor>): void => {
     description: 'Linux-style filesystem and text tools with native command semantics.',
     name: 'fs',
   }]);
-  const added = editor.tools.at(Digits.zero);
+  const added = editor.tools.at(SequenceIndexes.first);
   if (typeof added === 'undefined') {
     throw new Error('missing registered tool');
   }
-  expect(editor.tools).toHaveLength(Digits.one);
+  expect(editor.tools).toHaveLength(CollectionSizes.single);
   expect(added.name).toBe('alpha');
   expect(added.options).toEqual({
     namespace: 'fs',
@@ -72,7 +73,7 @@ const assertInvocation = async (
   editor: Ro<RecordingToolEditor>,
   gates: Ro<RecordingGateFactory>,
 ): Promise<void> => {
-  const added = editor.tools.at(Digits.zero);
+  const added = editor.tools.at(SequenceIndexes.first);
   if (typeof added === 'undefined') {
     throw new Error('missing registered tool');
   }

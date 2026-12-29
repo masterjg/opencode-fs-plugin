@@ -1,8 +1,12 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandOptionSupport } from '@support/environment/command-option-support.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+
+const ABSOLUTE_ENV_FILE_INDEX = 2;
+const COMMAND_PATH_CONCURRENCY = 2;
+const INVALID_ENV_FILE_ENTRY = 1;
 
 it('resolves env vars and deduplicated env files', async (): Promise<void> => {
   await commandOptionSupport.withOptions(({
@@ -19,8 +23,8 @@ it('resolves env vars and deduplicated env files', async (): Promise<void> => {
       './a.env',
       absolute,
     ], root)).toEqual([
-      { index: Digits.zero, path: path.join(root, 'a.env') },
-      { index: Digits.two, path: absolute },
+      { index: SequenceIndexes.first, path: path.join(root, 'a.env') },
+      { index: ABSOLUTE_ENV_FILE_INDEX, path: absolute },
     ]);
   });
 });
@@ -30,7 +34,7 @@ it('rejects invalid env-file option values', async (): Promise<void> => {
     expect((): readonly unknown[] => options.envFiles('bad', root)).toThrow(
       /commandEnvFiles must be an array/u,
     );
-    expect((): readonly unknown[] => options.envFiles([Digits.one], root)).toThrow(
+    expect((): readonly unknown[] => options.envFiles([INVALID_ENV_FILE_ENTRY], root)).toThrow(
       /commandEnvFiles entries must be non-empty strings/u,
     );
     expect((): readonly unknown[] => options.envFiles([''], root)).toThrow(
@@ -47,21 +51,21 @@ it('rejects invalid command path option values', async (): Promise<void> => {
     await expect(options.commandPaths(
       'bad',
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toThrow(
       /commandPaths must be an array/u,
     );
     await expect(options.commandPaths(
-      [Digits.one],
+      [INVALID_ENV_FILE_ENTRY],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toThrow(
       /commandPaths entries must be non-empty strings/u,
     );
     await expect(options.commandPaths(
       ['relative'],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toThrow(
       /must be an absolute directory path/u,
     );
@@ -79,12 +83,12 @@ it('resolves and deduplicates allowed command paths', async (): Promise<void> =>
     expect(await options.commandPaths(
       NO_VALUE,
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).toEqual([]);
     expect(await options.commandPaths(
       [outside, outside],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).toEqual([realOutside]);
   });
 });
@@ -100,7 +104,7 @@ it('allows ancestor command paths outside the project', async (): Promise<void> 
     expect(await options.commandPaths(
       [ancestor],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).toEqual([realAncestor]);
   });
 });
@@ -114,14 +118,14 @@ it('rejects project root and inside command paths', async (): Promise<void> => {
     await expect(options.commandPaths(
       [root],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toMatchObject({
       code: 'invalid',
     });
     await expect(options.commandPaths(
       [inside],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toThrow(
       /project root or inside/u,
     );
@@ -138,19 +142,19 @@ it('rejects root, file, and missing command paths', async (): Promise<void> => {
     await expect(options.commandPaths(
       ['/'],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toThrow(/filesystem root/u);
     await expect(options.commandPaths(
       [outsideFile],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toMatchObject({
       code: 'not-directory',
     });
     await expect(options.commandPaths(
       [path.join(outside, 'missing')],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     ))
       .rejects.toMatchObject({ code: 'not-found' });
   });
@@ -171,7 +175,7 @@ it('rejects symlink loops during command path resolution', async (): Promise<voi
     await expect(options.commandPaths(
       [first],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     ))
       .rejects.toMatchObject({ code: 'access' });
   });
@@ -186,7 +190,7 @@ it('rejects raw stat failures during command path resolution', async (): Promise
     await expect(statFailingOptions.commandPaths(
       [outside],
       root,
-      Digits.two,
+      COMMAND_PATH_CONCURRENCY,
     )).rejects.toMatchObject({
       code: 'access',
       message: 'stat failure',

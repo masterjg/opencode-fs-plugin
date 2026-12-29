@@ -1,8 +1,10 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ParseSortKey } from './parse-sort-key.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Input as SortInput } from './input.js';
 import type { KeySpec as SortKeySpec } from './key-spec.js';
 import type { OrderServices as SortOrderServices } from './order-services.js';
@@ -10,15 +12,17 @@ import type { RowsFunction as SortRowsFunction } from './rows-function.js';
 import { ValueOrder as SortValueOrder } from './value-order.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
+const EQUAL_ORDER = 0;
+
 /** Reads sort records and orders or checks them. */
 export class Order {
   private readonly keyParser: Ro<ParseSortKey>;
 
+  private readonly minimumBufferedLength: number = CollectionSizes.empty;
+
   private readonly orderer: SortValueOrder;
 
   private readonly results: Ro<BufferResultFactory>;
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(services: Ro<SortOrderServices>) {
     this.keyParser = services.keyParser;
@@ -32,19 +36,19 @@ export class Order {
     input: Ro<SortInput>,
     keys: Ro<SortKeySpec[]> | undefined,
   ): ToolResult {
-    for (let index: number = Digits.one; index < rows.length; index += Digits.one) {
+    for (let index: number = SequenceIndexes.next; index < rows.length; index += SequenceIndexes.next) {
       if (this.orderer.compare(
-        String(rows[index - Digits.one]),
+        String(rows[index + SequenceIndexes.previous]),
         String(rows[index]),
         input,
         keys,
-      ) > this.zero) {
-        const line: number = index + Digits.one;
+      ) > EQUAL_ORDER) {
+        const line: number = index + SequenceIndexes.next;
         const message: string = input.checkQuiet ?? false ? '' : `sort: disorder at line ${String(line)}\n`;
         return this.results.text(message, {
           checked: false,
           line,
-        }, Digits.one);
+        }, ExitCodes.failure);
       }
     }
     return this.results.text('', { checked: true });
@@ -70,7 +74,7 @@ export class Order {
       buffer = String(parts.pop());
       rows.push(...parts);
     }
-    if (buffer.length > this.zero) {
+    if (buffer.length > this.minimumBufferedLength) {
       rows.push(buffer);
     }
     return rows;

@@ -1,14 +1,17 @@
 import * as path from 'node:path';
 import type * as Procage from 'procage';
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { TestRuntime } from '@support/test-runtime.js';
+
+const REQUEST_RUN_NUMBER = 1;
 
 interface OutsideFixture {
   readonly ctx: Ro<RunContext>;
@@ -26,13 +29,13 @@ const readRequest = function readRequest(
     access: 'read',
     creates,
     path: target,
-    run: Digits.one,
+    run: REQUEST_RUN_NUMBER,
   };
 };
 
 /** Extracts asserted permission entries from a recording gate. */
 const entriesOf = function entriesOf(gate: Ro<RecordingPermissionGate>): unknown[] {
-  return gate.requests.map((request): unknown => request[Digits.zero]);
+  return gate.requests.map((request): unknown => request[SequenceIndexes.first]);
 };
 
 /** Runs with a real external directory and a recording permission gate. */
@@ -64,7 +67,7 @@ it('allows internal opens without an external-directory request', async (): Prom
   }): Promise<void> => {
     const decider = new DecidePath().create(ctx);
     expect(await decider(readRequest(path.join(root, 'inside.txt')))).toBe(true);
-    expect(gate.requests).toHaveLength(Digits.zero);
+    expect(gate.requests).toHaveLength(CollectionSizes.empty);
   });
 });
 
@@ -109,14 +112,14 @@ it('asks for missing and created paths using their parent boundary', async (): P
     expect(await decider(readRequest(missing))).toBe(true);
     expect(await decider(readRequest(created, true))).toBe(true);
     const entries = entriesOf(gate);
-    expect(entries[Digits.zero]).toMatchObject({
+    expect(entries[SequenceIndexes.first]).toMatchObject({
       boundary: outside,
       target: {
         full: missing,
         outside: true,
       },
     });
-    expect(entries[Digits.one]).toMatchObject({
+    expect(entries[SequenceIndexes.next]).toMatchObject({
       boundary: outside,
       target: {
         full: created,

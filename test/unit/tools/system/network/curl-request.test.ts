@@ -6,7 +6,6 @@ import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-suppo
 import { PermissionFailure as CurlPermissionFailure } from '@/tools/system/curl/transfer/permission-failure.js';
 import { RequestBuilder as CurlRequestBuilder } from '@/tools/system/curl/request-builder.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -16,6 +15,8 @@ const SHA256 = crypto.createHash('sha256').update(DATA)
   .digest('hex');
 const MD5 = crypto.createHash('md5').update(DATA)
   .digest('hex');
+const JSON_FIRST_VALUE = 1;
+const JSON_SECOND_VALUE = 2;
 const TIMEOUT_MS = 500;
 
 it('exposes the curl tool specification', (): void => {
@@ -55,7 +56,7 @@ it('builds JSON bodies and preserves explicit content types', (): void => {
   const customHeaders = curlFetchSupport.headers([['Content-Type', 'application/vnd.test+json']]);
   const custom = builder.prepare({
     headers: customHeaders,
-    json: [Digits.one, Digits.two],
+    json: [JSON_FIRST_VALUE, JSON_SECOND_VALUE],
     method: 'POST',
     url: 'http://example.test/',
   });

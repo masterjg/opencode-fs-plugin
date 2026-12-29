@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import { BoundedDirectoryCopier } from '@/core/fs/copy/operations/bounded-directory-copier.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { errorSupport } from '@support/error-support.js';
@@ -11,6 +10,7 @@ import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operati
 import { LimitedOptionalLstatReader } from '@/core/fs/copy/policy/limited-optional-lstat-reader.js';
 import { ModeTimeMetadataPreserver } from '@/core/fs/copy/entries/mode-time-metadata-preserver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
+import { RecordingCounts } from '@support/recording-counts.js';
 import { RecursiveTreeCopier } from '@/core/fs/copy/operations/recursive-tree-copier.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -156,11 +156,11 @@ const withCopyFixture = async (
 };
 
 const counter = (): { readonly count: () => number; readonly onSkip: () => void } => {
-  let count: number = Digits.zero;
+  let count: number = RecordingCounts.initial;
   return {
     count: (): number => count,
     onSkip: (): void => {
-      count += Digits.one;
+      count += RecordingCounts.perEvent;
     },
   };
 };

@@ -1,6 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import { MountPointDetector } from '@/core/fs/mount-point-detector.js';
 import type { Input as MountpointInput } from '@/tools/filesystem/inspect/mountpoint/input.js';
@@ -47,11 +48,11 @@ export class Handler implements ToolHandler<MountpointInput> {
     });
     const allMounted: boolean = checked.every((item: Ro<MountpointStatus>): boolean => item.mounted);
     const lines: string[] = input.quiet ?? false ? [] : Handler.lines(checked);
-    const text: string = lines.length > Digits.zero ? `${lines.join('\n')}\n` : '';
+    const text: string = lines.length > CollectionSizes.empty ? `${lines.join('\n')}\n` : '';
     return this.results.text(
       text,
       { mountpoints: allMounted },
-      allMounted ? Digits.zero : Digits.one,
+      allMounted ? ExitCodes.success : ExitCodes.failure,
     );
   }
 }

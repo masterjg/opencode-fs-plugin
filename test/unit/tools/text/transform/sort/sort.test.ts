@@ -1,9 +1,14 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { SortTool } from '@/tools/text/transform/sort-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
+
+const DISORDER_LINE_NUMBER = 2;
+const SORTED_LINE_COUNT = 2;
+const UNIQUE_CASE_LINE_COUNT = 2;
 
 it('sorts stdin and NUL-separated records', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
@@ -15,7 +20,7 @@ it('sorts stdin and NUL-separated records', async (): Promise<void> => {
       textToolSupport.stdin('b\na\n'),
     );
     expect(textToolSupport.text(sorted)).toBe('a\nb\n');
-    expect(sorted.metadata).toEqual({ lines: Digits.two });
+    expect(sorted.metadata).toEqual({ lines: SORTED_LINE_COUNT });
     const nul = await textToolSupport.run(
       tool,
       ctx,
@@ -62,7 +67,7 @@ it('deduplicates normalized equal keys when unique is enabled', async (): Promis
       textToolSupport.stdin('a\u0001b\nab\n'),
     );
     expect(textToolSupport.text(nonPrinting).trimEnd()
-      .split('\n')).toHaveLength(Digits.one);
+      .split('\n')).toHaveLength(CollectionSizes.single);
     const cased = await textToolSupport.run(
       tool,
       ctx,
@@ -71,7 +76,7 @@ it('deduplicates normalized equal keys when unique is enabled', async (): Promis
     );
     const lines = textToolSupport.text(cased).trimEnd()
       .split('\n');
-    expect(lines).toHaveLength(Digits.two);
+    expect(lines).toHaveLength(UNIQUE_CASE_LINE_COUNT);
   });
 });
 
@@ -84,9 +89,9 @@ it('checks sortedness with check and quiet modes', async (): Promise<void> => {
       { check: true },
       textToolSupport.stdin('b\na\n'),
     );
-    expect(disorder.exitCode).toBe(Digits.one);
+    expect(disorder.exitCode).toBe(ExitCodes.failure);
     expect(textToolSupport.text(disorder)).toBe('sort: disorder at line 2\n');
-    expect(disorder.metadata).toEqual({ checked: false, line: Digits.two });
+    expect(disorder.metadata).toEqual({ checked: false, line: DISORDER_LINE_NUMBER });
     const quiet = await textToolSupport.run(
       tool,
       ctx,

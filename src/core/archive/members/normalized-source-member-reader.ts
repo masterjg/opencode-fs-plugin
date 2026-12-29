@@ -1,3 +1,4 @@
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -5,7 +6,6 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from './runtime-archive-file-reader.js';
 import { SlashPathSeparatorNormalizer } from './slash-path-separator-normalizer.js';
 import type { Stats } from 'node:fs';
-import { Values } from '@/core/support/numbers/values.js';
 
 /** Reads archive source members through shared naming, mode, and I/O services. */
 export class NormalizedSourceMemberReader {
@@ -26,7 +26,7 @@ export class NormalizedSourceMemberReader {
   }
 
   public mode(stats: Ro<Stats>): number {
-    return this.bitwise.and(stats.mode, Values.octal7777);
+    return this.bitwise.and(stats.mode, FileModeMasks.fullPermissions);
   }
 
   public name(name: string): string {

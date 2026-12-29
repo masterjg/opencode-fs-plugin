@@ -1,17 +1,17 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { NodeUptimeReader } from './node-uptime-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Input as UptimeInput } from './input.js';
 import type { Metrics as UptimeMetrics } from './metrics.js';
 import type { Reader as UptimeReader } from './reader.js';
-import { Values } from '@/core/support/numbers/values.js';
 
-const SECONDS_PER_HOUR = Values.sixty * Values.sixty;
-const SECONDS_PER_DAY = SECONDS_PER_HOUR * Values.twentyFour;
+const LOAD_DECIMAL_PLACES = 2;
+const SECONDS_DECIMAL_PLACES = 2;
 
 /** Executes the `uptime` tool against an injectable metrics reader. */
 export class Handler implements ToolHandler<UptimeInput> {
@@ -24,24 +24,24 @@ export class Handler implements ToolHandler<UptimeInput> {
   }
 
   private static formattedLoad(load: readonly number[]): string {
-    return load.map((value: number): string => value.toFixed(Digits.two)).join(', ');
+    return load.map((value: number): string => value.toFixed(LOAD_DECIMAL_PLACES)).join(', ');
   }
 
   private static plural(count: number, unit: string): string {
-    return `${String(count)} ${unit}${count === Digits.one ? '' : 's'}`;
+    return `${String(count)} ${unit}${count === CollectionSizes.single ? '' : 's'}`;
   }
 
   private static pretty(seconds: number): string {
-    const days: number = Math.floor(seconds / SECONDS_PER_DAY);
-    const dayRemainder: number = seconds % SECONDS_PER_DAY;
-    const hours: number = Math.floor(dayRemainder / SECONDS_PER_HOUR);
-    const hourRemainder: number = seconds % SECONDS_PER_HOUR;
-    const minutes: number = Math.floor(hourRemainder / Values.sixty);
+    const days: number = Math.floor(seconds / TimeUnits.secondsPerDay);
+    const dayRemainder: number = seconds % TimeUnits.secondsPerDay;
+    const hours: number = Math.floor(dayRemainder / TimeUnits.secondsPerHour);
+    const hourRemainder: number = seconds % TimeUnits.secondsPerHour;
+    const minutes: number = Math.floor(hourRemainder / TimeUnits.secondsPerMinute);
     const parts: string[] = [];
-    if (days > Digits.zero) {
+    if (days > CollectionSizes.empty) {
       parts.push(Handler.plural(days, 'day'));
     }
-    if (hours > Digits.zero) {
+    if (hours > CollectionSizes.empty) {
       parts.push(Handler.plural(hours, 'hour'));
     }
     parts.push(Handler.plural(minutes, 'minute'));
@@ -55,7 +55,7 @@ export class Handler implements ToolHandler<UptimeInput> {
     const loadAverage: boolean = input.loadAverage ?? false;
     const base: string = pretty
       ? Handler.pretty(metrics.seconds)
-      : `${metrics.seconds.toFixed(Digits.two)} seconds`;
+      : `${metrics.seconds.toFixed(SECONDS_DECIMAL_PLACES)} seconds`;
     const load: string = loadAverage
       ? ` load average: ${Handler.formattedLoad(metrics.load)}`
       : '';

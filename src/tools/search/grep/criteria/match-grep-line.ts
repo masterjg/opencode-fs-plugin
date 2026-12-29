@@ -1,30 +1,27 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Line as GrepLine } from '../line.js';
 import type { Run as GrepRun } from '../run.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const SEPARATOR = ':';
 
 /** Applies row matching, context, summary, and limit rules to one buffer. */
 export class MatchGrepLine {
-  private readonly initialPrinted: number = Digits.zero - Digits.one;
-
-  private readonly one: number = Digits.one;
+  private readonly firstRowIndex: number = SequenceIndexes.first;
 
   private readonly separator: string = SEPARATOR;
-
-  private readonly zero: number = Digits.zero;
 
   /** Scans every row and returns the accumulated match state. */
   public run(line: Ro<GrepLine>): GrepRun {
     let state: GrepRun = {
-      count: this.zero,
-      lastPrinted: this.initialPrinted,
+      count: CollectionSizes.empty,
+      lastPrinted: SequenceIndexes.notFound,
       lines: [],
       matched: false,
     };
-    for (let index: number = this.zero; index < line.rows.length; index += this.one) {
+    for (let index: number = SequenceIndexes.first; index < line.rows.length; index += SequenceIndexes.next) {
       state = this.runRow(
         index,
         line,
@@ -51,11 +48,14 @@ export class MatchGrepLine {
 
   /** Emits the matched row and its before/after context window. */
   private emitContext(index: number, line: Ro<GrepLine>, state: Ro<GrepRun>): GrepRun {
-    const start: number = Math.max(this.zero, index - line.options.before);
-    const end: number = Math.min(line.rows.length - this.one, index + line.options.after);
+    const start: number = Math.max(this.firstRowIndex, index - line.options.before);
+    const end: number = Math.min(
+      line.rows.length + SequenceIndexes.previous,
+      index + line.options.after,
+    );
     const lines: string[] = [...state.lines];
     let lastPrinted: number = state.lastPrinted;
-    for (let current: number = start; current <= end; current += this.one) {
+    for (let current: number = start; current <= end; current += SequenceIndexes.next) {
       if (current <= lastPrinted) {
         continue;
       }
@@ -122,7 +122,7 @@ export class MatchGrepLine {
     }
     const next: GrepRun = {
       ...state,
-      count: state.count + this.one,
+      count: state.count + CollectionSizes.single,
       matched: true,
     };
     return this.emitRow(

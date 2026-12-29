@@ -1,7 +1,9 @@
 import * as path from 'node:path';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import { ArHeaderLayout } from './ar-header-layout.js';
 import type { Input as ArInput } from './input.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
@@ -13,10 +15,11 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 import { ShortNameArHeaderFormatter } from './short-name-ar-header-formatter.js';
 import type { Stats } from 'node:fs';
+import { TimeUnits } from '@/core/support/time-units.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { Values } from '@/core/support/numbers/values.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
+const ALIGNED_REMAINDER = 0;
 const MAGIC = '!<arch>\n';
 const PADDING_BYTE = '\n';
 
@@ -32,25 +35,13 @@ export class ArchiveWriter {
 
   private readonly magic: Buffer = Buffer.from(MAGIC, 'ascii');
 
-  private readonly memberModeMask: number = Values.octal7777;
-
-  private readonly nameLimit: number = Values.sixteen;
-
   private readonly nodePath: typeof path = path;
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
-  private readonly one: number = Digits.one;
-
   private readonly outputs: SafeArchiveOutputWriter = new SafeArchiveOutputWriter();
 
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
-
-  private readonly thousand: number = Values.thousand;
-
-  private readonly two: number = Digits.two;
-
-  private readonly zero: number = Digits.zero;
 
   public async create(
     ctx: Ro<RunContext>,
@@ -74,7 +65,7 @@ export class ArchiveWriter {
     paths: readonly string[] | undefined,
   ): Promise<ArchiveMember[]> {
     const requestedPaths: readonly string[] = paths ?? [];
-    if (requestedPaths.length === this.zero) {
+    if (requestedPaths.length === CollectionSizes.empty) {
       throw new FsError('create requires paths.', 'invalid');
     }
     const members: ArchiveMember[] = [];
@@ -92,7 +83,7 @@ export class ArchiveWriter {
         Buffer.from(this.formatter.format(member), 'ascii'),
         Buffer.from(member.data),
       );
-      if (member.data.length % this.two === this.one) {
+      if (member.data.length % ArHeaderLayout.paddingAlignment !== ALIGNED_REMAINDER) {
         chunks.push(Buffer.from(PADDING_BYTE, 'ascii'));
       }
     }
@@ -108,7 +99,7 @@ export class ArchiveWriter {
       throw new FsError(`Not a regular file: "${requested}".`, 'not-file');
     }
     const name: string = this.nodePath.basename(requested);
-    if (Buffer.byteLength(name) > this.nameLimit) {
+    if (Buffer.byteLength(name) > ArHeaderLayout.nameWidth) {
       throw new FsError(
         `Member name too long for the short ar format: "${name}".`,
         'invalid',
@@ -120,8 +111,8 @@ export class ArchiveWriter {
     return {
       data,
       gid: stats.gid,
-      mode: this.bitwise.and(stats.mode, this.memberModeMask),
-      mtime: Math.floor(this.numbers.toNumber(stats.mtimeMs) / this.thousand),
+      mode: this.bitwise.and(stats.mode, FileModeMasks.fullPermissions),
+      mtime: Math.floor(this.numbers.toNumber(stats.mtimeMs) / TimeUnits.millisecondsPerSecond),
       name,
       uid: stats.uid,
     };

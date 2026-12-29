@@ -1,10 +1,11 @@
 import type * as tar from 'tar-stream';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { NormalizedSourceMemberReader } from '@/core/archive/members/normalized-source-member-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Stats } from 'node:fs';
+import { TarHeaderDefaults } from '@/tools/archive/tar/tar-header-defaults.js';
 
 interface MemberHeaderFields {
   readonly gid: number;
@@ -19,9 +20,9 @@ interface MemberHeaderFields {
 
 /** Appends files, directories, and symlinks as tar pack entries. */
 export class MemberAppender {
-  private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
+  private readonly defaultDeviceNumber: number = TarHeaderDefaults.noDeviceNumber;
 
-  private readonly zero: number = Digits.zero;
+  private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
   private static memberKind(stats: Ro<Stats>): 'file' | 'directory' | 'symlink' {
     if (stats.isDirectory()) {
@@ -55,8 +56,8 @@ export class MemberAppender {
   private header(fields: Ro<MemberHeaderFields>): tar.Header {
     return {
       ...fields,
-      devmajor: this.zero,
-      devminor: this.zero,
+      devmajor: this.defaultDeviceNumber,
+      devminor: this.defaultDeviceNumber,
       gname: '',
       uname: '',
     };
@@ -75,7 +76,7 @@ export class MemberAppender {
       mode: this.sources.mode(member.stats),
       mtime: member.stats.mtime,
       name: this.sources.name(member.name),
-      size: member.stats.isFile() ? member.stats.size : this.zero,
+      size: member.stats.isFile() ? member.stats.size : CollectionSizes.empty,
       type: MemberAppender.memberKind(member.stats),
       uid: member.stats.uid,
     });

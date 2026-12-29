@@ -1,5 +1,5 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { TransformInput as GzipTransformInput } from './transform-input.js';
@@ -15,8 +15,6 @@ export class SingleTransformExecutor {
   private readonly fs: FsErrorNormalizingRunner;
 
   private readonly output: SafeArchiveOutputWriter;
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(
     output: SafeArchiveOutputWriter = new SafeArchiveOutputWriter(),
@@ -80,7 +78,7 @@ export class SingleTransformExecutor {
       task,
       result,
     );
-    return Buffer.alloc(this.zero);
+    return Buffer.alloc(CollectionSizes.empty);
   };
 
   private async readData(ctx: Ro<RunContext>, task: Ro<TransformTask>): Promise<Buffer> {

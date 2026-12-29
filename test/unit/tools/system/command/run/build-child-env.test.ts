@@ -3,9 +3,13 @@ import { ChildEnv as BuildChildEnv } from '@/tools/system/command/build/child-en
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { CreateAbortWatch } from '@/tools/system/command/guards/create-abort-watch.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 
+const ABORT_CALLBACK_INCREMENT = 1;
+const CALLBACK_INCREMENT = 1;
+const NO_ABORT_CALLBACK_COUNT = 0;
+const NO_CALLBACK_COUNT = 0;
+const SINGLE_ABORT_CALLBACK_COUNT = 1;
 const TIMEOUT_MS = 1_000;
 
 it('builds child environments with PATH and merged overlays', async (): Promise<void> => {
@@ -59,14 +63,14 @@ it('watches abort signals and removes listeners', async (): Promise<void> => {
   const controller = new AbortController();
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     await Promise.resolve();
-    let aborts = Digits.zero;
+    let aborts = NO_ABORT_CALLBACK_COUNT;
     const watch = new CreateAbortWatch(new IsAborted()).watch(ctx, (): void => {
-      aborts += Digits.one;
+      aborts += ABORT_CALLBACK_INCREMENT;
     });
     expect(watch.aborted()).toBe(false);
     controller.abort();
     expect(watch.aborted()).toBe(true);
-    expect(aborts).toBe(Digits.one);
+    expect(aborts).toBe(SINGLE_ABORT_CALLBACK_COUNT);
     watch.stop();
   }, { signal: controller.signal });
 });
@@ -75,11 +79,11 @@ it('reports pre-aborted signals without firing callbacks', async (): Promise<voi
   const early = new AbortController();
   early.abort();
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
-    let callbacks = Digits.zero;
+    let callbacks = NO_CALLBACK_COUNT;
     const watch = new CreateAbortWatch(new IsAborted()).watch(ctx, (): void => {
-      callbacks += Digits.one;
+      callbacks += CALLBACK_INCREMENT;
     });
-    expect(callbacks).toBe(Digits.zero);
+    expect(callbacks).toBe(NO_CALLBACK_COUNT);
     expect(watch.aborted()).toBe(true);
     watch.stop();
     await Promise.resolve();

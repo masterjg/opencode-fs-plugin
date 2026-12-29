@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
 import type { Input as MvInput } from '@/tools/filesystem/create/mv/input.js';
 import { MvTool } from '@/tools/filesystem/create/mv-tool.js';
@@ -60,7 +60,7 @@ it('falls back to copy-then-remove for files across devices', async (): Promise<
       destination: 'copied.txt',
       source: 'alpha.txt',
     });
-    expect(moved.metadata).toEqual({ moved: Digits.one });
+    expect(moved.metadata).toEqual({ moved: CollectionSizes.single });
     expect(await fixture.read('copied.txt')).toBe('alpha');
     expect(await fixture.exists('alpha.txt')).toBe(false);
   }, CROSS_DEVICE);
@@ -74,7 +74,7 @@ it('falls back to copy-then-remove for directories across devices', async (): Pr
       destination: 'moved-source',
       source: 'source',
     });
-    expect(moved.metadata).toEqual({ moved: Digits.one });
+    expect(moved.metadata).toEqual({ moved: CollectionSizes.single });
     expect(await fixture.read('moved-source/file.txt')).toBe('content');
     expect(await fixture.exists('source')).toBe(false);
   }, CROSS_DEVICE);

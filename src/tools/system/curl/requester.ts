@@ -8,7 +8,8 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { Values } from '@/core/support/numbers/values.js';
+
+const DEFAULT_MAX_REDIRECTS = 10;
 
 /** Performs the redirect loop, status validation, and response delivery. */
 export class Requester {
@@ -24,7 +25,7 @@ export class Requester {
       errors: setup.errors,
       followRedirects: setup.input.followRedirects ?? true,
       headers: setup.prepared.headers,
-      maxRedirects: setup.input.maxRedirects ?? Values.ten,
+      maxRedirects: setup.input.maxRedirects ?? DEFAULT_MAX_REDIRECTS,
       method: setup.prepared.method,
       signal: setup.signal,
       url: setup.url,

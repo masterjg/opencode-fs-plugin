@@ -3,13 +3,14 @@ import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { CountWc } from './count-wc.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { TextColumnWidths } from '../../shared/text-column-widths.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
@@ -31,13 +32,11 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
 
   private readonly computer: CountWc = new CountWc();
 
-  private readonly one: number = Digits.one;
+  private readonly countColumnWidth: number = TextColumnWidths.countColumn;
+
+  private readonly emptyCount: number = CollectionSizes.empty;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
-
-  private readonly seven: number = Digits.seven;
-
-  private readonly zero: number = Digits.zero;
 
   private static columns(
     counts: Ro<WcCounts>,
@@ -70,7 +69,7 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
       io,
     );
     const total: WcCounts = this.sum(measured);
-    if (measured.length > this.one) {
+    if (measured.length > CollectionSizes.single) {
       measured.push({
         counts: total,
         name: 'total',
@@ -104,7 +103,7 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
       }
     }
     const joined: string = values
-      .map((value: number): string => String(value).padStart(this.seven))
+      .map((value: number): string => String(value).padStart(this.countColumnWidth))
       .join(' ');
     return `${joined}${result.name === '' ? '' : ` ${result.name}`}`;
   }
@@ -114,7 +113,7 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
     targets: readonly InputTarget[],
     io: Ro<IO>,
   ): Promise<WcNamedCounts[]> {
-    if (targets.length === this.zero) {
+    if (targets.length === CollectionSizes.empty) {
       const collected: CollectedTextInput = await this.inputs.collector.read(
         ctx,
         [],
@@ -145,11 +144,11 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
         words: total.words + result.counts.words,
       }),
       {
-        bytes: this.zero,
-        chars: this.zero,
-        lines: this.zero,
-        maxLine: this.zero,
-        words: this.zero,
+        bytes: this.emptyCount,
+        chars: this.emptyCount,
+        lines: this.emptyCount,
+        maxLine: this.emptyCount,
+        words: this.emptyCount,
       },
     );
   }

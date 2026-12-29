@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest';
 import { CommTool } from '@/tools/text/compare/comm-tool.js';
 import { CompareCommLines } from '@/tools/text/compare/comm/compare-comm-lines.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
+
+const MERGED_LINE_COUNT = 3;
+const REQUESTED_PATH_COUNT = 2;
 
 it('merges comm columns with default and custom suppression options', (): void => {
   const merger = new CompareCommLines();
@@ -37,10 +40,10 @@ it('merges comm files and authorizes both paths', async (): Promise<void> => {
       right: 'right.txt',
     });
     expect(textToolSupport.text(result)).toBe('a\n\tb\n\t\tc\n');
-    expect(result.metadata).toEqual({ lines: Digits.three });
-    expect(permission.requests).toHaveLength(Digits.two);
-    const entries = permission.requests.at(Digits.zero);
-    expect(entries?.at(Digits.zero)?.boundary).toBe(`${fixture.root}/left.txt`);
+    expect(result.metadata).toEqual({ lines: MERGED_LINE_COUNT });
+    expect(permission.requests).toHaveLength(REQUESTED_PATH_COUNT);
+    const entries = permission.requests.at(SequenceIndexes.first);
+    expect(entries?.at(SequenceIndexes.first)?.boundary).toBe(`${fixture.root}/left.txt`);
     toolMetadataSupport.assert(
       tool,
       'comm',

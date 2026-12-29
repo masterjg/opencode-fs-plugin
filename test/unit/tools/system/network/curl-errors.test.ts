@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
 const URL_TEXT = 'http://example.test/text';
@@ -22,7 +22,7 @@ it('rejects invalid URLs, schemes, and body combinations before fetching', async
       url: URL_TEXT,
     }, { code: 'invalid' });
     await call.fail({ body: 'x', url: URL_TEXT }, { code: 'invalid' });
-    expect(fixture.permission.trusted).toHaveLength(Digits.zero);
+    expect(fixture.permission.trusted).toHaveLength(CollectionSizes.empty);
   });
 });
 
@@ -59,7 +59,7 @@ it('rejects already-aborted contexts without fetching', async (): Promise<void> 
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
     await call.fail({ url: URL_TEXT }, { code: 'interrupted', message: 'HTTP request aborted.' });
-    expect(scripted.requests).toHaveLength(Digits.zero);
+    expect(scripted.requests).toHaveLength(CollectionSizes.empty);
   }, {
     fetch: scripted.fetch,
     signal: controller.signal,

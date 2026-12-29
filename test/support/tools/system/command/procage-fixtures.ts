@@ -3,10 +3,10 @@ import type { Child as CagedChild } from '@/tools/system/command/caged/child.js'
 import type { Factory as CageFactory } from '@/tools/system/command/cage/factory.js';
 import { commandFixtures } from './command-fixtures.js';
 import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Module as ProcageModule } from '@/tools/system/command/procage/module.js';
 import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/policy/policy.js';
 import type { SpawnOptions as ProcageSpawnOptions } from '@/tools/system/command/procage/spawn-options.js';
+import { RecordingCounts } from '@support/recording-counts.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
 
@@ -30,16 +30,16 @@ interface FakeProcageOptions {
 }
 
 class FakeCalls {
-  public cages: number = Digits.zero;
+  public cages: number = RecordingCounts.initial;
 
-  public withProxy: number = Digits.zero;
+  public withProxy: number = RecordingCounts.initial;
 
   public addCage(): void {
-    this.cages += Digits.one;
+    this.cages += RecordingCounts.perEvent;
   }
 
   public addProxy(): void {
-    this.withProxy += Digits.one;
+    this.withProxy += RecordingCounts.perEvent;
   }
 }
 

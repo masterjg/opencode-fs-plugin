@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { BirthTimeMarkers } from './birth-time-markers.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
@@ -78,7 +78,7 @@ export class Formatter {
 
   /** Formats the birth timestamp or a dash when unavailable. */
   private birth(view: Ro<StatView>): string {
-    return this.numbers.toNumber(view.stats.birthtimeMs) === Digits.zero
+    return this.numbers.toNumber(view.stats.birthtimeMs) === BirthTimeMarkers.unavailableMilliseconds
       ? '-'
       : view.stats.birthtime.toISOString();
   }

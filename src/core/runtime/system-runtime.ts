@@ -1,10 +1,10 @@
 import * as fsPromises from 'node:fs/promises';
 import * as os from 'node:os';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { LinuxFilesystemIdReader } from '../fs/paths/metadata/linux-filesystem-id-reader.js';
 import { randomBytes as nodeRandomBytes } from 'node:crypto';
 import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from './runtime.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 /** Platform runtime backed by Node.js filesystem, OS, clock, and crypto APIs. */
 export class SystemRuntime implements Runtime {
@@ -31,7 +31,7 @@ export class SystemRuntime implements Runtime {
   private readonly systemTmpdir = os.tmpdir;
 
   public constructor() {
-    const current: number = process.umask(Values.octal022);
+    const current: number = process.umask(FileModeMasks.defaultUmask);
     process.umask(current);
     this.processUmask = current;
   }

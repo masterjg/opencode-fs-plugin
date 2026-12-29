@@ -1,16 +1,17 @@
 import type { BackgroundRequest } from '../background-request.js';
 import type { BackgroundResult } from '../background-result.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Manager as JobManager } from '../../jobs/manager/manager.js';
 import type { Status as JobStatus } from '../../jobs/persistence/status.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
+const JSON_INDENT_SPACES = 2;
+
 /** Starts background jobs and renders their immediate job-handle response. */
 export class JobBackgroundRunner {
   private readonly dependencies: Ro<JobBackgroundRunnerDependencies>;
 
-  private readonly jsonSpacing: number = Digits.two;
+  private readonly jsonSpacing: number = JSON_INDENT_SPACES;
 
   public constructor(dependencies: Ro<JobBackgroundRunnerDependencies>) {
     this.dependencies = dependencies;

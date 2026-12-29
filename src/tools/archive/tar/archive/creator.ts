@@ -1,6 +1,6 @@
 import * as tar from 'tar-stream';
 import type { Member as ArchiveInlineMember } from '@/core/archive/inline/member.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ArchiveMemberReader as InlineArchiveMemberReader } from '@/core/archive/inline/archive-member-reader.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -36,8 +36,6 @@ export class Creator {
 
   private readonly sources: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
 
-  private readonly zero: number = Digits.zero;
-
   private static async createBase(ctx: Ro<RunContext>, input: Ro<TarInput>): Promise<string> {
     if (typeof input.directory === 'undefined') {
       return ctx.sandbox.root;
@@ -57,7 +55,7 @@ export class Creator {
     plan,
   ): Promise<ToolResult> => {
     const paths: readonly string[] | undefined = input.paths;
-    if (typeof paths === 'undefined' || paths.length === this.zero) {
+    if (typeof paths === 'undefined' || paths.length === CollectionSizes.empty) {
       return await this.createFromStream(ctx, {
         input,
         io,

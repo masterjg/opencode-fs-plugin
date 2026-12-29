@@ -1,7 +1,7 @@
 import type * as tar from 'tar-stream';
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NormalizingArchiveDirectoryMaker } from '@/core/archive/extraction/normalizing-archive-directory-maker.js';
@@ -40,8 +40,6 @@ export class Extractor {
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
   private readonly symlinkKind = SYMLINK;
-
-  private readonly zero: number = Digits.zero;
 
   public async extract(
     ctx: Ro<RunContext>,
@@ -139,7 +137,7 @@ export class Extractor {
   ): Promise<TarPlannedEntry | undefined> {
     const name: string | undefined = this.paths.resolve(
       header.name,
-      input.stripComponents ?? this.zero,
+      input.stripComponents ?? CollectionSizes.empty,
     );
     if (typeof name === 'undefined') {
       return NO_VALUE;

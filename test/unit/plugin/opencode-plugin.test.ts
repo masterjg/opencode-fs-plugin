@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import { OpencodePlugin } from '@/plugin/opencode-plugin.js';
 import type { Assert as PermissionAssert } from '@/core/permissions/assert.js';
@@ -7,9 +7,13 @@ import type { AssertInput as PermissionAssertInput } from '@/core/permissions/as
 import type { PluginEntrypoint } from '@/plugin/plugin-entrypoint.js';
 import { ToolEditor as RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { EditorHost as ToolEditorHost } from '@/plugin/tool/editor-host.js';
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
+
+const DISPOSAL_COUNT_STEP = 1;
+const HANDLE_DISPOSAL_MARKER = 1;
 
 const permissionInput = (): PermissionAssertInput => ({
   action: 'fs_read',
@@ -34,7 +38,7 @@ const permissionSource = {
 class RecordingPluginHost {
   public context: Ro<SetupContext> | undefined;
 
-  public disposed: number = Digits.zero;
+  public disposed: number = CollectionSizes.empty;
 
   public readonly handleDisposals: number[] = [];
 
@@ -65,7 +69,7 @@ class RecordingPluginHost {
         return {
           dispose: async (): Promise<void> => {
             await Promise.resolve();
-            this.disposed += Digits.one;
+            this.disposed += DISPOSAL_COUNT_STEP;
           },
         };
       },
@@ -84,7 +88,7 @@ class RecordingPluginHost {
         return {
           dispose: async (): Promise<void> => {
             await Promise.resolve();
-            this.handleDisposals.push(Digits.one);
+            this.handleDisposals.push(HANDLE_DISPOSAL_MARKER);
           },
         };
       },
@@ -109,7 +113,7 @@ it('runs setup when detached from the plugin instance', async (): Promise<void> 
   expect(host.context?.location.directory).toBe('/repo');
   expect(host.permissionCalls).toEqual([permissionInput()]);
   await cleanup();
-  expect(host.disposed).toBe(Digits.one);
+  expect(host.disposed).toBe(CollectionSizes.single);
 });
 
 it('constructs the plugin with its default dependencies', (): void => {
@@ -137,9 +141,9 @@ it('maps setup permission and tool hooks through the plugin entrypoint', async (
   expect(host.context?.agent).toBe(permissionSource);
   expect(host.context?.session).toBe(permissionSource);
   expect(host.permissionCalls).toEqual([permissionInput()]);
-  expect(host.writers[Digits.zero]?.namespaces).toEqual([{ description: 'Tools', name: 'fs' }]);
-  expect(host.handleDisposals).toEqual([Digits.one]);
-  expect(host.disposed).toBe(Digits.zero);
+  expect(host.writers[SequenceIndexes.first]?.namespaces).toEqual([{ description: 'Tools', name: 'fs' }]);
+  expect(host.handleDisposals).toEqual([HANDLE_DISPOSAL_MARKER]);
+  expect(host.disposed).toBe(CollectionSizes.empty);
   await cleanup();
-  expect(host.disposed).toBe(Digits.one);
+  expect(host.disposed).toBe(CollectionSizes.single);
 });

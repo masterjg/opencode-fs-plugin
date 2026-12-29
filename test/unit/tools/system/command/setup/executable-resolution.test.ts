@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 import { ProbeExecutable } from '@/tools/system/command/execution/probe-executable.js';
 import { Executable as ResolveExecutable } from '@/tools/system/command/resolve/executable.js';
@@ -10,6 +10,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 
 const EXEC_MODE = 0o755;
+const PROBE_RUN_NUMBER = 0;
 
 it('probes executable candidates until a regular file is found', async (): Promise<void> => {
   await contextFixture.withContext(async ({ runtime }): Promise<void> => {
@@ -23,7 +24,7 @@ it('probes executable candidates until a regular file is found', async (): Promi
     const found = await probe.probe(
       'tool',
       [emptyDirectory, directory],
-      Digits.zero,
+      PROBE_RUN_NUMBER,
     );
     expect(found).toEqual({
       path: target,
@@ -39,12 +40,12 @@ it('rejects missing executables and empty probe directories', async (): Promise<
     await expect(probe.probe(
       'missing',
       [directory],
-      Digits.zero,
+      PROBE_RUN_NUMBER,
     )).rejects.toMatchObject({ code: 'not-found' });
     await expect(probe.probe(
       'tool',
       [],
-      Digits.zero,
+      PROBE_RUN_NUMBER,
     )).rejects.toMatchObject({ code: 'not-found' });
   });
 });
@@ -83,7 +84,7 @@ it('resolves and authorizes valid command directories', async (): Promise<void> 
     const resolver = new ResolveWorkingDirectory(new IsAborted());
     const target = await resolver.resolve(parts.ctx, { command: 'tool' });
     expect(target.full).toBe(await parts.runtime.fs.realpath(parts.root));
-    expect(parts.gate.requests).toHaveLength(Digits.one);
+    expect(parts.gate.requests).toHaveLength(CollectionSizes.single);
   });
 });
 

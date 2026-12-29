@@ -1,6 +1,7 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Input as NlInput } from './input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { TextColumnWidths } from '../../shared/text-column-widths.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 
 const BLANK = ' ';
@@ -13,11 +14,9 @@ export class LineFormatter {
 
   private readonly defaultSeparator: string = DEFAULT_SEPARATOR;
 
-  private readonly defaultWidth: number = Digits.six;
-
   private readonly newline: string = NEWLINE;
 
-  private readonly zero: number = Digits.zero;
+  private readonly nonBlankThreshold: number = CollectionSizes.empty;
 
   public format(
     line: Ro<TextLine>,
@@ -25,7 +24,7 @@ export class LineFormatter {
     input: Ro<NlInput>,
     numbered: boolean,
   ): string {
-    const width: number = input.width ?? this.defaultWidth;
+    const width: number = input.width ?? TextColumnWidths.lineNumberColumn;
     const separator: string = input.separator ?? this.defaultSeparator;
     const prefix: string = this.prefix(
       value,
@@ -38,7 +37,7 @@ export class LineFormatter {
   }
 
   public shouldNumber(line: Ro<TextLine>, all: boolean): boolean {
-    return all || line.text.length > this.zero;
+    return all || line.text.length > this.nonBlankThreshold;
   }
 
   private prefix(

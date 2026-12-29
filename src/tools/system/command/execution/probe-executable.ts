@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { constants as fsConstants, type Stats } from 'node:fs';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { ResolvedExecutable } from './resolved-executable.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 /** Probes executable directories until a regular executable file is found. */
 export class ProbeExecutable extends RuntimeService {
@@ -24,7 +24,7 @@ export class ProbeExecutable extends RuntimeService {
         return await this.probe(
           command,
           directories,
-          index + Digits.one,
+          index + SequenceIndexes.next,
         );
       }
       return { path: candidate, real: await this.runtime.fs.realpath(candidate) };
@@ -32,7 +32,7 @@ export class ProbeExecutable extends RuntimeService {
       return await this.probe(
         command,
         directories,
-        index + Digits.one,
+        index + SequenceIndexes.next,
       );
     }
   }

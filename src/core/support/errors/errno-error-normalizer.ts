@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from './code-property.js';
 import type { Normalizer as ErrorNormalizer } from './normalizer.js';
 import { FsError } from './fs-error.js';
@@ -22,13 +22,15 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
     ['EXDEV', 'cross-device'],
   ]);
 
-  private readonly minimumMessageLength: number = Digits.zero;
-
   private readonly scalarTypes: ReadonlySet<string> = new Set([
     'bigint',
     'boolean',
     'number',
   ]);
+
+  private static errorMessage(error: Ro<Error>): string {
+    return error.message.length > CollectionSizes.empty ? error.message : error.name;
+  }
 
   public code(error: unknown): string | undefined {
     if (typeof error !== 'object' || error === null || !(this.codeProperty in error)) {
@@ -53,7 +55,7 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
 
   public message(error: unknown): string {
     if (error instanceof Error) {
-      return this.errorMessage(error);
+      return ErrnoErrorNormalizer.errorMessage(error);
     }
     if (error === null) {
       return 'null';
@@ -62,10 +64,6 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
       return Object.prototype.toString.call(error);
     }
     return this.scalarMessage(error);
-  }
-
-  private errorMessage(error: Ro<Error>): string {
-    return error.message.length > this.minimumMessageLength ? error.message : error.name;
   }
 
   private isScalar(value: unknown): value is number | boolean | bigint {

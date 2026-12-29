@@ -1,11 +1,11 @@
 import * as path from 'node:path';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Destination as CpDestination } from '../destination.js';
 import type { Entry as CpEntry } from '../entry.js';
 import type { Flags as CpFlags } from '../flags.js';
 import type { Input as CpInput } from '../input.js';
 import type { Plan as CpPlan } from './plan.js';
 import type { Source as CpSource } from '../source.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -67,7 +67,7 @@ export class Builder {
     const destination: CpDestination = {
       directory,
       full: destinationTarget.full,
-      multiple: sources.length > Digits.one,
+      multiple: sources.length > CollectionSizes.single,
       noClobber: input.noClobber ?? false,
       unfollowed: unfollowedTarget.full,
     };

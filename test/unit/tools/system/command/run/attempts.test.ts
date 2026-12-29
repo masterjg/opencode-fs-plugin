@@ -4,9 +4,11 @@ import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt
 import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import { Attempts as RunAttempts } from '@/tools/system/command/run/attempts.js';
+
+const APPROVER_ARGUMENT_COUNT = 5;
+const EXECUTOR_ARGUMENT_COUNT = 3;
 
 const base: CagedInput = commandFixtures.cagedInput();
 
@@ -22,7 +24,7 @@ it('runs the initial attempt and hands it to the round approver', async (): Prom
     const executor: AttemptExecutor = {
       execute: async (...args: readonly unknown[]): Promise<NetworkAttempt> => {
         await Promise.resolve();
-        expect(args).toHaveLength(Digits.three);
+        expect(args).toHaveLength(EXECUTOR_ARGUMENT_COUNT);
         calls.push('execute');
         return attemptOf();
       },
@@ -30,7 +32,7 @@ it('runs the initial attempt and hands it to the round approver', async (): Prom
     const approver: AttemptApprover = {
       approve: async (...args: readonly unknown[]): Promise<NetworkAttempt> => {
         await Promise.resolve();
-        expect(args).toHaveLength(Digits.five);
+        expect(args).toHaveLength(APPROVER_ARGUMENT_COUNT);
         calls.push('approve');
         return final;
       },

@@ -1,8 +1,11 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { grepSupport } from '@support/tools/search/grep-support.js';
 import { GrepTool } from '@/tools/search/grep-tool.js';
+
+const MATCHED_FILE_PAIR_COUNT = 2;
 
 it('exposes grep metadata and finds a literal file match', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
@@ -15,9 +18,9 @@ it('exposes grep metadata and finds a literal file match', async (): Promise<voi
       path: 'main.txt',
       pattern: 'Error',
     });
-    expect(result.metadata).toEqual({ files: Digits.one, matched: true });
+    expect(result.metadata).toEqual({ files: CollectionSizes.single, matched: true });
     expect(grepSupport.text(result)).toBe('Error two\n');
-    expect(result.exitCode).toBe(Digits.zero);
+    expect(result.exitCode).toBe(ExitCodes.success);
   });
 });
 
@@ -31,7 +34,7 @@ it('matches case-insensitively with line numbers across files', async (): Promis
       paths: ['main.txt', 'second.txt'],
       pattern: 'error',
     });
-    expect(result.metadata).toEqual({ files: Digits.two, matched: true });
+    expect(result.metadata).toEqual({ files: MATCHED_FILE_PAIR_COUNT, matched: true });
     expect(grepSupport.text(result)).toBe('main.txt:2:Error two\nsecond.txt:1:error\n');
   });
 });
@@ -46,7 +49,7 @@ it('suppresses filenames with noFilename across multiple files', async (): Promi
       pattern: 'Error',
     });
     expect(grepSupport.text(result)).toBe('Error two\n');
-    expect(result.metadata).toEqual({ files: Digits.two, matched: true });
+    expect(result.metadata).toEqual({ files: MATCHED_FILE_PAIR_COUNT, matched: true });
   });
 });
 
@@ -76,13 +79,13 @@ it('greps standard input chunks and reports no matches', async (): Promise<void>
       stdin: chunkStream([Buffer.from('x\n'), Buffer.from('y\n')]),
     });
     expect(grepSupport.text(matched)).toBe('x\n');
-    expect(matched.metadata).toEqual({ files: Digits.zero, matched: true });
+    expect(matched.metadata).toEqual({ files: CollectionSizes.empty, matched: true });
     const missed = await grepSupport.invoke(tool, fixture, { pattern: 'z' }, {
       stdin: chunkStream([Buffer.from('x\ny\n')]),
     });
     expect(grepSupport.text(missed)).toBe('');
-    expect(missed.metadata).toEqual({ files: Digits.zero, matched: false });
-    expect(missed.exitCode).toBe(Digits.one);
+    expect(missed.metadata).toEqual({ files: CollectionSizes.empty, matched: false });
+    expect(missed.exitCode).toBe(ExitCodes.failure);
   });
 });
 

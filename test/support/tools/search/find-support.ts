@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { expect } from 'vitest';
 import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { FindTool } from '@/tools/search/find-tool.js';
@@ -12,9 +12,15 @@ import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem
 
 type FindArguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;
 
-type FindFixture = Parameters<FindArguments[typeof Digits.zero]>[typeof Digits.zero];
+type FindFixture = Parameters<FindArguments[RunParameterPosition]>[FixtureParameterPosition];
 
-type FindFixtureOptions = Exclude<FindArguments[typeof Digits.one], undefined>;
+type FindFixtureOptions = Exclude<FindArguments[OptionsParameterPosition], undefined>;
+
+type FixtureParameterPosition = 0;
+
+type OptionsParameterPosition = 1;
+
+type RunParameterPosition = 0;
 
 /** Sets both access and modification times on one fixture file. */
 const setTime = async (
@@ -47,7 +53,7 @@ const lines = function lines(result: Ro<ToolResult>): string[] {
   if (output === '') {
     return [];
   }
-  return output.split('\n').filter((line: string): boolean => line.length > Digits.zero);
+  return output.split('\n').filter((line: string): boolean => line.length > CollectionSizes.empty);
 };
 
 /** Joins a fixture root and relative path. */

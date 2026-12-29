@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Ro } from '../../support/readonly/ro.js';
@@ -19,7 +19,7 @@ export class CanonicalSandboxFactory extends RuntimeService implements SandboxFa
   }
 
   public async create(rawRoot: string): Promise<Sandbox> {
-    if (rawRoot.length === Digits.zero) {
+    if (rawRoot.length === CollectionSizes.empty) {
       throw new FsError('Sandbox root is empty.', 'empty');
     }
     const lexicalRoot: string = path.resolve(rawRoot);

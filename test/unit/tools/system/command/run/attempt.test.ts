@@ -5,13 +5,13 @@ import type { Plan as CagedPlan } from '@/tools/system/command/caged/plan.js';
 import type { Runner as CagedRunner } from '@/tools/system/command/caged/runner.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import type { Decider as NetworkDecider } from '@/tools/system/command/network/decider.js';
 import type { DeciderFactory as NetworkDeciderFactory } from '@/tools/system/command/network/decider-factory.js';
 import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { Attempt as RunAttempt } from '@/tools/system/command/run/attempt.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const base: CagedInput = commandFixtures.cagedInput();
 
@@ -51,7 +51,7 @@ it('runs proxied attempts through the decider factory', async (): Promise<void> 
       plainAssert,
     );
     expect(attempt).toEqual({ mode: 'proxy', outcome });
-    expect(plans[Digits.zero]?.input.network).toBe(decider);
+    expect(plans[SequenceIndexes.first]?.input.network).toBe(decider);
   });
 });
 

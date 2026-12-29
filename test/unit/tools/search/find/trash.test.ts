@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { trashSupport } from '@support/tools/filesystem/trash-support.js';
@@ -18,7 +18,7 @@ it('trashes matched files into the XDG trash and asserts trusted access', async 
     const full = findSupport.path(fixture, 'tree/a.txt');
     expect(result.metadata).toMatchObject({
       action: 'trash',
-      found: Digits.one,
+      found: CollectionSizes.single,
       trash: root,
     });
     expect(result.metadata.trashed).toEqual([full]);

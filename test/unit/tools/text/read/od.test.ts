@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FormatOdDump } from '@/tools/text/read/od/format-od-dump.js';
 import { OdTool } from '@/tools/text/read/od-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
@@ -9,6 +9,13 @@ const BYTE_A = 0x41;
 const BYTE_LOW = 0x01;
 const BYTE_DEL = 0x7f;
 const BYTE_B = 0x42;
+const CLAMPED_SLICE_LENGTH = 4;
+const CLAMPED_SLICE_OFFSET = 3;
+const EXPECTED_DUMP_BYTE_COUNT = 2;
+const ROW_BYTE_WIDTH = 2;
+const SLICE_LENGTH = 2;
+const SLICE_OFFSET = 1;
+const START_OFFSET = 0;
 
 it('formats od rows with padding, offsets, and printable ASCII', (): void => {
   const dumper = new FormatOdDump();
@@ -19,8 +26,8 @@ it('formats od rows with padding, offsets, and printable ASCII', (): void => {
       BYTE_DEL,
       BYTE_B,
     ]),
-    Digits.zero,
-    Digits.two,
+    START_OFFSET,
+    ROW_BYTE_WIDTH,
   );
   expect(lines).toEqual([
     '00000000: 4101   A.',
@@ -28,13 +35,13 @@ it('formats od rows with padding, offsets, and printable ASCII', (): void => {
   ]);
   expect(dumper.format(
     Buffer.from('B'),
-    Digits.zero,
-    Digits.two,
+    START_OFFSET,
+    ROW_BYTE_WIDTH,
   )).toEqual(['00000000: 42     B']);
   expect(dumper.format(
-    Buffer.alloc(Digits.zero),
-    Digits.zero,
-    Digits.two,
+    Buffer.alloc(CollectionSizes.empty),
+    START_OFFSET,
+    ROW_BYTE_WIDTH,
   )).toEqual([]);
 });
 
@@ -47,7 +54,7 @@ it('dumps stdin with default width and offset', async (): Promise<void> => {
       textToolSupport.stdin('AB'),
     );
     expect(textToolSupport.text(piped)).toMatch(/^00000000: 4142 +AB\n$/u);
-    expect(piped.metadata).toEqual({ bytes: Digits.two });
+    expect(piped.metadata).toEqual({ bytes: EXPECTED_DUMP_BYTE_COUNT });
   });
 });
 
@@ -56,16 +63,16 @@ it('dumps files with offsets, lengths, and clamped slices', async (): Promise<vo
     await fixture.write('data.bin', 'ABCDE');
     const tool = new OdTool();
     const sliced = await textToolSupport.run(tool, ctx, {
-      length: Digits.two,
-      offset: Digits.one,
+      length: SLICE_LENGTH,
+      offset: SLICE_OFFSET,
       paths: ['data.bin'],
-      width: Digits.two,
+      width: ROW_BYTE_WIDTH,
     });
     expect(textToolSupport.text(sliced)).toBe('00000001: 4243   BC\n');
-    expect(sliced.metadata).toEqual({ bytes: Digits.two });
+    expect(sliced.metadata).toEqual({ bytes: EXPECTED_DUMP_BYTE_COUNT });
     const clamped = await textToolSupport.run(tool, ctx, {
-      length: Digits.two + Digits.two,
-      offset: Digits.two + Digits.one,
+      length: CLAMPED_SLICE_LENGTH,
+      offset: CLAMPED_SLICE_OFFSET,
       paths: ['data.bin'],
     });
     expect(textToolSupport.text(clamped)).toMatch(/^00000003: 4445 +DE\n$/u);

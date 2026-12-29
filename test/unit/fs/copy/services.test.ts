@@ -1,7 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { copySupport } from '@support/fs/copy-support.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+
+const PASSED_THROUGH_RESULT = 1;
 
 it('creates missing parent directories and maps non-directory parents', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
@@ -28,7 +29,8 @@ it('rejects preserving metadata for missing or symlinked destinations', async ()
 
 it('runs immediate limiter tasks and propagates failures', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
-    expect(await fixture.limiter.run(async (): Promise<number> => await Promise.resolve(Digits.one))).toBe(Digits.one);
+    expect(await fixture.limiter.run(async (): Promise<number> => await Promise.resolve(PASSED_THROUGH_RESULT)))
+      .toBe(PASSED_THROUGH_RESULT);
     await expect(fixture.limiter.run(async (): Promise<never> => {
       await Promise.resolve();
       throw new Error('immediate');

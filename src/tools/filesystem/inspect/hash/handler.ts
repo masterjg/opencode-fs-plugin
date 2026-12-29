@@ -1,8 +1,9 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { FormatHash } from './format-hash.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Algorithm as HashAlgorithm } from './algorithm.js';
@@ -17,7 +18,6 @@ import {
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
@@ -37,8 +37,6 @@ export class Handler implements ToolHandler<HashInput> {
 
   private readonly streamHasher: HashStream = new HashStream();
 
-  private readonly zero: ToolExitCode = Digits.zero;
-
   /** Wires shared streaming, digest, and formatting services. */
   public constructor() {
     this.reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
@@ -53,7 +51,7 @@ export class Handler implements ToolHandler<HashInput> {
   ): Promise<ToolResult> {
     const algorithm: HashAlgorithm = input.algorithm ?? 'sha256';
     const files: readonly string[] | undefined = this.aliases.filesFrom(input);
-    if (typeof files === 'undefined' || files.length === this.zero) {
+    if (typeof files === 'undefined' || files.length === CollectionSizes.empty) {
       return await this.hashStdin(io, algorithm);
     }
     return await this.hashFiles(
@@ -100,7 +98,7 @@ export class Handler implements ToolHandler<HashInput> {
     return this.results.text(
       `${lines.join('\n')}\n`,
       { algorithm, files },
-      this.zero,
+      ExitCodes.success,
     );
   }
 
@@ -118,7 +116,7 @@ export class Handler implements ToolHandler<HashInput> {
         false,
       )}\n`,
       { algorithm, stdin: true },
-      this.zero,
+      ExitCodes.success,
     );
   }
 }

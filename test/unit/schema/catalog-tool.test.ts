@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Schema as CatalogSchema } from '@/core/schema/catalog/schema.js';
 import { Tool as CatalogTool } from '@/core/schema/catalog/tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -52,6 +52,6 @@ it('exposes schema metadata and delegates tool execution', async (): Promise<voi
       { piped: false },
     );
     expect(result.stdout.toString('utf8')).toBe(fixture.runtime.tmpdir());
-    expect(result.metadata).toEqual({ keys: Digits.zero, piped: false });
+    expect(result.metadata).toEqual({ keys: CollectionSizes.empty, piped: false });
   });
 });

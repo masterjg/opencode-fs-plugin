@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { EntryDefaults } from '@/core/archive/zip/entry-defaults.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { NormalizedSourceMemberReader } from '@/core/archive/members/normalized-source-member-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -6,15 +6,11 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Writer as ZipWriter } from './writer.js';
 
-const OCTAL_120777 = 0o120777;
-
 /** Adds directories, symlinks, and regular files to a yazl ZIP writer. */
 export class MemberAppender {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
-
-  private readonly zero: number = Digits.zero;
 
   public readonly add: (
     ctx: Ro<RunContext>,
@@ -59,7 +55,7 @@ export class MemberAppender {
 
   private addFile(writer: Ro<ZipWriter>, member: Ro<SourceMember>, level: number): void {
     writer.addFile(member.full, this.sources.name(member.name), {
-      compress: level !== this.zero,
+      compress: level !== EntryDefaults.compressionDisabled,
       compressionLevel: level,
       mode: this.sources.mode(member.stats),
       mtime: member.stats.mtime,
@@ -74,7 +70,7 @@ export class MemberAppender {
     const linkname: string = await this.sources.linkname(ctx, member.full);
     writer.addBuffer(Buffer.from(linkname), this.sources.name(member.name), {
       compress: true,
-      mode: OCTAL_120777,
+      mode: EntryDefaults.symlinkMode,
       mtime: member.stats.mtime,
     });
   }

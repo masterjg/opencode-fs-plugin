@@ -4,6 +4,7 @@ import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -14,7 +15,6 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
-import { Values } from '@/core/support/numbers/values.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Runtime-backed chmod target walker and reference mode reader. */
@@ -50,7 +50,7 @@ export class ModeResolver extends RuntimeService {
       ctx.permission,
       input.reference,
     );
-    return this.bitwise.and(this.numbers.toNumber(stats.mode), Values.octal7777);
+    return this.bitwise.and(this.numbers.toNumber(stats.mode), FileModeMasks.fullPermissions);
   }
 
   public async targets(

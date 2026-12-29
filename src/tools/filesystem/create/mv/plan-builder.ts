@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
@@ -62,7 +62,7 @@ export class PlanBuilder {
   ): Promise<MvPlan> {
     const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
     const joinInto: boolean = await this.dependencies.support.destinationDirectory(destTarget.full, sources.length)
-      || sources.length > Digits.one;
+      || sources.length > CollectionSizes.single;
     const jobs: MvJob[] = sources.map((source: Ro<MvSource>): MvJob => ({
       ...source,
       destination: joinInto

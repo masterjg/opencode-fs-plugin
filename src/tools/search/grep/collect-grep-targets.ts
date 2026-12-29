@@ -1,5 +1,5 @@
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
@@ -30,9 +30,9 @@ interface GrepPathResolution {
 
 /** Resolves grep paths into files, walking directories when recursive. */
 export class CollectGrepTargets {
-  private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
+  private readonly emptyPatternCount: number = CollectionSizes.empty;
 
-  private readonly zero: number = Digits.zero;
+  private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
 
   /** Collects every included file target for the requested paths. */
   public async collect(
@@ -89,7 +89,7 @@ export class CollectGrepTargets {
 
   /** Compiles optional glob patterns into a basename matcher. */
   private patternMatcher(patterns: readonly string[] | undefined): picomatch.Matcher | undefined {
-    if (typeof patterns === 'undefined' || patterns.length === this.zero) {
+    if (typeof patterns === 'undefined' || patterns.length === this.emptyPatternCount) {
       return NO_VALUE;
     }
     return picomatch([...patterns], { basename: true, dot: true });

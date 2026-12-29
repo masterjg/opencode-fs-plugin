@@ -1,10 +1,10 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-const OCTAL_111 = 0o111;
+const EXECUTABLE_PERMISSION_MASK = 0o111;
+const NO_MODE_BITS = 0;
 
 /** Stat predicates and mode bits needed for ls classify indicators. */
 interface ClassificationStats extends FileTypeStats {
@@ -34,7 +34,7 @@ export class NameClassifier {
     if (stats.isSocket()) {
       return `${name}=`;
     }
-    if (this.bitwise.and(this.numbers.toNumber(stats.mode), OCTAL_111) !== Digits.zero) {
+    if (this.bitwise.and(this.numbers.toNumber(stats.mode), EXECUTABLE_PERMISSION_MASK) !== NO_MODE_BITS) {
       return `${name}*`;
     }
     return name;

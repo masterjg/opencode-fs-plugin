@@ -1,6 +1,6 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
@@ -75,7 +75,7 @@ export class Handler implements ToolHandler<MvInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<MvInput>): Promise<ToolResult> {
     const requestedSources: readonly string[] = this.aliases.sourcesFrom(input);
-    if (requestedSources.length === Digits.zero) {
+    if (requestedSources.length === CollectionSizes.empty) {
       throw new FsError('mv needs sources: [...]', 'invalid');
     }
     const services: MvServices = Handler.createServices(ctx.runtime);

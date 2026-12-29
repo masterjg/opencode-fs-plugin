@@ -1,7 +1,7 @@
 import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
@@ -16,6 +16,8 @@ import type { SetupContext } from '@/plugin/setup-context.js';
 import type { EditorHost as ToolEditorHost } from '@/plugin/tool/editor-host.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { TSchema } from '@sinclair/typebox';
+
+const EMPTY_STDOUT_LENGTH = 0;
 
 interface SetupContextOverrides {
   readonly agent?: AgentInfoSource;
@@ -93,18 +95,18 @@ const registration = (parts: Ro<RegistrationParts>): RegistrationContext => ({
   commandEnvFiles: [],
   commandEnvVars: {},
   commandPaths: [],
-  concurrency: Digits.one,
+  concurrency: ConcurrencyLimits.sequential,
   jobs: parts.jobs,
   permissionGates: parts.gates,
   runtime: parts.runtime,
   sandbox: parts.sandbox,
-  tasks: new BoundedConcurrencyController(Digits.one),
+  tasks: new BoundedConcurrencyController(ConcurrencyLimits.sequential),
 });
 
 const demoTool = (name: string, toolSchema: Ro<TSchema>): AnyTool => {
   const result: ToolResult = {
     metadata: {},
-    stdout: Buffer.alloc(Digits.zero),
+    stdout: Buffer.alloc(EMPTY_STDOUT_LENGTH),
   };
   return {
     description: `${name} tool.`,

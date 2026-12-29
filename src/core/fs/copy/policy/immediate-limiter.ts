@@ -1,13 +1,13 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Limiter } from '../../../runtime/concurrency/limiter.js';
 
 /** Limiter that runs each copy task immediately without queueing. */
 export class ImmediateLimiter implements Limiter {
-  private active: number = Digits.zero;
+  private active: number = CollectionSizes.empty;
 
   public async run<T>(task: () => Promise<T>): Promise<T> {
     const previous: number = this.active;
-    this.active = previous + Digits.one;
+    this.active = previous + CollectionSizes.single;
     try {
       return await task();
     } finally {

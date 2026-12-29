@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+
+const EXPECTED_ROW_COUNT = 2;
 import { JoinPasteLines } from '@/tools/text/transform/paste/join-paste-lines.js';
 import { PasteTool } from '@/tools/text/transform/paste-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
@@ -57,7 +58,7 @@ it('merges file tables with custom delimiters and serial mode', async (): Promis
       paths: ['a.txt', 'b.txt'],
     });
     expect(textToolSupport.text(merged)).toBe('a;x\nb;\n');
-    expect(merged.metadata).toEqual({ rows: Digits.two });
+    expect(merged.metadata).toEqual({ rows: EXPECTED_ROW_COUNT });
     const serial = await textToolSupport.run(
       tool,
       ctx,

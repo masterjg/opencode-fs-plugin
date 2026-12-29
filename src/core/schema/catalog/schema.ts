@@ -1,6 +1,6 @@
 import type { Document as CatalogDocument } from './document.js';
 import type { NodeData as CatalogNodeData } from './node-data.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -62,7 +62,7 @@ export class Schema {
   }
 
   private buildBranches(node: CatalogNodeData): TSchema[] {
-    if (typeof node.anyOf === 'undefined' || node.anyOf.length === Digits.zero) {
+    if (typeof node.anyOf === 'undefined' || node.anyOf.length === CollectionSizes.empty) {
       throw new FsError('Catalog union schema is missing branches.', 'invalid');
     }
     return node.anyOf.map((branch: CatalogNodeData): TSchema => this.buildNode(branch));

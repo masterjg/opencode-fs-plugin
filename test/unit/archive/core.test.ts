@@ -8,7 +8,6 @@ import { ArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-pa
 import type { Plan as ArchivePlan } from '@/core/archive/extraction/plan.js';
 import { chunkStream } from '@support/chunk-stream.js';
 import { DeepestDirectoryPlanSelector } from '@/core/archive/extraction/deepest-directory-plan-selector.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import { NameFilterSelector } from '@/core/archive/members/name-filter-selector.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -21,9 +20,12 @@ import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-
 import { SymlinkCollisionChecker } from '@/core/archive/checks/symlink-collision-checker.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
-const OCTAL_DIR = 0o040000;
-const OCTAL_LINK = 0o120000;
-const OCTAL_FILE = 0o100000;
+const NUMERIC_ARCHIVE_INPUT = 1;
+const DIRECTORY_FILE_TYPE = 0o040000;
+const SYMLINK_FILE_TYPE = 0o120000;
+const REGULAR_FILE_TYPE = 0o100000;
+const STRIP_ONE_SEGMENT = 1;
+const STRIP_TWO_SEGMENTS = 2;
 
 const target = (full: string): ResolvedTarget => ({
   full,
@@ -36,9 +38,9 @@ const plan = (full: string, kind: ArchiveEntryKind): ArchivePlan => ({ kind, tar
 
 it('resolves archive kinds and filters names', (): void => {
   const kinds = new ArchiveEntryKindResolver();
-  expect(kinds.resolve(OCTAL_DIR)).toBe('directory');
-  expect(kinds.resolve(OCTAL_LINK)).toBe('symlink');
-  expect(kinds.resolve(OCTAL_FILE)).toBe('file');
+  expect(kinds.resolve(DIRECTORY_FILE_TYPE)).toBe('directory');
+  expect(kinds.resolve(SYMLINK_FILE_TYPE)).toBe('symlink');
+  expect(kinds.resolve(REGULAR_FILE_TYPE)).toBe('file');
   expect(new SlashPathSeparatorNormalizer().name('a/b')).toBe('a/b');
   const selector = new NameFilterSelector();
   const all = [{ name: 'a' }, { name: 'b' }];
@@ -98,8 +100,8 @@ it('normalizes safe member names and rejects unsafe paths', (): void => {
   expect(() => names.normalize('../escape')).toThrow('Unsafe archive member');
   const paths = new ArchiveMemberPathResolver();
   expect(paths.resolve('a//b.txt')).toBe(path.join('a', 'b.txt'));
-  expect(paths.resolve('a/b', Digits.one)).toBe('b');
-  expect(paths.resolve('a', Digits.two)).toBeUndefined();
+  expect(paths.resolve('a/b', STRIP_ONE_SEGMENT)).toBe('b');
+  expect(paths.resolve('a', STRIP_TWO_SEGMENTS)).toBeUndefined();
   expect(() => paths.resolve('bad\0name')).toThrow('Blocked archive path');
   expect(() => paths.resolve('/abs')).toThrow('Blocked archive path');
   expect(() => paths.resolve('a/../b')).toThrow('Blocked archive path');
@@ -193,5 +195,5 @@ it('reads inline and streamed archive input bytes', async (): Promise<void> => {
     stdin: chunkStream([Buffer.from('stdin')]),
   })).toString()).toBe('stdin');
   await expect(reader.read({}, {})).rejects.toMatchObject({ code: 'invalid' });
-  await expect(reader.read({ input: Digits.one }, {})).rejects.toMatchObject({ code: 'invalid' });
+  await expect(reader.read({ input: NUMERIC_ARCHIVE_INPUT }, {})).rejects.toMatchObject({ code: 'invalid' });
 });

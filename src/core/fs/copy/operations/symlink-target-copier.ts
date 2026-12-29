@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Normalizer as ErrorNormalizer } from '../../../support/errors/normalizer.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import type { LinkJob } from '../entries/link-job.js';
@@ -20,9 +20,9 @@ export class SymlinkTargetCopier {
     ));
     await this.dependencies.ensureParent.ensureParent(job.dest, job.limit);
     if (await this.attemptSymlink(job, target)) {
-      return Digits.one;
+      return CollectionSizes.single;
     }
-    return Digits.zero;
+    return CollectionSizes.empty;
   }
 
   private async attemptSymlink(job: Ro<LinkJob>, target: string): Promise<boolean> {

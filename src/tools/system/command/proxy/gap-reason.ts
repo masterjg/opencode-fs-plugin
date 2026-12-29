@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { GapDetector as ProxyGapDetector } from './gap-detector.js';
 
@@ -36,7 +36,7 @@ export class GapReason implements ProxyGapDetector {
       return NO_VALUE;
     }
     const message: string = error.message.trim();
-    return message.length > Digits.zero ? message : this.defaultReason;
+    return message.length > CollectionSizes.empty ? message : this.defaultReason;
   }
 
   private isProxyGap(gap: unknown): boolean {

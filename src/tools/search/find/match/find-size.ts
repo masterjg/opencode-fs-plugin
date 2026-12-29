@@ -1,23 +1,27 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
 import type { Stats } from 'node:fs';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const SIZE_PATTERN: RegExp = /^(?<number>\d+(?:\.\d+)?)(?<unit>[cwbkMGTPE]?)$/u;
+const BYTES_PER_BYTE_UNIT = 1;
+const BYTES_PER_FIND_SIZE_BLOCK = 512;
+const BYTES_PER_WORD = 2;
+const BYTES_PER_EXBIBYTE = ByteUnits.bytesPerPebibyte * ByteUnits.bytesPerKibibyte;
+const DEFAULT_SIZE_MULTIPLIER = 1;
 
 const SIZE_UNITS: ReadonlyMap<string, number> = new Map<string, number>([
-  ['b', Values.kibibyte / Digits.two],
-  ['c', Digits.one],
-  ['E', Values.kibibyte ** Digits.six],
-  ['G', Values.kibibyte ** Digits.three],
-  ['k', Values.kibibyte],
-  ['M', Values.kibibyte ** Digits.two],
-  ['P', Values.kibibyte ** Digits.five],
-  ['T', Values.kibibyte ** Digits.four],
-  ['w', Digits.two],
+  ['b', BYTES_PER_FIND_SIZE_BLOCK],
+  ['c', BYTES_PER_BYTE_UNIT],
+  ['E', BYTES_PER_EXBIBYTE],
+  ['G', ByteUnits.bytesPerGibibyte],
+  ['k', ByteUnits.bytesPerKibibyte],
+  ['M', ByteUnits.bytesPerMebibyte],
+  ['P', ByteUnits.bytesPerPebibyte],
+  ['T', ByteUnits.bytesPerTebibyte],
+  ['w', BYTES_PER_WORD],
 ]);
 
 /** Parses and evaluates GNU `-size` expressions against entry sizes. */
@@ -60,6 +64,6 @@ export class FindSize {
       '0',
     );
     const amount: number = Number(numberText);
-    return Math.ceil(amount * (this.units.get(unit) ?? Digits.one));
+    return Math.ceil(amount * (this.units.get(unit) ?? DEFAULT_SIZE_MULTIPLIER));
   }
 }

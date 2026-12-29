@@ -18,8 +18,8 @@ import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-stri
 import { MountPointResolver as StatMountPointResolver } from '@/tools/filesystem/inspect/stat/mount-point-resolver.js';
 import { statSupport } from '@support/tools/filesystem/stat-support.js';
 import { TokenBuilder as StatTokenBuilder } from '@/tools/filesystem/inspect/stat/token-builder.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { Values } from '@/core/support/numbers/values.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const BIRTH_DATE = new Date('2024-01-02T03:04:05.000Z');
@@ -104,7 +104,7 @@ it('builds stat tokens with a birth time and link target', async (): Promise<voi
     const linked = builder.build(
       statSupport.view('entry', statSupport.stats({
         birthtime: BIRTH_DATE,
-        birthtimeMs: Values.thousand,
+        birthtimeMs: TimeUnits.millisecondsPerSecond,
       }), {}, 'target'),
       'alice',
       'staff',
@@ -129,7 +129,7 @@ it('formats default status with zero, nonzero, linked, and plain birth fields', 
     expect(zeroBirth).toContain(' Birth: -');
     const dated = await formatter.formatEntry(statSupport.view('alpha', statSupport.stats({
       birthtime: BIRTH_DATE,
-      birthtimeMs: Values.thousand,
+      birthtimeMs: TimeUnits.millisecondsPerSecond,
     })));
     expect(dated).toContain(` Birth: ${BIRTH_DATE.toISOString()}`);
     expect(dated).toContain("  File: 'alpha'");

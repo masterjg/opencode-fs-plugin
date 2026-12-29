@@ -1,11 +1,13 @@
-import { Digits } from '@/core/support/numbers/digits.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 
 const ALIGNMENT = 4;
+const BLANK_FIELD_VALUE = 0;
+const CPIO_FIELD_DIGITS = 8;
 const CPIO_FIELDS = 13;
 const PAD = '0';
 
-const field = (value: number): string => value.toString(Values.sixteen).padStart(Digits.eight, PAD);
+const field = (value: number): string => value.toString(NumberRadices.hexadecimal)
+  .padStart(CPIO_FIELD_DIGITS, PAD);
 
 const align4 = (value: number): number => {
   const remainder: number = value % ALIGNMENT;
@@ -23,7 +25,7 @@ const headerFields = (values: readonly number[]): Buffer => rawHeader(
 
 const blankFields = (): string[] => Array.from(
   { length: CPIO_FIELDS },
-  (): string => field(Digits.zero),
+  (): string => field(BLANK_FIELD_VALUE),
 );
 
 /** Shared cpio header fixtures for codec and tool tests. */

@@ -1,10 +1,10 @@
 import type { ComputeTextDiff } from '../compute-text-diff.js';
+import { DiffContext } from '../diff-context.js';
 import type { Entry as DiffDirectoryEntry } from './entry.js';
 import { Tree as DiffDirectoryTree } from './tree.js';
 import type { Entry as DiffEntry } from '../entry.js';
 import type { Input as DiffInput } from '../input.js';
 import type { Targets as DiffTargets } from '../targets.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FormatDiff } from '../format-diff.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { PathPair } from '@/core/contracts/path-pair.js';
@@ -146,7 +146,7 @@ export class Directory {
     input: Ro<DiffInput>,
     items: Ro<DiffEntry[]>,
   ): Promise<RenderedDiffEntry[]> {
-    const unified: number = input.unified ?? Digits.three;
+    const unified: number = input.unified ?? DiffContext.unifiedLines;
     return await ctx.tasks.map({
       items,
       mapper: async (item: Ro<DiffEntry>): Promise<RenderedDiffEntry> => await this.renderItem(

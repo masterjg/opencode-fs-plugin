@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { CheckFindEntry } from './check-find-entry.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Entry as FindEntry } from '../entry.js';
 import type { Input as FindInput } from '../input.js';
 import type { Options as FindOptions } from '../options.js';
@@ -72,7 +72,7 @@ export class ScanFindDirectory {
     options: Ro<FindOptions>,
     request: Ro<RootMatchRequest>,
   ): Promise<FindEntry[]> {
-    if (!request.rootStats.isDirectory() || options.input.maxDepth === Digits.zero) {
+    if (!request.rootStats.isDirectory() || options.input.maxDepth === CollectionSizes.empty) {
       return await this.rootOnlyMatch(
         ctx,
         request,
@@ -145,7 +145,7 @@ export class ScanFindDirectory {
     options: Ro<FindOptions>,
   ): Promise<FindEntry[]> {
     const minDepth: number | undefined = options.input.minDepth;
-    if (typeof minDepth !== 'undefined' && minDepth > Digits.zero) {
+    if (typeof minDepth !== 'undefined' && minDepth > CollectionSizes.empty) {
       return [];
     }
     const matched: boolean = await this.checker.matches(
@@ -158,7 +158,7 @@ export class ScanFindDirectory {
       return [];
     }
     return [{
-      depth: Digits.zero,
+      depth: CollectionSizes.empty,
       full: request.target.full,
       isRoot: true,
       requested: request.requested,

@@ -1,11 +1,13 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
+import { RecordingCounts } from '@support/recording-counts.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
+
+const SECOND_RENAME_ATTEMPT = 2;
 
 interface Hold {
   readonly promise: Promise<RenderedResult>;
@@ -74,10 +76,10 @@ const renameOn = (
   attempt: number,
   action: () => Promise<void>,
 ): (runtime: Ro<Runtime>) => Readonly<Record<string, unknown>> => {
-  let renames: number = Digits.zero;
+  let renames: number = RecordingCounts.initial;
   return (runtime: Ro<Runtime>): Readonly<Record<string, unknown>> => ({
     rename: async (from: string, to: string): Promise<void> => {
-      renames += Digits.one;
+      renames += RecordingCounts.perEvent;
       if (renames === attempt) {
         await action();
       }
@@ -88,12 +90,12 @@ const renameOn = (
 
 const renameOnSecond = (
   action: () => Promise<void>,
-): (runtime: Ro<Runtime>) => Readonly<Record<string, unknown>> => renameOn(Digits.two, action);
+): (runtime: Ro<Runtime>) => Readonly<Record<string, unknown>> => renameOn(SECOND_RENAME_ATTEMPT, action);
 
 const settle = async function settle(
   manager: Ro<JobManager>,
   tool: string,
-  timeoutMs: number = Values.thousand,
+  timeoutMs: number = TimeUnits.millisecondsPerSecond,
 ): Promise<JobWait> {
   const job = await manager.start(tool, immediate());
   return await manager.wait(job.id, timeoutMs);

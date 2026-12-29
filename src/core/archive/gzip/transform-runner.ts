@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -32,14 +32,12 @@ export class TransformRunner {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private readonly zero: number = Digits.zero;
-
   public async run(
     ctx: Ro<RunContext>,
     request: Ro<TransformRequest>,
   ): Promise<ToolResult> {
     const paths: readonly string[] = request.input.paths ?? [];
-    if (paths.length === this.zero) {
+    if (paths.length === CollectionSizes.empty) {
       return await this.stdinResult(request.io, request.mode);
     }
     const stdout: boolean = request.input.stdout ?? false;

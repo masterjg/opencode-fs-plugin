@@ -2,14 +2,16 @@ import type * as Procage from 'procage';
 import { expect, it } from 'vitest';
 import { AssertNotAborted } from '@/tools/system/command/guards/assert-not-aborted.js';
 import { DecideNetwork } from '@/tools/system/command/approval/decide-network.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
+
+const FLOW_PORT = 0;
+const FLOW_RUN_NUMBER = 0;
 
 const flow: Procage.Flow = {
   host: 'example.test',
-  port: Digits.zero,
+  port: FLOW_PORT,
   protocol: 'http',
-  run: Digits.zero,
+  run: FLOW_RUN_NUMBER,
 };
 
 it('reports abort state and asserts non-aborted signals', (): void => {

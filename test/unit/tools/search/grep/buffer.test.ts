@@ -1,9 +1,15 @@
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildGrepOptions } from '@/tools/search/grep/build-grep-options.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { RenderGrepMatch } from '@/tools/search/grep/criteria/render-grep-match.js';
 import { SearchGrepBuffer } from '@/tools/search/grep/search-grep-buffer.js';
+
+const SINGLE_CONTEXT_LINE = 1;
+const DOUBLE_CONTEXT_LINE = 2;
+const SINGLE_MATCH_LIMIT = 1;
+const DOUBLE_MATCH_LIMIT = 2;
 
 it('derives default and configured regex options', (): void => {
   const builder = new BuildGrepOptions();
@@ -12,25 +18,25 @@ it('derives default and configured regex options', (): void => {
   expect(defaults.regex.flags).toBe('');
   expect(defaults.summary).toBe(false);
   expect(typeof defaults.maxCount).toBe('undefined');
-  const contextual = builder.build({ context: Digits.one, pattern: 'a' }, true);
-  expect(contextual.after).toBe(Digits.one);
-  expect(contextual.before).toBe(Digits.one);
+  const contextual = builder.build({ context: SINGLE_CONTEXT_LINE, pattern: 'a' }, true);
+  expect(contextual.after).toBe(SINGLE_CONTEXT_LINE);
+  expect(contextual.before).toBe(SINGLE_CONTEXT_LINE);
   expect(contextual.showName).toBe(true);
   const configured = builder.build({
-    after: Digits.two,
-    before: Digits.two,
-    context: Digits.one,
-    maxCount: Digits.one,
+    after: DOUBLE_CONTEXT_LINE,
+    before: DOUBLE_CONTEXT_LINE,
+    context: SINGLE_CONTEXT_LINE,
+    maxCount: SINGLE_MATCH_LIMIT,
     pattern: 'a',
     word: true,
   }, false);
   expect(configured).toMatchObject({
-    after: Digits.two,
-    before: Digits.two,
-    maxCount: Digits.one,
+    after: DOUBLE_CONTEXT_LINE,
+    before: DOUBLE_CONTEXT_LINE,
+    maxCount: SINGLE_MATCH_LIMIT,
   });
-  const limited = builder.build({ limit: Digits.two, pattern: 'a' }, false);
-  expect(limited.maxCount).toBe(Digits.two);
+  const limited = builder.build({ limit: DOUBLE_MATCH_LIMIT, pattern: 'a' }, false);
+  expect(limited.maxCount).toBe(DOUBLE_MATCH_LIMIT);
 });
 
 it('compiles fixed word line and flag combinations', (): void => {
@@ -74,7 +80,7 @@ it('searches text buffers with prefixes and overlapping context', (): void => {
   );
   expect(match).toEqual({ lines: ['a.txt:2:hit'], matched: true });
   const options = new BuildGrepOptions().build({
-    context: Digits.one,
+    context: SINGLE_CONTEXT_LINE,
     lineNumbers: true,
     pattern: 'hit',
   }, true);
@@ -143,13 +149,13 @@ it('renders matched grep results', (): void => {
   const renderer = new RenderGrepMatch(results);
   const matched = renderer.render(
     ['a'],
-    Digits.one,
+    CollectionSizes.single,
     true,
   );
   expect(matched).toEqual(results.text(
     'a\n',
-    { files: Digits.one, matched: true },
-    Digits.zero,
+    { files: CollectionSizes.single, matched: true },
+    ExitCodes.success,
   ));
 });
 
@@ -158,13 +164,13 @@ it('renders unmatched grep results', (): void => {
   const renderer = new RenderGrepMatch(results);
   const missed = renderer.render(
     [],
-    Digits.one,
+    CollectionSizes.single,
     false,
   );
   expect(missed).toEqual(results.text(
     '',
-    { files: Digits.one, matched: false },
-    Digits.one,
+    { files: CollectionSizes.single, matched: false },
+    ExitCodes.failure,
   ));
 });
 
@@ -173,7 +179,7 @@ it('renders empty grep results', (): void => {
   const renderer = new RenderGrepMatch(results);
   expect(renderer.empty()).toEqual(results.text(
     '',
-    { files: Digits.zero, matched: false },
-    Digits.one,
+    { files: CollectionSizes.empty, matched: false },
+    ExitCodes.failure,
   ));
 });

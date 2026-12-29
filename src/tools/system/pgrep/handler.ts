@@ -1,6 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Input as PgrepInput } from '@/tools/system/pgrep/input.js';
@@ -31,7 +32,7 @@ export class Handler implements ToolHandler<PgrepInput> {
 
   /** Renders matched process ids with the requested delimiter. */
   private static matchText(matches: readonly ProcessInfo[], delimiter: string): string {
-    if (matches.length === Digits.zero) {
+    if (matches.length === CollectionSizes.empty) {
       return '';
     }
     return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
@@ -50,7 +51,7 @@ export class Handler implements ToolHandler<PgrepInput> {
     return this.results.text(
       Handler.matchText(matches, input.delimiter ?? DEFAULT_DELIMITER),
       { matched: matches.length },
-      matches.length > Digits.zero ? Digits.zero : Digits.one,
+      matches.length > CollectionSizes.empty ? ExitCodes.success : ExitCodes.failure,
     );
   }
 

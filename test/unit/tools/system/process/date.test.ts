@@ -2,12 +2,12 @@ import { expect, it } from 'vitest';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { TextFormatter as DateTextFormatter } from '@/tools/system/date/text-formatter.js';
 import { DateTool } from '@/tools/system/date-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 
 const OFFSET_EAST = -330;
 const OFFSET_WEST = 120;
 const NOW_MS = 1_577_934_245_000;
 const LOCAL_ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\n$/u;
+const UNIX_EPOCH = 0;
 
 it('exposes the date tool specification', (): void => {
   const tool = new DateTool();
@@ -26,7 +26,7 @@ it('formats UTC, Unix, RFC, date, and default current values', async (): Promise
       { utc: true, value: '@0' },
     );
     expect(curlSystemSupport.text(iso)).toBe('1970-01-01T00:00:00.000Z\n');
-    expect(iso.metadata).toEqual({ epoch: Digits.zero });
+    expect(iso.metadata).toEqual({ epoch: UNIX_EPOCH });
     const unix = await curlSystemSupport.invoke(
       new DateTool(),
       fixture,

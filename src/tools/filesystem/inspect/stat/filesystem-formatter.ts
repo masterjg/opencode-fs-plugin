@@ -4,13 +4,13 @@ import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mappi
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { FormatParser as StatFormatParser } from './format-parser.js';
 import type { Input as StatInput } from './input.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const NAMELEN = '255';
 
@@ -38,7 +38,7 @@ export class FilesystemFormatter {
     input: Ro<StatInput>,
   ): Promise<string> {
     const stats: StatsFs | BigIntStatsFs = await this.readStats(runtime, full);
-    const typeHex: string = this.numbers.toNumber(stats.type).toString(Values.sixteen);
+    const typeHex: string = this.numbers.toNumber(stats.type).toString(NumberRadices.hexadecimal);
     const fsid: string = await runtime.filesystemId(full) ?? typeHex;
     const typeName: string = this.typeNames.resolve(stats.type);
     if (typeof input.format !== 'undefined') {

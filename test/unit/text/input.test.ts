@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { CollectingTextInputReader } from '@/core/text/collecting-text-input-reader.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { StreamTextInputReader as LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
 import {
@@ -52,7 +52,7 @@ it('opens stdin when no paths are supplied and decodes line input', async (): Pr
       [],
       stdin,
     );
-    expect(opened.targets).toHaveLength(Digits.zero);
+    expect(opened.targets).toHaveLength(CollectionSizes.empty);
     const lines: string[] = [];
     for await (const line of opened.stream) {
       lines.push(line.text);

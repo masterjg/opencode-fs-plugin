@@ -1,11 +1,11 @@
 import type { Reader as BasePermissionRulesReader } from '../rule/reader.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '../../support/no-value.js';
 import type { Context as PermissionContext } from '../context.js';
 import type { Rule as PermissionRule } from '../rule/rule.js';
 import type { Rules as PermissionRules } from '../rule/rules.js';
 import type { Sources as PermissionRuleSources } from '../rule/sources.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 type InfoRecord = Record<string, unknown>;
 
@@ -77,8 +77,8 @@ export class PermissionRulesReader implements BasePermissionRulesReader {
         { sessionID: identity.sessionID },
       ),
     ]);
-    const agent: InfoRecord | undefined = results[Digits.zero];
-    const session: InfoRecord | undefined = results[Digits.one];
+    const agent: InfoRecord | undefined = results[SequenceIndexes.first];
+    const session: InfoRecord | undefined = results[SequenceIndexes.next];
     return [
       ...PermissionRulesReader.rulesOf(agent?.permissions),
       ...PermissionRulesReader.rulesOf(session?.permissions),

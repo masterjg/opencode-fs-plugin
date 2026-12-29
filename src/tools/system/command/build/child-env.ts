@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { Plan as CagedPlan } from '../caged/plan.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds the minimal explicit child environment without inheriting host variables. */
@@ -10,11 +10,11 @@ export class ChildEnv {
   public build(plan: Ro<CagedPlan>): Record<string, string> {
     const { ctx, input } = plan;
     const envEntries: [string, string][] = [['TMPDIR', input.tempDir]];
-    if (input.commandPaths.length > Digits.zero) {
+    if (input.commandPaths.length > CollectionSizes.empty) {
       const pathEntry: string = [
         ...input.commandPaths,
         ctx.runtime.env.PATH ?? '',
-      ].filter((entry: string): boolean => entry.length > Digits.zero).join(this.delimiter);
+      ].filter((entry: string): boolean => entry.length > CollectionSizes.empty).join(this.delimiter);
       envEntries.push(['PATH', pathEntry]);
     }
     const merged: [string, string][] = Object.entries({

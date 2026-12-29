@@ -1,19 +1,16 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/u;
 const GARBAGE_PATTERN = /[^A-Za-z0-9+/=]/gu;
 const WHITESPACE_PATTERN = /\s+/gu;
+const BASE64_BLOCK_CHARS = 4;
+const INVALID_SINGLE_TAIL_CHARS = 1;
 
 /** Decodes base64 text while validating length and alphabet. */
 export class Decoder {
-  private readonly four: number = Digits.four;
-
-  private readonly one: number = Digits.one;
-
   private readonly results: BufferResultFactory;
 
   public constructor(results: BufferResultFactory) {
@@ -24,7 +21,7 @@ export class Decoder {
     const cleaned: string = ignoreGarbage
       ? data.toString('latin1').replaceAll(GARBAGE_PATTERN, '')
       : data.toString('latin1').replaceAll(WHITESPACE_PATTERN, '');
-    if (cleaned.length % this.four === this.one || !BASE64_PATTERN.test(cleaned)) {
+    if (cleaned.length % BASE64_BLOCK_CHARS === INVALID_SINGLE_TAIL_CHARS || !BASE64_PATTERN.test(cleaned)) {
       throw new FsError('Invalid base64 input.', 'invalid');
     }
     const decoded: Buffer = Buffer.from(cleaned, 'base64');

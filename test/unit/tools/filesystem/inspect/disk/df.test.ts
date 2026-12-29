@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { dfSupport } from '@support/tools/filesystem/df-support.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { errorSupport } from '@support/error-support.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { resultCaseSupport } from '@support/tool/result-case-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+
+const MATCHING_PATH_COUNT = 2;
 
 interface SpaceCase {
   readonly exitCode?: number;
@@ -17,7 +19,7 @@ const SPACE_HEADER = 'Filesystem Size Used Avail Use% Mounted on\n';
 
 const SPACE_CASES: readonly Ro<SpaceCase>[] = [
   {
-    exitCode: Digits.zero,
+    exitCode: ExitCodes.success,
     input: {},
     metadata: { paths: ['.'] },
     text: `${SPACE_HEADER}/dev/mock 1000 500 250 50% /\n`,
@@ -59,7 +61,8 @@ it('prints human sizes, types, and multiple paths', async (): Promise<void> => {
     const output = fixture.text(result);
     expect(output).toContain('Filesystem Type Size Used Avail Use% Mounted on');
     expect(output).toContain('/dev/mock ext4 1000K 500K 250K 50% /');
-    expect(output.match(/\/dev\/mock ext4 1000K 500K 250K 50% \//gu)).toHaveLength(Digits.two);
+    expect(output.match(/\/dev\/mock ext4 1000K 500K 250K 50% \//gu))
+      .toHaveLength(MATCHING_PATH_COUNT);
     expect(result.metadata).toEqual({ paths: ['a.txt', 'b.txt'] });
   });
 });

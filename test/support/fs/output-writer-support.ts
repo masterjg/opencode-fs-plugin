@@ -2,7 +2,6 @@ import * as path from 'node:path';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferOrStreamDataWriter } from '@/core/fs/output/buffer-or-stream-data-writer.js';
 import type { ChunkWriter } from '@/core/fs/output/chunk-writer.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { FileHandle } from 'node:fs/promises';
@@ -15,8 +14,12 @@ import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-op
 import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
 import type { TestRuntime } from '@support/test-runtime.js';
+
+const CHUNK_DATA_ARGUMENT_INDEX = 1;
+const CHUNK_OFFSET_ARGUMENT_INDEX = 3;
 
 interface OutputComponents {
   readonly boundary: ParentDirectoryBoundaryResolver;
@@ -93,17 +96,17 @@ const makeFixture = (
 
 const recordingChunkWriter = (sizes: readonly number[]): RecordingChunkWriter => {
   const offsets: number[] = [];
-  let index: number = Digits.zero;
+  let index: number = SequenceIndexes.first;
   const writer: ChunkWriter = {
     write: async (
       ...args: readonly [...Parameters<ChunkWriter['write']>]
     ): Promise<number> => {
-      const data: Buf = args[Digits.one];
-      const offset: number = args[Digits.three];
+      const data: Buf = args[CHUNK_DATA_ARGUMENT_INDEX];
+      const offset: number = args[CHUNK_OFFSET_ARGUMENT_INDEX];
       offsets.push(offset);
       const remaining: number = data.length - offset;
       const requested: number = sizes[index] ?? remaining;
-      index += Digits.one;
+      index += SequenceIndexes.next;
       return await Promise.resolve(Math.min(requested, remaining));
     },
   };

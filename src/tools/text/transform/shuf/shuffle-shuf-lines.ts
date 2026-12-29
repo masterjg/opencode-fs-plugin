@@ -1,13 +1,12 @@
 import * as crypto from 'node:crypto';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Delimiter as ShufDelimiter } from './delimiter.js';
-
-const NEGATIVE_ONE = -Digits.one;
 
 /** Splits shuf records and shuffles them using random swaps. */
 export class ShuffleShufLines {
-  private readonly zero: number = Digits.zero;
+  private readonly firstItemIndex: number = SequenceIndexes.first;
 
   /** Splits and shuffles records, optionally limiting the result count. */
   public shuffle(
@@ -16,17 +15,21 @@ export class ShuffleShufLines {
     headCount?: number,
   ): string[] {
     const rows: string[] = text.split(delimiter);
-    if (rows.length !== this.zero && rows.at(NEGATIVE_ONE) === '') {
+    if (rows.length !== CollectionSizes.empty && rows.at(SequenceIndexes.previous) === '') {
       rows.pop();
     }
     const result: string[] = this.shuffleRows(rows.slice());
-    return typeof headCount === 'undefined' ? result : result.slice(this.zero, headCount);
+    return typeof headCount === 'undefined' ? result : result.slice(SequenceIndexes.first, headCount);
   }
 
   private shuffleRows(rows: Ro<string[]>): string[] {
     const shuffled: string[] = [...rows];
-    for (let index: number = shuffled.length - Digits.one; index > this.zero; index -= Digits.one) {
-      const swap: number = crypto.randomInt(index + Digits.one);
+    for (
+      let index: number = shuffled.length + SequenceIndexes.previous;
+      index > this.firstItemIndex;
+      index += SequenceIndexes.previous
+    ) {
+      const swap: number = crypto.randomInt(index + SequenceIndexes.next);
       const current: string = String(shuffled[index]);
       const other: string = String(shuffled[swap]);
       shuffled[index] = other;

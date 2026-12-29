@@ -1,13 +1,13 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { RecordingCounts } from '@support/recording-counts.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Job manager double recording disposal and optionally failing on it. */
 export class DisposableJobManager implements JobManager {
-  public disposeCalls: number = Digits.zero;
+  public disposeCalls: number = RecordingCounts.initial;
 
   private readonly failureMessage: string | undefined = NO_VALUE;
 
@@ -20,7 +20,7 @@ export class DisposableJobManager implements JobManager {
   }
 
   public async dispose(): Promise<void> {
-    this.disposeCalls += Digits.one;
+    this.disposeCalls += RecordingCounts.perEvent;
     await Promise.resolve();
     if (typeof this.failureMessage !== 'undefined') {
       throw new Error(this.failureMessage);

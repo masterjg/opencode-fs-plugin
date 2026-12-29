@@ -1,16 +1,18 @@
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { createReadStream } from 'node:fs';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { TextLineChunk } from './text-line-chunk.js';
-import { Values } from '@/core/support/numbers/values.js';
+
+const LINE_FEED_CODE_POINT = 10;
 
 /** Stream reader that collects, splits, and concatenates async buffer sources. */
 export class BufferedStreamReader {
   private readonly errors: ErrorNormalizer;
 
-  private readonly newline: string = String.fromCharCode(Values.ten);
+  private readonly newline: string = String.fromCharCode(LINE_FEED_CODE_POINT);
 
   public constructor(errors: ErrorNormalizer) {
     this.errors = errors;
@@ -21,11 +23,11 @@ export class BufferedStreamReader {
     limit: number = Number.POSITIVE_INFINITY,
   ): Promise<Buffer> {
     const chunks: Buffer[] = [];
-    let total: number = Digits.zero;
+    let total: number = CollectionSizes.empty;
     for await (const chunk of stream) {
       const data: Buffer = this.asBufferChunk(chunk);
       if (total + data.length > limit) {
-        chunks.push(data.subarray(Digits.zero, Math.max(Digits.zero, limit - total)));
+        chunks.push(data.subarray(SequenceIndexes.first, Math.max(CollectionSizes.empty, limit - total)));
         break;
       }
       chunks.push(data);
@@ -38,7 +40,7 @@ export class BufferedStreamReader {
     paths: readonly string[],
     stdin?: Ro<AsyncIterable<Buffer>>,
   ): AsyncGenerator<Buffer> {
-    if (paths.length > Digits.zero) {
+    if (paths.length > CollectionSizes.empty) {
       yield *this.readFiles(paths);
       return;
     }
@@ -54,15 +56,15 @@ export class BufferedStreamReader {
       buffer += chunk.toString('utf8');
       for (;;) {
         const index: number = buffer.indexOf(this.newline);
-        if (index < Digits.zero) {
+        if (index === SequenceIndexes.notFound) {
           break;
         }
-        const line: Ro<TextLineChunk> = { newline: true, text: buffer.slice(Digits.zero, index) };
+        const line: Ro<TextLineChunk> = { newline: true, text: buffer.slice(SequenceIndexes.first, index) };
         yield line;
-        buffer = buffer.slice(index + Digits.one);
+        buffer = buffer.slice(index + SequenceIndexes.next);
       }
     }
-    if (buffer.length > Digits.zero) {
+    if (buffer.length > CollectionSizes.empty) {
       const tail: Ro<TextLineChunk> = { newline: false, text: buffer };
       yield tail;
     }

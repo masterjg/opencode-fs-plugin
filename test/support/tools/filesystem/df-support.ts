@@ -1,6 +1,5 @@
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { DfTool } from '@/tools/filesystem/inspect/df-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
@@ -13,6 +12,8 @@ const FILES = 1000;
 const FREE_FILES = 250;
 const FS_TYPE = 61267;
 const MOUNTINFO = '1 0 8:1 / / rw - ext4 /dev/mock rw';
+const NO_BLOCKS = 0;
+const NO_FILES = 0;
 
 const STATS = {
   bavail: AVAILABLE_BLOCKS,
@@ -27,11 +28,11 @@ const STATS = {
 
 const ZERO_STATS = {
   ...STATS,
-  bavail: Digits.zero,
-  bfree: Digits.zero,
-  blocks: Digits.zero,
-  ffree: Digits.zero,
-  files: Digits.zero,
+  bavail: NO_BLOCKS,
+  bfree: NO_BLOCKS,
+  blocks: NO_BLOCKS,
+  ffree: NO_FILES,
+  files: NO_FILES,
 };
 
 interface DfFixture {

@@ -1,5 +1,5 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
@@ -10,14 +10,14 @@ import { MagicFileMatcher } from './magic-file-matcher.js';
 import { MagicFileTypeDetector } from '@/core/fs/magic-file-type-detector.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { TarFileMatcher } from './tar-file-matcher.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const OPEN_READ = 'r';
 
 /** Reads a leading sample from a file and classifies its content type. */
 export class DetectFileType {
-  private readonly bufferSize: number = Values.kibibyte;
+  private readonly bufferSize: number = ByteUnits.bytesPerKibibyte;
 
   private readonly calls: Ro<FsCallRunner>;
 
@@ -64,7 +64,7 @@ export class DetectFileType {
       const { bytesRead }: { readonly bytesRead: number } = await this.calls.run(
         async (): Promise<{ readonly bytesRead: number }> => await handle.read(buffer),
       );
-      return buffer.subarray(Digits.zero, bytesRead);
+      return buffer.subarray(SequenceIndexes.first, bytesRead);
     } finally {
       await this.calls.run(async (): Promise<void> => {
         await handle.close();

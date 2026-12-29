@@ -1,8 +1,8 @@
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
@@ -15,16 +15,19 @@ import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcom
 
 type PartialRo<T> = Ro<Partial<T>>;
 
+const EMPTY_OUTPUT_LENGTH = 0;
 const TIMEOUT_MS = 1_000;
+const VIOLATION_PID = 1;
+const VIOLATION_REPEATS = 1;
 
 const violation = (overrides: PartialRo<CommandViolation> = {}): CommandViolation => ({
   deniedBy: 'not-granted',
   kind: 'write',
   message: 'denied',
   operation: 'file-write-data',
-  pid: Digits.one,
+  pid: VIOLATION_PID,
   process: 'child',
-  repeats: Digits.one,
+  repeats: VIOLATION_REPEATS,
   target: '/tmp/outside',
   ...overrides,
 });
@@ -37,10 +40,10 @@ const spawnDefaults = (): Readonly<{
   readonly stdout: Buffer;
   readonly timedOut: boolean;
 }> => ({
-  exitCode: Digits.zero,
+  exitCode: ExitCodes.success,
   signal: null,
-  stderr: Buffer.alloc(Digits.zero),
-  stdout: Buffer.alloc(Digits.zero),
+  stderr: Buffer.alloc(EMPTY_OUTPUT_LENGTH),
+  stdout: Buffer.alloc(EMPTY_OUTPUT_LENGTH),
   timedOut: false,
 });
 

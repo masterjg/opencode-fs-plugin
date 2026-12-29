@@ -1,6 +1,6 @@
 import type { Buf } from '../../support/readonly/buf.js';
 import type { ChunkWriter } from './chunk-writer.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { FsCallRunner } from '../paths/operations/fs-call-runner.js';
 import { FsError } from '../../support/errors/fs-error.js';
@@ -29,7 +29,7 @@ export class ShortWriteDetectingChunkWriter implements ChunkWriter {
         typeof position === 'undefined' ? NO_VALUE : position + offset,
       ),
     );
-    if (step.bytesWritten < Digits.one) {
+    if (step.bytesWritten === CollectionSizes.empty) {
       throw new FsError('Short write: no bytes written.', 'io');
     }
     return step.bytesWritten;

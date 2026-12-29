@@ -1,18 +1,21 @@
 import { BuildFindPatterns } from '@/tools/search/find/build-find-patterns.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { MatchView as FindMatchView } from '@/tools/search/find/match-view.js';
 import { findSupport } from './find-support.js';
 import { FormatFindPrintf } from '@/tools/search/find/expressions/format-find-printf.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Stats } from 'node:fs';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
+const DEFAULT_MATCH_DEPTH = 1;
+const FALLBACK_GROUP_ID = 0;
+const FALLBACK_USER_ID = 0;
 const FILE_MODE = 0o644;
 const PASSWD_USER = 'tester';
 const PASSWD_GROUP = 'testers';
-const USER_ID = process.getuid?.() ?? Digits.zero;
-const GROUP_ID = process.getgid?.() ?? Digits.zero;
+const STAT_BLOCKS_PER_KIBIBYTE = 2;
+const USER_ID = process.getuid?.() ?? FALLBACK_USER_ID;
+const GROUP_ID = process.getgid?.() ?? FALLBACK_GROUP_ID;
 const PASSWD_TEXT = `${PASSWD_USER}:x:${String(USER_ID)}:${String(GROUP_ID)}::/home/tester:/bin/sh\n`;
 const GROUP_TEXT = `${PASSWD_GROUP}:x:${String(GROUP_ID)}:\n`;
 
@@ -42,7 +45,7 @@ const view = (
   full: string,
   root: string,
 ): FindMatchView => ({
-  depth: Digits.one,
+  depth: DEFAULT_MATCH_DEPTH,
   display,
   full,
   input: {},
@@ -62,7 +65,7 @@ const timeValues = (stats: Ro<Stats>): string => {
     stats.atimeMs,
     stats.ctimeMs,
     stats.mtimeMs,
-  ].map((value: number): string => String(Math.floor(value / Values.thousand)));
+  ].map((value: number): string => String(Math.floor(value / TimeUnits.millisecondsPerSecond)));
   return [
     ...iso,
     ...iso,
@@ -82,7 +85,7 @@ const statValues = (stats: Ro<Stats>, fstype: string): string => [
   String(stats.ino),
   String(stats.nlink),
   String(stats.blocks),
-  String(Math.ceil(stats.blocks / Digits.two)),
+  String(Math.ceil(stats.blocks / STAT_BLOCKS_PER_KIBIBYTE)),
   String(stats.dev),
   fstype,
 ].join('|');
@@ -102,11 +105,17 @@ const contextFor = (
 
 type FindArguments = Parameters<typeof findSupport.withFixture>;
 
-type Fixture = Parameters<FindArguments[typeof Digits.zero]>[typeof Digits.zero];
+type Fixture = Parameters<FindArguments[RunParameterPosition]>[FixtureParameterPosition];
 
 type PrintfRun = (context: Ro<PrintfContext>) => void | Promise<void>;
 
-type FixtureOptions = Parameters<typeof findSupport.withFixture>[typeof Digits.one];
+type FixtureOptions = Parameters<typeof findSupport.withFixture>[OptionsParameterPosition];
+
+type FixtureParameterPosition = 0;
+
+type OptionsParameterPosition = 1;
+
+type RunParameterPosition = 0;
 
 type Prepared = Readonly<{ readonly full: string; readonly stats: Stats }>;
 

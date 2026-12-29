@@ -2,12 +2,13 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DdBlocks as CopyDdBlocks } from './copy/dd-blocks.js';
 import type { Input as DdInput } from './input.js';
 import type { Run as DdRun } from './run.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+
+const EMPTY_OUTPUT_LENGTH = 0;
 
 /** Executes dd requests by copying blocks and formatting results. */
 export class Handler implements ToolHandler<DdInput> {
@@ -51,7 +52,7 @@ export class Handler implements ToolHandler<DdInput> {
     }
     const stdout: Buffer = typeof run.outputPath === 'undefined'
       ? Buffer.concat(run.chunks)
-      : Buffer.alloc(Digits.zero);
+      : Buffer.alloc(EMPTY_OUTPUT_LENGTH);
     return this.results.binary(stdout, metadata);
   }
 }

@@ -1,4 +1,3 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Config as ProcConfig } from './config.js';
 import type { Seed as ProcSeed } from './seed.js';
@@ -12,12 +11,16 @@ const DEFAULT_START_TIME = 12345;
 const DEFAULT_THREADS = 4;
 const DEFAULT_UID = 1000;
 const PPID_INDEX = 1;
+const PROC_MARKER_INDEX = 1;
+const PROC_PART_INDEX = 3;
+const PROC_PID_INDEX = 2;
+const PROC_PID_TARGET_PARTS = 3;
+const PROC_TARGET_PARTS = 4;
 const RSS_INDEX = 21;
 const START_TIME_INDEX = 19;
 const STATE_INDEX = 0;
 const THREADS_INDEX = 17;
 const DEFAULT_TAIL = 'S 1 1 1 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 4 0 12345 100000 256';
-const FOUR_PARTS = 4;
 
 interface ProcTarget {
   readonly part: string;
@@ -38,15 +41,15 @@ const makeStatRow = function makeStatRow(pid: number, seed: Ro<ProcSeed>): strin
 
 const parseProcTarget = function parseProcTarget(target: string): ProcTarget | undefined {
   const parts: string[] = target.split('/');
-  if (parts.length !== FOUR_PARTS || parts[Digits.one] !== 'proc') {
+  if (parts.length !== PROC_TARGET_PARTS || parts[PROC_MARKER_INDEX] !== 'proc') {
     return NO_VALUE;
   }
-  const pid: number = Number(parts[Digits.two]);
+  const pid: number = Number(parts[PROC_PID_INDEX]);
   if (!Number.isInteger(pid)) {
     return NO_VALUE;
   }
   return {
-    part: parts[Digits.three] ?? '',
+    part: parts[PROC_PART_INDEX] ?? '',
     pid,
   };
 };
@@ -107,10 +110,10 @@ const listProc = function listProc(
 
 const parseProcPid = function parseProcPid(target: string): number | undefined {
   const parts: string[] = target.split('/');
-  if (parts.length !== Digits.three || parts[Digits.one] !== 'proc') {
+  if (parts.length !== PROC_PID_TARGET_PARTS || parts[PROC_MARKER_INDEX] !== 'proc') {
     return NO_VALUE;
   }
-  const pid: number = Number(parts[Digits.two]);
+  const pid: number = Number(parts[PROC_PID_INDEX]);
   return Number.isInteger(pid) ? pid : NO_VALUE;
 };
 

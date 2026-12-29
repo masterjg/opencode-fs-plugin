@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { CommandDispatcher as JobCommandDispatcher } from '@/tools/system/job/command-dispatcher.js';
 import { FaultGuard as JobFaultGuard } from '@/tools/system/job/fault-guard.js';
 import { Handler as JobHandler } from '@/tools/system/job/handler.js';
@@ -15,10 +14,12 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import { SessionOwner } from '@/tools/system/job/session-owner.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-
+const GUARDED_VALUE = 1;
+const NUMERIC_SESSION_ID = 1;
+const ZERO_START_TIME = 0;
 const runningStatus = (): JobStatus => ({
   id: 'job_one',
-  startedAt: Digits.zero,
+  startedAt: ZERO_START_TIME,
   state: 'running',
   statusPath: '/tmp/job_one.json',
   tool: 'demo',
@@ -37,7 +38,6 @@ const INVALID_INPUTS: JobInput[] = [
   },
 ];
 const parsed = (result: Ro<ToolResult>): unknown => JSON.parse(result.stdout.toString('utf8'));
-
 const waitFixture = (wait: Ro<Omit<JobWait, 'status'>>): ReturnType<typeof jobManagerSupport.create> => {
   const status = runningStatus();
   return jobManagerSupport.create({
@@ -53,10 +53,10 @@ it('resolves session owners and guards failures', async (): Promise<void> => {
   const owner = new SessionOwner();
   expect(owner.resolve({ sessionID: 'session-a' })).toBe('session-a');
   expect((): string => owner.resolve({ sessionID: '' })).toThrow('non-empty session id');
-  expect((): string => owner.resolve({ sessionID: Digits.one })).toThrow('non-empty session id');
+  expect((): string => owner.resolve({ sessionID: NUMERIC_SESSION_ID })).toThrow('non-empty session id');
   expect((): string => owner.resolve({})).toThrow('non-empty session id');
   const guard = new JobFaultGuard();
-  expect(await guard.guard(async (): Promise<number> => await Promise.resolve(Digits.one))).toBe(Digits.one);
+  expect(await guard.guard(async (): Promise<number> => await Promise.resolve(GUARDED_VALUE))).toBe(GUARDED_VALUE);
   await expect(guard.guard(async (): Promise<never> => {
     await Promise.resolve();
     throw new Error('boom');

@@ -4,12 +4,13 @@ import { Formatter as CatLineFormatter } from '@/tools/text/read/cat/line/format
 import { Numberer as CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
 import { Renderer as CatLineRenderer } from '@/tools/text/read/cat/line/renderer.js';
 import { CatTool } from '@/tools/text/read/cat-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
-const SEVEN = 7;
-const TWO_FILES = 2;
+const REQUESTED_PATH_COUNT = 2;
+const SAMPLE_LINE_NUMBER = 7;
 
 const reader = (): BufferedStreamReader => new BufferedStreamReader(new ErrnoErrorNormalizer());
 
@@ -67,7 +68,7 @@ it('decides cat line numbering modes', (): void => {
 });
 
 it('prefixes cat line numbers with fixed width', (): void => {
-  expect(new CatLineNumberer().number('name', SEVEN)).toBe('     7\tname');
+  expect(new CatLineNumberer().number('name', SAMPLE_LINE_NUMBER)).toBe('     7\tname');
 });
 
 it('renders numbered, squeezed, and non-terminated cat lines', async (): Promise<void> => {
@@ -99,8 +100,8 @@ it('concatenates raw files, stdin, and path aliases with permissions', async ():
     );
     expect(textToolSupport.text(multiple)).toBe('alphabeta');
     expect(multiple.metadata).toEqual({ paths: ['a.txt', 'b.txt'] });
-    expect(fixture.permission.requests).toHaveLength(Digits.one);
-    expect(fixture.permission.requests[Digits.zero]).toHaveLength(TWO_FILES);
+    expect(fixture.permission.requests).toHaveLength(CollectionSizes.single);
+    expect(fixture.permission.requests[SequenceIndexes.first]).toHaveLength(REQUESTED_PATH_COUNT);
     const aliased = await textToolSupport.invoke(
       tool,
       fixture,

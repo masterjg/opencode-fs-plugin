@@ -1,7 +1,8 @@
+import { NumberRadices } from '@/core/support/number-radices.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { View as StatView } from './view.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
 /** Formats stat output as one terse space-separated line. */
 export class TerseFormatter {
@@ -19,17 +20,17 @@ export class TerseFormatter {
       requested,
       String(this.numbers.toNumber(stats.size)),
       String(this.numbers.toNumber(stats.blocks)),
-      this.numbers.toNumber(stats.mode).toString(Values.sixteen),
+      this.numbers.toNumber(stats.mode).toString(NumberRadices.hexadecimal),
       String(this.numbers.toNumber(stats.uid)),
       String(this.numbers.toNumber(stats.gid)),
       String(this.numbers.toNumber(stats.dev)),
       String(this.numbers.toNumber(stats.ino)),
       String(this.numbers.toNumber(stats.nlink)),
-      this.numbers.toNumber(stats.rdev).toString(Values.sixteen),
-      String(Math.floor(this.numbers.toNumber(stats.atimeMs) / Values.thousand)),
-      String(Math.floor(this.numbers.toNumber(stats.mtimeMs) / Values.thousand)),
-      String(Math.floor(this.numbers.toNumber(stats.ctimeMs) / Values.thousand)),
-      String(Math.floor(this.numbers.toNumber(stats.birthtimeMs) / Values.thousand)),
+      this.numbers.toNumber(stats.rdev).toString(NumberRadices.hexadecimal),
+      String(Math.floor(this.numbers.toNumber(stats.atimeMs) / TimeUnits.millisecondsPerSecond)),
+      String(Math.floor(this.numbers.toNumber(stats.mtimeMs) / TimeUnits.millisecondsPerSecond)),
+      String(Math.floor(this.numbers.toNumber(stats.ctimeMs) / TimeUnits.millisecondsPerSecond)),
+      String(Math.floor(this.numbers.toNumber(stats.birthtimeMs) / TimeUnits.millisecondsPerSecond)),
       String(this.numbers.toNumber(stats.blksize)),
     ].join(' ');
   }

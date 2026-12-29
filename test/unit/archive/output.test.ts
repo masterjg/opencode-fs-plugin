@@ -6,16 +6,16 @@ import type { MaterializedEntry } from '@/core/archive/extraction/materialized-e
 import {
   ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter,
 } from '@/core/archive/mode/applying-archive-file-writer.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 
-const MODE_MASK = 0o1000;
-const EIGHT = 8;
-const OCTAL_755 = 0o755;
-const OCTAL_644 = 0o644;
-const TARGET_MODE = 0o120000;
+const PERMISSION_BITS_MODULUS = 0o1000;
+const REQUESTED_EXECUTABLE_MODE = 0o755;
+const DEFAULT_ARCHIVE_FILE_MODE = 0o644;
+const SYMLINK_FILE_TYPE = 0o120000;
 
 const target = (root: string, name: string): ResolvedTarget => ({
   full: path.join(root, name),
@@ -39,12 +39,12 @@ it('writes plain and mode-aware archive output files', async (): Promise<void> =
       fixture.ctx,
       modePath,
       Buffer.from('mode'),
-      OCTAL_755,
+      REQUESTED_EXECUTABLE_MODE,
     );
     const stats = await fixture.runtime.fs.stat(modePath);
     const codec = new PosixFileModeCodec(fixture.runtime);
-    expect((stats.mode % MODE_MASK).toString(EIGHT)).toBe(
-      codec.safeMode(OCTAL_755).toString(EIGHT),
+    expect((stats.mode % PERMISSION_BITS_MODULUS).toString(NumberRadices.octal)).toBe(
+      codec.safeMode(REQUESTED_EXECUTABLE_MODE).toString(NumberRadices.octal),
     );
   });
 });
@@ -86,7 +86,7 @@ it('writes nested archive files with explicit modes', async (): Promise<void> =>
       fixture.ctx,
       leaf,
       Buffer.from('leaf'),
-      OCTAL_644,
+      DEFAULT_ARCHIVE_FILE_MODE,
     );
     expect(await fixture.read('nested/leaf.txt')).toBe('leaf');
   });
@@ -97,7 +97,7 @@ it('materializes archive directories', async (): Promise<void> => {
     const materializer = new FileSystemArchiveMaterializer();
     const directory: MaterializedEntry = {
       kind: 'directory',
-      mode: OCTAL_755,
+      mode: REQUESTED_EXECUTABLE_MODE,
       target: target(fixture.root, 'made'),
     };
     await materializer.materialize(fixture.ctx, directory);
@@ -111,14 +111,14 @@ it('materializes archive symlinks and rejects empty link targets', async (): Pro
     const symlink: MaterializedEntry = {
       kind: 'symlink',
       linkname: 'made',
-      mode: TARGET_MODE,
+      mode: SYMLINK_FILE_TYPE,
       target: target(fixture.root, 'sym'),
     };
     await materializer.materialize(fixture.ctx, symlink);
     expect(await fixture.readlink('sym')).toBe('made');
     const emptyLink: MaterializedEntry = {
       kind: 'symlink',
-      mode: TARGET_MODE,
+      mode: SYMLINK_FILE_TYPE,
       target: target(fixture.root, 'bad-link'),
     };
     await expect(materializer.materialize(fixture.ctx, emptyLink))
@@ -132,13 +132,13 @@ it('materializes archive file payloads and empty files', async (): Promise<void>
     await materializer.materialize(fixture.ctx, {
       data: Buffer.from('payload'),
       kind: 'file',
-      mode: OCTAL_644,
+      mode: DEFAULT_ARCHIVE_FILE_MODE,
       target: target(fixture.root, 'payload.txt'),
     });
     expect(await fixture.read('payload.txt')).toBe('payload');
     await materializer.materialize(fixture.ctx, {
       kind: 'file',
-      mode: OCTAL_644,
+      mode: DEFAULT_ARCHIVE_FILE_MODE,
       target: target(fixture.root, 'empty.txt'),
     });
     expect(await fixture.read('empty.txt')).toBe('');

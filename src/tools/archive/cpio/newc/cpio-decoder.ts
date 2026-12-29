@@ -4,14 +4,12 @@ import type { Archive as CpioArchive } from '../archive/archive.js';
 import type { DecodedMember as CpioDecodedMember } from '../decoded-member.js';
 import { RecordDecoder as CpioMemberRecordDecoder } from '../member/record-decoder.js';
 import type { Radix as CpioRadix } from '../records/radix.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 /** Decodes newc cpio archives with strict and legacy name-padding fallback. */
 export class CpioDecoder {
   private readonly members: CpioMemberRecordDecoder = new CpioMemberRecordDecoder();
-
-  private readonly zero: number = Digits.zero;
 
   public decode(data: Buf): CpioArchive {
     let firstError: unknown;
@@ -29,7 +27,7 @@ export class CpioDecoder {
 
   private decodeWithPadding(data: Buf, legacyNamePadding: boolean): ArchiveMember[] {
     const entries: ArchiveMember[] = [];
-    let offset: number = this.zero;
+    let offset: number = SequenceIndexes.first;
     let radix: CpioRadix | undefined = NO_VALUE;
     for (;;) {
       const decoded: CpioDecodedMember = this.members.decode(

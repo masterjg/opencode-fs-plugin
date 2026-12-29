@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { executionSupport } from '@support/execution/execution-support.js';
 import { ToolRegistrar as HostToolRegistrar } from '@/plugin/host/tool-registrar.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
@@ -10,6 +10,7 @@ import { ToolInvoker as RecordingToolInvoker } from '@support/plugin/recording/t
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { schema } from '@support/schema.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 import type { TSchema } from '@sinclair/typebox';
 
@@ -49,8 +50,8 @@ const makeFixture = (): HostFixture => {
 const registeredTool = (
   editor: Ro<RecordingToolEditor>,
 ): Parameters<ToolEditorWriter['add']>[number] => {
-  expect(editor.tools).toHaveLength(Digits.one);
-  const added = editor.tools[Digits.zero];
+  expect(editor.tools).toHaveLength(CollectionSizes.single);
+  const added = editor.tools[SequenceIndexes.first];
   if (typeof added === 'undefined') {
     throw new Error('missing registered tool');
   }
@@ -60,8 +61,8 @@ const registeredTool = (
 it('registers decorated tool definitions with fs permission metadata', (): void => {
   const fixture = makeFixture();
   fixture.registrar.register(fixture.tool);
-  expect(fixture.decorator.seen).toHaveLength(Digits.one);
-  expect(fixture.decorator.seen[Digits.zero]).toBe(fixture.tool.schema);
+  expect(fixture.decorator.seen).toHaveLength(CollectionSizes.single);
+  expect(fixture.decorator.seen[SequenceIndexes.first]).toBe(fixture.tool.schema);
   const added = registeredTool(fixture.editor);
   expect(added.input).toMatchObject(fixture.decorated);
   expect(added.input).not.toBe(fixture.decorated);
@@ -81,8 +82,8 @@ it('delegates host execution to the tool invoker', async (): Promise<void> => {
   const context = executionSupport.toolContext();
   const rendered = await added.execute(input, context);
   expect(rendered).toBe(fixture.result);
-  expect(fixture.invoker.invocations).toHaveLength(Digits.one);
-  const record = fixture.invoker.invocations[Digits.zero];
+  expect(fixture.invoker.invocations).toHaveLength(CollectionSizes.single);
+  const record = fixture.invoker.invocations[SequenceIndexes.first];
   if (typeof record === 'undefined') {
     throw new Error('missing invocation');
   }

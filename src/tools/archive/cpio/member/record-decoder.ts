@@ -4,22 +4,19 @@ import type { DecodedMember as CpioDecodedMember } from '../decoded-member.js';
 import type { FieldRecord as CpioFieldRecord } from '../records/field-record.js';
 import { FieldRecordParser as CpioFieldRecordParser } from '../records/field-record-parser.js';
 import type { Header as CpioHeader } from '../header/header.js';
+import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
+import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import { PartReader as CpioHeaderPartReader } from '../header/part-reader.js';
 import type { Parts as CpioHeaderParts } from '../header/parts.js';
 import type { Radix as CpioRadix } from '../records/radix.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-const HEADER_LENGTH = 110;
 const MAGIC = '070701';
-const MAGIC_END = 6;
-const NAME_INDEX = 11;
-const SIZE_INDEX = 6;
 const TRAILER = 'TRAILER!!!';
-const FILE_TYPE_MASK = 0o170000;
+const TRAILING_PADDING_BYTE = 0;
 
 /** Decodes cpio member headers, trailers, and payload records. */
 export class RecordDecoder {
@@ -27,31 +24,21 @@ export class RecordDecoder {
 
   private readonly fields: CpioFieldRecordParser = new CpioFieldRecordParser();
 
-  private readonly five: typeof Digits.five = Digits.five;
-
-  private readonly headerLength: number = HEADER_LENGTH;
+  private readonly groupIdFieldIndex: typeof CpioHeaderLayout.groupIdFieldIndex = CpioHeaderLayout.groupIdFieldIndex;
 
   private readonly magic: string = MAGIC;
 
-  private readonly magicEnd: number = MAGIC_END;
+  private readonly modeFieldIndex: typeof CpioHeaderLayout.modeFieldIndex = CpioHeaderLayout.modeFieldIndex;
 
-  private readonly nameIndex: typeof NAME_INDEX = NAME_INDEX;
-
-  private readonly octalFileTypeMask: number = FILE_TYPE_MASK;
-
-  private readonly one: typeof Digits.one = Digits.one;
+  private readonly mtimeFieldIndex: typeof CpioHeaderLayout.mtimeFieldIndex = CpioHeaderLayout.mtimeFieldIndex;
 
   private readonly parts: CpioHeaderPartReader = new CpioHeaderPartReader();
 
-  private readonly sizeIndex: typeof SIZE_INDEX = SIZE_INDEX;
-
-  private readonly three: typeof Digits.three = Digits.three;
-
   private readonly trailer: string = TRAILER;
 
-  private readonly two: typeof Digits.two = Digits.two;
+  private readonly trailingPaddingByte: number = TRAILING_PADDING_BYTE;
 
-  private readonly zero: number = Digits.zero;
+  private readonly userIdFieldIndex: typeof CpioHeaderLayout.userIdFieldIndex = CpioHeaderLayout.userIdFieldIndex;
 
   public decode(
     data: Buf,
@@ -85,16 +72,20 @@ export class RecordDecoder {
   }
 
   private assertHeaderStart(data: Buf, offset: number): void {
-    if (offset + this.headerLength > data.length) {
+    if (offset + CpioHeaderLayout.headerLength > data.length) {
       throw new FsError('Truncated cpio header.', 'archive');
     }
-    if (data.subarray(offset, offset + this.magicEnd).toString('ascii') !== this.magic) {
+    if (data.subarray(offset, offset + CpioHeaderLayout.magicLength).toString('ascii') !== this.magic) {
       throw new FsError('Unsupported cpio format.', 'archive');
     }
   }
 
   private assertMode(header: Ro<CpioHeader>): void {
-    if (this.bitwise.and(header.fields[this.one], this.octalFileTypeMask) === this.zero) {
+    const mode: number = header.fields[this.modeFieldIndex];
+    if (
+      this.bitwise.and(mode, CpioHeaderLayout.octalFileTypeMask)
+      === CpioHeaderDefaults.absentMode
+    ) {
       throw new FsError('Invalid cpio mode field.', 'archive');
     }
   }
@@ -111,8 +102,8 @@ export class RecordDecoder {
       offset,
       preferred,
     );
-    const size: number = record.fields[this.sizeIndex];
-    const nameSize: number = record.fields[this.nameIndex];
+    const size: number = record.fields[CpioHeaderLayout.fileSizeFieldIndex];
+    const nameSize: number = record.fields[CpioHeaderLayout.nameSizeFieldIndex];
     const parts: CpioHeaderParts = this.parts.read(
       data,
       offset,
@@ -135,16 +126,16 @@ export class RecordDecoder {
         header.span.dataStart,
         header.span.dataStart + header.size,
       ),
-      gid: header.fields[this.three],
-      mode: header.fields[this.one],
-      mtime: header.fields[this.five],
+      gid: header.fields[this.groupIdFieldIndex],
+      mode: header.fields[this.modeFieldIndex],
+      mtime: header.fields[this.mtimeFieldIndex],
       name: header.name,
-      uid: header.fields[this.two],
+      uid: header.fields[this.userIdFieldIndex],
     };
   }
 
   private trailerMember(data: Buf, end: number, radix: CpioRadix): CpioDecodedMember {
-    if (data.subarray(end).some((byte: number): boolean => byte !== this.zero)) {
+    if (data.subarray(end).some((byte: number): boolean => byte !== this.trailingPaddingByte)) {
       throw new FsError('Trailing cpio data.', 'archive');
     }
     return {

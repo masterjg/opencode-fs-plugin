@@ -1,10 +1,12 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
 import { fileTypeDetectorFixtures } from '@support/fs/file-type-detector-fixtures.js';
-import { Values } from '@/core/support/numbers/values.js';
+
+const EMPTY_INPUT_BYTES = 0;
+const TAR_MAGIC_OFFSET = 257;
 
 it('detects empty, magic, and tar files', (): void => {
-  expect(fileTypeDetectorFixtures.detector.detect(Buffer.alloc(Digits.zero))).toEqual({
+  expect(fileTypeDetectorFixtures.detector.detect(Buffer.alloc(EMPTY_INPUT_BYTES))).toEqual({
     description: 'empty',
     mime: 'inode/x-empty',
   });
@@ -12,11 +14,10 @@ it('detects empty, magic, and tar files', (): void => {
     description: 'PNG image data',
     mime: 'image/png',
   });
-  const tar: Buffer = Buffer.alloc(Values.kibibyte);
-  const offset: number = Values.kibibyte / Digits.four;
+  const tar: Buffer = Buffer.alloc(ByteUnits.bytesPerKibibyte);
   tar.write(
     'ustar',
-    offset + Digits.one,
+    TAR_MAGIC_OFFSET,
     'latin1',
   );
   expect(fileTypeDetectorFixtures.detector.detect(tar)).toEqual({
@@ -36,7 +37,7 @@ it('falls back to binary, ASCII, and UTF-8 text detection', (): void => {
     fileTypeDetectorFixtures.detector.detect(Buffer.from('hello')),
   ).toEqual(fileTypeDetectorFixtures.ascii);
   expect(
-    fileTypeDetectorFixtures.detector.detect(Buffer.alloc(Values.kibibyte, 'a')),
+    fileTypeDetectorFixtures.detector.detect(Buffer.alloc(ByteUnits.bytesPerKibibyte, 'a')),
   ).toEqual(fileTypeDetectorFixtures.ascii);
   expect(fileTypeDetectorFixtures.detector.detect(Buffer.from('héllo'))).toEqual({
     description: 'UTF-8 Unicode text',

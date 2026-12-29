@@ -3,14 +3,16 @@ import { FlagDetector as BackgroundFlagDetector } from '@/core/execution/backgro
 import {
   FlagSchemaDecorator as BackgroundFlagSchemaDecorator,
 } from '@/core/execution/background/flag-schema-decorator.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
 import { support as jobSupport } from '@support/jobs/support.js';
 import { schema } from '@support/schema.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 import type { TSchema } from '@sinclair/typebox';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
-import { Values } from '@/core/support/numbers/values.js';
+
+const SAMPLE_SCHEMA_PARAM = 1;
+const JOB_WAIT_TIMEOUT_MS = TimeUnits.millisecondsPerSecond;
 
 it('detects boolean background flags on object payloads', (): void => {
   const detector = new BackgroundFlagDetector();
@@ -45,7 +47,7 @@ it('decorates tool schemas with optional background controls', (): void => {
     },
     'demo input',
   )).toThrow('Invalid demo input');
-  const withParams: TSchema = { ...schema, params: [Digits.one] };
+  const withParams: TSchema = { ...schema, params: [SAMPLE_SCHEMA_PARAM] };
   expect(decorator.decorate(withParams)).toMatchObject({ type: 'object' });
   const bare: TSchema = { ...schema };
   Reflect.deleteProperty(bare, 'params');
@@ -72,7 +74,7 @@ it('starts background jobs and renders a job handle response', async (): Promise
     gate.release(jobSupport.ok);
     const waited = await fixture.manager.wait(
       started.status.id,
-      Values.thousand,
+      JOB_WAIT_TIMEOUT_MS,
       'session',
     );
     expect(waited.status.state).toBe('completed');

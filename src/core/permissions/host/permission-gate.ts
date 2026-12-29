@@ -1,12 +1,13 @@
 import * as path from 'node:path';
 import type { Gate as BasePermissionGate } from '../gate/gate.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { AssertInput as PermissionAssertInput } from '../assert-input.js';
 import type { Context as PermissionContext } from '../context.js';
 import type { Entry as PermissionEntry } from '../entry.js';
 import type { Services as PermissionGateServices } from '../gate/services.js';
 import type { Rules as PermissionRules } from '../rule/rules.js';
 import type { Ro } from '../../support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 interface PermissionCaller {
   readonly agent: string;
@@ -41,7 +42,7 @@ export class PermissionGate implements BasePermissionGate {
   }
 
   public async assert(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
-    if (entries.length === Digits.zero) {
+    if (entries.length === CollectionSizes.empty) {
       await this.assertAction(['*']);
       return;
     }
@@ -60,14 +61,14 @@ export class PermissionGate implements BasePermissionGate {
     );
     const boundaries: ReadonlyMap<string, readonly string[]> = await this.collectBoundaries(
       external,
-      Digits.zero,
+      SequenceIndexes.first,
       new Map<string, readonly string[]>(),
     );
-    await this.assertBoundaries([...boundaries.entries()], Digits.zero);
+    await this.assertBoundaries([...boundaries.entries()], SequenceIndexes.first);
   }
 
   public async assertTrusted(resources: readonly string[]): Promise<void> {
-    await this.assertAction(resources.length === Digits.zero ? ['*'] : [...resources]);
+    await this.assertAction(resources.length === CollectionSizes.empty ? ['*'] : [...resources]);
   }
 
   public async rules(): Promise<PermissionRules> {
@@ -97,7 +98,7 @@ export class PermissionGate implements BasePermissionGate {
       [`${PermissionGate.slash(dir)}/*`],
       roots.map((root: string): string => `${PermissionGate.slash(root)}/*`),
     );
-    await this.assertBoundaries(entries, index + Digits.one);
+    await this.assertBoundaries(entries, index + SequenceIndexes.next);
   }
 
   private base(): PermissionCaller {
@@ -129,7 +130,7 @@ export class PermissionGate implements BasePermissionGate {
     next.set(dir, nextSaves);
     return await this.collectBoundaries(
       entries,
-      index + Digits.one,
+      index + SequenceIndexes.next,
       next,
     );
   }

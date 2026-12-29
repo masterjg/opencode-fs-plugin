@@ -1,4 +1,4 @@
-import { Values } from '@/core/support/numbers/values.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 
 const FS_EXT4 = 0xef53;
 const FS_XFS = 0x58465342;
@@ -42,13 +42,13 @@ const FILESYSTEM_TYPES: ReadonlyMap<number, string> = new Map<number, string>([
 
 /** Resolves Linux filesystem magic numbers to mount type names or hex. */
 export class FilesystemTypeNameResolver {
-  private readonly names: ReadonlyMap<number, string> = FILESYSTEM_TYPES;
+  private readonly hexadecimalRadix: number = NumberRadices.hexadecimal;
 
-  private readonly sixteen: number = Values.sixteen;
+  private readonly names: ReadonlyMap<number, string> = FILESYSTEM_TYPES;
 
   /** Returns the type name for a statfs magic value, falling back to hex. */
   public resolve(type: number | bigint): string {
     const value: number = typeof type === 'bigint' ? Number(type) : type;
-    return this.names.get(value) ?? `0x${value.toString(this.sixteen)}`;
+    return this.names.get(value) ?? `0x${value.toString(this.hexadecimalRadix)}`;
   }
 }

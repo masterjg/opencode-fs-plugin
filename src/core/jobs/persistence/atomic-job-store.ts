@@ -1,11 +1,11 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
 import type { Status as JobStatus } from './status.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import type { SymlinkSafeJobDirectoryPreparer } from './symlink-safe-job-directory-preparer.js';
 
-const OCTAL_600 = 0o600;
+const PRIVATE_FILE_MODE = 0o600;
+const RANDOM_SUFFIX_BYTES = 6;
 
 /** Atomic job status store writing private temporary files before rename. */
 export class AtomicJobStore {
@@ -28,7 +28,7 @@ export class AtomicJobStore {
     status: Ro<JobStatus> & { readonly hasResult?: boolean },
   ): Promise<void> {
     await this.dependencies.preparer.prepare(this.directory);
-    const suffix: string = this.dependencies.runtime.randomBytes(Digits.six).toString('hex');
+    const suffix: string = this.dependencies.runtime.randomBytes(RANDOM_SUFFIX_BYTES).toString('hex');
     const temp: string = `${status.statusPath}.${String(process.pid)}.${suffix}.tmp`;
     const payload = {
       ...typeof status.finishedAt === 'undefined' ? {} : { finishedAt: status.finishedAt },
@@ -42,9 +42,9 @@ export class AtomicJobStore {
       await this.dependencies.runtime.fs.writeFile(temp, `${JSON.stringify(payload)}\n`, {
         encoding: 'utf8',
         flag: 'wx',
-        mode: OCTAL_600,
+        mode: PRIVATE_FILE_MODE,
       });
-      await this.dependencies.runtime.fs.chmod(temp, OCTAL_600);
+      await this.dependencies.runtime.fs.chmod(temp, PRIVATE_FILE_MODE);
       await this.dependencies.runtime.fs.rename(temp, status.statusPath);
     });
   }

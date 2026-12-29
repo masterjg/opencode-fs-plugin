@@ -1,14 +1,16 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { BirthTimeMarkers } from './birth-time-markers.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import type { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import type { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { FileStats as StatFileStats } from './file-stats.js';
 import type { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import type { View as StatView } from './view.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
-const BYTE_COUNT = 256;
+const DEVICE_NODE_BASE = 256;
 type Token = readonly [string, string];
 
 interface StatTokenServices {
@@ -63,7 +65,7 @@ export class TokenBuilder {
   /** Formats the birth timestamp or a dash when unavailable. */
   private birthTime(stats: Ro<StatFileStats>): string {
     const { numbers } = this.services;
-    if (numbers.toNumber(stats.birthtimeMs) === Digits.zero) {
+    if (numbers.toNumber(stats.birthtimeMs) === BirthTimeMarkers.unavailableMilliseconds) {
       return '-';
     }
     return stats.birthtime.toISOString();
@@ -78,7 +80,7 @@ export class TokenBuilder {
       ['B', String(numbers.toNumber(view.stats.blksize))],
       ['C', '?'],
       ['d', String(numbers.toNumber(view.stats.dev))],
-      ['D', numbers.toNumber(view.stats.dev).toString(Values.sixteen)],
+      ['D', numbers.toNumber(view.stats.dev).toString(NumberRadices.hexadecimal)],
       ['F', this.services.typeNames.resolve(view.stats)],
       ['g', String(numbers.toNumber(view.stats.gid))],
       ['h', String(numbers.toNumber(view.stats.nlink))],
@@ -87,10 +89,10 @@ export class TokenBuilder {
       ['n', view.requested],
       ['N', TokenBuilder.linkName(view)],
       ['o', String(numbers.toNumber(view.stats.blksize))],
-      ['r', numbers.toNumber(view.stats.rdev).toString(Values.sixteen)],
+      ['r', numbers.toNumber(view.stats.rdev).toString(NumberRadices.hexadecimal)],
       ['s', String(numbers.toNumber(view.stats.size))],
-      ['t', Math.floor(numbers.toNumber(view.stats.rdev) / BYTE_COUNT).toString(Values.sixteen)],
-      ['T', (numbers.toNumber(view.stats.rdev) % BYTE_COUNT).toString(Values.sixteen)],
+      ['t', Math.floor(numbers.toNumber(view.stats.rdev) / DEVICE_NODE_BASE).toString(NumberRadices.hexadecimal)],
+      ['T', (numbers.toNumber(view.stats.rdev) % DEVICE_NODE_BASE).toString(NumberRadices.hexadecimal)],
       ['u', String(numbers.toNumber(view.stats.uid))],
     ];
   }
@@ -102,10 +104,14 @@ export class TokenBuilder {
       modeFormatter,
       numbers,
     } = this.services;
+    const permissions: number = bitwise.and(
+      numbers.toNumber(view.stats.mode),
+      FileModeMasks.fullPermissions,
+    );
     return [
-      ['a', bitwise.and(numbers.toNumber(view.stats.mode), Values.octal7777).toString(Digits.eight)],
+      ['a', permissions.toString(NumberRadices.octal)],
       ['A', modeFormatter.format(view.stats)],
-      ['f', numbers.toNumber(view.stats.mode).toString(Values.sixteen)],
+      ['f', numbers.toNumber(view.stats.mode).toString(NumberRadices.hexadecimal)],
     ];
   }
 
@@ -114,13 +120,13 @@ export class TokenBuilder {
     const { numbers } = this.services;
     return [
       ['w', this.birthTime(stats)],
-      ['W', String(Math.floor(numbers.toNumber(stats.birthtimeMs) / Values.thousand))],
+      ['W', String(Math.floor(numbers.toNumber(stats.birthtimeMs) / TimeUnits.millisecondsPerSecond))],
       ['x', stats.atime.toISOString()],
-      ['X', String(Math.floor(numbers.toNumber(stats.atimeMs) / Values.thousand))],
+      ['X', String(Math.floor(numbers.toNumber(stats.atimeMs) / TimeUnits.millisecondsPerSecond))],
       ['y', stats.mtime.toISOString()],
-      ['Y', String(Math.floor(numbers.toNumber(stats.mtimeMs) / Values.thousand))],
+      ['Y', String(Math.floor(numbers.toNumber(stats.mtimeMs) / TimeUnits.millisecondsPerSecond))],
       ['z', stats.ctime.toISOString()],
-      ['Z', String(Math.floor(numbers.toNumber(stats.ctimeMs) / Values.thousand))],
+      ['Z', String(Math.floor(numbers.toNumber(stats.ctimeMs) / TimeUnits.millisecondsPerSecond))],
     ];
   }
 }

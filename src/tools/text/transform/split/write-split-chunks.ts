@@ -10,13 +10,13 @@ import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-fac
 
 import type { WriteRequest as SplitWriteRequest } from './write-request.js';
 
-const OCTAL_666 = 0o666;
+const DEFAULT_SPLIT_FILE_MODE = 0o666;
 
 /** Writes split chunks to sandbox-resolved output paths in parallel. */
 export class WriteSplitChunks {
   private readonly factory: SafeOutputWriterFactory = new SafeOutputWriterFactory();
 
-  private readonly mode: number = OCTAL_666;
+  private readonly outputMode: number = DEFAULT_SPLIT_FILE_MODE;
 
   private static entries(writer: Ro<OutputWriter>, targets: readonly ResolvedTarget[]): PermissionEntry[] {
     return targets.map((target: ResolvedTarget): PermissionEntry => ({
@@ -81,7 +81,7 @@ export class WriteSplitChunks {
       request.target.full,
       request.chunk,
       {
-        mode: this.mode,
+        mode: this.outputMode,
         signal: ctx.signal,
       },
     );

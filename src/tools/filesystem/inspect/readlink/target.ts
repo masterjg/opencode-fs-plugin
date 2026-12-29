@@ -1,5 +1,4 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -10,6 +9,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 
 const MAX_SYMLINK_HOPS = 40;
@@ -41,7 +41,7 @@ export class Target extends RuntimeService {
     return await this.dangling(
       requested,
       path.join(parent.full, path.basename(full)),
-      Digits.zero,
+      SequenceIndexes.first,
     );
   }
 
@@ -75,7 +75,7 @@ export class Target extends RuntimeService {
     return await this.dangling(
       requested,
       path.resolve(path.dirname(current), link),
-      depth + Digits.one,
+      depth + SequenceIndexes.next,
     );
   }
 

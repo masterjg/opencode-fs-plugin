@@ -1,10 +1,11 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { readdir, readFile } from 'node:fs/promises';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Dirent } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const ROOT: string = fileURLToPath(new URL('../..', import.meta.url));
 const SOURCE_ROOTS: readonly string[] = ['src', 'test/support'];
@@ -59,9 +60,9 @@ it('maps each single exported symbol to its kebab-case filename', async (): Prom
       continue;
     }
     const symbols: readonly string[] = exportedSymbols(text);
-    expect(symbols, file).toHaveLength(Digits.one);
+    expect(symbols, file).toHaveLength(CollectionSizes.single);
     expect(text, file).not.toMatch(DEFAULT_PATTERN);
     const stem: string = path.posix.basename(file, '.ts');
-    expect(kebab(symbols[Digits.zero] ?? ''), file).toBe(stem);
+    expect(kebab(symbols[SequenceIndexes.first] ?? ''), file).toBe(stem);
   }
 });

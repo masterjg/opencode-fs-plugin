@@ -1,23 +1,21 @@
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import type { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { StatsFs } from 'node:fs';
 
-const HUNDRED = 100;
+const PERCENT_RATIO_SCALE = 100;
 
 /** Formats df headers and inode or space usage rows. */
 export class RowFormatter {
-  private readonly hundred: number = HUNDRED;
+  private readonly percentRatioScale: number = PERCENT_RATIO_SCALE;
 
   private readonly sizeFormatter: Ro<DfSizeFormatter>;
 
   private readonly typeNames: FilesystemTypeNameResolver = new FilesystemTypeNameResolver();
-
-  private readonly zero: number = Digits.zero;
 
   /** Creates a formatter with the shared size formatter. */
   public constructor(sizeFormatter: Ro<DfSizeFormatter>) {
@@ -99,11 +97,11 @@ export class RowFormatter {
 
   /** Computes a rounded-up usage percentage, or zero for empty capacity. */
   private percent(used: number, total: number): number {
-    if (total === this.zero) {
-      return this.zero;
+    if (total === CollectionSizes.empty) {
+      return CollectionSizes.empty;
     }
     const ratio: number = used / total;
-    return Math.ceil(ratio * this.hundred);
+    return Math.ceil(ratio * this.percentRatioScale);
   }
 
   /** Formats a space usage row. */

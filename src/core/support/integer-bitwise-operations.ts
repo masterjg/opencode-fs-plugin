@@ -1,5 +1,10 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 import type { Ro } from './readonly/ro.js';
+
+const ACCUMULATOR_START = 0;
+const BIT_SET = 1;
+const LOWEST_BIT_PLACE = 1;
+const NO_REMAINING_BITS = 0;
 
 type BitwiseOperation = 'and' | 'or';
 
@@ -11,11 +16,11 @@ interface BitwiseFold {
 
 /** Integer bitwise operations without JavaScript bitwise syntax. */
 export class IntegerBitwiseOperations {
-  private readonly one: number = Digits.one;
+  private readonly binaryRadix: number = NumberRadices.binary;
 
-  private readonly two: number = Digits.two;
+  private readonly bitSet: number = BIT_SET;
 
-  private readonly zero: number = Digits.zero;
+  private readonly noRemainingBits: number = NO_REMAINING_BITS;
 
   public and(left: number, right: number): number {
     return this.foldBits({
@@ -39,15 +44,15 @@ export class IntegerBitwiseOperations {
   }
 
   public shiftRight(value: number, bits: number): number {
-    const scale: number = this.two ** bits;
+    const scale: number = this.binaryRadix ** bits;
     return Math.floor(value / scale);
   }
 
   private foldBits(fold: Ro<BitwiseFold>): number {
     let firstValue: number = fold.left;
     let secondValue: number = fold.right;
-    let result: number = this.zero;
-    let place: number = this.one;
+    let result: number = ACCUMULATOR_START;
+    let place: number = LOWEST_BIT_PLACE;
     while (this.shouldContinue(
       fold.operation,
       firstValue,
@@ -55,27 +60,27 @@ export class IntegerBitwiseOperations {
     )) {
       if (this.keepBit(
         fold.operation,
-        firstValue % this.two,
-        secondValue % this.two,
+        firstValue % this.binaryRadix,
+        secondValue % this.binaryRadix,
       )) {
         result += place;
       }
-      firstValue = Math.floor(firstValue / this.two);
-      secondValue = Math.floor(secondValue / this.two);
-      place *= this.two;
+      firstValue = Math.floor(firstValue / this.binaryRadix);
+      secondValue = Math.floor(secondValue / this.binaryRadix);
+      place *= this.binaryRadix;
     }
     return result;
   }
 
   private keepBit(operation: BitwiseOperation, leftBit: number, rightBit: number): boolean {
     return operation === 'and'
-      ? leftBit === this.one && rightBit === this.one
-      : leftBit === this.one || rightBit === this.one;
+      ? leftBit === this.bitSet && rightBit === this.bitSet
+      : leftBit === this.bitSet || rightBit === this.bitSet;
   }
 
   private shouldContinue(operation: BitwiseOperation, firstValue: number, secondValue: number): boolean {
     return operation === 'and'
-      ? firstValue > this.zero && secondValue > this.zero
-      : firstValue > this.zero || secondValue > this.zero;
+      ? firstValue > this.noRemainingBits && secondValue > this.noRemainingBits
+      : firstValue > this.noRemainingBits || secondValue > this.noRemainingBits;
   }
 }

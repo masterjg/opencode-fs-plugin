@@ -1,4 +1,3 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Outcome as GateOutcome } from './outcome.js';
 import { PermissionGate as HostPermissionGate } from '@/core/permissions/host/permission-gate.js';
 import { PermissionGateFactory as HostPermissionGateFactory } from '@/core/permissions/host/permission-gate-factory.js';
@@ -10,6 +9,7 @@ import { RecordingPermissionAssert } from '../recording-permission-assert.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { VcsMarkerProjectRootLocator } from '@/core/sandbox/workspace/vcs-marker-project-root-locator.js';
 
@@ -96,7 +96,7 @@ const harnessForFixture = (
 );
 
 const onlyOutcome = (outcomes: readonly GateOutcome[]): GateOutcome => {
-  const result: GateOutcome | undefined = outcomes[Digits.zero];
+  const result: GateOutcome | undefined = outcomes[SequenceIndexes.first];
   if (typeof result === 'undefined') {
     throw new Error('gate fixture did not produce an outcome');
   }

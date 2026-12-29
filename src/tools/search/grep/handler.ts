@@ -4,7 +4,7 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildGrepOptions } from './build-grep-options.js';
 import { CollectGrepTargets } from './collect-grep-targets.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Input as GrepInput } from './input.js';
 import type { Match as GrepMatch } from './criteria/match.js';
@@ -25,8 +25,6 @@ export class Handler implements ToolHandler<GrepInput> {
 
   private readonly collector: CollectGrepTargets = new CollectGrepTargets();
 
-  private readonly one: number = Digits.one;
-
   private readonly optionsBuilder: BuildGrepOptions = new BuildGrepOptions();
 
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
@@ -35,7 +33,7 @@ export class Handler implements ToolHandler<GrepInput> {
 
   private readonly searcher: SearchGrepBuffer = new SearchGrepBuffer();
 
-  private readonly zero: number = Digits.zero;
+  private readonly singleTargetCount: number = CollectionSizes.single;
 
   /** Executes one grep call and renders matching output lines. */
   public async execute(
@@ -49,10 +47,10 @@ export class Handler implements ToolHandler<GrepInput> {
       input,
       paths,
     );
-    if (paths.length > this.zero && targets.length === this.zero) {
+    if (paths.length > CollectionSizes.empty && targets.length === CollectionSizes.empty) {
       return this.renderer.empty();
     }
-    if (targets.length === this.zero) {
+    if (targets.length === CollectionSizes.empty) {
       return await this.searchStdin(input, io);
     }
     return await this.searchFiles(
@@ -122,7 +120,7 @@ export class Handler implements ToolHandler<GrepInput> {
     );
     return this.renderer.render(
       found.lines,
-      this.zero,
+      CollectionSizes.empty,
       found.matched,
     );
   }
@@ -149,6 +147,8 @@ export class Handler implements ToolHandler<GrepInput> {
     if (input.noFilename ?? false) {
       return false;
     }
-    return (input.withFilename ?? false) || targetCount > this.one || (input.recursive ?? false);
+    return (input.withFilename ?? false)
+      || targetCount > this.singleTargetCount
+      || (input.recursive ?? false);
   }
 }

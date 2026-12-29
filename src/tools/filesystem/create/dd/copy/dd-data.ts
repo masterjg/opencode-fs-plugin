@@ -1,13 +1,14 @@
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Budget as DdCopyBudget } from './budget.js';
 import type { Result as DdCopyResult } from './result.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 type OpenedFile = Awaited<ReturnType<RunContext['runtime']['fs']['open']>>;
 
@@ -17,8 +18,6 @@ export class DdData {
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
-  private readonly zero: number = Digits.zero;
-
   /** Copies chunks from a source according to skip and count budgets. */
   public async copy(
     source: Ro<AsyncIterable<Buffer>>,
@@ -26,8 +25,8 @@ export class DdData {
     signal: Ro<AbortSignal>,
   ): Promise<DdCopyResult> {
     const chunks: Buffer[] = [];
-    let skipped: number = this.zero;
-    let copied: number = this.zero;
+    let skipped: number = CollectionSizes.empty;
+    let copied: number = CollectionSizes.empty;
     for await (const chunk of source) {
       this.signalChecker.check(signal);
       let data: Buffer = chunk;
@@ -36,11 +35,11 @@ export class DdData {
         skipped += drop;
         data = data.subarray(drop);
       }
-      if (data.length === this.zero) {
+      if (data.length === CollectionSizes.empty) {
         continue;
       }
       const remaining: number = budget.maxBytes - copied;
-      data = data.length > remaining ? data.subarray(this.zero, remaining) : data;
+      data = data.length > remaining ? data.subarray(SequenceIndexes.first, remaining) : data;
       chunks.push(data);
       copied += data.length;
       if (copied >= budget.maxBytes) {
@@ -66,7 +65,7 @@ export class DdData {
         ctx,
         reader,
         block,
-        this.zero,
+        SequenceIndexes.first,
       );
     } finally {
       await handle?.close();
@@ -83,15 +82,15 @@ export class DdData {
     const result: { readonly bytesRead: number } = await this.calls.run(
       async (): Promise<{ readonly bytesRead: number }> => await handle.read(
         buffer,
-        this.zero,
+        SequenceIndexes.first,
         block,
         position,
       ),
     );
-    if (result.bytesRead === this.zero) {
+    if (result.bytesRead === CollectionSizes.empty) {
       return;
     }
-    yield buffer.subarray(this.zero, result.bytesRead);
+    yield buffer.subarray(SequenceIndexes.first, result.bytesRead);
     yield *this.readChunks(
       ctx,
       handle,

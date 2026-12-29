@@ -1,10 +1,13 @@
-import type { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 type Arguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;
 
-type Fixture = Parameters<Arguments[typeof Digits.zero]>[typeof Digits.zero];
+type Fixture = Parameters<Arguments[RunParameterPosition]>[FixtureParameterPosition];
+
+type FixtureParameterPosition = 0;
+
+type RunParameterPosition = 0;
 
 const OLD_EPOCH_MS = 1_000_000;
 const NEW_EPOCH_MS = 2_000_000;

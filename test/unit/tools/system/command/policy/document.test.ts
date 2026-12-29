@@ -5,13 +5,13 @@ import { Rule as AddRule } from '@/tools/system/command/add/rule.js';
 import { Rules as AddRules } from '@/tools/system/command/add/rules.js';
 import { BlockedHint } from '@/tools/system/command/guards/blocked-hint.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { HardDenyClasses } from '@/tools/system/command/guards/hard-deny-classes.js';
 import { IsPolicyDocument } from '@/tools/system/command/guards/is-policy-document.js';
 import { IsSafeExecName } from '@/tools/system/command/surface/is-safe-exec-name.js';
 import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
 import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 
+const NUMERIC_NET_MODE = 1;
 const ruleAdder = new AddRules(new AddRule());
 
 it('adds deduplicated access rules', (): void => {
@@ -108,7 +108,7 @@ it('validates policy document structure', (): void => {
   expect(guard.isPolicyDocument({
     fs: [],
     ipc: commandFixtures.ipc([]),
-    net: Digits.one,
+    net: NUMERIC_NET_MODE,
   })).toBe(false);
   expect(guard.isPolicyDocument({
     fs: {},

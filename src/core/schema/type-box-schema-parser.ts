@@ -1,8 +1,8 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../support/errors/fs-error.js';
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { SchemaParser } from '../contracts/schema-parser.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { TSchema } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import type { ValueError } from '@sinclair/typebox/errors';
@@ -25,7 +25,7 @@ export class TypeBoxSchemaParser implements SchemaParser {
       return raw;
     }
     const details: string = Array.from(schemaErrors(checkedSchema, raw))
-      .slice(Digits.zero, Digits.one)
+      .slice(SequenceIndexes.first, SequenceIndexes.next)
       .map((first: Ro<ValueError>): string => `: ${first.path}: ${first.message}`)
       .join('');
     throw new FsError(`Invalid ${label}${details}`, 'invalid');

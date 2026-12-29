@@ -6,17 +6,17 @@ import type { Result as CommandResult } from '@/tools/system/command/execution/r
 import { Schema as CommandSchema } from '@/tools/system/command/surface/schema.js';
 import { CommandTool } from '@/tools/system/command-tool.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
-import { Values } from '@/core/support/numbers/values.js';
 
-const MIN_TIMEOUT_MS = Values.ten * Values.ten;
-const BELOW_MIN_TIMEOUT_MS = MIN_TIMEOUT_MS - Digits.one;
+const MIN_TIMEOUT_MS = 100;
+const TIMEOUT_MARGIN_MS = 1;
+const BELOW_MIN_TIMEOUT_MS = MIN_TIMEOUT_MS - TIMEOUT_MARGIN_MS;
 
+/** Parses input with the command input schema. */
 const parseWith = (input: unknown): unknown => new TypeBoxSchemaParser().parse(
   new CommandSchema().schema,
   input,

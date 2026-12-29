@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
 import type { MaterializedEntry } from './materialized-entry.js';
 import { ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter } from '../mode/applying-archive-file-writer.js';
@@ -50,7 +50,7 @@ export class FileSystemArchiveMaterializer {
     await this.files.write(
       ctx,
       entry.target.full,
-      entry.data ?? Buffer.alloc(Digits.zero),
+      entry.data ?? Buffer.alloc(CollectionSizes.empty),
       entry.mode,
     );
   }

@@ -2,11 +2,12 @@ import type { Approver as AttemptApprover } from '../attempt/approver.js';
 import type { Executor as AttemptExecutor } from '../attempt/executor.js';
 import type { Sequence as AttemptSequence } from '../attempt/sequence.js';
 import type { Input as CagedInput } from '../caged/input.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Approvals as NetworkApprovals } from '../network/approvals.js';
 import type { Attempt as NetworkAttempt } from '../network/attempt.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+
+const INITIAL_APPROVAL_ROUND = 1;
 
 /** Runs the initial caged attempt and hands it to the approval follow-up rounds. */
 export class Attempts implements AttemptSequence {
@@ -34,7 +35,7 @@ export class Attempts implements AttemptSequence {
       base,
       network,
       attempt,
-      Digits.one,
+      INITIAL_APPROVAL_ROUND,
     );
   }
 }

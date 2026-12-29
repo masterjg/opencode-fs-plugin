@@ -1,20 +1,32 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const MINIMUM_TAIL_FIELDS = 22;
 const PAGE_SIZE = 4096;
 const PPID_INDEX = 1;
 const RSS_INDEX = 21;
 const START_TIME_INDEX = 19;
+const TAIL_FIELD_OFFSET = 2;
 const THREADS_INDEX = 17;
 
 /** Parses one /proc/[pid]/stat row and optional command line. */
 export class StatLineParser {
   private readonly pageSize: number = PAGE_SIZE;
 
-  private readonly zero: number = Digits.zero;
+  private static processCommand(cmdline: Ro<Buffer | undefined>, comm: string): string {
+    if (typeof cmdline === 'undefined') {
+      return comm;
+    }
+    const commandText: string = cmdline
+      .toString('utf8')
+      .split('\0')
+      .filter(Boolean)
+      .join(' ');
+    return commandText.length > CollectionSizes.empty ? commandText : comm;
+  }
 
   public parse(
     pid: number,
@@ -24,37 +36,25 @@ export class StatLineParser {
   ): ProcessInfo | undefined {
     const open: number = text.indexOf('(');
     const close: number = text.lastIndexOf(')');
-    if (open < this.zero || close < open) {
+    if (open === SequenceIndexes.notFound || close < open) {
       return NO_VALUE;
     }
-    const comm: string = text.slice(open + Digits.one, close);
-    const tail: string[] = text.slice(close + Digits.two).trim()
+    const comm: string = text.slice(open + SequenceIndexes.next, close);
+    const tail: string[] = text.slice(close + TAIL_FIELD_OFFSET).trim()
       .split(/\s+/u);
     if (tail.length < MINIMUM_TAIL_FIELDS) {
       return NO_VALUE;
     }
     return {
       comm,
-      command: this.processCommand(cmdline, comm),
+      command: StatLineParser.processCommand(cmdline, comm),
       pid,
       ppid: Number(tail[PPID_INDEX]),
       rssBytes: Number(tail[RSS_INDEX]) * this.pageSize,
       startTime: Number(tail[START_TIME_INDEX]),
-      state: String(tail[Digits.zero]),
+      state: String(tail[SequenceIndexes.first]),
       threads: Number(tail[THREADS_INDEX]),
       uid,
     };
-  }
-
-  private processCommand(cmdline: Ro<Buffer | undefined>, comm: string): string {
-    if (typeof cmdline === 'undefined') {
-      return comm;
-    }
-    const commandText: string = cmdline
-      .toString('utf8')
-      .split('\0')
-      .filter(Boolean)
-      .join(' ');
-    return commandText.length > this.zero ? commandText : comm;
   }
 }

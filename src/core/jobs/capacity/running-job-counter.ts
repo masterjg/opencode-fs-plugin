@@ -1,17 +1,15 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Registry as JobRegistry } from '../persistence/registry.js';
 
 /** Counts running jobs in a job record map. */
 export class RunningJobCounter {
-  private readonly one: number = Digits.one;
-
-  private readonly zero: number = Digits.zero;
+  private readonly runningIncrement: number = CollectionSizes.single;
 
   public count(jobs: JobRegistry): number {
-    let count: number = this.zero;
+    let count: number = CollectionSizes.empty;
     for (const job of jobs.list()) {
       if (job.state === 'running') {
-        count += this.one;
+        count += this.runningIncrement;
       }
     }
     return count;

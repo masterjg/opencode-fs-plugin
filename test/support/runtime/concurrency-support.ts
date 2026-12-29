@@ -1,20 +1,24 @@
 import * as os from 'node:os';
-import { Digits } from '@/core/support/numbers/digits.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const CONCURRENCY_ENV = 'OPENCODE_FS_CONCURRENCY';
-const defaultConcurrencyLimit = (): number => Math.max(Digits.one, os.availableParallelism());
+const MINIMUM_CONCURRENCY = 1;
+const NEGATIVE_CONCURRENCY = -1;
+const NO_CONCURRENCY = 0;
+const DECIMAL_CONCURRENCY = 10;
+const FRACTIONAL_DENOMINATOR = 3;
+const FRACTIONAL_CONCURRENCY = DECIMAL_CONCURRENCY / FRACTIONAL_DENOMINATOR;
+const defaultConcurrencyLimit = (): number => Math.max(MINIMUM_CONCURRENCY, os.availableParallelism());
 const INVALID_ENV_VALUES: readonly string[] = [
-  String(Digits.zero),
-  String(-Digits.one),
+  String(NO_CONCURRENCY),
+  String(NEGATIVE_CONCURRENCY),
   'abc',
   '1.5',
 ];
 const INVALID_EXPLICIT_VALUES: readonly unknown[] = [
-  Digits.zero,
-  -Digits.one,
-  Values.ten / (Digits.one + Digits.one + Digits.one),
-  String(Values.ten),
+  NO_CONCURRENCY,
+  NEGATIVE_CONCURRENCY,
+  FRACTIONAL_CONCURRENCY,
+  String(DECIMAL_CONCURRENCY),
   null,
 ];
 

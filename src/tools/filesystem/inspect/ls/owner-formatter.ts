@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { Options as LsOptions } from './options.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -7,6 +7,7 @@ import type { Stats } from 'node:fs';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 const BLOCK_BYTES = 512;
+const BLOCKS_PER_KIBIBYTE = ByteUnits.bytesPerKibibyte / BLOCK_BYTES;
 type OwnerStats = Pick<Stats, 'blocks' | 'gid' | 'uid'>;
 
 interface OwnerFormatterServices {
@@ -75,7 +76,7 @@ export class OwnerFormatter {
     if (options.human ?? false) {
       return this.services.text.humanSize(blocks * BLOCK_BYTES);
     }
-    return String(Math.ceil(blocks / Digits.two));
+    return String(Math.ceil(blocks / BLOCKS_PER_KIBIBYTE));
   }
 
   /** Resolves owner and group columns for one entry. */

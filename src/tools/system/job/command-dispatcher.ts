@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Input as JobInput } from '@/tools/system/job/input.js';
 import { JsonResultBuilder as JobJsonResultBuilder } from '@/tools/system/job/json-result-builder.js';
@@ -22,7 +22,13 @@ interface WaitCall {
 export class CommandDispatcher {
   private readonly results: JobJsonResultBuilder = new JobJsonResultBuilder();
 
-  private readonly zero: number = Digits.zero;
+  private static jobIdOf(input: Ro<JobInput>): string {
+    const jobId: string | undefined = input.id;
+    if (typeof jobId === 'undefined' || jobId.length === CollectionSizes.empty) {
+      throw new FsError('job requires id or list.', 'invalid');
+    }
+    return jobId;
+  }
 
   public async dispatch(
     jobs: Ro<JobManager>,
@@ -36,7 +42,7 @@ export class CommandDispatcher {
         owner,
       );
     }
-    const jobId: string = this.jobIdOf(input);
+    const jobId: string = CommandDispatcher.jobIdOf(input);
     if (input.cancel ?? false) {
       return this.cancelResult(
         jobs,
@@ -66,14 +72,6 @@ export class CommandDispatcher {
       jobs.cancel(jobId, owner),
       true,
     );
-  }
-
-  private jobIdOf(input: Ro<JobInput>): string {
-    const jobId: string | undefined = input.id;
-    if (typeof jobId === 'undefined' || jobId.length === this.zero) {
-      throw new FsError('job requires id or list.', 'invalid');
-    }
-    return jobId;
   }
 
   private async jobWaitResult(call: Ro<WaitCall>): Promise<ToolResult> {

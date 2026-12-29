@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { pipeFixtureSupport } from '@support/tools/system/process/pipe-fixture-support.js';
 import { Handler as PipeHandler } from '@/tools/system/pipe/handler.js';
 import { PipeTool } from '@/tools/system/pipe-tool.js';
@@ -9,6 +10,9 @@ import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-s
 
 const CATALOG = new PipeToolRegistry([pipeFixtureSupport.plainTool]);
 const HANDLER = new PipeHandler(CATALOG);
+const PLAIN_INPUT_BYTE_COUNT = 3;
+const PLAIN_OUTPUT_BYTE_COUNT = 4;
+const WRITE_REQUEST_COUNT = 2;
 
 it('exposes pipe tool metadata and runs an empty stage list', async (): Promise<void> => {
   const tool = new PipeTool();
@@ -41,14 +45,14 @@ it('writes final pipe output through the sandbox', async (): Promise<void> => {
     expect(result.metadata).toEqual({
       output: 'out.txt',
       stages: [{
-        bytesIn: Digits.three,
-        bytesOut: Digits.four,
-        exitCode: Digits.zero,
+        bytesIn: PLAIN_INPUT_BYTE_COUNT,
+        bytesOut: PLAIN_OUTPUT_BYTE_COUNT,
+        exitCode: ExitCodes.success,
         tool: 'plain',
       }],
     });
     expect(await ctx.runtime.fs.readFile(target.full, 'utf8')).toBe('last');
-    expect(permission.requests).toHaveLength(Digits.one);
+    expect(permission.requests).toHaveLength(CollectionSizes.single);
   });
 });
 
@@ -66,7 +70,7 @@ it('appends final pipe output and propagates permission checks', async (): Promi
     });
     expect(second.metadata).toMatchObject({ output: 'out.txt' });
     expect(await ctx.runtime.fs.readFile(target.full, 'utf8')).toBe('lastlast');
-    expect(permission.requests).toHaveLength(Digits.two);
+    expect(permission.requests).toHaveLength(WRITE_REQUEST_COUNT);
   });
 });
 

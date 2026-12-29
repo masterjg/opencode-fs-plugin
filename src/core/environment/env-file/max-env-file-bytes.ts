@@ -1,4 +1,4 @@
-import { Values } from '@/core/support/numbers/values.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
 
 /** Maximum accepted env-file size in bytes. */
-export const MAX_ENV_FILE_BYTES: number = Values.kibibyte * Values.kibibyte;
+export const MAX_ENV_FILE_BYTES: number = ByteUnits.bytesPerMebibyte;

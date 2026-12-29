@@ -2,12 +2,12 @@ import type { Input as CagedInput } from '../caged/input.js';
 import type { Options as CageOptions } from './options.js';
 import type { Relaxation } from '../guards/relaxation.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
 const ROOT_PATH = '/';
 const RELAXATIONS: readonly Relaxation[] = ['signals-same-user', 'no-unix-sockets'];
 const ALLOW_OTHER_PROCESSES: readonly string[] = ['proc-other-processes'];
-const DECIDE_TIMEOUT_MS = Values.sixty * Values.thousand;
+const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
 
 /** Builds procage cage options from one caged command input. */
 export class OptionsFor {

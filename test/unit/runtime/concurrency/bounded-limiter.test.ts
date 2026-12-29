@@ -1,12 +1,18 @@
 import { expect, it } from 'vitest';
 import { BoundedLimiter } from '@/core/runtime/concurrency/bounded-limiter.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { Values } from '@/core/support/numbers/values.js';
+
+const SERIAL_CONCURRENCY_LIMIT = 1;
+const FIRST_TASK_VALUE = 1;
+const SECOND_TASK_VALUE = 10;
+const INVALID_ZERO_CONCURRENCY = 0;
+const FRACTIONAL_LIMIT_NUMERATOR = 10;
+const FRACTIONAL_LIMIT_DENOMINATOR = 3;
+const FRACTIONAL_CONCURRENCY_LIMIT = FRACTIONAL_LIMIT_NUMERATOR / FRACTIONAL_LIMIT_DENOMINATOR;
 
 it('runs tasks FIFO at the configured concurrency', async (): Promise<void> => {
-  const limiter = new BoundedLimiter(Digits.one);
+  const limiter = new BoundedLimiter(SERIAL_CONCURRENCY_LIMIT);
   const events: string[] = [];
   let release: () => void = (): void => NO_VALUE;
   const firstGate: Promise<void> = new Promise((resolve: () => void): void => {
@@ -16,18 +22,18 @@ it('runs tasks FIFO at the configured concurrency', async (): Promise<void> => {
     events.push('first:start');
     await firstGate;
     events.push('first:end');
-    return Digits.one;
+    return FIRST_TASK_VALUE;
   });
   const second: Promise<number> = limiter.run(async (): Promise<number> => {
     events.push('second');
     await Promise.resolve();
-    return Values.ten;
+    return SECOND_TASK_VALUE;
   });
   await Promise.resolve();
   expect(events).toEqual(['first:start']);
   release();
-  await expect(first).resolves.toBe(Digits.one);
-  await expect(second).resolves.toBe(Values.ten);
+  await expect(first).resolves.toBe(FIRST_TASK_VALUE);
+  await expect(second).resolves.toBe(SECOND_TASK_VALUE);
   expect(events).toEqual([
     'first:start',
     'first:end',
@@ -36,22 +42,21 @@ it('runs tasks FIFO at the configured concurrency', async (): Promise<void> => {
 });
 
 it('releases the slot after a task rejects', async (): Promise<void> => {
-  const limiter = new BoundedLimiter(Digits.one);
+  const limiter = new BoundedLimiter(SERIAL_CONCURRENCY_LIMIT);
   const failing = async (): Promise<never> => {
     await Promise.resolve();
     throw new FsError('fail', 'io');
   };
   await expect(limiter.run(failing)).rejects.toMatchObject({ code: 'io' });
-  const next = async (): Promise<number> => await Promise.resolve(Values.ten);
-  await expect(limiter.run(next)).resolves.toBe(Values.ten);
+  const nextTask = async (): Promise<number> => await Promise.resolve(SECOND_TASK_VALUE);
+  await expect(limiter.run(nextTask)).resolves.toBe(SECOND_TASK_VALUE);
 });
 
 it('rejects invalid limits', (): void => {
-  expect((): BoundedLimiter => new BoundedLimiter(Digits.zero)).toThrow(FsError);
+  expect((): BoundedLimiter => new BoundedLimiter(INVALID_ZERO_CONCURRENCY)).toThrow(FsError);
   expect(
-    (): BoundedLimiter => new BoundedLimiter(
-      Values.ten / (Digits.one + Digits.one + Digits.one),
-    ),
+    (): BoundedLimiter => new BoundedLimiter(FRACTIONAL_CONCURRENCY_LIMIT),
   ).toThrow(FsError);
-  expect((): BoundedLimiter => new BoundedLimiter(-Digits.one)).toThrow('parallel limit must be a positive integer.');
+  expect((): BoundedLimiter => new BoundedLimiter(-SERIAL_CONCURRENCY_LIMIT))
+    .toThrow('parallel limit must be a positive integer.');
 });

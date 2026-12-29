@@ -1,8 +1,9 @@
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Request as CurlRedirectRequest } from './request.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { RedirectStatusRange } from '@/tools/system/shared/redirect-status-range.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const GET_METHOD = 'GET';
@@ -10,8 +11,6 @@ const HEAD_METHOD = 'HEAD';
 const HTTP_FOUND = 302;
 const HTTP_MOVED_PERMANENTLY = 301;
 const HTTP_PROTOCOL = 'http:';
-const HTTP_REDIRECT_MAX = 400;
-const HTTP_REDIRECT_MIN = 300;
 const HTTPS_PROTOCOL = 'https:';
 const POST_METHOD = 'POST';
 const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
@@ -39,9 +38,9 @@ export class Resolver {
 
   private readonly postMethod: string = POST_METHOD;
 
-  private readonly redirectMax: number = HTTP_REDIRECT_MAX;
+  private readonly redirectMax: number = RedirectStatusRange.maximum;
 
-  private readonly redirectMin: number = HTTP_REDIRECT_MIN;
+  private readonly redirectMin: number = RedirectStatusRange.minimum;
 
   private readonly safeHeaders: ReadonlySet<string> = SAFE_CROSS_ORIGIN_HEADERS;
 
@@ -50,7 +49,13 @@ export class Resolver {
     HTTPS_PROTOCOL,
   ]);
 
-  private readonly zero: number = Digits.zero;
+  private static credentialRefusal(to: Ro<URL>): string | undefined {
+    if (to.username.length > CollectionSizes.empty || to.password.length > CollectionSizes.empty) {
+      return 'Refusing a cross-origin redirect to a URL with embedded credentials: '
+        + `"${to.origin}".`;
+    }
+    return NO_VALUE;
+  }
 
   public headersForRedirect(request: Ro<CurlRedirectRequest>): Record<string, string> {
     const {
@@ -135,17 +140,9 @@ export class Resolver {
     const unsafe: string[] = Object.keys(headers).filter(
       (name: string): boolean => !this.safeHeaders.has(name.toLowerCase()),
     );
-    if (unsafe.length > this.zero) {
+    if (unsafe.length > CollectionSizes.empty) {
       throw new FsError(`Refusing a cross-origin redirect with caller headers: ${unsafe.join(', ')}.`, 'unsupported');
     }
-  }
-
-  private credentialRefusal(to: Ro<URL>): string | undefined {
-    if (to.username.length > this.zero || to.password.length > this.zero) {
-      return 'Refusing a cross-origin redirect to a URL with embedded credentials: '
-        + `"${to.origin}".`;
-    }
-    return NO_VALUE;
   }
 
   private crossOriginRefusal(
@@ -158,7 +155,7 @@ export class Resolver {
     if (typeof downgrade !== 'undefined') {
       return downgrade;
     }
-    const credentials: string | undefined = this.credentialRefusal(to);
+    const credentials: string | undefined = Resolver.credentialRefusal(to);
     if (typeof credentials !== 'undefined') {
       return credentials;
     }

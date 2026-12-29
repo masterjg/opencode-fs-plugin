@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import type { Fixture as ArchiveFixture } from './fixture.js';
-import type { Digits } from '@/core/support/numbers/digits.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
@@ -8,9 +7,15 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
+type FixtureParameterPosition = 0;
+
+type RunParameterPosition = 0;
+
 type WriteArguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;
 
-type WriteFixture = Parameters<WriteArguments[typeof Digits.zero]>[typeof Digits.zero];
+type WriteFixture = Parameters<
+  WriteArguments[RunParameterPosition]
+>[FixtureParameterPosition];
 
 const makeFixture = (base: WriteFixture): ArchiveFixture => ({
   chmod: base.chmod,

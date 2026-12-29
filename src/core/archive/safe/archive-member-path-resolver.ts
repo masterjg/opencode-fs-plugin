@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
@@ -11,19 +11,17 @@ const PARENT_SEGMENT = '..';
 export class ArchiveMemberPathResolver {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
-  private readonly zero: number = Digits.zero;
-
-  public resolve(name: string, strip: number = this.zero): string | undefined {
+  public resolve(name: string, strip: number = CollectionSizes.empty): string | undefined {
     if (name.includes(NULL_BYTE) || path.isAbsolute(name)) {
       throw new FsError(`Blocked archive path: ${name}`, 'archive');
     }
     const parts: string[] = name
       .split(SLASH)
-      .filter((part: string): boolean => part.length > this.zero);
+      .filter((part: string): boolean => part.length > CollectionSizes.empty);
     if (parts.includes(this.parentSegment)) {
       throw new FsError(`Blocked archive path: ${name}`, 'archive');
     }
     const stripped: string[] = parts.slice(strip);
-    return stripped.length === this.zero ? NO_VALUE : stripped.join(path.sep);
+    return stripped.length === CollectionSizes.empty ? NO_VALUE : stripped.join(path.sep);
   }
 }

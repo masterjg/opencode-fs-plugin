@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { EvalFindExpression } from '@/tools/search/find/expressions/eval-find-expression.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindTime as MatchFindTime } from '@/tools/search/find/match/find-time.js';
@@ -7,11 +6,14 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 
 const DAY_MS = 86_400_000;
+const CLOCK_OFFSET_DAYS = 2;
+const MILLISECOND_OFFSET = 1;
+const DEVICE_ID_OFFSET = 1;
 
 it('evaluates age windows and time fields deterministically', async (): Promise<void> => {
   await findSupport.withFixture(async (fixture): Promise<void> => {
     const stats = await findSupport.alphaStats(fixture);
-    const clockOffset: number = Digits.two * DAY_MS;
+    const clockOffset: number = CLOCK_OFFSET_DAYS * DAY_MS;
     const time = new MatchFindTime((): number => stats.mtimeMs + clockOffset);
     expect(time.matchesAge(stats, {})).toBe(true);
     expect(time.matchesAge(stats, { mtime: '2' })).toBe(true);
@@ -36,7 +38,7 @@ it('evaluates newer references with deterministic clocks', async (): Promise<voi
     const time = new MatchFindTime((): number => stats.mtimeMs);
     expect(time.newerMatches(stats, {})).toBe(true);
     expect(time.newerMatches(stats, { newer: stats.mtimeMs })).toBe(false);
-    expect(time.newerMatches(stats, { newer: stats.mtimeMs - Digits.one })).toBe(true);
+    expect(time.newerMatches(stats, { newer: stats.mtimeMs - MILLISECOND_OFFSET })).toBe(true);
     expect(time.newerMatches(stats, {
       newerXY: {
         value: stats.mtimeMs,
@@ -46,7 +48,7 @@ it('evaluates newer references with deterministic clocks', async (): Promise<voi
     })).toBe(false);
     expect(time.newerMatches(stats, {
       newerXY: {
-        value: stats.mtimeMs - Digits.one,
+        value: stats.mtimeMs - MILLISECOND_OFFSET,
         xLetter: 'm',
         yLetter: 'm',
       },
@@ -62,7 +64,7 @@ it('rejects same-file matches on a different device', async (): Promise<void> =>
     const skewed = new Proxy(stats, {
       get(target: Ro<Stats>, property): unknown {
         if (property === 'dev') {
-          return target.dev + Digits.one;
+          return target.dev + DEVICE_ID_OFFSET;
         }
         return Reflect.get(target, property);
       },

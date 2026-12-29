@@ -1,11 +1,13 @@
 import * as crypto from 'node:crypto';
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
+const EMPTY_RESPONSE_BYTE_COUNT = 0;
+const MAX_RESPONSE_BYTE_COUNT = 5;
 const URL_TEXT = 'http://example.test/text';
 const TEXT = 'hello world\n';
 const TEXT_BYTES = 12;
@@ -99,8 +101,8 @@ it('sends HEAD requests and returns empty bodies', async (): Promise<void> => {
       method: 'HEAD',
       url: URL_TEXT,
     });
-    expect(head.stdout).toHaveLength(Digits.zero);
-    expect(head.metadata).toMatchObject({ bytes: Digits.zero, checksum: NO_VALUE });
+    expect(head.stdout).toHaveLength(CollectionSizes.empty);
+    expect(head.metadata).toMatchObject({ bytes: EMPTY_RESPONSE_BYTE_COUNT, checksum: NO_VALUE });
     expect(scripted.requests).toEqual([{
       body: null,
       headers: {},
@@ -146,7 +148,7 @@ it('enforces maxBytes limits while streaming response chunks', async (): Promise
     });
     expect(curlSystemSupport.text(exact)).toBe(TEXT);
     await expect(curlSystemSupport.invoke(tool, fixture, {
-      maxBytes: Digits.five,
+      maxBytes: MAX_RESPONSE_BYTE_COUNT,
       url: URL_TEXT,
     })).rejects.toMatchObject({
       code: 'invalid',

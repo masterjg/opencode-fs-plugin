@@ -1,42 +1,35 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { Digits } from '@/core/support/numbers/digits.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
-const HEX_20 = 0x20;
-const HEX_7E = 0x7e;
+const BYTES_PER_HEX_GROUP = 2;
 const DOT = '.';
+const PRINTABLE_ASCII_MINIMUM = 0x20;
+const PRINTABLE_ASCII_MAXIMUM = 0x7e;
+const HEX_COLUMN_TRAILING_TRIM = 1;
+const HEX_COLUMN_WIDTH_PER_BYTE = 3;
+const HEX_GROUP_WIDTH = 4;
+const OFFSET_WIDTH = 8;
 
 /** Formats binary rows into od offset, hex, and ASCII columns. */
 export class FormatOdDump {
+  private readonly bytesPerHexGroup: number = BYTES_PER_HEX_GROUP;
+
   private readonly dot: string = DOT;
 
-  private readonly eight: number = Digits.eight;
+  private readonly printableHigh: number = PRINTABLE_ASCII_MAXIMUM;
 
-  private readonly four: number = Digits.four;
-
-  private readonly one: number = Digits.one;
-
-  private readonly printableHigh: number = HEX_7E;
-
-  private readonly printableLow: number = HEX_20;
-
-  private readonly sixteen: number = Values.sixteen;
-
-  private readonly three: number = Digits.three;
-
-  private readonly two: number = Digits.two;
-
-  private readonly zero: number = Digits.zero;
+  private readonly printableLow: number = PRINTABLE_ASCII_MINIMUM;
 
   /** Formats a byte slice into dump output lines. */
   public format(slice: Buf, offset: number, width: number): string[] {
     const lines: string[] = [];
-    for (let position: number = this.zero; position < slice.length; position += width) {
+    for (let position: number = SequenceIndexes.first; position < slice.length; position += width) {
       const row: Buffer = slice.subarray(position, position + width);
-      const padWidth: number = width * this.three;
-      const hex: string = this.hexGroups(row).padEnd(padWidth - this.one, ' ');
+      const padWidth: number = width * HEX_COLUMN_WIDTH_PER_BYTE;
+      const hex: string = this.hexGroups(row).padEnd(padWidth - HEX_COLUMN_TRAILING_TRIM, ' ');
       lines.push(
-        `${(offset + position).toString(this.sixteen).padStart(this.eight, '0')}: `
+        `${(offset + position).toString(NumberRadices.hexadecimal).padStart(OFFSET_WIDTH, '0')}: `
         + `${hex}  ${this.asciiColumn(row)}`,
       );
     }
@@ -54,12 +47,12 @@ export class FormatOdDump {
 
   private hexGroups(row: Buf): string {
     const groups: string[] = [];
-    for (let index: number = this.zero; index < row.length; index += this.two) {
+    for (let index: number = SequenceIndexes.first; index < row.length; index += this.bytesPerHexGroup) {
       groups.push(
         row
-          .subarray(index, index + this.two)
+          .subarray(index, index + this.bytesPerHexGroup)
           .toString('hex')
-          .padEnd(this.four, ' '),
+          .padEnd(HEX_GROUP_WIDTH, ' '),
       );
     }
     return groups.join(' ');

@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { modeSupport } from '@support/fs/mode-support.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
@@ -12,8 +11,10 @@ const typeNames = new NodeStatTypeNameResolver();
 const numbers = new NumericStatConverter();
 const relativeDates = new RelativeDateFormatter();
 const subpaths = new LexicalSubpathChecker();
+const BIGINT_INPUT = 2;
 const MODE_FILE = 0o100644;
 const MODE_DIR = 0o40755;
+const NUMERIC_INPUT = 1;
 
 it('resolves every entry type name and the unknown fallback', (): void => {
   expect(typeNames.resolve(statViewSupport.statFor('directory'))).toBe('directory');
@@ -27,8 +28,8 @@ it('resolves every entry type name and the unknown fallback', (): void => {
 });
 
 it('converts numbers and bigints to numbers', (): void => {
-  expect(numbers.toNumber(Digits.one)).toBe(Digits.one);
-  expect(numbers.toNumber(BigInt(Digits.two))).toBe(Digits.two);
+  expect(numbers.toNumber(NUMERIC_INPUT)).toBe(NUMERIC_INPUT);
+  expect(numbers.toNumber(BigInt(BIGINT_INPUT))).toBe(BIGINT_INPUT);
 });
 
 it('formats recent and older dates', (): void => {

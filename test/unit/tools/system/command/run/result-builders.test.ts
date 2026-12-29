@@ -3,9 +3,10 @@ import { BlockedHint } from '@/tools/system/command/guards/blocked-hint.js';
 import { CommandBody as BuildCommandBody } from '@/tools/system/command/build/command-body.js';
 import { CommandMetadata as BuildCommandMetadata } from '@/tools/system/command/build/command-metadata.js';
 import { CommandResult as BuildCommandResult } from '@/tools/system/command/build/command-result.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import type { Report as CommandReport } from '@/tools/system/command/execution/report.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { IO } from '@/core/contracts/io.js';
 import { IsSandboxBlocked } from '@/tools/system/command/surface/is-sandbox-blocked.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
@@ -31,6 +32,8 @@ const report = (parts: Ro<ReportParts> = {}): CommandReport => ({
   network: parts.network ?? commandFixtures.approvals([{ full: '/external' }]),
 });
 
+const SAMPLE_EXIT_CODE = 3;
+
 const RESULT_BUILDER = new BuildCommandResult(
   new BuildCommandMetadata(),
   new BuildCommandBody(new BlockedHint()),
@@ -38,7 +41,7 @@ const RESULT_BUILDER = new BuildCommandResult(
 );
 
 const outcome = (): ReturnType<typeof commandFixtures.outcome> => commandFixtures.outcome({
-  exitCode: Digits.three,
+  exitCode: SAMPLE_EXIT_CODE,
   stderr: Buffer.from('err'),
   stdout: Buffer.from('out'),
   violations: [commandFixtures.violation()],
@@ -54,7 +57,7 @@ it('builds disabled metadata without a network reason', (): void => {
     aborted: false,
     args: ['arg'],
     command: 'cmd',
-    exitCode: Digits.three,
+    exitCode: SAMPLE_EXIT_CODE,
     externalPaths: ['/external'],
     network: false,
     networkHosts: [],
@@ -62,7 +65,7 @@ it('builds disabled metadata without a network reason', (): void => {
     sandboxBlocked: true,
     signal: null,
     timedOut: false,
-    violations: Digits.one,
+    violations: CollectionSizes.single,
   });
   expect('networkReason' in metadata).toBe(false);
 });
@@ -119,22 +122,22 @@ it('builds piped results with zero and non-zero exit codes', (): void => {
     attempt: {
       mode: 'proxy',
       outcome: commandFixtures.outcome({
-        exitCode: Digits.zero,
+        exitCode: ExitCodes.success,
         stdout: Buffer.from('piped'),
       }),
     },
     io: { piped: true },
   }));
-  expect(piped.exitCode).toBe(Digits.zero);
+  expect(piped.exitCode).toBe(ExitCodes.success);
   expect(piped.stdout.toString()).toBe('piped');
   const failed = RESULT_BUILDER.build(report({
     attempt: {
       mode: 'disabled',
-      outcome: commandFixtures.outcome({ exitCode: Digits.one }),
+      outcome: commandFixtures.outcome({ exitCode: ExitCodes.failure }),
     },
     io: { piped: true },
   }));
-  expect(failed.exitCode).toBe(Digits.one);
+  expect(failed.exitCode).toBe(ExitCodes.failure);
 });
 
 it('builds direct JSON results', (): void => {
@@ -144,7 +147,7 @@ it('builds direct JSON results', (): void => {
       outcome: commandFixtures.outcome({ stdout: Buffer.from('direct') }),
     },
   }));
-  expect(direct.exitCode).toBe(Digits.zero);
+  expect(direct.exitCode).toBe(ExitCodes.success);
   expect(JSON.parse(direct.stdout.toString())).toMatchObject({
     command: 'cmd',
     stdout: 'direct',

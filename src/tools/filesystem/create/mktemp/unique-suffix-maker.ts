@@ -1,6 +1,8 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+
+const HEX_DIGITS_PER_BYTE = 2;
 
 /** Generates random hexadecimal suffixes for temporary path names. */
 export class UniqueSuffixMaker {
@@ -11,7 +13,7 @@ export class UniqueSuffixMaker {
   }
 
   public suffix(length: number): string {
-    const bytes: Buffer = this.runtime.randomBytes(Math.ceil(length / Digits.two));
-    return bytes.toString('hex').slice(Digits.zero, length);
+    const bytes: Buffer = this.runtime.randomBytes(Math.ceil(length / HEX_DIGITS_PER_BYTE));
+    return bytes.toString('hex').slice(SequenceIndexes.first, length);
   }
 }

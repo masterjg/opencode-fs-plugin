@@ -1,13 +1,13 @@
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Checksum as CurlChecksum } from '../checksum/checksum.js';
 import { BodyHasher as CurlChecksumBodyHasher } from '../checksum/body-hasher.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Accumulates response body bytes alongside the incremental checksum hasher. */
 export class Accumulator {
   public readonly digester: CurlChecksumBodyHasher;
 
-  private totalBytes: number = Digits.zero;
+  private totalBytes: number = CollectionSizes.empty;
 
   public constructor(checksum: Ro<CurlChecksum | undefined>) {
     this.digester = new CurlChecksumBodyHasher(checksum);

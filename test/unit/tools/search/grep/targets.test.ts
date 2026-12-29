@@ -1,10 +1,14 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 import { grepSupport } from '@support/tools/search/grep-support.js';
 import { GrepTool } from '@/tools/search/grep-tool.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
+
+const MATCHED_FILE_PAIR_COUNT = 2;
 
 it('walks directories recursively with include and exclude globs', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
@@ -23,7 +27,7 @@ it('walks directories recursively with include and exclude globs', async (): Pro
     const text: string = grepSupport.text(result);
     expect(text).toContain('a.txt:hit');
     expect(text).toContain('c.txt:hit');
-    expect(result.metadata).toEqual({ files: Digits.two, matched: true });
+    expect(result.metadata).toEqual({ files: MATCHED_FILE_PAIR_COUNT, matched: true });
     expect(text).not.toContain('b.log');
     expect(text).not.toContain('hidden');
     expect(text).not.toContain('skip');
@@ -50,8 +54,8 @@ it('filters explicit files and handles empty glob lists', async (): Promise<void
       pattern: 'hit',
     });
     expect(grepSupport.text(skipped)).toBe('');
-    expect(skipped.metadata).toEqual({ files: Digits.zero, matched: false });
-    expect(skipped.exitCode).toBe(Digits.one);
+    expect(skipped.metadata).toEqual({ files: CollectionSizes.empty, matched: false });
+    expect(skipped.exitCode).toBe(ExitCodes.failure);
     const kept = await grepSupport.invoke(tool, fixture, {
       exclude: [],
       include: [],
@@ -59,7 +63,7 @@ it('filters explicit files and handles empty glob lists', async (): Promise<void
       pattern: 'hit',
     });
     expect(grepSupport.text(kept)).toBe('hit\n');
-    expect(kept.metadata).toEqual({ files: Digits.one, matched: true });
+    expect(kept.metadata).toEqual({ files: CollectionSizes.single, matched: true });
   });
 });
 
@@ -72,8 +76,8 @@ it('suppresses and reports missing paths by noMessages', async (): Promise<void>
       pattern: 'hit',
     });
     expect(grepSupport.text(suppressed)).toBe('');
-    expect(suppressed.metadata).toEqual({ files: Digits.zero, matched: false });
-    expect(suppressed.exitCode).toBe(Digits.one);
+    expect(suppressed.metadata).toEqual({ files: CollectionSizes.empty, matched: false });
+    expect(suppressed.exitCode).toBe(ExitCodes.failure);
     await expect(grepSupport.invoke(tool, fixture, {
       path: 'missing.txt',
       pattern: 'hit',
@@ -104,8 +108,8 @@ it('hides and surfaces file read failures by noMessages', async (): Promise<void
       pattern: 'hit',
     });
     expect(grepSupport.text(hidden)).toBe('');
-    expect(hidden.metadata).toEqual({ files: Digits.one, matched: false });
-    expect(hidden.exitCode).toBe(Digits.one);
+    expect(hidden.metadata).toEqual({ files: CollectionSizes.single, matched: false });
+    expect(hidden.exitCode).toBe(ExitCodes.failure);
     await expect(grepSupport.invoke(tool, fixture, {
       path: 'dir',
       pattern: 'hit',
@@ -124,9 +128,9 @@ it('authorizes every resolved file target', async (): Promise<void> => {
       path: 'main.txt',
       pattern: 'hit',
     });
-    expect(fixture.permission.requests).toHaveLength(Digits.one);
-    const entries = fixture.permission.requests.at(Digits.zero);
-    expect(entries?.at(Digits.zero)?.boundary).toBe(fixture.root);
+    expect(fixture.permission.requests).toHaveLength(CollectionSizes.single);
+    const entries = fixture.permission.requests.at(SequenceIndexes.first);
+    expect(entries?.at(SequenceIndexes.first)?.boundary).toBe(fixture.root);
   });
 });
 
@@ -139,13 +143,13 @@ it('reports binary matches and binary non-matches', async (): Promise<void> => {
       pattern: 'hit',
     });
     expect(grepSupport.text(matched)).toBe('Binary file bin.dat matches\n');
-    expect(matched.metadata).toEqual({ files: Digits.one, matched: true });
+    expect(matched.metadata).toEqual({ files: CollectionSizes.single, matched: true });
     const missed = await grepSupport.invoke(tool, fixture, {
       path: 'bin.dat',
       pattern: 'zzz',
     });
     expect(grepSupport.text(missed)).toBe('');
-    expect(missed.metadata).toEqual({ files: Digits.one, matched: false });
-    expect(missed.exitCode).toBe(Digits.one);
+    expect(missed.metadata).toEqual({ files: CollectionSizes.single, matched: false });
+    expect(missed.exitCode).toBe(ExitCodes.failure);
   });
 });

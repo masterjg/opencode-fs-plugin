@@ -1,20 +1,13 @@
 import type { ClauseBits } from '../clause-bits.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
+import { PermissionBits } from './permission-bits.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 
-const OCTAL_111 = 0o111;
-const OCTAL_222 = 0o222;
-const OCTAL_444 = 0o444;
-const OCTAL_1000 = 0o1000;
-const OCTAL_2000 = 0o2000;
-const OCTAL_4000 = 0o4000;
-
 const PERMISSION_BITS: ReadonlyMap<string, number> = new Map<string, number>([
-  ['r', OCTAL_444],
-  ['w', OCTAL_222],
-  ['x', OCTAL_111],
+  ['r', PermissionBits.read],
+  ['w', PermissionBits.write],
+  ['x', PermissionBits.execute],
 ]);
 
 /** POSIX permission-letter resolver with special execute, setid, and sticky bits. */
@@ -23,14 +16,19 @@ export class PermissionBitsResolver {
 
   private readonly permissionBits: ReadonlyMap<string, number> = PERMISSION_BITS;
 
-  private readonly zero: number = Digits.zero;
-
   public constructor(bitwise: IntegerBitwiseOperations) {
     this.bitwise = bitwise;
   }
 
+  private static stickyBit(who: string): number {
+    if (who === '' || who.includes('o') || who.includes('a')) {
+      return PermissionBits.sticky;
+    }
+    return PermissionBits.none;
+  }
+
   public resolve(clause: Ro<ClauseBits>): number {
-    let result: number = this.zero;
+    let result: number = PermissionBits.none;
     for (const character of clause.permissions) {
       result = this.bitwise.or(result, this.charBits(character, clause));
     }
@@ -49,7 +47,7 @@ export class PermissionBitsResolver {
       return this.setidBits(clause.who);
     }
     if (character === 't') {
-      return this.stickyBit(clause.who);
+      return PermissionBitsResolver.stickyBit(clause.who);
     }
     const permission: number | undefined = this.permissionBits.get(character);
     if (typeof permission !== 'undefined') {
@@ -59,22 +57,15 @@ export class PermissionBitsResolver {
   }
 
   private executeBit(whoMask: number, current: number, isDirectory: boolean): number {
-    if (isDirectory || this.bitwise.and(current, OCTAL_111) !== this.zero) {
-      return this.bitwise.and(OCTAL_111, whoMask);
+    if (isDirectory || this.bitwise.and(current, PermissionBits.execute) !== PermissionBits.none) {
+      return this.bitwise.and(PermissionBits.execute, whoMask);
     }
-    return this.zero;
+    return PermissionBits.none;
   }
 
   private setidBits(who: string): number {
-    const user: number = who === '' || who.includes('u') ? OCTAL_4000 : this.zero;
-    const group: number = who === '' || who.includes('g') ? OCTAL_2000 : this.zero;
+    const user: number = who === '' || who.includes('u') ? PermissionBits.setUserId : PermissionBits.none;
+    const group: number = who === '' || who.includes('g') ? PermissionBits.setGroupId : PermissionBits.none;
     return this.bitwise.or(user, group);
-  }
-
-  private stickyBit(who: string): number {
-    if (who === '' || who.includes('o') || who.includes('a')) {
-      return OCTAL_1000;
-    }
-    return this.zero;
   }
 }

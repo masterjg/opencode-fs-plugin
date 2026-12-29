@@ -1,4 +1,5 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const LEADING_SPACES = /^ +/u;
 const SPACE = ' ';
@@ -7,14 +8,10 @@ const SPACE = ' ';
 export class LineWrapper {
   private readonly leadingSpaces: RegExp = LEADING_SPACES;
 
-  private readonly one: number = Digits.one;
-
   private readonly space: string = SPACE;
 
-  private readonly zero: number = Digits.zero;
-
   public wrap(text: string, width: number, spaces: boolean): string[] {
-    if (text.length === this.zero) {
+    if (text.length === CollectionSizes.empty) {
       return [''];
     }
     const chunks: string[] = [];
@@ -23,11 +20,11 @@ export class LineWrapper {
       let cut: number = width;
       if (spaces) {
         const space: number = rest.lastIndexOf(this.space, width);
-        if (space > this.zero) {
-          cut = space + this.one;
+        if (space > CollectionSizes.empty) {
+          cut = space + SequenceIndexes.next;
         }
       }
-      chunks.push(rest.slice(this.zero, cut));
+      chunks.push(rest.slice(SequenceIndexes.first, cut));
       rest = rest.slice(cut);
       if (spaces) {
         rest = rest.replace(this.leadingSpaces, '');

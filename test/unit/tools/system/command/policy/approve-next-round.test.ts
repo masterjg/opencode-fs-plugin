@@ -6,13 +6,18 @@ import type { Input as CagedInput } from '@/tools/system/command/caged/input.js'
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { UnapprovedPathFinder } from '@/tools/system/command/approval/unapproved-path-finder.js';
-import { Values } from '@/core/support/numbers/values.js';
+
+const FIRST_ROUND_CALL_COUNT = 1;
+const FIRST_ROUND_LIMIT = 1;
+const INITIAL_ROUND_CALL_COUNT = 0;
+const MAX_APPROVAL_ROUNDS = 12;
+const ROUND_CALL_INCREMENT = 1;
+const SECOND_ROUND_CALL_COUNT = 2;
 
 const base: CagedInput = commandFixtures.cagedInput();
 
@@ -45,11 +50,11 @@ it('approves denied paths and reruns until no new approvals are found', async ()
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const first = attemptOf(commandFixtures.outcome());
     const second = attemptOf(commandFixtures.outcome());
-    let roundCalls = Digits.zero;
+    let roundCalls = INITIAL_ROUND_CALL_COUNT;
     const finder: UnapprovedPathFinder = {
       find: (): string[] => {
-        roundCalls += Digits.one;
-        return roundCalls === Digits.one ? ['/denied'] : [];
+        roundCalls += ROUND_CALL_INCREMENT;
+        return roundCalls === FIRST_ROUND_CALL_COUNT ? ['/denied'] : [];
       },
     };
     const executor = simpleExecutor(second);
@@ -64,10 +69,10 @@ it('approves denied paths and reruns until no new approvals are found', async ()
       base,
       network,
       first,
-      Digits.one,
+      FIRST_ROUND_LIMIT,
     );
     expect(result).toBe(second);
-    expect(roundCalls).toBe(Digits.two);
+    expect(roundCalls).toBe(SECOND_ROUND_CALL_COUNT);
     expect(network.approved).toEqual([{ full: '/denied' }]);
   });
 });
@@ -89,7 +94,7 @@ it('stops after twelve approval rounds even when paths were added', async (): Pr
       base,
       network,
       attempt,
-      Values.twelve,
+      MAX_APPROVAL_ROUNDS,
     );
     expect(result).toBe(attempt);
     expect(network.approved).toEqual([{ full: '/denied' }]);

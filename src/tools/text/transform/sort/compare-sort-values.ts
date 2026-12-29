@@ -1,19 +1,26 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Input as SortInput } from './input.js';
 import type { KeySpec as SortKeySpec } from './key-spec.js';
-import { Values } from '@/core/support/numbers/values.js';
 
+const EARLIER_VERSION_ORDER = -1;
+const EARLY_NON_PRINTING_END = 8;
+const EQUAL_COMPARISON = 0;
+const FIRST_SUFFIX_EXPONENT = 1;
+const LATER_VERSION_ORDER = 1;
+const NO_SUFFIX_EXPONENT = 0;
 const NON_PRINTING_LAST = 31;
 const DELETE_CODEPOINT = 127;
+const ZERO_NUMERIC_VALUE = 0;
 const VERTICAL_TAB = 11;
 const NUMERIC_PATTERN: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/u;
 const HUMAN_PATTERN: RegExp = /^(?<number>[+-]?(?:\d+\.?\d*|\.\d+))\s*(?<suffix>[KMGTPEZY]?)/iu;
 const VERSION_PART_PATTERN: RegExp = /\d+|\D+/gu;
 const DIGITS_PATTERN: RegExp = /^\d+$/u;
 const NON_PRINTING: RegExp = new RegExp(
-  `[${String.fromCharCode(Digits.zero)}-${String.fromCharCode(Digits.eight)}`
+  `[${String.fromCharCode(SequenceIndexes.first)}-${String.fromCharCode(EARLY_NON_PRINTING_END)}`
   + `${String.fromCharCode(VERTICAL_TAB)}-${String.fromCharCode(NON_PRINTING_LAST)}`
   + `${String.fromCharCode(DELETE_CODEPOINT)}]`,
   'gu',
@@ -46,11 +53,9 @@ type SortValueFlag = 'dictionary' | 'generalNumeric' | 'humanNumeric'
 export class CompareSortValues {
   private readonly empty: string = String();
 
-  private readonly one: number = Digits.one;
+  private readonly equalComparison: number = EQUAL_COMPARISON;
 
   private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();
-
-  private readonly zero: number = Digits.zero;
 
   private static flag(input: Ro<SortInput>, key: SortValueFlag): boolean {
     return input[key] ?? false;
@@ -64,12 +69,30 @@ export class CompareSortValues {
     return (spec?.modifiers.has('h') ?? false) || CompareSortValues.flag(input, 'humanNumeric');
   }
 
+  private static numeric(value: string): number {
+    const match: RegExpExecArray | null = NUMERIC_PATTERN.exec(value);
+    return match === null ? ZERO_NUMERIC_VALUE : Number(match[SequenceIndexes.first]);
+  }
+
   private static numericEnabled(input: Ro<SortInput>, spec: Ro<SortKeySpec> | undefined): boolean {
     return (spec?.modifiers.has('n') ?? false) || CompareSortValues.flag(input, 'numeric');
   }
 
   private static versionEnabled(input: Ro<SortInput>, spec: Ro<SortKeySpec> | undefined): boolean {
     return (spec?.modifiers.has('V') ?? false) || CompareSortValues.flag(input, 'version');
+  }
+
+  private static versionPart(left: string | undefined, right: string | undefined): number {
+    if (typeof left === 'undefined') {
+      return EARLIER_VERSION_ORDER;
+    }
+    if (typeof right === 'undefined') {
+      return LATER_VERSION_ORDER;
+    }
+    if (DIGITS_PATTERN.test(left) && DIGITS_PATTERN.test(right)) {
+      return Number(left) - Number(right);
+    }
+    return left.localeCompare(right);
   }
 
   /** Compares two values under the first active sort value mode. */
@@ -83,13 +106,13 @@ export class CompareSortValues {
       return this.versionCompare(left, right);
     }
     if (CompareSortValues.generalEnabled(input, spec)) {
-      return this.numeric(left) - this.numeric(right);
+      return CompareSortValues.numeric(left) - CompareSortValues.numeric(right);
     }
     if (CompareSortValues.humanEnabled(input, spec)) {
       return this.humanNumeric(left) - this.humanNumeric(right);
     }
     if (CompareSortValues.numericEnabled(input, spec)) {
-      return this.numeric(left) - this.numeric(right);
+      return CompareSortValues.numeric(left) - CompareSortValues.numeric(right);
     }
     return this.normalize(
       left,
@@ -107,13 +130,13 @@ export class CompareSortValues {
     const leftParts: string[] = left.match(VERSION_PART_PATTERN) ?? [];
     const rightParts: string[] = right.match(VERSION_PART_PATTERN) ?? [];
     const length: number = Math.max(leftParts.length, rightParts.length);
-    for (let index: number = this.zero; index < length; index += this.one) {
-      const result: number = this.versionPart(leftParts[index], rightParts[index]);
-      if (result !== this.zero) {
+    for (let index: number = SequenceIndexes.first; index < length; index += SequenceIndexes.next) {
+      const result: number = CompareSortValues.versionPart(leftParts[index], rightParts[index]);
+      if (result !== this.equalComparison) {
         return result;
       }
     }
-    return this.zero;
+    return this.equalComparison;
   }
 
   private applyFilter(
@@ -135,7 +158,7 @@ export class CompareSortValues {
   private humanNumeric(value: string): number {
     const match: RegExpExecArray | null = HUMAN_PATTERN.exec(value);
     if (match === null) {
-      return this.zero;
+      return ZERO_NUMERIC_VALUE;
     }
     const groups: Record<string, string> = this.regexGroups.match(match);
     const suffix: string = this.regexGroups.text(
@@ -144,9 +167,9 @@ export class CompareSortValues {
       '',
     ).toUpperCase();
     const exponent: number = suffix === ''
-      ? this.zero
-      : HUMAN_SUFFIXES.indexOf(suffix) + this.one;
-    const factor: number = Values.kibibyte ** exponent;
+      ? NO_SUFFIX_EXPONENT
+      : HUMAN_SUFFIXES.indexOf(suffix) + FIRST_SUFFIX_EXPONENT;
+    const factor: number = ByteUnits.bytesPerKibibyte ** exponent;
     return Number(groups.number) * factor;
   }
 
@@ -173,23 +196,5 @@ export class CompareSortValues {
       spec,
       CASE_FOLD_FILTER,
     );
-  }
-
-  private numeric(value: string): number {
-    const match: RegExpExecArray | null = NUMERIC_PATTERN.exec(value);
-    return match === null ? this.zero : Number(match[this.zero]);
-  }
-
-  private versionPart(left: string | undefined, right: string | undefined): number {
-    if (typeof left === 'undefined') {
-      return -this.one;
-    }
-    if (typeof right === 'undefined') {
-      return this.one;
-    }
-    if (DIGITS_PATTERN.test(left) && DIGITS_PATTERN.test(right)) {
-      return Number(left) - Number(right);
-    }
-    return left.localeCompare(right);
   }
 }

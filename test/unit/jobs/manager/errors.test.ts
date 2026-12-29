@@ -1,8 +1,13 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { support as jobSupport } from '@support/jobs/support.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
+
+const WAIT_TIMEOUT_MS = TimeUnits.millisecondsPerSecond;
+const CLEANUP_TTL_MS = 20;
+const CLEANUP_SLEEP_MS = 60;
+const RENAME_FAULT_ATTEMPT = 1;
 
 it('removes admitted jobs when the initial status write fails', async (): Promise<void> => {
   await jobSupport.withFaultyManager(
@@ -25,7 +30,7 @@ it('keeps results when the final status write fails', async (): Promise<void> =>
     {},
     async (fixture): Promise<void> => {
       const job = await fixture.manager.start('cp', jobSupport.immediate());
-      const waited = await fixture.manager.wait(job.id, Values.thousand);
+      const waited = await fixture.manager.wait(job.id, WAIT_TIMEOUT_MS);
       expect(waited.status.state).toBe('completed');
       expect(waited.result).toEqual(jobSupport.ok);
     },
@@ -36,26 +41,26 @@ it('survives eviction cleanup failures', async (): Promise<void> => {
   await jobSupport.withFaultyManager(
     () => ({ rm: jobSupport.failingFs('EACCES', 'denied') }),
     {
-      retainedLimit: Digits.one,
-      ttlMs: Values.sixty * Values.thousand,
+      retainedLimit: CollectionSizes.single,
+      ttlMs: TimeUnits.millisecondsPerMinute,
     },
     async (fixture): Promise<void> => {
       await jobSupport.settle(fixture.manager, 'stat');
       const second = await fixture.manager.start('cp', jobSupport.immediate());
-      await fixture.manager.wait(second.id, Values.thousand);
+      await fixture.manager.wait(second.id, WAIT_TIMEOUT_MS);
       expect(fixture.manager.list().map((job): string => job.id)).toEqual([second.id]);
     },
   );
 });
 
 it('survives cleanup-TTL status removal failures', async (): Promise<void> => {
-  const options = { ttlMs: Values.ten + Values.ten };
+  const options = { ttlMs: CLEANUP_TTL_MS };
   await jobSupport.withFaultyManager(
     () => ({ rm: jobSupport.failingFs('EACCES', 'denied') }),
     options,
     async (fixture): Promise<void> => {
       await jobSupport.settle(fixture.manager, 'stat');
-      await jobSupport.sleep(fixture.runtime, Values.sixty);
+      await jobSupport.sleep(fixture.runtime, CLEANUP_SLEEP_MS);
       expect(fixture.manager.list()).toEqual([]);
     },
   );
@@ -118,11 +123,11 @@ it('ignores execution when a job is disposed before it starts', async (): Promis
   const started: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
   const release: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
   await jobSupport.withFaultyManager(
-    jobSupport.renameOn(Digits.one, async (): Promise<void> => {
+    jobSupport.renameOn(RENAME_FAULT_ATTEMPT, async (): Promise<void> => {
       started.resolve(true);
       await release.promise;
     }),
-    { ttlMs: Values.ten + Values.ten },
+    { ttlMs: CLEANUP_TTL_MS },
     async (fixture): Promise<void> => {
       const pending = fixture.manager.start('cp', jobSupport.immediate());
       await started.promise;
@@ -130,7 +135,7 @@ it('ignores execution when a job is disposed before it starts', async (): Promis
       release.resolve(true);
       await pending;
       expect(fixture.manager.list()).toEqual([]);
-      await jobSupport.sleep(fixture.runtime, Values.sixty);
+      await jobSupport.sleep(fixture.runtime, CLEANUP_SLEEP_MS);
     },
   );
 });

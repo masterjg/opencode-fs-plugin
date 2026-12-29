@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import { resultRendererFixtures } from '@support/execution/result-renderer-fixtures.js';
@@ -7,25 +8,25 @@ import { resultRendererFixtures } from '@support/execution/result-renderer-fixtu
 it('renders empty, text, and failed results with metadata', (): void => {
   const empty: RenderedResult = resultRendererFixtures.renderer.render({
     metadata: {},
-    stdout: Buffer.alloc(Digits.zero),
+    stdout: Buffer.alloc(CollectionSizes.empty),
   });
-  expect(empty).toEqual({ content: '', metadata: { exitCode: Digits.zero, ok: true } });
+  expect(empty).toEqual({ content: '', metadata: { exitCode: ExitCodes.success, ok: true } });
   const plain: RenderedResult = resultRendererFixtures.renderer.render({ metadata: {}, stdout: Buffer.from('hello') });
   expect(plain.content).toBe('hello');
   expect(plain.metadata).toEqual({
     bytes: 'hello'.length,
-    exitCode: Digits.zero,
+    exitCode: ExitCodes.success,
     ok: true,
   });
   const failed: RenderedResult = resultRendererFixtures.renderer.render({
-    exitCode: Digits.one,
+    exitCode: ExitCodes.failure,
     metadata: {},
     stderr: '',
     stdout: Buffer.from('x'),
   });
   expect(failed.metadata).toEqual({
-    bytes: Digits.one,
-    exitCode: Digits.one,
+    bytes: CollectionSizes.single,
+    exitCode: ExitCodes.failure,
     ok: false,
   });
 });
@@ -39,7 +40,7 @@ it('renders binary results as base64 metadata', (): void => {
   expect(binary.metadata).toEqual({
     bytes: resultRendererFixtures.binary.length,
     encoding: 'base64',
-    exitCode: Digits.zero,
+    exitCode: ExitCodes.success,
     ok: true,
   });
 });
@@ -75,7 +76,7 @@ it('renders coded failures as error or blocked responses', (): void => {
     metadata: {
       blocked: false,
       code: 'io',
-      exitCode: Digits.one,
+      exitCode: ExitCodes.failure,
       ok: false,
     },
   });
@@ -87,7 +88,7 @@ it('renders coded failures as error or blocked responses', (): void => {
     metadata: {
       blocked: true,
       code: 'outside',
-      exitCode: Digits.one,
+      exitCode: ExitCodes.failure,
       ok: false,
     },
   });

@@ -2,14 +2,15 @@ import { type CreatePatchOptionsNonabortable, createTwoFilesPatch } from 'diff';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { Input as DiffInput } from './input.js';
 import type { PatchRequest as DiffPatchRequest } from './patch-request.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const EMPTY_LABEL = '';
 const HORIZONTAL_WHITESPACE: RegExp = /[^\S\n]+/gu;
 const LINE_WHITESPACE: RegExp = /\s+/gu;
 const NEWLINE = '\n';
+const NUL_BYTE = 0;
 
 type LineComparator = (left: string, right: string) => boolean;
 type ExtendedPatchOptions = CreatePatchOptionsNonabortable & {
@@ -26,11 +27,11 @@ export class ComputeTextDiff {
 
   private readonly newline: string = NEWLINE;
 
-  private readonly zero: number = Digits.zero;
+  private readonly nulByte: number = NUL_BYTE;
 
   /** Reports whether either body contains a NUL byte. */
   public looksBinary(leftBody: Buf, rightBody: Buf): boolean {
-    return leftBody.includes(this.zero) || rightBody.includes(this.zero);
+    return leftBody.includes(this.nulByte) || rightBody.includes(this.nulByte);
   }
 
   /** Normalizes text for whitespace and case insensitive comparisons. */
@@ -57,7 +58,7 @@ export class ComputeTextDiff {
   /** Canonicalizes one diff line while preserving its newline marker. */
   private canonicalLine(line: string, input: Ro<DiffInput>): string {
     const hasNewline: boolean = line.endsWith(this.newline);
-    let content: string = hasNewline ? line.slice(Digits.zero, -this.newline.length) : line;
+    let content: string = hasNewline ? line.slice(SequenceIndexes.first, -this.newline.length) : line;
     if (input.ignoreWhitespace ?? false) {
       content = content.replaceAll(this.lineWhitespace, '');
     }

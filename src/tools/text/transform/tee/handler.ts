@@ -1,7 +1,7 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -27,7 +27,7 @@ export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<Te
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const paths: string[] = this.aliases.pathsFrom(input) ?? [];
-    if (paths.length === Digits.zero
+    if (paths.length === CollectionSizes.empty
       && typeof input.content === 'undefined'
       && typeof io.stdin === 'undefined') {
       throw new FsError('tee needs files, content, or stdin.', 'invalid');

@@ -1,5 +1,4 @@
 import type { AgentInfoQuery } from '@/core/permissions/agent-info-query.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { PermissionRulesReader as HostPermissionRulesReader } from '@/core/permissions/host/permission-rules-reader.js';
 import type { Context as PermissionContext } from '@/core/permissions/context.js';
 import type { InfoSnapshot as PermissionInfoSnapshot } from '@/core/permissions/info-snapshot.js';
@@ -7,6 +6,8 @@ import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { Candidate as PermissionRuleCandidate } from '@/core/permissions/rule/candidate.js';
 import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
+
+const NON_CALLABLE_GETTER = 1;
 
 const CONTEXT: PermissionContext = {
   agent: 'a',
@@ -98,7 +99,7 @@ const malformedSession = (): SessionInfoSource => {
   Reflect.set(
     source,
     'get',
-    Digits.one,
+    NON_CALLABLE_GETTER,
   );
   return source;
 };

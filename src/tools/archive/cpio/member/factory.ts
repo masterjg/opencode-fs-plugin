@@ -1,7 +1,8 @@
 import { InputByteReader as ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
 import type { Input as CpioInput } from '../input.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -12,7 +13,7 @@ import {
 } from '@/core/archive/safe/archive-member-name-normalizer.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import type { Stats } from 'node:fs';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
 const DEFAULT_MEMBER = 'stdin';
 const STDIN_MODE = 0o100644;
@@ -33,10 +34,6 @@ export class Factory {
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
-  private readonly thousand: number = Values.thousand;
-
-  private readonly zero: number = Digits.zero;
-
   public async buildPath(
     ctx: Ro<RunContext>,
     full: string,
@@ -51,7 +48,7 @@ export class Factory {
       ),
       gid: stats.gid,
       mode: stats.mode,
-      mtime: Math.floor(this.numbers.toNumber(stats.mtimeMs) / this.thousand),
+      mtime: Math.floor(this.numbers.toNumber(stats.mtimeMs) / TimeUnits.millisecondsPerSecond),
       name: this.namer.name(name),
       uid: stats.uid,
     };
@@ -66,11 +63,11 @@ export class Factory {
     const name: string = this.names.normalize(input.member ?? this.defaultMember);
     return {
       data,
-      gid: this.zero,
+      gid: CpioHeaderDefaults.absentOwnerId,
       mode: this.defaultMode,
-      mtime: Math.floor(ctx.runtime.now() / this.thousand),
+      mtime: Math.floor(ctx.runtime.now() / TimeUnits.millisecondsPerSecond),
       name,
-      uid: this.zero,
+      uid: CpioHeaderDefaults.absentOwnerId,
     };
   }
 
@@ -90,6 +87,6 @@ export class Factory {
         async (): Promise<Buffer> => await ctx.runtime.fs.readFile(full),
       );
     }
-    return Buffer.alloc(this.zero);
+    return Buffer.alloc(CollectionSizes.empty);
   }
 }

@@ -1,38 +1,39 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from './errors/fs-error.js';
 import type { NamedRegexGroups } from './regex/named-regex-groups.js';
 import { NamedRegexMatcher } from './regex/named-regex-matcher.js';
 import type { Ro } from './readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const BACKSLASH = '\\';
 const EMPTY_LIST: readonly string[] = [];
+const NEGATIVE_BYTES_BOUNDARY = 0;
+const NEGATIVE_SIGN = -1;
 const NEWLINE = '\n';
+const POSITIVE_SIGN = 1;
+const SINGLE_DECIMAL_LIMIT = 10;
+const SINGLE_DECIMAL_PLACES = 1;
 const SIZE_PATTERN: RegExp = /^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu;
 const SUFFIXES = 'KMGTPE';
 const TAB = '\t';
+const UNIT_MULTIPLIER_AT_BASE = 1;
 
 /** Unicode-aware text, escape, line, and byte-size utilities using an injected regex-group helper. */
 export class UnicodeTextUtilities {
   private readonly backslash: string = BACKSLASH;
 
+  private readonly bytesPerKibibyte: number = ByteUnits.bytesPerKibibyte;
+
   private readonly emptyList: readonly string[] = EMPTY_LIST;
 
-  private readonly kibibyte: number = Values.kibibyte;
-
   private readonly newline: string = NEWLINE;
-
-  private readonly one: number = Digits.one;
 
   private readonly regexGroups: Ro<NamedRegexGroups>;
 
   private readonly suffixes: string = SUFFIXES;
 
   private readonly tab: string = TAB;
-
-  private readonly ten: number = Values.ten;
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(regexGroups: Ro<NamedRegexGroups>) {
     this.regexGroups = regexGroups;
@@ -74,25 +75,27 @@ export class UnicodeTextUtilities {
       'E',
     ];
     let value: number = Math.abs(bytes);
-    let unit: number = this.zero;
-    while (value >= this.kibibyte && unit < units.length - this.one) {
-      value /= this.kibibyte;
-      unit += this.one;
+    let unit: number = SequenceIndexes.first;
+    while (value >= this.bytesPerKibibyte && unit < units.length + SequenceIndexes.previous) {
+      value /= this.bytesPerKibibyte;
+      unit += SequenceIndexes.next;
     }
-    const sign: string = bytes < this.zero ? '-' : '';
-    if (unit === this.zero) {
+    const sign: string = bytes < NEGATIVE_BYTES_BOUNDARY ? '-' : '';
+    if (unit === SequenceIndexes.first) {
       return `${sign}${String(Math.trunc(value))}`;
     }
-    const shown: string = value < this.ten ? value.toFixed(this.one) : String(Math.trunc(value));
+    const shown: string = value < SINGLE_DECIMAL_LIMIT
+      ? value.toFixed(SINGLE_DECIMAL_PLACES)
+      : String(Math.trunc(value));
     return `${sign}${shown}${String(units[unit])}`;
   }
 
   public parseSize(value: string): number {
-    if (value.length === this.zero) {
+    if (value.length === CollectionSizes.empty) {
       throw new FsError('size is empty.', 'invalid');
     }
     const groups: Record<string, string> = this.parseSizeMatch(value.trim(), SIZE_PATTERN);
-    const sign: number = groups.sign === '-' ? -this.one : this.one;
+    const sign: number = groups.sign === '-' ? NEGATIVE_SIGN : POSITIVE_SIGN;
     const amount: number = Number(groups.number);
     const suffix: string = this.regexGroups.text(
       groups,
@@ -111,18 +114,22 @@ export class UnicodeTextUtilities {
   }
 
   public splitLines(input: string): string[] {
-    if (input.length === this.zero) {
+    if (input.length === CollectionSizes.empty) {
       return [];
     }
     const lines: string[] = input.split(this.newline);
-    if (lines.length > this.zero && lines.at(-this.one) === '') {
+    if (lines.length > CollectionSizes.empty && lines.at(SequenceIndexes.previous) === '') {
       lines.pop();
     }
     return lines;
   }
 
   private sizeMultiplier(suffix: string): number {
-    const exponent: number = suffix === '' ? this.zero : this.suffixes.indexOf(suffix) + this.one;
-    return exponent === this.zero ? this.one : this.kibibyte ** exponent;
+    const exponent: number = suffix === ''
+      ? SequenceIndexes.first
+      : this.suffixes.indexOf(suffix) + SequenceIndexes.next;
+    return exponent === SequenceIndexes.first
+      ? UNIT_MULTIPLIER_AT_BASE
+      : this.bytesPerKibibyte ** exponent;
   }
 }

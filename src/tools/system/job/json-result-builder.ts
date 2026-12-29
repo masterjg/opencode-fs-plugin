@@ -1,5 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { JsonFormatting } from '@/tools/system/shared/json-formatting.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
@@ -11,7 +11,7 @@ export class JsonResultBuilder {
     return this.results.text(JSON.stringify(
       value,
       null,
-      Digits.two,
+      JsonFormatting.prettyIndent,
     ), metadata);
   }
 

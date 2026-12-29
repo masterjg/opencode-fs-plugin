@@ -6,9 +6,10 @@ import type { Body as CommandBody } from '../surface/body.js';
 import type { Metadata as CommandMetadata } from '../surface/metadata.js';
 import type { Report as CommandReport } from '../execution/report.js';
 import type { ResultBuilder as CommandResultBuilder } from '../execution/result-builder.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { IsSandboxBlocked } from '../surface/is-sandbox-blocked.js';
+import { JsonFormatting } from '@/tools/system/shared/json-formatting.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 
@@ -36,7 +37,7 @@ export class CommandResult implements CommandResultBuilder {
   }
 
   private static exitCode(outcome: Ro<ExecOutcome>): ToolExitCode {
-    return outcome.exitCode === Digits.zero ? Digits.zero : Digits.one;
+    return outcome.exitCode === ExitCodes.success ? ExitCodes.success : ExitCodes.failure;
   }
 
   private static pipedResult(
@@ -72,7 +73,7 @@ export class CommandResult implements CommandResultBuilder {
       JSON.stringify(
         body,
         null,
-        Digits.two,
+        JsonFormatting.prettyIndent,
       ),
       { ...metadata },
       CommandResult.exitCode(outcome),

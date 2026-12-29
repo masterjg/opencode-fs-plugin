@@ -2,9 +2,9 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { RowFormatter as DfRowFormatter } from '@/tools/filesystem/inspect/df/row-formatter.js';
 import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
@@ -59,7 +59,7 @@ export class Handler implements ToolHandler<DfInput> {
     return this.results.text(
       `${rows.join('\n')}\n`,
       { paths },
-      Digits.zero,
+      ExitCodes.success,
     );
   }
 

@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Input as GrepInput } from './input.js';
 import type { Options as GrepOptions } from './options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -24,6 +24,8 @@ export class BuildGrepOptions {
 
   private readonly empty: string = EMPTY;
 
+  private readonly emptyContext: number = CollectionSizes.empty;
+
   private readonly falseFlag: boolean = FLAG_FALSE;
 
   private readonly fixedMeta: RegExp = FIXED_META;
@@ -37,8 +39,6 @@ export class BuildGrepOptions {
   private readonly wordPrefix: string = WORD_PREFIX;
 
   private readonly wordSuffix: string = WORD_SUFFIX;
-
-  private readonly zero: number = Digits.zero;
 
   /** Builds regex and search options for one validated grep input. */
   public build(input: Ro<GrepInput>, showName: boolean): GrepOptions {
@@ -55,7 +55,7 @@ export class BuildGrepOptions {
 
   /** Computes before and after context counts. */
   private bounds(input: Ro<GrepInput>): GrepBounds {
-    const context: number = input.context ?? this.zero;
+    const context: number = input.context ?? this.emptyContext;
     return {
       after: input.after ?? context,
       before: input.before ?? context,

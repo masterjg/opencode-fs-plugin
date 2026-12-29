@@ -17,11 +17,11 @@ import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-op
 import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
 
-const OCTAL_666 = 0o666;
+const DEFAULT_ARCHIVE_OUTPUT_MODE = 0o666;
 
 /** Safe archive output writer backed by core no-follow output services. */
 export class ArchiveOutputWriter {
-  private readonly defaultMode: number = OCTAL_666;
+  private readonly defaultMode: number = DEFAULT_ARCHIVE_OUTPUT_MODE;
 
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 

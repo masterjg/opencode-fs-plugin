@@ -1,7 +1,11 @@
 import { expect, it } from 'vitest';
 import { DiffTool } from '@/tools/text/compare/diff-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
+
+const REQUESTED_PATH_COUNT = 2;
+const UNIFIED_CONTEXT_LINES = 1;
 
 it('compares equal and normalized files and reports permissions', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx, permission): Promise<void> => {
@@ -14,7 +18,7 @@ it('compares equal and normalized files and reports permissions', async (): Prom
       ctx,
       { left: 'same.txt', right: 'same.txt' },
     );
-    expect(equal.exitCode).toBe(Digits.zero);
+    expect(equal.exitCode).toBe(ExitCodes.success);
     expect(textToolSupport.text(equal)).toBe('');
     const normalized = await textToolSupport.run(tool, ctx, {
       ignoreCase: true,
@@ -22,9 +26,9 @@ it('compares equal and normalized files and reports permissions', async (): Prom
       left: 'a.txt',
       right: 'b.txt',
     });
-    expect(normalized.exitCode).toBe(Digits.zero);
+    expect(normalized.exitCode).toBe(ExitCodes.success);
     expect(normalized.metadata).toEqual({ differences: false });
-    expect(permission.requests.at(Digits.zero)).toHaveLength(Digits.two);
+    expect(permission.requests.at(SequenceIndexes.first)).toHaveLength(REQUESTED_PATH_COUNT);
   });
 });
 
@@ -36,9 +40,9 @@ it('reports differing files and unified patches', async (): Promise<void> => {
     const patch = await textToolSupport.run(tool, ctx, {
       left: 'a.txt',
       right: 'b.txt',
-      unified: Digits.one,
+      unified: UNIFIED_CONTEXT_LINES,
     });
-    expect(patch.exitCode).toBe(Digits.one);
+    expect(patch.exitCode).toBe(ExitCodes.failure);
     expect(textToolSupport.text(patch)).toContain('--- a.txt');
     expect(textToolSupport.text(patch)).toContain('+b');
     const defaultPatch = await textToolSupport.run(
@@ -46,7 +50,7 @@ it('reports differing files and unified patches', async (): Promise<void> => {
       ctx,
       { left: 'a.txt', right: 'b.txt' },
     );
-    expect(defaultPatch.exitCode).toBe(Digits.one);
+    expect(defaultPatch.exitCode).toBe(ExitCodes.failure);
   });
 });
 

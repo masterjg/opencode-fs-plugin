@@ -4,7 +4,6 @@ import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
 import type { Controller as ConcurrencyController } from '../../runtime/concurrency/controller.js';
 import type { Resolver as ConcurrencyResolver } from '../../runtime/concurrency/resolver.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsAbortSignalChecker } from './fs-abort-signal-checker.js';
 import type { Limiter } from '../../runtime/concurrency/limiter.js';
@@ -13,6 +12,7 @@ import { OrderedWalkEntryMerger } from './ordered-walk-entry-merger.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { TreeWalker } from './tree-walker.js';
 import type { WalkEntry } from './walk-entry.js';
 import type { WalkOptions } from './walk-options.js';
@@ -45,7 +45,8 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
   public async walkAll(root: string, options: Ro<WalkOptions> = {}): Promise<readonly WalkEntry[]> {
     const limit: number = this.concurrency.resolve(options.concurrency);
     const controller: ConcurrencyController = new BoundedConcurrencyController(limit);
-    const maxDepth: number = options.maxDepth ?? (options.recursive ?? true ? Number.POSITIVE_INFINITY : Digits.zero);
+    const maxDepth: number = options.maxDepth
+      ?? (options.recursive ?? true ? Number.POSITIVE_INFINITY : SequenceIndexes.first);
     const state: WalkState = {
       controller,
       gate: controller.createLimiter(),
@@ -54,7 +55,7 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
     };
     return await this.walkDir(
       root,
-      Digits.zero,
+      SequenceIndexes.first,
       state,
     );
   }
@@ -122,12 +123,14 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
       ...typeof state.options.signal === 'undefined' ? {} : { signal: state.options.signal },
       items: resolved,
       mapper: async (entry: Ro<WalkEntry | undefined>): Promise<WalkEntry[] | undefined> => {
-        if (typeof entry === 'undefined' || depth + Digits.one >= state.maxDepth || !entry.stats.isDirectory()) {
+        if (typeof entry === 'undefined'
+          || depth + SequenceIndexes.next >= state.maxDepth
+          || !entry.stats.isDirectory()) {
           return NO_VALUE;
         }
         return await this.walkDir(
           entry.path,
-          depth + Digits.one,
+          depth + SequenceIndexes.next,
           state,
         );
       },

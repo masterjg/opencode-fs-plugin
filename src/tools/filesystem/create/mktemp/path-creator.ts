@@ -1,16 +1,16 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PathRequest as MktempPathRequest } from './path-request.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { UniqueSuffixMaker } from './unique-suffix-maker.js';
 
 const MAX_UNIQUE_ATTEMPTS = 20;
-const OCTAL_600 = 0o600;
-const OCTAL_700 = 0o700;
+const PRIVATE_DIRECTORY_MODE = 0o700;
+const PRIVATE_FILE_MODE = 0o600;
 const WRITE_EXCLUSIVE = 'wx';
 
 /** Creates unique temporary files or directories, retrying on collisions. */
@@ -29,7 +29,7 @@ export class PathCreator {
   }
 
   public async create(request: MktempPathRequest): Promise<string> {
-    return await this.createStep(request, Digits.zero);
+    return await this.createStep(request, SequenceIndexes.first);
   }
 
   private candidate(request: MktempPathRequest): string {
@@ -41,13 +41,13 @@ export class PathCreator {
 
   private async createAt(candidate: string, directory: boolean): Promise<void> {
     if (directory) {
-      await this.runtime.fs.mkdir(candidate, { mode: OCTAL_700 });
+      await this.runtime.fs.mkdir(candidate, { mode: PRIVATE_DIRECTORY_MODE });
       return;
     }
     const handle: FileHandle = await this.runtime.fs.open(
       candidate,
       WRITE_EXCLUSIVE,
-      OCTAL_600,
+      PRIVATE_FILE_MODE,
     );
     await handle.close();
   }
@@ -62,7 +62,7 @@ export class PathCreator {
       return candidate;
     } catch (error: unknown) {
       if (this.errors.code(error) === 'EEXIST') {
-        return await this.createStep(request, attempt + Digits.one);
+        return await this.createStep(request, attempt + SequenceIndexes.next);
       }
       throw this.errors.from(error);
     }

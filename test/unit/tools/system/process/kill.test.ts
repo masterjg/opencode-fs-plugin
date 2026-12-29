@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { Handler as KillHandler } from '@/tools/system/kill/handler.js';
 import { SignalResolver as KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
@@ -11,16 +10,20 @@ import { contextSupport as processContextSupport } from '@support/tools/system/p
 import { values as processValues } from '@support/tools/system/process/values.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
+const BELOW_MINIMUM_PID = 1;
+const MINIMUM_PID = 2;
+const NON_INTEGER_PID = 1.5;
+
 it('resolves, validates, and sends kill signals', (): void => {
   const resolver = new KillSignalResolver();
   expect(resolver.resolve(NO_VALUE)).toEqual({ name: 'TERM', signal: 'SIGTERM' });
   expect(resolver.resolve('CONT')).toEqual({ name: 'CONT', signal: 'SIGCONT' });
   expect((): unknown => resolver.resolve('BOGUS')).toThrow('Unknown signal: BOGUS.');
   const validator = new KillTargetValidator();
-  validator.validate([Digits.two]);
+  validator.validate([MINIMUM_PID]);
   expect((): void => validator.validate([])).toThrow('Pid must be an integer of at least 2.');
-  expect((): void => validator.validate([Digits.one])).toThrow('Pid must be an integer of at least 2.');
-  expect((): void => validator.validate([(Digits.two + Digits.one) / Digits.two]))
+  expect((): void => validator.validate([BELOW_MINIMUM_PID])).toThrow('Pid must be an integer of at least 2.');
+  expect((): void => validator.validate([NON_INTEGER_PID]))
     .toThrow('Pid must be an integer of at least 2.');
   const sender = new NodeSignalSender(new ErrnoErrorNormalizer());
   sender.send(process.pid, 'SIGCONT');
@@ -63,7 +66,7 @@ it('sends signals and maps failures in the kill handler', async (): Promise<void
       pids: [processValues.pidMissing],
       signal: 'TERM',
     })).rejects.toMatchObject({ code: 'not-found' });
-    await expect(handler.execute(ctx, { pids: [Digits.one] })).rejects.toMatchObject({ code: 'invalid' });
+    await expect(handler.execute(ctx, { pids: [BELOW_MINIMUM_PID] })).rejects.toMatchObject({ code: 'invalid' });
   });
 });
 

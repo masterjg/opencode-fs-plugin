@@ -3,12 +3,17 @@ import { expect, it } from 'vitest';
 import type { Fixture as ArchiveFixture } from '@support/tools/archive/fixture.js';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
+
+const PERMISSION_REQUEST_COUNT = 3;
+const ROOT_BOUNDARY_INDEX = 2;
+const SERIAL_CONCURRENCY = 1;
 
 const sourceMember = async (
   fixture: Ro<ArchiveFixture>,
@@ -24,7 +29,7 @@ it('walks archive members with bounded concurrency', async (): Promise<void> => 
     await archiveToolSupport.seedWalk(fixture);
     const walker = new ConcurrentArchiveMemberWalker(fixture.runtime);
     const all = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
-      concurrency: Digits.one,
+      concurrency: SERIAL_CONCURRENCY,
       signal: fixture.ctx.signal,
     });
     const names = all.map((entry: Ro<SourceMember>): string => entry.name);
@@ -41,8 +46,8 @@ it('filters walked archive members', async (): Promise<void> => {
     const walker = new ConcurrentArchiveMemberWalker(fixture.runtime);
     await archiveToolSupport.seedWalk(fixture);
     const filtered = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
-      concurrency: Digits.one,
-      include: (entry: Ro<WalkEntry>, member: string): boolean => entry.path.length > Digits.zero
+      concurrency: SERIAL_CONCURRENCY,
+      include: (entry: Ro<WalkEntry>, member: string): boolean => entry.path.length > CollectionSizes.empty
         && !member.endsWith('b.txt'),
       signal: fixture.ctx.signal,
     });
@@ -66,10 +71,10 @@ it('checks source permissions with archive boundaries', async (): Promise<void> 
       archive,
     );
     const { requests } = fixture.permission;
-    const last = requests[requests.length - Digits.one] ?? [];
-    expect(last).toHaveLength(Digits.three);
-    expect(last.at(Digits.zero)?.boundary).toBe(path.join(fixture.root, 'walk'));
-    expect(last.at(Digits.one)?.boundary).toBe(path.join(fixture.root, 'walk'));
-    expect(last.at(Digits.two)?.boundary).toBe(fixture.root);
+    const last = requests.at(SequenceIndexes.previous) ?? [];
+    expect(last).toHaveLength(PERMISSION_REQUEST_COUNT);
+    expect(last.at(SequenceIndexes.first)?.boundary).toBe(path.join(fixture.root, 'walk'));
+    expect(last.at(SequenceIndexes.next)?.boundary).toBe(path.join(fixture.root, 'walk'));
+    expect(last.at(ROOT_BOUNDARY_INDEX)?.boundary).toBe(fixture.root);
   });
 });

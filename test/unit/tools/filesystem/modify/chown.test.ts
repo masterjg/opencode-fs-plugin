@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
 import { ChownTool } from '@/tools/filesystem/modify/chown-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+
+const RECURSIVE_CHANGED_COUNT = 4;
 
 it('changes ownership by numeric and named ids', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
@@ -13,7 +15,7 @@ it('changes ownership by numeric and named ids', async (): Promise<void> => {
       uid: stats.uid,
     });
     expect(owner.metadata).toEqual({
-      changed: Digits.one,
+      changed: CollectionSizes.single,
       gid: null,
       uid: stats.uid,
     });
@@ -22,7 +24,7 @@ it('changes ownership by numeric and named ids', async (): Promise<void> => {
       paths: ['file.txt'],
     });
     expect(group.metadata).toEqual({
-      changed: Digits.one,
+      changed: CollectionSizes.single,
       gid: stats.gid,
       uid: null,
     });
@@ -40,7 +42,7 @@ it('resolves numeric names and group-only requests', async (): Promise<void> => 
       user: String(stats.uid),
     });
     expect(named.metadata).toEqual({
-      changed: Digits.one,
+      changed: CollectionSizes.single,
       gid: stats.gid,
       uid: stats.uid,
     });
@@ -61,7 +63,7 @@ it('walks recursive directories skipping symlinks by default', async (): Promise
       uid: ids.uid,
     });
     expect(recursive.metadata).toEqual({
-      changed: Digits.four,
+      changed: RECURSIVE_CHANGED_COUNT,
       gid: ids.gid,
       uid: ids.uid,
     });
@@ -80,7 +82,7 @@ it('handles no-dereference symlinks and regular files', async (): Promise<void> 
       uid: ids.uid,
     });
     expect(linked.metadata).toEqual({
-      changed: Digits.one,
+      changed: CollectionSizes.single,
       gid: ids.gid,
       uid: ids.uid,
     });
@@ -90,7 +92,7 @@ it('handles no-dereference symlinks and regular files', async (): Promise<void> 
       paths: ['target.txt'],
       uid: ids.uid,
     });
-    expect(direct.metadata.changed).toBe(Digits.one);
+    expect(direct.metadata.changed).toBe(CollectionSizes.single);
   });
 });
 

@@ -1,20 +1,14 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FieldRecordParser as CpioFieldRecordParser } from '../records/field-record-parser.js';
+import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import type { Parts as CpioHeaderParts } from './parts.js';
 import type { Span as CpioMemberSpan } from '../member/span.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FourByteCpioPadding } from '../records/four-byte-cpio-padding.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-
-const HEADER_LENGTH = 110;
 
 /** Reads cpio header names and computes GNU or legacy member spans. */
 export class PartReader {
   private readonly fields: CpioFieldRecordParser = new CpioFieldRecordParser();
-
-  private readonly headerLength: number = HEADER_LENGTH;
-
-  private readonly one: number = Digits.one;
 
   private readonly padding: FourByteCpioPadding = new FourByteCpioPadding();
 
@@ -51,8 +45,8 @@ export class PartReader {
     )) {
       throw new FsError('Truncated cpio name.', 'archive');
     }
-    const start: number = offset + this.headerLength;
-    return data.subarray(start, start + nameSize - this.one).toString('utf8');
+    const start: number = offset + CpioHeaderLayout.headerLength;
+    return data.subarray(start, start + nameSize - CpioHeaderLayout.nameTerminatorLength).toString('utf8');
   }
 
   private memberSpan(
@@ -62,7 +56,7 @@ export class PartReader {
     size: number,
     legacyNamePadding: boolean,
   ): CpioMemberSpan {
-    const nameStart: number = offset + this.headerLength;
+    const nameStart: number = offset + CpioHeaderLayout.headerLength;
     const namePadding: number = legacyNamePadding
       ? this.padding.padding(nameSize)
       : this.padding.padding(nameStart + nameSize);

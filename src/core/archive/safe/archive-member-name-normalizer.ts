@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
 const BACKSLASH = '\\';
@@ -10,8 +10,6 @@ const EMPTY = '';
 
 /** Normalizes archive member names and rejects unsafe paths. */
 export class ArchiveMemberNameNormalizer {
-  private readonly one: number = Digits.one;
-
   private readonly parentSegment: string = PARENT_SEGMENT;
 
   public normalize(name: string): string {
@@ -21,7 +19,7 @@ export class ArchiveMemberNameNormalizer {
     const parts: string[] = normalized
       .split(SLASH)
       .filter((part: string): boolean => part !== EMPTY && part !== CURRENT_SEGMENT);
-    if (parts.length < this.one || parts.includes(this.parentSegment)) {
+    if (parts.length < CollectionSizes.single || parts.includes(this.parentSegment)) {
       throw new FsError(`Unsafe archive member: "${name}".`, 'archive');
     }
     return parts.join(SLASH);

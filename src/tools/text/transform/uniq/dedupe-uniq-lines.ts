@@ -1,10 +1,13 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { TextColumnWidths } from '../../shared/text-column-widths.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { Input as UniqInput } from './input.js';
 
 const FIELD_SEPARATOR: RegExp = /\s+/u;
+const REPEATED_MINIMUM_COUNT = 2;
 
 /** Mutable row state while deduplicating adjacent uniq lines. */
 interface UniqLineState {
@@ -18,13 +21,7 @@ interface UniqLineState {
 export class DedupeUniqLines {
   private readonly fieldSeparator: RegExp = FIELD_SEPARATOR;
 
-  private readonly one: number = Digits.one;
-
-  private readonly seven: number = Digits.seven;
-
-  private readonly two: number = Digits.two;
-
-  private readonly zero: number = Digits.zero;
+  private readonly repeatedMinimumCount: number = REPEATED_MINIMUM_COUNT;
 
   /** Deduplicates and formats rows from a decoded line stream. */
   public async dedupe(
@@ -33,21 +30,21 @@ export class DedupeUniqLines {
   ): Promise<string[]> {
     const output: string[] = [];
     const state: UniqLineState = {
-      count: this.zero,
+      count: CollectionSizes.empty,
       first: '',
       input,
     };
     for await (const line of stream) {
       const comparable: string = this.compareKey(line.text, input);
       if (comparable === state.previous) {
-        state.count += this.one;
+        state.count += SequenceIndexes.next;
       } else {
         const previousRow: string | undefined = this.formattedRow(state);
         if (typeof previousRow !== 'undefined') {
           output.push(previousRow);
         }
         state.previous = comparable;
-        state.count = this.one;
+        state.count = CollectionSizes.single;
         state.first = line.text;
       }
     }
@@ -60,11 +57,11 @@ export class DedupeUniqLines {
 
   private compareKey(value: string, input: Ro<UniqInput>): string {
     let text: string = value;
-    if (typeof input.skipFields !== 'undefined' && input.skipFields > this.zero) {
+    if (typeof input.skipFields !== 'undefined' && input.skipFields > CollectionSizes.empty) {
       text = text.split(this.fieldSeparator).slice(input.skipFields)
         .join(' ');
     }
-    if (typeof input.skipChars !== 'undefined' && input.skipChars > this.zero) {
+    if (typeof input.skipChars !== 'undefined' && input.skipChars > CollectionSizes.empty) {
       text = text.slice(input.skipChars);
     }
     return input.ignoreCase ?? false ? text.toLowerCase() : text;
@@ -78,15 +75,15 @@ export class DedupeUniqLines {
       return NO_VALUE;
     }
     const prefix: string = state.input.count ?? false
-      ? `${String(state.count).padStart(this.seven)} `
+      ? `${String(state.count).padStart(TextColumnWidths.countColumn)} `
       : '';
     return `${prefix}${state.first}`;
   }
 
   private suppressed(state: Ro<UniqLineState>): boolean {
-    if ((state.input.repeated ?? false) && state.count < this.two) {
+    if ((state.input.repeated ?? false) && state.count < this.repeatedMinimumCount) {
       return true;
     }
-    return (state.input.uniqueOnly ?? false) && state.count > this.one;
+    return (state.input.uniqueOnly ?? false) && state.count > CollectionSizes.single;
   }
 }

@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Input as FindmntInput } from '@/tools/search/findmnt/input.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -15,8 +15,6 @@ export class Filter {
 
   private readonly trailingSlashes: RegExp = TRAILING_SLASHES;
 
-  private readonly zero: number = Digits.zero;
-
   /** Filters rows by filesystem type and normalized path filters. */
   public filter(rows: readonly Ro<MountInfo>[], input: Ro<FindmntInput>): MountInfo[] {
     const filters: string[] = this.normalize(input.paths ?? []);
@@ -27,7 +25,7 @@ export class Filter {
 
   /** Checks whether a row matches any normalized path filter. */
   private matchesPath(row: Ro<MountInfo>, filters: readonly string[]): boolean {
-    if (filters.length === this.zero) {
+    if (filters.length === CollectionSizes.empty) {
       return true;
     }
     return filters.some((path: string): boolean => this.matchesPrefix(row.target, path));
@@ -45,7 +43,7 @@ export class Filter {
   private normalize(paths: readonly string[]): string[] {
     return paths.map((value: string): string => {
       const trimmed: string = value.replace(this.trailingSlashes, '');
-      return trimmed.length > this.zero ? trimmed : this.root;
+      return trimmed.length > CollectionSizes.empty ? trimmed : this.root;
     });
   }
 }

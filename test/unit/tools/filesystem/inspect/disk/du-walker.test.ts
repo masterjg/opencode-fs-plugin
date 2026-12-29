@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
 import { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
@@ -11,6 +10,9 @@ import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const BLOCK_BYTES = 512;
+const SINGLE_WALK_CONCURRENCY = 1;
+const REPEATED_HARDLINK_BYTES = 0;
+const WALK_ENTRY_COUNT = 3;
 
 /** Data prepared for DuWalker walk tests. */
 interface DuWalkerFixture {
@@ -44,7 +46,7 @@ const walk = async (
 ): ReturnType<DuWalker['walk']> => {
   const seen: Set<string> = new Set();
   return await data.walker.walk({
-    concurrency: Digits.one,
+    concurrency: SINGLE_WALK_CONCURRENCY,
     options,
     root: data.root,
     rootDev: data.rootDev,
@@ -100,7 +102,7 @@ it('computes usage with hard-link deduplication', async (): Promise<void> => {
     expect(walker.usage(dir, seen)).toBe(dir.blocks * BLOCK_BYTES);
     expect(walker.usage(single, seen)).toBe(single.blocks * BLOCK_BYTES);
     expect(walker.usage(hard, seen)).toBe(hard.blocks * BLOCK_BYTES);
-    expect(walker.usage(hard, seen)).toBe(Digits.zero);
+    expect(walker.usage(hard, seen)).toBe(REPEATED_HARDLINK_BYTES);
   });
 });
 
@@ -133,7 +135,7 @@ it('reports all rows across devices when all is enabled', async (): Promise<void
       total: false,
     };
     const walked = await walk(data, options);
-    expect(walked.local).toHaveLength(Digits.three);
+    expect(walked.local).toHaveLength(WALK_ENTRY_COUNT);
     expect(walked.total).toBe(
       (data.dirStats.blocks + data.fileStats.blocks + data.otherStats.blocks) * BLOCK_BYTES,
     );

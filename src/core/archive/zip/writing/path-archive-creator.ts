@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { EntryDefaults } from '@/core/archive/zip/entry-defaults.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -17,7 +17,7 @@ export class PathArchiveCreator {
 
   private readonly completer: ZipArchiveCompleter = new ZipArchiveCompleter();
 
-  private readonly defaultLevel: number = Digits.six;
+  private readonly defaultCompressionLevel: number = EntryDefaults.compressionLevel;
 
   private readonly permissions: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
 
@@ -42,7 +42,7 @@ export class PathArchiveCreator {
       ctx,
       writer,
       members,
-      input.level ?? this.defaultLevel,
+      input.level ?? this.defaultCompressionLevel,
     );
     return await this.completer.complete(
       ctx,

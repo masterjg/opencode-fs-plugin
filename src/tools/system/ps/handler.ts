@@ -1,8 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import { JsonFormatting } from '@/tools/system/shared/json-formatting.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import { ProcessLister as ProcProcessLister } from '@/core/process/proc/process-lister.js';
@@ -14,6 +15,7 @@ import type { Row as PsRow } from '@/tools/system/ps/row.js';
 import { RowFormatter as PsRowFormatter } from '@/tools/system/ps/row-formatter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
@@ -38,7 +40,7 @@ export class Handler implements ToolHandler<PsInput> {
 
   /** Joins output lines into newline-terminated text. */
   private static joinLines(lines: readonly string[]): string {
-    return lines.length > Digits.zero ? `${lines.join('\n')}\n` : '';
+    return lines.length > CollectionSizes.empty ? `${lines.join('\n')}\n` : '';
   }
 
   /** Clamps process rows to the requested limit. */
@@ -46,7 +48,7 @@ export class Handler implements ToolHandler<PsInput> {
     if (typeof limit === 'undefined') {
       return [...rows];
     }
-    return rows.slice(Digits.zero, limit);
+    return rows.slice(SequenceIndexes.first, limit);
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<PsInput>): Promise<ToolResult> {
@@ -86,7 +88,7 @@ export class Handler implements ToolHandler<PsInput> {
       return this.results.text(`${JSON.stringify(
         rows,
         null,
-        Digits.two,
+        JsonFormatting.prettyIndent,
       )}\n`, { processes: rows.length });
     }
     const lines: string[] = this.formatter.format(rows, input.noHeader ?? false);

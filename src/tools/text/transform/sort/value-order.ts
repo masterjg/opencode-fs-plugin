@@ -1,5 +1,5 @@
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { CompareSortValues } from './compare-sort-values.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Comparator as SortComparator } from './comparator.js';
@@ -13,13 +13,13 @@ interface UniqueRowsRequest {
   readonly rows: readonly string[];
 }
 
+const EQUAL_ORDER = 0;
+
 /** Compares and deduplicates sort rows by primary keys and value modes. */
 export class ValueOrder {
   private readonly comparator: Ro<SortComparator>;
 
   private readonly values: Ro<CompareSortValues>;
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(comparator: Ro<SortComparator>, values: Ro<CompareSortValues>) {
     this.comparator = comparator;
@@ -40,7 +40,7 @@ export class ValueOrder {
     input: Ro<SortInput>,
     keys: Ro<SortKeySpec[]> | undefined,
   ): number {
-    const hasKeys: boolean = typeof keys !== 'undefined' && keys.length > this.zero;
+    const hasKeys: boolean = typeof keys !== 'undefined' && keys.length > CollectionSizes.empty;
     const request: SortCompareRequest = {
       input,
       keys,
@@ -48,7 +48,7 @@ export class ValueOrder {
       right,
     };
     const primary: number = this.comparePrimary(request);
-    if (primary !== this.zero) {
+    if (primary !== EQUAL_ORDER) {
       return hasKeys ? primary : this.comparator.applyReverse(primary, input);
     }
     return this.comparator.compareWholeLine(
@@ -94,11 +94,11 @@ export class ValueOrder {
         spec,
         input,
       );
-      if (value !== this.zero) {
+      if (value !== EQUAL_ORDER) {
         return value;
       }
     }
-    return this.zero;
+    return EQUAL_ORDER;
   }
 
   private comparePrimary(request: Ro<SortCompareRequest>): number {
@@ -108,7 +108,7 @@ export class ValueOrder {
       left,
       right,
     } = request;
-    if (typeof keys !== 'undefined' && keys.length > this.zero) {
+    if (typeof keys !== 'undefined' && keys.length > CollectionSizes.empty) {
       return this.compareKeys(
         left,
         right,
@@ -143,8 +143,8 @@ export class ValueOrder {
       input,
       spec,
     );
-    if (value === this.zero) {
-      return this.zero;
+    if (value === EQUAL_ORDER) {
+      return EQUAL_ORDER;
     }
     return ValueOrder.reverseFor(spec, input) ? -value : value;
   }
@@ -159,7 +159,7 @@ export class ValueOrder {
           keys: request.keys,
           left: previous,
           right: row,
-        }) !== this.zero;
+        }) !== EQUAL_ORDER;
       if (differs) {
         unique.push(row);
       }

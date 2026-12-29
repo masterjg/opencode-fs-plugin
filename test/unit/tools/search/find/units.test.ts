@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { EvalFindExpression } from '@/tools/search/find/expressions/eval-find-expression.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
@@ -9,77 +8,92 @@ import { statViewSupport } from '@support/fs/stat-view-support.js';
 
 const TMPFS_MAGIC = 0x01021994;
 const UNKNOWN_MAGIC = 0x1234;
-const TWO_POINT_FIVE = 2.5;
+const FRACTIONAL_SIZE_QUANTITY = 2.5;
+const FAKE_AVAILABLE_BLOCKS = 0;
+const FAKE_FREE_BLOCKS = 0;
+const FAKE_TOTAL_BLOCKS = 0;
+const FAKE_BLOCK_SIZE = 0;
+const FAKE_FREE_INODES = 0;
+const FAKE_TOTAL_INODES = 0;
+const FAKE_FRAGMENT_SIZE = 0;
+const POSITIVE_SIGN = 1;
+const NEGATIVE_SIGN = -1;
+const EXACT_SIGN = 0;
+const LOWER_ACTUAL_VALUE = 0;
+const MATCHING_ACTUAL_VALUE = 1;
+const HIGHER_ACTUAL_VALUE = 2;
+const EXPECTED_COMPARISON_VALUE = 1;
+const INODE_OFFSET = 1;
 const FAKE_STATS_FS = {
-  bavail: Digits.zero,
-  bfree: Digits.zero,
-  blocks: Digits.zero,
-  bsize: Digits.zero,
-  ffree: Digits.zero,
-  files: Digits.zero,
-  frsize: Digits.zero,
+  bavail: FAKE_AVAILABLE_BLOCKS,
+  bfree: FAKE_FREE_BLOCKS,
+  blocks: FAKE_TOTAL_BLOCKS,
+  bsize: FAKE_BLOCK_SIZE,
+  ffree: FAKE_FREE_INODES,
+  files: FAKE_TOTAL_INODES,
+  frsize: FAKE_FRAGMENT_SIZE,
   type: TMPFS_MAGIC,
 };
 
 it('parses signed numeric expressions', (): void => {
   const matcher = new SignedNumberMatcher();
-  expect(matcher.split('+5')).toEqual({ body: '5', sign: Digits.one });
-  expect(matcher.split('-5')).toEqual({ body: '5', sign: -Digits.one });
-  expect(matcher.split('5')).toEqual({ body: '5', sign: Digits.zero });
+  expect(matcher.split('+5')).toEqual({ body: '5', sign: POSITIVE_SIGN });
+  expect(matcher.split('-5')).toEqual({ body: '5', sign: NEGATIVE_SIGN });
+  expect(matcher.split('5')).toEqual({ body: '5', sign: EXACT_SIGN });
 });
 
 it('compares upper-bound signed expressions', (): void => {
   const matcher = new SignedNumberMatcher();
   expect(matcher.compare(
-    Digits.two,
-    Digits.one,
-    Digits.one,
+    HIGHER_ACTUAL_VALUE,
+    POSITIVE_SIGN,
+    EXPECTED_COMPARISON_VALUE,
   )).toBe(true);
   expect(matcher.compare(
-    Digits.one,
-    Digits.one,
-    Digits.one,
+    MATCHING_ACTUAL_VALUE,
+    POSITIVE_SIGN,
+    EXPECTED_COMPARISON_VALUE,
   )).toBe(false);
   expect(matcher.compare(
-    Digits.zero,
-    -Digits.one,
-    Digits.one,
+    LOWER_ACTUAL_VALUE,
+    NEGATIVE_SIGN,
+    EXPECTED_COMPARISON_VALUE,
   )).toBe(true);
 });
 
 it('compares lower-bound signed expressions', (): void => {
   const matcher = new SignedNumberMatcher();
   expect(matcher.compare(
-    Digits.one,
-    -Digits.one,
-    Digits.one,
+    MATCHING_ACTUAL_VALUE,
+    NEGATIVE_SIGN,
+    EXPECTED_COMPARISON_VALUE,
   )).toBe(false);
   expect(matcher.compare(
-    Digits.one,
-    Digits.zero,
-    Digits.one,
+    MATCHING_ACTUAL_VALUE,
+    EXACT_SIGN,
+    EXPECTED_COMPARISON_VALUE,
   )).toBe(true);
   expect(matcher.compare(
-    Digits.two,
-    Digits.zero,
-    Digits.one,
+    HIGHER_ACTUAL_VALUE,
+    EXACT_SIGN,
+    EXPECTED_COMPARISON_VALUE,
   )).toBe(false);
 });
 
 it('matches decimal numeric expressions', (): void => {
   const matcher = new SignedNumberMatcher();
   expect(matcher.matches(
-    TWO_POINT_FIVE,
+    FRACTIONAL_SIZE_QUANTITY,
     '2',
     true,
   )).toBe(true);
   expect(matcher.matches(
-    TWO_POINT_FIVE,
+    FRACTIONAL_SIZE_QUANTITY,
     '2',
     false,
   )).toBe(false);
   expect(matcher.matches(
-    TWO_POINT_FIVE,
+    FRACTIONAL_SIZE_QUANTITY,
     '+2',
     false,
   )).toBe(true);
@@ -159,7 +173,7 @@ it('evaluates same-file predicates', async (): Promise<void> => {
     })).toBe(true);
     expect(expressions.ownerMatches(stats, {
       ...base,
-      samefile: { dev: stats.dev, ino: stats.ino + Digits.one },
+      samefile: { dev: stats.dev, ino: stats.ino + INODE_OFFSET },
     })).toBe(false);
     expect(expressions.ownerMatches(stats, { ...base, gid: null })).toBe(false);
   });

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+
+const EXPECTED_LINE_COUNT = 2;
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { SedTool } from '@/tools/text/transform/sed-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
@@ -15,7 +16,7 @@ it('transforms stdin scripts and quiet mode', async (): Promise<void> => {
       textToolSupport.stdin('a a\n'),
     );
     expect(textToolSupport.text(scripted)).toBe('b b\n');
-    expect(scripted.metadata).toEqual({ lines: Digits.two });
+    expect(scripted.metadata).toEqual({ lines: EXPECTED_LINE_COUNT });
     const quiet = await textToolSupport.run(
       tool,
       ctx,

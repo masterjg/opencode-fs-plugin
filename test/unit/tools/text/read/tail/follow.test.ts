@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { BufferSlicer as TailBufferSlicer } from '@/tools/text/read/tail/buffer-slicer.js';
 import { Follower as TailFollower } from '@/tools/text/read/tail/follower.js';
@@ -8,11 +8,15 @@ import { tailFollowSupport } from '@support/tools/text/tail-follow-support.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
+const EMPTY_FILE_SIZE = 0;
 const FOUR_BYTES = 4;
+const SHRINK_BYTE_COUNT = 3;
+const SINGLE_LINE_COUNT = 1;
+const TRAILING_BYTE_COUNT = 2;
 
 it('follows existing files until the deadline', async (): Promise<void> => {
   const outcome = await tailFollowSupport.run({
-    lines: Digits.one,
+    lines: SINGLE_LINE_COUNT,
     now: tailFollowSupport.lateClock(),
     path: 'log.txt',
     write: 'one\ntwo\n',
@@ -27,12 +31,12 @@ it('follows missing files through create-target resolution', async (): Promise<v
     path: 'missing.txt',
   });
   expect(textToolSupport.text(outcome.result)).toBe('');
-  expect(outcome.active.permission.requests).toHaveLength(Digits.one);
+  expect(outcome.active.permission.requests).toHaveLength(CollectionSizes.single);
 });
 
 it('appends grown data and stops at the byte cap', async (): Promise<void> => {
   const outcome = await tailFollowSupport.run({
-    bytes: Digits.two,
+    bytes: TRAILING_BYTE_COUNT,
     fsOverrides: tailFollowSupport.readFile('ab'),
     maxBytes: FOUR_BYTES,
     path: 'data.txt',
@@ -43,9 +47,9 @@ it('appends grown data and stops at the byte cap', async (): Promise<void> => {
 
 it('resets the offset when the file shrinks', async (): Promise<void> => {
   const outcome = await tailFollowSupport.run({
-    bytes: Digits.three,
-    fsOverrides: tailFollowSupport.statSize(Digits.three),
-    maxBytes: Digits.three,
+    bytes: SHRINK_BYTE_COUNT,
+    fsOverrides: tailFollowSupport.statSize(SHRINK_BYTE_COUNT),
+    maxBytes: SHRINK_BYTE_COUNT,
     path: 'shrink.txt',
     write: 'abcde',
   });
@@ -55,8 +59,8 @@ it('resets the offset when the file shrinks', async (): Promise<void> => {
 it('stops when the abort signal fires during a poll', async (): Promise<void> => {
   const controller = new AbortController();
   const outcome = await tailFollowSupport.run({
-    bytes: Digits.two,
-    fsOverrides: tailFollowSupport.abortOnStat(controller, Digits.zero),
+    bytes: TRAILING_BYTE_COUNT,
+    fsOverrides: tailFollowSupport.abortOnStat(controller, EMPTY_FILE_SIZE),
     path: 'abort.txt',
     signal: controller.signal,
     write: 'abc',
@@ -82,13 +86,13 @@ it('honors follow headers and early aborts', async (): Promise<void> => {
       signal: controller.signal,
     });
     const verbose = await follower.output(ctx, target, {
-      count: Digits.one,
+      count: SINGLE_LINE_COUNT,
       input: { verbose: true },
     });
     expect(verbose.map((part: Buf): string => part.toString('utf8')))
       .toEqual(['==> log.txt <==\n', '']);
     const quiet = await follower.output(ctx, target, {
-      count: Digits.one,
+      count: SINGLE_LINE_COUNT,
       input: { quiet: true, verbose: true },
     });
     expect(quiet.map((part: Buf): string => part.toString('utf8'))).toEqual(['']);

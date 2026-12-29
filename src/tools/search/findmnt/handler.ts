@@ -1,5 +1,6 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { Filter as FindmntFilter } from '@/tools/search/findmnt/filter.js';
 import type { Input as FindmntInput } from '@/tools/search/findmnt/input.js';
 import { TableFormatter as FindmntTableFormatter } from '@/tools/search/findmnt/table-formatter.js';
@@ -23,19 +24,17 @@ export class Handler implements ToolHandler<FindmntInput> {
 
   private readonly rowsFilter: FindmntFilter = new FindmntFilter();
 
-  private readonly zero: number = Digits.zero;
-
   /** Executes one findmnt request and returns newline-terminated rows. */
   public async execute(ctx: Ro<RunContext>, input: Ro<FindmntInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const text: string = await this.reader.read(ctx.runtime);
     const rows: MountInfo[] = this.rowsFilter.filter(this.rowsOf(text), input);
     const lines: string[] = this.lines(rows, input.noHeader ?? false);
-    const output: string = lines.length > this.zero ? `${lines.join('\n')}\n` : '';
+    const output: string = lines.length > CollectionSizes.empty ? `${lines.join('\n')}\n` : '';
     return this.results.text(
       output,
       { mounts: rows.length },
-      Digits.zero,
+      ExitCodes.success,
     );
   }
 
@@ -48,7 +47,7 @@ export class Handler implements ToolHandler<FindmntInput> {
   /** Parses non-empty mountinfo lines into rows. */
   private rowsOf(text: string): MountInfo[] {
     return text.split('\n')
-      .filter((line: string): boolean => line.length > this.zero)
+      .filter((line: string): boolean => line.length > CollectionSizes.empty)
       .map((line: string): MountInfo => this.parser.parse(line));
   }
 }

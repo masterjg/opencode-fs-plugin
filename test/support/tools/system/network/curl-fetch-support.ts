@@ -1,6 +1,6 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 interface ResponseOptions {
   readonly headers?: Readonly<Record<string, string>>;
@@ -124,7 +124,7 @@ const cancelFailingRedirect = (location: string, status: number): Response => {
 
 const scripted = (responses: readonly Ro<Response>[]): ScriptedFetch => {
   const requests: FetchRecord[] = [];
-  let index = 0;
+  let index: number = SequenceIndexes.first;
   const fetch: Runtime['fetch'] = async (
     input: unknown,
     init?: Ro<FetchInitView>,
@@ -140,7 +140,7 @@ const scripted = (responses: readonly Ro<Response>[]): ScriptedFetch => {
     if (typeof response === 'undefined') {
       throw new Error('no scripted response');
     }
-    index += Digits.one;
+    index += SequenceIndexes.next;
     return response;
   };
   return { fetch, requests };

@@ -3,7 +3,7 @@ import { ApplyFindAction } from './traversal/apply-find-action.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildFindPatterns } from './build-find-patterns.js';
 import { CheckFindEntry } from './traversal/check-find-entry.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { Action as FindAction } from './action.js';
@@ -90,7 +90,9 @@ export class Handler implements ToolHandler<FindInput> {
       return this.results.text(rendered.join(''), { found: rendered.length });
     }
     const separator: string = input.print0 ?? false ? '\0' : '\n';
-    const content: string = rendered.length === Digits.zero ? '' : `${rendered.join(separator)}${separator}`;
+    const content: string = rendered.length === CollectionSizes.empty
+      ? ''
+      : `${rendered.join(separator)}${separator}`;
     return this.results.text(content, { found: rendered.length });
   }
 

@@ -1,12 +1,13 @@
 import type { Options as DateOptions } from './options.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
 const DATE_FORMAT = 'date';
-const PAD_WIDTH = Digits.two;
+const PAD_WIDTH = 2;
 const RFC_FORMAT = 'rfc';
 const UNIX_FORMAT = 'unix';
+const ZERO_OFFSET_MINUTES = 0;
 
 /** Formats a Date using the selected output style and timezone. */
 export class TextFormatter {
@@ -22,7 +23,7 @@ export class TextFormatter {
 
   public format(date: Ro<Date>, options: Ro<DateOptions>): string {
     if (options.format === UNIX_FORMAT) {
-      return `${String(Math.floor(date.getTime() / Values.thousand))}\n`;
+      return `${String(Math.floor(date.getTime() / TimeUnits.millisecondsPerSecond))}\n`;
     }
     if (options.format === RFC_FORMAT) {
       return `${date.toUTCString()}\n`;
@@ -32,11 +33,11 @@ export class TextFormatter {
 
   private localIso(date: Ro<Date>): string {
     const offset: number = -this.offsetFor(date);
-    const sign: '-' | '+' = offset >= Digits.zero ? '+' : '-';
-    const hours: string = TextFormatter.padded(Math.floor(Math.abs(offset) / Values.sixty));
-    const minutes: string = TextFormatter.padded(Math.abs(offset) % Values.sixty);
+    const sign: '-' | '+' = offset >= ZERO_OFFSET_MINUTES ? '+' : '-';
+    const hours: string = TextFormatter.padded(Math.floor(Math.abs(offset) / TimeUnits.secondsPerMinute));
+    const minutes: string = TextFormatter.padded(Math.abs(offset) % TimeUnits.secondsPerMinute);
     const year: string = String(date.getFullYear());
-    const month: string = TextFormatter.padded(date.getMonth() + Digits.one);
+    const month: string = TextFormatter.padded(date.getMonth() + SequenceIndexes.next);
     const day: string = TextFormatter.padded(date.getDate());
     const hoursText: string = TextFormatter.padded(date.getHours());
     const minutesText: string = TextFormatter.padded(date.getMinutes());

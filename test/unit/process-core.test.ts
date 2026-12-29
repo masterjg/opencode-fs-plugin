@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { values as processValues } from '@support/tools/system/process/values.js';
@@ -9,6 +9,15 @@ import { ProcessReader as ProcProcessReader } from '@/core/process/proc/process-
 import { StatLineParser as ProcStatLineParser } from '@/core/process/proc/stat-line-parser.js';
 import { SignalCatalog } from '@/core/process/signal-catalog.js';
 import { starterRow } from '@support/tools/system/process/starter-row.js';
+
+const PARENT_PID = 1;
+const THREAD_COUNT = 4;
+const ROOT_UID = 0;
+const EMPTY_BUFFER_BYTES = CollectionSizes.empty;
+const CLAMP_CONCURRENCY = 0;
+const LIST_CONCURRENCY = 2;
+const EXPECTED_PROCESS_COUNT = 2;
+const ABORT_CONCURRENCY = CollectionSizes.single;
 
 const PASSWD_CONFIG = {
   passwd: 'badline\nmarius:x:1000:1000::/home/marius:/bin/bash\n',
@@ -61,11 +70,11 @@ it('parses stat rows and command lines', (): void => {
     comm: 'a b',
     command: 'node test',
     pid: processValues.pidMain,
-    ppid: Digits.one,
+    ppid: PARENT_PID,
     rssBytes: processValues.rssBytes,
     startTime: processValues.startTimeMain,
     state: 'S',
-    threads: Digits.four,
+    threads: THREAD_COUNT,
     uid: processValues.uidMain,
   });
 });
@@ -76,13 +85,13 @@ it('falls back to comm when cmdline is absent or empty', (): void => {
     processValues.pidMain,
     starterRow(processValues.pidMain, 'solo'),
     NO_VALUE,
-    Digits.zero,
+    ROOT_UID,
   )?.command).toBe('solo');
   expect(parser.parse(
     processValues.pidMain,
     starterRow(processValues.pidMain, 'empty'),
-    Buffer.alloc(Digits.zero),
-    Digits.zero,
+    Buffer.alloc(EMPTY_BUFFER_BYTES),
+    ROOT_UID,
   )?.command).toBe('empty');
 });
 
@@ -92,19 +101,19 @@ it('rejects malformed stat rows', (): void => {
     processValues.pidMain,
     'no parentheses',
     NO_VALUE,
-    Digits.zero,
+    ROOT_UID,
   )).toBeUndefined();
   expect(parser.parse(
     processValues.pidMain,
     '7 )broken(',
     NO_VALUE,
-    Digits.zero,
+    ROOT_UID,
   )).toBeUndefined();
   expect(parser.parse(
     processValues.pidMain,
     '7 (short) S 1',
     NO_VALUE,
-    Digits.zero,
+    ROOT_UID,
   )).toBeUndefined();
 });
 
@@ -127,13 +136,15 @@ it('lists numeric proc entries concurrently', async (): Promise<void> => {
   await procFixtureSupport.withProc(LIST_CONFIG, async (fixture): Promise<void> => {
     const reader = new ProcProcessReader(fixture.runtime, new ProcStatLineParser());
     const lister = new ProcProcessLister(fixture.runtime, reader);
-    const rows = await lister.list(Digits.zero);
+    const rows = await lister.list(CLAMP_CONCURRENCY);
     expect(rows.map((row): number => row.pid).sort((left, right): number => left - right)).toEqual([
       processValues.pidMain,
       processValues.pidSecond,
     ]);
-    expect(await lister.list(Digits.two, new AbortController().signal)).toHaveLength(Digits.two);
-    await expect(lister.list(Digits.one, AbortSignal.abort())).rejects.toMatchObject({ code: 'interrupted' });
+    expect(await lister.list(LIST_CONCURRENCY, new AbortController().signal))
+      .toHaveLength(EXPECTED_PROCESS_COUNT);
+    await expect(lister.list(ABORT_CONCURRENCY, AbortSignal.abort()))
+      .rejects.toMatchObject({ code: 'interrupted' });
   });
 });
 
@@ -158,7 +169,7 @@ it('falls back when passwd is unreadable', async (): Promise<void> => {
     processes: [],
   }, async (fixture): Promise<void> => {
     const users = new EtcPasswdUserDirectory(fixture.runtime);
-    expect(await users.nameForUid(Digits.zero)).toBe('0');
+    expect(await users.nameForUid(ROOT_UID)).toBe('0');
     await expect(users.uidFor('root')).rejects.toMatchObject({ code: 'invalid' });
   });
 });

@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { ErrorMappingMetadataReader } from './error-mapping-metadata-reader.js';
 import type { ExistingAncestor } from './existing-ancestor.js';
 import { FsError } from '../../support/errors/fs-error.js';
@@ -10,6 +10,7 @@ import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Context as SandboxContext } from '../lifecycle/context.js';
 import type { ResolveOptions as SandboxResolveOptions } from '../workspace/resolve-options.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 import type { WriteState } from '../lifecycle/write-state.js';
 
@@ -25,11 +26,7 @@ export class SymlinkAwareTargetResolver {
 
   private readonly noStats: Stats | undefined = NO_VALUE;
 
-  private readonly one: number = Digits.one;
-
   private readonly pathOps: LexicalSandboxPathOperations;
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(
     pathOps: LexicalSandboxPathOperations,
@@ -100,14 +97,14 @@ export class SymlinkAwareTargetResolver {
     return await this.resolveWriteStep(
       state,
       abs,
-      this.zero,
+      SequenceIndexes.first,
     );
   }
 
   public async resolveParent(context: Ro<SandboxContext>, target: string): Promise<ResolvedTarget> {
     const abs: string = this.pathOps.absolute(context, target);
     const { real, tail }: ExistingAncestor = await this.ancestors.resolve(context, path.dirname(abs));
-    const parent: string = tail.length > this.zero ? path.join(real, ...tail) : real;
+    const parent: string = tail.length > CollectionSizes.empty ? path.join(real, ...tail) : real;
     return this.pathOps.resolvedTarget(
       context,
       parent,
@@ -191,7 +188,7 @@ export class SymlinkAwareTargetResolver {
     return await this.resolveWriteStep(
       state,
       next,
-      hops + this.one,
+      hops + SequenceIndexes.next,
     );
   }
 }

@@ -1,13 +1,14 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
+const NUMERIC_VALUE = 1;
+
 it('extracts error codes and detects missing paths', (): void => {
   const normalizer = new ErrnoErrorNormalizer();
   expect(normalizer.code({ code: 'ENOENT' })).toBe('ENOENT');
-  expect(normalizer.code({ code: Digits.one })).toBeUndefined();
+  expect(normalizer.code({ code: NUMERIC_VALUE })).toBeUndefined();
   expect(normalizer.code(null)).toBeUndefined();
   expect(normalizer.code('ENOENT')).toBeUndefined();
   expect(normalizer.isMissing({ code: 'ENOENT' })).toBe(true);
@@ -31,9 +32,9 @@ it('formats messages for every thrown value shape', (): void => {
   expect(normalizer.message(Symbol('tag'))).toBe('tag');
   expect(normalizer.message(Symbol(NO_VALUE))).toBe('Symbol');
   expect(normalizer.message('text')).toBe('text');
-  expect(normalizer.message(Digits.one)).toBe('1');
+  expect(normalizer.message(NUMERIC_VALUE)).toBe('1');
   expect(normalizer.message(true)).toBe('true');
-  expect(normalizer.message(BigInt(Digits.one))).toBe('1');
+  expect(normalizer.message(BigInt(NUMERIC_VALUE))).toBe('1');
   expect(normalizer.message(NO_VALUE)).toBe('undefined');
 });
 

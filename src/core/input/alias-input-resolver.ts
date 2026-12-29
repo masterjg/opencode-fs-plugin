@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { ExpressionsInput } from './expressions-input.js';
 import type { FilesInput } from './files-input.js';
 import { FsError } from '../support/errors/fs-error.js';
@@ -11,14 +11,12 @@ import type { SourcesInput } from './sources-input.js';
 export class AliasInputResolver {
   private readonly absent: undefined = NO_VALUE;
 
-  private readonly zero: number = Digits.zero;
-
   public directoryPaths(input: Ro<PathInput>): string[] {
     if (typeof input.path !== 'undefined' && typeof input.paths !== 'undefined') {
       throw new FsError('mkdir accepts path or paths, not both', 'invalid');
     }
     const paths: string[] | undefined = this.aliasList(input.path, input.paths);
-    if (typeof paths === 'undefined' || paths.length === this.zero) {
+    if (typeof paths === 'undefined' || paths.length === CollectionSizes.empty) {
       throw new FsError('mkdir needs path or paths', 'invalid');
     }
     return [...paths];
@@ -41,7 +39,7 @@ export class AliasInputResolver {
 
   public requiredPaths(input: Ro<PathInput>, tool: string): string[] {
     const paths: string[] | undefined = this.aliasList(input.path, input.paths);
-    if (typeof paths === 'undefined' || paths.length === this.zero) {
+    if (typeof paths === 'undefined' || paths.length === CollectionSizes.empty) {
       throw new FsError(`${tool} needs paths: [...]`, 'invalid');
     }
     return [...paths];

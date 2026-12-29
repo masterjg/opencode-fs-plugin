@@ -1,6 +1,6 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Input as HeadInput } from './input.js';
 import { RangeSelector as HeadRangeSelector } from './range-selector.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
@@ -26,7 +26,7 @@ export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<H
     if (input.quiet ?? false) {
       return false;
     }
-    return count > Digits.one || (input.verbose ?? false);
+    return count > CollectionSizes.single || (input.verbose ?? false);
   }
 
   public async execute(
@@ -53,7 +53,7 @@ export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<H
     input: Ro<HeadInput>,
     io: Ro<IO>,
   ): Promise<Buffer[]> {
-    if (targets.length === Digits.zero) {
+    if (targets.length === CollectionSizes.empty) {
       const stream: Ro<AsyncIterable<Buffer>> = this.stream.inputStream([], io.stdin);
       return [await this.selector.select(stream, input)];
     }

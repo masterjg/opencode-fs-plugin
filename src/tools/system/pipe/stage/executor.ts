@@ -1,8 +1,9 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Input as PipeStageInput } from '@/tools/system/pipe/stage/input.js';
 import type { Outcome as PipeStageOutcome } from '@/tools/system/pipe/stage/outcome.js';
@@ -27,8 +28,6 @@ export class Executor {
 
   private readonly resolver: PipeStageToolResolver = new PipeStageToolResolver();
 
-  private readonly zero: number = Digits.zero;
-
   public constructor(catalog: PipeToolRegistry) {
     this.catalog = catalog;
   }
@@ -37,6 +36,15 @@ export class Executor {
     return {
       ...ctx,
       permission: ctx.permissionFor(`fs_${tool.name}`),
+    };
+  }
+
+  private static summary(tool: string, data: Buf | undefined, result: Ro<ToolResult>): PipeStageSummary {
+    return {
+      bytesIn: typeof data === 'undefined' ? CollectionSizes.empty : data.length,
+      bytesOut: result.stdout.length,
+      exitCode: result.exitCode ?? ExitCodes.success,
+      tool,
     };
   }
 
@@ -63,20 +71,11 @@ export class Executor {
     );
     return {
       stdout: result.stdout,
-      summary: this.summary(
+      summary: Executor.summary(
         stage.tool,
         data,
         result,
       ),
-    };
-  }
-
-  private summary(tool: string, data: Buf | undefined, result: Ro<ToolResult>): PipeStageSummary {
-    return {
-      bytesIn: typeof data === 'undefined' ? this.zero : data.length,
-      bytesOut: result.stdout.length,
-      exitCode: result.exitCode ?? this.zero,
-      tool,
     };
   }
 }

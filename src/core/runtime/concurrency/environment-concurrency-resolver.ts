@@ -1,6 +1,6 @@
 import * as os from 'node:os';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Resolver as ConcurrencyResolver } from './resolver.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../runtime.js';
@@ -17,18 +17,18 @@ export class EnvironmentConcurrencyResolver implements ConcurrencyResolver {
     const raw: string | undefined = this.runtime.env.OPENCODE_FS_CONCURRENCY;
     if (typeof raw !== 'undefined') {
       const parsed: number = Number(raw);
-      if (Number.isInteger(parsed) && parsed > Digits.zero) {
+      if (Number.isInteger(parsed) && parsed > CollectionSizes.empty) {
         return parsed;
       }
     }
-    return Math.max(Digits.one, os.availableParallelism());
+    return Math.max(CollectionSizes.single, os.availableParallelism());
   }
 
   public resolve(value: unknown): number {
     if (typeof value === 'undefined') {
       return this.auto();
     }
-    if (typeof value !== 'number' || !Number.isInteger(value) || value < Digits.one) {
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < CollectionSizes.single) {
       throw new FsError('concurrency must be a positive integer.', 'invalid');
     }
     return value;

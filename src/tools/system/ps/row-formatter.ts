@@ -1,11 +1,15 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { ColumnSpec as PsColumnSpec } from '@/tools/system/ps/column-spec.js';
 import type { Row as PsRow } from '@/tools/system/ps/row.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const ALIGN_LEFT = 'left';
 const ALIGN_RIGHT = 'right';
+const COMMAND_COLUMN_WIDTH = 0;
+const PID_COLUMN_WIDTH = 6;
+const PPID_COLUMN_WIDTH = 6;
+const RSS_COLUMN_WIDTH = 10;
+const STAT_COLUMN_WIDTH = 4;
+const USER_COLUMN_WIDTH = 10;
 
 /** Formats process rows and headers into aligned table lines. */
 export class RowFormatter {
@@ -16,37 +20,37 @@ export class RowFormatter {
       align: ALIGN_RIGHT,
       header: 'PID',
       value: (row: Ro<PsRow>): string => String(row.pid),
-      width: Digits.six,
+      width: PID_COLUMN_WIDTH,
     },
     {
       align: ALIGN_RIGHT,
       header: 'PPID',
       value: (row: Ro<PsRow>): string => String(row.ppid),
-      width: Digits.six,
+      width: PPID_COLUMN_WIDTH,
     },
     {
       align: ALIGN_LEFT,
       header: 'USER',
       value: (row: Ro<PsRow>): string => row.user,
-      width: Values.ten,
+      width: USER_COLUMN_WIDTH,
     },
     {
       align: ALIGN_LEFT,
       header: 'STAT',
       value: (row: Ro<PsRow>): string => row.state,
-      width: Digits.four,
+      width: STAT_COLUMN_WIDTH,
     },
     {
       align: ALIGN_RIGHT,
       header: 'RSS',
       value: (row: Ro<PsRow>): string => String(row.rssBytes),
-      width: Values.ten,
+      width: RSS_COLUMN_WIDTH,
     },
     {
       align: ALIGN_LEFT,
       header: 'COMMAND',
       value: (row: Ro<PsRow>): string => row.command,
-      width: Digits.zero,
+      width: COMMAND_COLUMN_WIDTH,
     },
   ];
 

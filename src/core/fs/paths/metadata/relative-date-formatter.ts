@@ -1,12 +1,9 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '../../../support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
-const RECENT_WINDOW_MS: number = Values.oneHundredEightyThree
-  * Values.twentyFour
-  * Values.sixty
-  * Values.sixty
-  * Values.thousand;
+const DATE_PART_WIDTH: number = 2;
+const HALF_YEAR_DAYS: number = 183;
+const RECENT_WINDOW_MS: number = HALF_YEAR_DAYS * TimeUnits.millisecondsPerDay;
 const MONTH_LOCALE = 'en-US';
 const MONTH_FORMAT: Intl.DateTimeFormatOptions['month'] = 'short';
 
@@ -16,7 +13,7 @@ export class RelativeDateFormatter {
 
   private readonly monthFormat: Intl.DateTimeFormatOptions['month'] = MONTH_FORMAT;
 
-  private readonly padWidth: number = Digits.two;
+  private readonly padWidth: number = DATE_PART_WIDTH;
 
   private readonly recentWindow: number = RECENT_WINDOW_MS;
 

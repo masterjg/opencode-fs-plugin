@@ -1,83 +1,66 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { FieldRecord as CpioFieldRecord } from './field-record.js';
+import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
 import type { Fields as CpioHeaderFields } from '../header/fields.js';
+import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import type { Radix as CpioRadix } from './radix.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NumberCpioFieldParser } from './number-cpio-field-parser.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 
-const FIELD_WIDTH = 8;
-const NINE = 9;
-const ELEVEN = 11;
-const HEADER_LENGTH = 110;
-const MAGIC_END = 6;
-const NAME_INDEX = 11;
-const MODE_INDEX = 1;
-const HEX_F000 = 0xf000;
-const OCTAL_170000 = 0o170000;
+const CHECK_FIELD_INDEX = 12;
+const DEVICE_MAJOR_FIELD_INDEX = 7;
+const DEVICE_MINOR_FIELD_INDEX = 8;
+const HEX_FILE_TYPE_MASK = 0xf000;
+const INODE_FIELD_INDEX = 0;
+const LINK_COUNT_FIELD_INDEX = 4;
+const NAME_TERMINATOR_BYTE = 0;
 const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;
+const SPECIAL_DEVICE_MAJOR_FIELD_INDEX = 9;
+const SPECIAL_DEVICE_MINOR_FIELD_INDEX = 10;
 
 /** Parses cpio numeric field records and chooses hexadecimal or octal radix. */
 export class FieldRecordParser {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
-  private readonly eight: typeof Digits.eight = Digits.eight;
-
-  private readonly eleven: number = ELEVEN;
-
   private readonly fields: NumberCpioFieldParser = new NumberCpioFieldParser();
 
-  private readonly fieldWidth: number = FIELD_WIDTH;
+  private readonly fieldWidth: number = CpioHeaderLayout.fieldWidth;
 
-  private readonly headerLength: number = HEADER_LENGTH;
+  private readonly headerLength: number = CpioHeaderLayout.headerLength;
 
-  private readonly hexMask: number = HEX_F000;
+  private readonly magicLength: number = CpioHeaderLayout.magicLength;
 
-  private readonly magicEnd: number = MAGIC_END;
-
-  private readonly modeIndex: number = MODE_INDEX;
-
-  private readonly nameIndex: number = NAME_INDEX;
-
-  private readonly nine: number = NINE;
+  private readonly nameTerminatorLength: number = CpioHeaderLayout.nameTerminatorLength;
 
   private readonly octalField: RegExp = OCTAL_FIELD;
 
-  private readonly octalMask: number = OCTAL_170000;
-
-  private readonly one: number = Digits.one;
-
-  private readonly sixteen: typeof Values.sixteen = Values.sixteen;
-
-  private readonly zero: number = Digits.zero;
-
   public nameFits(data: Buf, offset: number, size: number): boolean {
     const start: number = offset + this.headerLength;
-    return size >= this.one
+    return size >= this.nameTerminatorLength
       && start + size <= data.length
-      && data[start + size - this.one] === this.zero;
+      && data[start + size - this.nameTerminatorLength] === NAME_TERMINATOR_BYTE;
   }
 
   public parse(data: Buf, offset: number, preferred?: CpioRadix): CpioFieldRecord {
     const radix: CpioRadix = preferred ?? this.detectRadix(data, offset);
     const read = this.fieldReader(data, offset);
     const fields: CpioHeaderFields = [
-      read(radix, Digits.zero),
-      read(radix, Digits.one),
-      read(radix, Digits.two),
-      read(radix, Digits.three),
-      read(radix, Digits.four),
-      read(radix, Digits.five),
-      read(radix, Digits.six),
-      read(radix, Digits.seven),
-      read(radix, Digits.eight),
-      read(radix, this.nine),
-      read(radix, Values.ten),
-      read(radix, this.eleven),
-      read(radix, Values.twelve),
+      read(radix, INODE_FIELD_INDEX),
+      read(radix, CpioHeaderLayout.modeFieldIndex),
+      read(radix, CpioHeaderLayout.userIdFieldIndex),
+      read(radix, CpioHeaderLayout.groupIdFieldIndex),
+      read(radix, LINK_COUNT_FIELD_INDEX),
+      read(radix, CpioHeaderLayout.mtimeFieldIndex),
+      read(radix, CpioHeaderLayout.fileSizeFieldIndex),
+      read(radix, DEVICE_MAJOR_FIELD_INDEX),
+      read(radix, DEVICE_MINOR_FIELD_INDEX),
+      read(radix, SPECIAL_DEVICE_MAJOR_FIELD_INDEX),
+      read(radix, SPECIAL_DEVICE_MINOR_FIELD_INDEX),
+      read(radix, CpioHeaderLayout.nameSizeFieldIndex),
+      read(radix, CHECK_FIELD_INDEX),
     ];
     return {
       fields,
@@ -89,16 +72,16 @@ export class FieldRecordParser {
     const modeText: string = this.rawField(
       data,
       offset,
-      this.modeIndex,
+      CpioHeaderLayout.modeFieldIndex,
     );
-    const hexMode: number = this.fields.parse(modeText, this.sixteen);
-    if (this.bitwise.and(hexMode, this.hexMask) !== this.zero) {
-      return this.sixteen;
+    const hexMode: number = this.fields.parse(modeText, NumberRadices.hexadecimal);
+    if (this.bitwise.and(hexMode, HEX_FILE_TYPE_MASK) !== CpioHeaderDefaults.absentMode) {
+      return NumberRadices.hexadecimal;
     }
-    const octalMode: number = this.fields.parse(modeText, this.eight);
-    if (hexMode !== this.zero || octalMode !== this.zero) {
-      if (this.bitwise.and(octalMode, this.octalMask) !== this.zero) {
-        return this.eight;
+    const octalMode: number = this.fields.parse(modeText, NumberRadices.octal);
+    if (hexMode !== CpioHeaderDefaults.absentMode || octalMode !== CpioHeaderDefaults.absentMode) {
+      if (this.bitwise.and(octalMode, CpioHeaderLayout.octalFileTypeMask) !== CpioHeaderDefaults.absentMode) {
+        return NumberRadices.octal;
       }
       throw new FsError('Invalid cpio mode field.', 'archive');
     }
@@ -121,8 +104,11 @@ export class FieldRecordParser {
 
   private rawField(data: Buf, offset: number, index: number): string {
     const shift: number = index * this.fieldWidth;
-    const start: number = offset + this.magicEnd + shift;
-    const end: number = offset + this.magicEnd + this.fieldWidth + shift;
+    const start: number = offset + this.magicLength + shift;
+    const end: number = offset
+      + this.magicLength
+      + this.fieldWidth
+      + shift;
     return data.subarray(start, end).toString('ascii');
   }
 
@@ -130,25 +116,25 @@ export class FieldRecordParser {
     const nameText: string = this.rawField(
       data,
       offset,
-      this.nameIndex,
+      CpioHeaderLayout.nameSizeFieldIndex,
     );
-    const hexName: number = this.fields.parse(nameText, this.sixteen);
+    const hexName: number = this.fields.parse(nameText, NumberRadices.hexadecimal);
     if (this.nameFits(
       data,
       offset,
       hexName,
     )) {
-      return this.sixteen;
+      return NumberRadices.hexadecimal;
     }
     const octalName: number | undefined = this.octalField.test(nameText)
-      ? Number.parseInt(nameText, this.eight)
+      ? Number.parseInt(nameText, NumberRadices.octal)
       : NO_VALUE;
     if (typeof octalName !== 'undefined' && this.nameFits(
       data,
       offset,
       octalName,
     )) {
-      return this.eight;
+      return NumberRadices.octal;
     }
     throw new FsError('Truncated cpio name.', 'archive');
   }

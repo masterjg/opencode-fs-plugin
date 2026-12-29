@@ -1,23 +1,28 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
 
-const HEX_FFFFFFFF = 0xffffffff;
+const MAXIMUM_CPIO_FIELD_VALUE = 0xffffffff;
+const MINIMUM_CPIO_FIELD_VALUE = 0;
 
 /** Formats cpio fields as eight-digit uppercase-free hexadecimal text. */
 export class HexFieldFormatter {
-  private readonly maximum: number = HEX_FFFFFFFF;
+  private readonly fieldRadix: number = NumberRadices.hexadecimal;
 
-  private readonly minimum: number = Digits.zero;
+  private readonly fieldWidth: number = CpioHeaderLayout.fieldWidth;
 
-  private readonly radix: number = Values.sixteen;
+  private readonly maximumFieldValue: number = MAXIMUM_CPIO_FIELD_VALUE;
 
-  private readonly width: number = Digits.eight;
+  private readonly minimumFieldValue: number = MINIMUM_CPIO_FIELD_VALUE;
 
   public format(value: number): string {
-    if (!Number.isInteger(value) || value < this.minimum || value > this.maximum) {
+    if (
+      !Number.isInteger(value)
+      || value < this.minimumFieldValue
+      || value > this.maximumFieldValue
+    ) {
       throw new FsError(`cpio field out of range: ${String(value)}`, 'invalid');
     }
-    return value.toString(this.radix).padStart(this.width, '0');
+    return value.toString(this.fieldRadix).padStart(this.fieldWidth, '0');
   }
 }

@@ -1,5 +1,4 @@
 import { constants as fsConstants, type Stats } from 'node:fs';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -12,6 +11,7 @@ import type { Input as TruncateInput } from './input.js';
 import { SizeParser as TruncateSizeParser } from './size-parser.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
+const MINIMUM_FILE_SIZE = 0;
 const OPEN_FLAGS: number = fsConstants.O_WRONLY + fsConstants.O_NOFOLLOW;
 
 /** Runtime-backed truncate path resolver, sizer, and file operation. */
@@ -78,7 +78,7 @@ export class FileOperator extends RuntimePathOperator {
       referenceSize,
       input.size,
     );
-    if (desired < Digits.zero) {
+    if (desired < MINIMUM_FILE_SIZE) {
       throw new FsError(`Size is negative: ${String(desired)}`, 'invalid');
     }
     return desired;

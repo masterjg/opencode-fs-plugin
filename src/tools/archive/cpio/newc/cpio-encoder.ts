@@ -1,28 +1,32 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
+import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import { FourByteCpioPadding } from '../records/four-byte-cpio-padding.js';
 import { CpioHeaderEncoder as NewcCpioHeaderEncoder } from './cpio-header-encoder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 
-const HEADER_LENGTH = 110;
+const ABSENT_CHECKSUM = 0;
+const ABSENT_DEVICE_NUMBER = 0;
+const ABSENT_INODE = 0;
+const FIRST_MEMBER_INODE = 1;
+const PADDING_FILL_BYTE = 0;
+const REGULAR_FILE_LINK_COUNT = 1;
 const TRAILER_NAME = 'TRAILER!!!\0';
 
 /** Encodes cpio members and a trailer into a GNU-padded newc archive. */
 export class CpioEncoder {
-  private readonly headerLength: number = HEADER_LENGTH;
+  private readonly absentChecksum: number = ABSENT_CHECKSUM;
+
+  private readonly absentDeviceNumber: number = ABSENT_DEVICE_NUMBER;
 
   private readonly headers: NewcCpioHeaderEncoder;
 
-  private readonly one: number = Digits.one;
-
   private readonly padding: FourByteCpioPadding = new FourByteCpioPadding();
 
-  private readonly thousand: number = Values.thousand;
-
   private readonly trailerName: Buffer = Buffer.from(TRAILER_NAME, 'utf8');
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(headers: NewcCpioHeaderEncoder = new NewcCpioHeaderEncoder()) {
     this.headers = headers;
@@ -30,10 +34,10 @@ export class CpioEncoder {
 
   public encode(entries: Ro<readonly ArchiveMember[]>, now: number = Date.now()): Buffer {
     const chunks: Buffer[] = [];
-    let inode: number = this.one;
+    let inode: number = FIRST_MEMBER_INODE;
     for (const entry of entries) {
       chunks.push(...this.memberChunks(entry, inode));
-      inode += this.one;
+      inode += SequenceIndexes.next;
     }
     chunks.push(...this.trailerChunks(now));
     return Buffer.concat(chunks);
@@ -43,7 +47,7 @@ export class CpioEncoder {
     return [
       this.headers.encode(fields),
       Buffer.from(name),
-      this.pad4(this.headerLength + name.length),
+      this.pad4(CpioHeaderLayout.headerLength + name.length),
       Buffer.from(data),
       this.pad4(data.length),
     ];
@@ -56,7 +60,7 @@ export class CpioEncoder {
       entry.mode,
       entry.uid,
       entry.gid,
-      this.one,
+      REGULAR_FILE_LINK_COUNT,
       entry.mtime,
       entry.data.length,
     ];
@@ -70,33 +74,33 @@ export class CpioEncoder {
   private newcFields(head: Ro<readonly number[]>, nameSize: number): number[] {
     return [
       ...head,
-      this.zero,
-      this.zero,
-      this.zero,
-      this.zero,
+      this.absentDeviceNumber,
+      this.absentDeviceNumber,
+      this.absentDeviceNumber,
+      this.absentDeviceNumber,
       nameSize,
-      this.zero,
+      this.absentChecksum,
     ];
   }
 
   private pad4(value: number): Buffer {
-    return Buffer.alloc(this.padding.padding(value), this.zero);
+    return Buffer.alloc(this.padding.padding(value), PADDING_FILL_BYTE);
   }
 
   private trailerChunks(now: number): Buffer[] {
     const head: number[] = [
-      this.zero,
-      this.zero,
-      this.zero,
-      this.zero,
-      this.one,
-      Math.floor(now / this.thousand),
-      this.zero,
+      ABSENT_INODE,
+      CpioHeaderDefaults.absentMode,
+      CpioHeaderDefaults.absentOwnerId,
+      CpioHeaderDefaults.absentOwnerId,
+      REGULAR_FILE_LINK_COUNT,
+      Math.floor(now / TimeUnits.millisecondsPerSecond),
+      CollectionSizes.empty,
     ];
     return this.appendMember(
       this.newcFields(head, this.trailerName.length),
       this.trailerName,
-      Buffer.alloc(this.zero),
+      Buffer.alloc(CollectionSizes.empty),
     );
   }
 }

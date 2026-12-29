@@ -1,8 +1,12 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
 import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { findSupport } from '@support/tools/search/find-support.js';
+
+const DELETED_MATCH_COUNT = 4;
+const PATH_SEPARATOR_LENGTH = 1;
+const ROOT_MAX_DEPTH = 0;
 
 it('rejects incompatible action combinations', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
@@ -26,14 +30,20 @@ it('allows safe empty delete and trash actions and recursive false', async (): P
       paths: ['tree'],
       print0: false,
     });
-    expect(emptyDelete.metadata).toMatchObject({ action: 'delete', found: Digits.zero });
+    expect(emptyDelete.metadata).toMatchObject({
+      action: 'delete',
+      found: CollectionSizes.empty,
+    });
     expect(emptyDelete.metadata.removed).toEqual([]);
     const emptyTrash = await findSupport.invoke(fixture, {
       action: 'trash',
       name: 'none',
       paths: ['tree'],
     });
-    expect(emptyTrash.metadata).toMatchObject({ action: 'trash', found: Digits.zero });
+    expect(emptyTrash.metadata).toMatchObject({
+      action: 'trash',
+      found: CollectionSizes.empty,
+    });
     expect(emptyTrash.metadata.trashed).toEqual([]);
   });
 });
@@ -50,10 +60,10 @@ it('deletes matched files deepest-first without removing the starting directory'
     ];
     const expected: string[] = names.map((name: string): string => findSupport.path(fixture, name));
     expect(result.metadata.action).toBe('delete');
-    expect(result.metadata.found).toBe(Digits.four);
+    expect(result.metadata.found).toBe(DELETED_MATCH_COUNT);
     expect(result.metadata.removed).toEqual(expect.arrayContaining(expected));
     await Promise.all(expected.map(async (entry: string): Promise<void> => {
-      const relative: string = entry.slice(fixture.root.length + Digits.one);
+      const relative: string = entry.slice(fixture.root.length + PATH_SEPARATOR_LENGTH);
       expect(await fixture.exists(relative)).toBe(false);
     }));
     expect(await fixture.exists('tree')).toBe(true);
@@ -82,7 +92,7 @@ it('removes matched directories only with recursive and keeps a starting directo
     expect(await fixture.exists('tree/sub/empty-dir')).toBe(false);
     const root = await findSupport.invoke(fixture, {
       action: 'delete',
-      maxDepth: Digits.zero,
+      maxDepth: ROOT_MAX_DEPTH,
       paths: ['tree'],
       recursive: true,
     });

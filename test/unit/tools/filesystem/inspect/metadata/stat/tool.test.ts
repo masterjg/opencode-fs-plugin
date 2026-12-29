@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { statSupport } from '@support/tools/filesystem/stat-support.js';
 import { StatTool } from '@/tools/filesystem/inspect/stat-tool.js';
 
@@ -26,7 +27,7 @@ it('prints default file status and asserts permission entries', async (): Promis
     expect(text).toContain('regular file');
     expect(text).toContain('Access: (');
     expect(text).toContain(' Birth: ');
-    expect(fixture.permission.requests).toHaveLength(Digits.one);
+    expect(fixture.permission.requests).toHaveLength(CollectionSizes.single);
     expect(statSupport.text(await fixture.run(tool, { path: 'alpha' }))).toContain('alpha');
   });
 });
@@ -77,7 +78,7 @@ it('prints terse rows and filesystem status', async (): Promise<void> => {
     await fixture.write('alpha', 'hello');
     const terse = statSupport.text(await fixture.run(tool, { paths: ['alpha'], terse: true }));
     const fields = terse.trim().split(' ');
-    expect(fields.at(Digits.zero)).toBe('alpha');
+    expect(fields.at(SequenceIndexes.first)).toBe('alpha');
     expect(fields).toHaveLength(FIELD_COUNT);
     const filesystem = statSupport.text(await fixture.run(tool, {
       filesystem: true,

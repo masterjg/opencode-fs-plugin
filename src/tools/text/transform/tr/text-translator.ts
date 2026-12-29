@@ -1,18 +1,26 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Input as TrInput } from './input.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 /** Translates, deletes, and squeezes tr characters using Unicode code points. */
 export class TextTranslator {
-  private readonly one: number = Digits.one;
-
   private readonly text: Ro<UnicodeTextUtilities>;
-
-  private readonly zero: number = Digits.zero;
 
   public constructor(text: Ro<UnicodeTextUtilities>) {
     this.text = text;
+  }
+
+  private static mapChar(char: string, source: readonly string[], replacement: readonly string[]): string {
+    const index: number = source.indexOf(char);
+    if (index < SequenceIndexes.first) {
+      return char;
+    }
+    const mapped: string | undefined = replacement[Math.min(
+      index,
+      replacement.length + SequenceIndexes.previous,
+    )];
+    return mapped ?? char;
   }
 
   public translate(
@@ -42,18 +50,6 @@ export class TextTranslator {
     return output;
   }
 
-  private mapChar(char: string, source: readonly string[], replacement: readonly string[]): string {
-    const index: number = source.indexOf(char);
-    if (index < this.zero) {
-      return char;
-    }
-    const mapped: string | undefined = replacement[Math.min(
-      index,
-      replacement.length - this.one,
-    )];
-    return mapped ?? char;
-  }
-
   private translateChars(
     text: string,
     source: readonly string[],
@@ -63,7 +59,7 @@ export class TextTranslator {
     let output: string = '';
     let previous: string = '';
     for (const char of this.text.codePoints(text)) {
-      const mapped: string = this.mapChar(
+      const mapped: string = TextTranslator.mapChar(
         char,
         source,
         replacement,

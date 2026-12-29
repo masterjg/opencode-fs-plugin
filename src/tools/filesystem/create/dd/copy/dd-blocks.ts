@@ -1,5 +1,6 @@
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { DdData as CopyDdData } from './dd-data.js';
 import type { Budget as DdCopyBudget } from './budget.js';
 import type { Result as DdCopyResult } from './result.js';
@@ -7,7 +8,6 @@ import type { Input as DdInput } from '../input.js';
 import type { Paths as DdPaths } from '../paths.js';
 import type { Run as DdRun } from '../run.js';
 import type { RunState as DdRunState } from '../run-state.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -33,9 +33,9 @@ export class DdBlocks {
 
   private readonly factory: SafeOutputWriterFactory = new SafeOutputWriterFactory();
 
-  private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
+  private readonly minimumSeekBytes: number = CollectionSizes.empty;
 
-  private readonly zero: number = Digits.zero;
+  private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
   /** Copies dd input blocks and writes or streams the result. */
   public async run(
@@ -109,7 +109,7 @@ export class DdBlocks {
 
   private finishStream(state: Ro<DdRunState>): DdRun {
     const chunks: Buffer[] = [...state.copied.chunks];
-    if (state.budget.seekBytes > this.zero) {
+    if (state.budget.seekBytes > this.minimumSeekBytes) {
       chunks.unshift(Buffer.alloc(state.budget.seekBytes));
     }
     return {
@@ -180,7 +180,7 @@ export class DdBlocks {
     this.signalChecker.check(ctx.signal);
     const writer: OutputWriter = this.factory.create(ctx.runtime);
     const data: Buffer = Buffer.concat(chunks);
-    const payload: Buffer = data.length > this.zero
+    const payload: Buffer = data.length > CollectionSizes.empty
       ? Buffer.concat([Buffer.alloc(seekBytes), data])
       : data;
     await writer.write(

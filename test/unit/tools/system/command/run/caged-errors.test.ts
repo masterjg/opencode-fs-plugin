@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
 import type { Child as CagedChild } from '@/tools/system/command/caged/child.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';
 import { runCagedSupport } from '@support/tools/system/command/run-caged-support.js';
 
 const ABORTED_EXIT = 130;
+const NO_SPAWNS = 0;
+const SPAWN_INCREMENT = 1;
 
 it('kills a child aborted during spawn and reports interruption', async (): Promise<void> => {
   const controller = new AbortController();
@@ -71,15 +72,15 @@ it('reports aborted spawn failures as interrupted', async (): Promise<void> => {
 it('rejects pre-aborted runs before spawning', async (): Promise<void> => {
   const early = new AbortController();
   early.abort();
-  let spawns = Digits.zero;
+  let spawns = NO_SPAWNS;
   const spawn = async (): Promise<CagedChild> => {
     await Promise.resolve();
-    spawns += Digits.one;
+    spawns += SPAWN_INCREMENT;
     return procageFixtures.fakeRun();
   };
   await expect(runCagedSupport.run(spawn, { signal: early.signal })).rejects.toMatchObject({
     code: 'interrupted',
     message: 'exec interrupted.',
   });
-  expect(spawns).toBe(Digits.zero);
+  expect(spawns).toBe(NO_SPAWNS);
 });

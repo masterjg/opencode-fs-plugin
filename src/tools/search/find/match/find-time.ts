@@ -3,10 +3,7 @@ import type { Patterns as FindPatterns } from '../patterns.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
 import type { Stats } from 'node:fs';
-import { Values } from '@/core/support/numbers/values.js';
-
-const MILLIS_PER_MINUTE: number = Values.sixty * Values.thousand;
-const MILLIS_PER_DAY: number = Values.twentyFour * Values.sixty * MILLIS_PER_MINUTE;
+import { TimeUnits } from '@/core/support/time-units.js';
 
 type TimeFieldKey = 'atimeMs' | 'birthtimeMs' | 'ctimeMs' | 'mtimeMs';
 
@@ -23,10 +20,6 @@ export class FindTime {
 
   private readonly matcher: SignedNumberMatcher = new SignedNumberMatcher();
 
-  private readonly millisPerDay: number = MILLIS_PER_DAY;
-
-  private readonly millisPerMinute: number = MILLIS_PER_MINUTE;
-
   private readonly timeFields: ReadonlyMap<string, TimeFieldKey> = TIME_FIELDS;
 
   /** Creates a time matcher using the supplied clock. */
@@ -40,12 +33,12 @@ export class FindTime {
     const days: boolean = this.windowMatches(
       elapsed,
       input.mtime,
-      this.millisPerDay,
+      TimeUnits.millisecondsPerDay,
     );
     const minutes: boolean = this.windowMatches(
       elapsed,
       input.mmin,
-      this.millisPerMinute,
+      TimeUnits.millisecondsPerMinute,
     );
     return days && minutes;
   }

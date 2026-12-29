@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { AdmissionGate as JobAdmissionGate } from '../capacity/admission-gate.js';
 import type { Manager as JobManager } from '../manager/manager.js';
@@ -96,7 +96,7 @@ export class PersistentJobManager implements JobManager {
   }
 
   private async admit(tool: string, owner: string): Promise<JobRecord> {
-    if (owner.length === Digits.zero) {
+    if (owner.length === CollectionSizes.empty) {
       throw new FsError('job owner is required.', 'invalid');
     }
     return await this.admissionGate.run(async (): Promise<JobRecord> => {

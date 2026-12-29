@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Normalizer as ErrorNormalizer } from '../support/errors/normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { Ro } from '../support/readonly/ro.js';
@@ -30,7 +30,7 @@ export class TrustedCommandPathResolver {
 
   private static isWithinRoot(root: string, candidate: string): boolean {
     const relative: string = path.relative(root, candidate);
-    if (relative.length === Digits.zero) {
+    if (relative.length === CollectionSizes.empty) {
       return true;
     }
     return relative !== '..'

@@ -1,6 +1,7 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { NO_VALUE } from '../../support/no-value.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const ROOT = '/';
 const STAR = '*';
@@ -19,10 +20,10 @@ export class RootPatternExtractor {
       return NO_VALUE;
     }
     if (resource.endsWith(STAR_STAR_SUFFIX)) {
-      return resource.slice(Digits.zero, resource.length - Digits.three);
+      return resource.slice(SequenceIndexes.first, resource.length - STAR_STAR_SUFFIX.length);
     }
     if (resource.endsWith(STAR_SUFFIX)) {
-      return resource.slice(Digits.zero, resource.length - Digits.two);
+      return resource.slice(SequenceIndexes.first, resource.length - STAR_SUFFIX.length);
     }
     return NO_VALUE;
   }
@@ -32,7 +33,7 @@ export class RootPatternExtractor {
     if (typeof prefix === 'undefined' || prefix.includes(STAR) || prefix.includes('?')) {
       return NO_VALUE;
     }
-    if (prefix.length === Digits.zero) {
+    if (prefix.length === CollectionSizes.empty) {
       return this.rootPath;
     }
     const root: string = path.resolve(prefix);

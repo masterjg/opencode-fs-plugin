@@ -1,9 +1,9 @@
 import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
 import type { Buf } from '../../support/readonly/buf.js';
 import type { ChunkWriter } from './chunk-writer.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { Ro } from '../../support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 /** Writes buffers completely by looping over partial chunk writes. */
 export class RecursiveCompleteBufferWriter {
@@ -24,7 +24,7 @@ export class RecursiveCompleteBufferWriter {
       data,
       position,
       signal,
-      Digits.zero,
+      SequenceIndexes.first,
     );
   }
 

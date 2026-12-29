@@ -1,10 +1,10 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ComputeTextDiff } from './compute-text-diff.js';
+import { DiffContext } from './diff-context.js';
 import { Directory as DiffDirectory } from './directory/directory.js';
 import { Entry as DiffDirectoryEntry } from './directory/entry.js';
 import type { Input as DiffInput } from './input.js';
 import type { Targets as DiffTargets } from './targets.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FormatDiff } from './format-diff.js';
@@ -83,7 +83,7 @@ export class Handler implements ToolHandler<DiffInput> {
         newText,
         oldText,
         right: input.right,
-        unified: input.unified ?? Digits.three,
+        unified: input.unified ?? DiffContext.unifiedLines,
       }),
     );
   }

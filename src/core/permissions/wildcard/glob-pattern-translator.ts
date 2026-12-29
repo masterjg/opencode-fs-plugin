@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
 const ROOT = '/';
@@ -32,7 +32,7 @@ export class GlobPatternTranslator {
     if (!resource.startsWith(this.root) || !resource.endsWith(this.star)) {
       return NO_VALUE;
     }
-    const segments: string[] = resource.slice(Digits.one).split(this.root);
+    const segments: string[] = resource.slice(ROOT.length).split(this.root);
     const translated: string[] = [];
     for (const segment of segments) {
       const output: string | undefined = this.segment(segment);
@@ -45,7 +45,7 @@ export class GlobPatternTranslator {
   }
 
   private segment(value: string): string | undefined {
-    if (value.length === Digits.zero || value === this.dot || value === this.dotDot) {
+    if (value.length === CollectionSizes.empty || value === this.dot || value === this.dotDot) {
       return NO_VALUE;
     }
     if (this.allStars.test(value)) {

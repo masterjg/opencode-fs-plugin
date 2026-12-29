@@ -1,7 +1,7 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { ApplySedCommand } from './apply-sed-command.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -29,10 +29,8 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
 
   private readonly transformer: ApplySedCommand = new ApplySedCommand();
 
-  private readonly zero: number = Digits.zero;
-
   private static assertInPlacePaths(input: Ro<SedInput>, paths: readonly string[]): void {
-    if ((input.inPlace ?? false) && paths.length === Digits.zero) {
+    if ((input.inPlace ?? false) && paths.length === CollectionSizes.empty) {
       throw new FsError('in-place editing requires paths.', 'invalid');
     }
   }
@@ -101,7 +99,7 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
 
   private parseScripts(input: Ro<SedInput>): SedSubstitution[] {
     const scripts: string[] = this.collectScripts(input);
-    if (scripts.length === this.zero) {
+    if (scripts.length === CollectionSizes.empty) {
       throw new FsError('sed needs script, expression, or expressions', 'invalid');
     }
     const extended: boolean = input.extendedRegexp ?? false;

@@ -1,9 +1,9 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '../../support/no-value.js';
 import type { OverlapRuleInvalidationChecker } from '../overlap-rule-invalidation-checker.js';
 import type { Rule as PermissionRule } from './rule.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { RuntimeExistingDirectoryRootFilter } from '../runtime-existing-directory-root-filter.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { SortedMinimalRootSelector } from '../sorted-minimal-root-selector.js';
 import type { ExternalActionMatcher as WildcardExternalActionMatcher } from '../wildcard/external-action-matcher.js';
 import type { GlobPatternTranslator as WildcardGlobPatternTranslator } from '../wildcard/glob-pattern-translator.js';
@@ -31,7 +31,7 @@ export class BasedExternalDirectoryPolicy {
       if (typeof target === 'undefined') {
         continue;
       }
-      const later: readonly PermissionRule[] = relevant.slice(index + Digits.one);
+      const later: readonly PermissionRule[] = relevant.slice(index + SequenceIndexes.next);
       if (later.some((candidate: Ro<PermissionRule>): boolean => invalidates(target, candidate))) {
         continue;
       }

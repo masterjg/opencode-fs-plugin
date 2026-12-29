@@ -1,9 +1,12 @@
 import { expect, it } from 'vitest';
 import { ComputeTextDiff } from '@/tools/text/compare/diff/compute-text-diff.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { FormatDiff } from '@/tools/text/compare/diff/format-diff.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
+
+const BINARY_NUL_BYTE = 0;
+const UNIFIED_CONTEXT_LINES = 3;
 
 it('classifies boundaries and builds diff results', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture): Promise<void> => {
@@ -16,19 +19,19 @@ it('classifies boundaries and builds diff results', async (): Promise<void> => {
     expect(formatter.boundaryKind(NO_VALUE)).toBe('file');
     const equal = formatter.result(true);
     expect(textToolSupport.text(equal)).toBe('');
-    expect(equal.exitCode).toBe(Digits.zero);
+    expect(equal.exitCode).toBe(ExitCodes.success);
     expect(equal.metadata).toEqual({ differences: false });
     const different = formatter.result(false, 'changed\n');
     expect(textToolSupport.text(different)).toBe('changed\n');
-    expect(different.exitCode).toBe(Digits.one);
+    expect(different.exitCode).toBe(ExitCodes.failure);
     expect(different.metadata).toEqual({ differences: true });
   });
 });
 
 it('detects binary data and normalizes text', (): void => {
   const differ = new ComputeTextDiff();
-  expect(differ.looksBinary(Buffer.from([Digits.zero]), Buffer.from('a'))).toBe(true);
-  expect(differ.looksBinary(Buffer.from('a'), Buffer.from([Digits.zero]))).toBe(true);
+  expect(differ.looksBinary(Buffer.from([BINARY_NUL_BYTE]), Buffer.from('a'))).toBe(true);
+  expect(differ.looksBinary(Buffer.from('a'), Buffer.from([BINARY_NUL_BYTE]))).toBe(true);
   expect(differ.looksBinary(Buffer.from('a'), Buffer.from('b'))).toBe(false);
   expect(differ.normalize('A B', { left: '', right: '' })).toBe('A B');
   expect(differ.normalize('A B', {
@@ -60,7 +63,7 @@ it('builds unified patches', (): void => {
     newText: 'new\n',
     oldText: 'old\n',
     right: 'right',
-    unified: Digits.three,
+    unified: UNIFIED_CONTEXT_LINES,
   });
   expect(patch).toContain('--- left');
   expect(patch).toContain('+++ right');
@@ -75,7 +78,7 @@ it('builds unified patches', (): void => {
     newText: 'Y',
     oldText: 'X',
     right: 'right',
-    unified: Digits.three,
+    unified: UNIFIED_CONTEXT_LINES,
   });
   expect(compared).toContain('-X');
   expect(compared).toContain('+Y');

@@ -1,5 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -28,7 +28,7 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
 
   private static followTarget(targets: readonly InputTarget[]): InputTarget {
     const [target] = targets;
-    if (typeof target === 'undefined' || targets.length !== Digits.one) {
+    if (typeof target === 'undefined' || targets.length !== CollectionSizes.single) {
       throw new FsError('follow requires exactly one file.', 'invalid');
     }
     return target;
@@ -68,7 +68,7 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
       ),
       signal: ctx.signal,
     });
-    if (targets.length > Digits.zero) {
+    if (targets.length > CollectionSizes.empty) {
       await ctx.permission.assert(targets.map(
         (target: Ro<InputTarget>): PermissionEntry => ({
           boundary: target.target.full,
@@ -109,11 +109,8 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
     view: Ro<TailRange>,
     io: Ro<IO>,
   ): Promise<Buffer[]> {
-    if (targets.length < Digits.one) {
-      const data: Buffer = await this.inputs.stream.collect(
-        this.inputs.stream.inputStream([], io.stdin),
-      );
-      return [this.slicer.slice(data, view)];
+    if (targets.length === CollectionSizes.empty) {
+      return [await this.readStdin(io, view)];
     }
     const header: boolean = this.selector.needsHeader(targets.length, view.input);
     return await this.mapTargetData(
@@ -125,5 +122,12 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
         view,
       ),
     );
+  }
+
+  private async readStdin(io: Ro<IO>, view: Ro<TailRange>): Promise<Buffer> {
+    const data: Buffer = await this.inputs.stream.collect(
+      this.inputs.stream.inputStream([], io.stdin),
+    );
+    return this.slicer.slice(data, view);
   }
 }

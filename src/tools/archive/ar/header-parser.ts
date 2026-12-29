@@ -1,36 +1,34 @@
 import type { Header as ArHeader } from './header.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ArHeaderLayout } from './ar-header-layout.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
+import { NumberRadices } from '@/core/support/number-radices.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const HEADER_END = '`\n';
-const NAME_WIDTH = 16;
-const MTIME_START = 16;
-const MTIME_END = 28;
-const UID_START = 28;
-const UID_END = 34;
-const GID_START = 34;
-const GID_END = 40;
-const MODE_START = 40;
-const MODE_END = 48;
-const SIZE_START = 48;
-const SIZE_END = 58;
-const HEADER_END_START = 58;
-const HEADER_END_END = 60;
+const MTIME_START = ArHeaderLayout.nameWidth;
+const MTIME_END = MTIME_START + ArHeaderLayout.timeWidth;
+const UID_START = MTIME_END;
+const UID_END = UID_START + ArHeaderLayout.idWidth;
+const GID_START = UID_END;
+const GID_END = GID_START + ArHeaderLayout.idWidth;
+const MODE_START = GID_END;
+const MODE_END = MODE_START + ArHeaderLayout.modeWidth;
+const SIZE_START = MODE_END;
+const SIZE_END = SIZE_START + ArHeaderLayout.sizeWidth;
+const HEADER_END_START = SIZE_END;
+const HEADER_END_END = ArHeaderLayout.headerLength;
 const DECIMAL_FIELD: RegExp = /^\d+$/u;
 const OCTAL_FIELD: RegExp = /^[0-7]+$/u;
-const RADIX_DECIMAL = 10;
-const RADIX_OCTAL = 8;
 const EMPTY = '';
 const TRAILING_SLASH: RegExp = /\/$/u;
-const DEFAULT_MODE = 0o644;
+const DEFAULT_MEMBER_MODE = 0o644;
+const BLANK_NUMERIC_FIELD_VALUE = 0;
 
 /** Parses Unix ar header fields with strict decimal and octal validation. */
 export class HeaderParser {
   private readonly decimalField: RegExp = DECIMAL_FIELD;
 
-  private readonly decimalRadix: number = RADIX_DECIMAL;
-
-  private readonly defaultMode: number = DEFAULT_MODE;
+  private readonly defaultMode: number = DEFAULT_MEMBER_MODE;
 
   private readonly endRange: readonly [number, number] = [HEADER_END_START, HEADER_END_END];
 
@@ -42,19 +40,13 @@ export class HeaderParser {
 
   private readonly mtimeRange: readonly [number, number] = [MTIME_START, MTIME_END];
 
-  private readonly nameWidth: number = NAME_WIDTH;
-
   private readonly octalField: RegExp = OCTAL_FIELD;
-
-  private readonly octalRadix: number = RADIX_OCTAL;
 
   private readonly sizeRange: readonly [number, number] = [SIZE_START, SIZE_END];
 
   private readonly trailingSlash: RegExp = TRAILING_SLASH;
 
   private readonly uidRange: readonly [number, number] = [UID_START, UID_END];
-
-  private readonly zero: number = Digits.zero;
 
   public parse(header: string): ArHeader {
     if (header.slice(...this.endRange) !== this.headerEnd) {
@@ -72,7 +64,7 @@ export class HeaderParser {
         'mtime',
         true,
       ),
-      name: header.slice(this.zero, this.nameWidth).trim()
+      name: header.slice(SequenceIndexes.first, ArHeaderLayout.nameWidth).trim()
         .replace(this.trailingSlash, EMPTY),
       size: this.decimal(
         header.slice(...this.sizeRange),
@@ -91,14 +83,14 @@ export class HeaderParser {
     const text: string = field.trim();
     if (text === EMPTY) {
       if (blankDefault) {
-        return this.zero;
+        return BLANK_NUMERIC_FIELD_VALUE;
       }
       throw new FsError(`Invalid ar ${label} field.`, 'archive');
     }
     if (!this.decimalField.test(text)) {
       throw new FsError(`Invalid ar ${label} field.`, 'archive');
     }
-    return Number.parseInt(text, this.decimalRadix);
+    return Number.parseInt(text, NumberRadices.decimal);
   }
 
   private octal(field: string): number {
@@ -109,6 +101,6 @@ export class HeaderParser {
     if (!this.octalField.test(text)) {
       throw new FsError('Invalid ar mode field.', 'archive');
     }
-    return Number.parseInt(text, this.octalRadix);
+    return Number.parseInt(text, NumberRadices.octal);
   }
 }

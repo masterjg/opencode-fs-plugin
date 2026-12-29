@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { LineWrapper as FoldLineWrapper } from '@/tools/text/transform/fold/line-wrapper.js';
 import { FoldTool } from '@/tools/text/transform/fold-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
+const SINGLE_LINE_COUNT = 1;
+const WIDTH_FOUR = 4;
 const WIDTH_TEN = 10;
 const WIDTH_THREE = 3;
-const WIDTH_FOUR = 4;
-const TWO_LINES = 2;
+const WRAPPED_LINE_COUNT = 2;
 
 it('exposes fold tool metadata and schema', (): void => {
   const tool = new FoldTool();
@@ -74,7 +74,7 @@ it('wraps fold files with default options', async (): Promise<void> => {
       paths: ['lines.txt'],
     });
     expect(textToolSupport.text(result)).toBe('hello\n');
-    expect(result.metadata).toEqual({ lines: Digits.one });
+    expect(result.metadata).toEqual({ lines: SINGLE_LINE_COUNT });
   });
 });
 
@@ -87,7 +87,7 @@ it('wraps fold stdin at custom width and spaces', async (): Promise<void> => {
       { stdin: textToolSupport.stdin(fixture, 'ab cd') },
     );
     expect(textToolSupport.text(result)).toBe('ab \ncd\n');
-    expect(result.metadata).toEqual({ lines: TWO_LINES });
+    expect(result.metadata).toEqual({ lines: WRAPPED_LINE_COUNT });
   });
 });
 

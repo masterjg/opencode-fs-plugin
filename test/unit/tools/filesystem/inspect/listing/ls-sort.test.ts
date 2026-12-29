@@ -1,12 +1,14 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Input as LsInput } from '@/tools/filesystem/inspect/ls/input.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const OLD_TIME = new Date('2020-01-01T00:00:00Z');
 const NEW_TIME = new Date('2024-01-01T00:00:00Z');
 const TEN_CHARS = '0123456789';
+const FIXTURE_ENTRY_COUNT = 3;
+const VERSION_ENTRY_COUNT = 4;
 
 /** Splits ls output into lines. */
 const orderOf = function orderOf(text: string): string[] {
@@ -20,17 +22,17 @@ it('sorts by name, reverse order, directory grouping, and unsorted mode', async 
     await fixture.mkdir('zdir');
     const tool = new LsTool();
     const named = await fixture.run(tool, { paths: ['.'], sortBy: 'name' });
-    expect(orderOf(lsSupport.text(named)).at(Digits.zero)).toBe('adir');
+    expect(orderOf(lsSupport.text(named)).at(SequenceIndexes.first)).toBe('adir');
     const reversed = await fixture.run(tool, {
       paths: ['.'],
       reverse: true,
       sortBy: 'name',
     });
-    expect(orderOf(lsSupport.text(reversed)).at(Digits.zero)).toBe('zdir');
+    expect(orderOf(lsSupport.text(reversed)).at(SequenceIndexes.first)).toBe('zdir');
     const grouped = await fixture.run(tool, { groupDirectoriesFirst: true, paths: ['.'] });
-    expect(orderOf(lsSupport.text(grouped)).at(Digits.zero)).toBe('zdir');
+    expect(orderOf(lsSupport.text(grouped)).at(SequenceIndexes.first)).toBe('zdir');
     const unsorted = await fixture.run(tool, { paths: ['.'], sortBy: 'none' });
-    expect(orderOf(lsSupport.text(unsorted))).toHaveLength(Digits.three);
+    expect(orderOf(lsSupport.text(unsorted))).toHaveLength(FIXTURE_ENTRY_COUNT);
   });
 });
 
@@ -92,8 +94,8 @@ it('sorts naturally with version order', async (): Promise<void> => {
       versionSort: true,
     };
     const lines = orderOf(lsSupport.text(await fixture.run(tool, input)));
-    expect(lines.at(Digits.zero)).toBe('a');
+    expect(lines.at(SequenceIndexes.first)).toBe('a');
     expect(lines.indexOf('v1.2')).toBeLessThan(lines.indexOf('v1.10'));
-    expect(lines).toHaveLength(Digits.four);
+    expect(lines).toHaveLength(VERSION_ENTRY_COUNT);
   });
 });

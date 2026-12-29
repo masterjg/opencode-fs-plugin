@@ -1,28 +1,24 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
-const HEX_80 = 0x80;
-const HEX_C0 = 0xc0;
+const CONTINUATION_BYTE_MAX: number = 0xc0;
+const CONTINUATION_BYTE_MIN: number = 0x80;
 
 /** Truncates UTF-8 text at a byte limit without splitting a code point. */
 export class ByteSafeUtf8Truncator {
-  private readonly continuationEnd: number = HEX_C0;
+  private readonly continuationEnd: number = CONTINUATION_BYTE_MAX;
 
-  private readonly continuationStart: number = HEX_80;
-
-  private readonly one: number = Digits.one;
-
-  private readonly zero: number = Digits.zero;
+  private readonly continuationStart: number = CONTINUATION_BYTE_MIN;
 
   public truncate(text: string, maxBytes: number): string {
     const bytes: Buffer = Buffer.from(text, 'utf8');
     let end: number = Math.min(bytes.length, maxBytes);
-    while (end > this.zero) {
+    while (end > SequenceIndexes.first) {
       const byte: number = Number(bytes[end]);
       if (byte < this.continuationStart || byte >= this.continuationEnd) {
         break;
       }
-      end -= this.one;
+      end -= SequenceIndexes.next;
     }
-    return bytes.subarray(this.zero, end).toString('utf8');
+    return bytes.subarray(SequenceIndexes.first, end).toString('utf8');
   }
 }

@@ -1,8 +1,10 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ByteUnits } from '@/core/support/byte-units.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Stats } from 'node:fs';
 import type { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';
@@ -11,7 +13,6 @@ import type { Run as TailFollowRun } from './follow/run.js';
 import type { State as TailFollowState } from './follow/state.js';
 import type { Input as TailInput } from './input.js';
 import type { Range as TailRange } from './range.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const DEFAULT_INTERVAL_MS = 250;
 const DEFAULT_TIMEOUT_MS = 10000;
@@ -24,7 +25,7 @@ const MIN_TIMEOUT_MS = 100;
 export class Follower {
   private readonly buffer: TailBufferSlicer;
 
-  private readonly zero: number = Digits.zero;
+  private readonly bufferStartOffset: number = SequenceIndexes.first;
 
   public constructor(buffer: TailBufferSlicer) {
     this.buffer = buffer;
@@ -44,7 +45,7 @@ export class Follower {
         MAX_INTERVAL_MS,
         Math.max(MIN_INTERVAL_MS, input.intervalMs ?? DEFAULT_INTERVAL_MS),
       ),
-      maxBytes: input.maxBytes ?? Values.kibibyte * Values.kibibyte,
+      maxBytes: input.maxBytes ?? ByteUnits.bytesPerMebibyte,
       timeoutMs: Math.min(
         MAX_TIMEOUT_MS,
         Math.max(MIN_TIMEOUT_MS, input.timeoutMs ?? DEFAULT_TIMEOUT_MS),
@@ -102,7 +103,7 @@ export class Follower {
   private async follow(ctx: Ro<RunContext>, full: string, view: Ro<TailRange>): Promise<Buffer> {
     const options: TailFollowOptions = Follower.optionsFor(view.input);
     if (ctx.signal.aborted) {
-      return Buffer.alloc(this.zero);
+      return Buffer.alloc(CollectionSizes.empty);
     }
     const deadline: number = ctx.runtime.now() + options.timeoutMs;
     const initial: Buffer | undefined = await ctx.runtime.fs
@@ -110,12 +111,12 @@ export class Follower {
       .catch((): undefined => NO_VALUE);
     const state: TailFollowState = typeof initial === 'undefined'
       ? {
-        appended: this.zero,
-        offset: this.zero,
+        appended: CollectionSizes.empty,
+        offset: CollectionSizes.empty,
         output: [],
       }
       : {
-        appended: this.zero,
+        appended: CollectionSizes.empty,
         offset: initial.length,
         output: [this.buffer.slice(initial, view)],
       };
@@ -150,10 +151,10 @@ export class Follower {
       .catch((): undefined => NO_VALUE);
     let next: TailFollowState = { ...state };
     if (typeof stats === 'undefined') {
-      next = { ...next, offset: this.zero };
+      next = { ...next, offset: CollectionSizes.empty };
     } else {
       if (stats.size < next.offset) {
-        next = { ...next, offset: this.zero };
+        next = { ...next, offset: CollectionSizes.empty };
       }
       if (stats.size > next.offset) {
         next = await this.appendNew(
@@ -174,14 +175,14 @@ export class Follower {
   ): Promise<Buffer> {
     const handle = await run.runtime.fs.open(run.full, 'r');
     try {
-      const buffer: Buffer = Buffer.alloc(Math.max(this.zero, length));
+      const buffer: Buffer = Buffer.alloc(Math.max(CollectionSizes.empty, length));
       const { bytesRead } = await handle.read(
         buffer,
-        this.zero,
+        this.bufferStartOffset,
         buffer.length,
         start,
       );
-      return buffer.subarray(this.zero, bytesRead);
+      return buffer.subarray(this.bufferStartOffset, bytesRead);
     } finally {
       await handle.close();
     }

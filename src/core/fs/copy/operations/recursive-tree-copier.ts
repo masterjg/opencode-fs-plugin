@@ -1,9 +1,9 @@
 import type { SignalChecking as AbortSignalChecking } from '../../../runtime/abort/signal-checking.js';
 import type { BoundedDirectoryCopier } from './bounded-directory-copier.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
 import type { Limiter as CopyLimiter } from '../policy/limiter.js';
 import type { Options as CopyOptions } from '../policy/options.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FileJob } from '../entries/file-job.js';
 import type { GuardedFileCopier } from '../entries/guarded-file-copier.js';
 import type { LinkJob } from '../entries/link-job.js';
@@ -50,7 +50,7 @@ export class RecursiveTreeCopier implements TreeCopier {
 
   private async copyEntry(request: Ro<TreeEntryRequest>): Promise<number> {
     if (await this.dependencies.policy.shouldSkipExisting(request)) {
-      return Digits.zero;
+      return CollectionSizes.empty;
     }
     if (this.dependencies.policy.isLinkCopy(request.stats, request.options)) {
       const linkJob: Ro<LinkJob> = request;

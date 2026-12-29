@@ -1,5 +1,6 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Flags as CpFlags } from './flags.js';
 import type { Input as CpInput } from './input.js';
 import type { JobOutcome as CpJobOutcome } from './job-outcome.js';
@@ -8,7 +9,6 @@ import type { Plan as CpPlan } from './plan/plan.js';
 import { Builder as CpPlanBuilder } from './plan/builder.js';
 import { Executor as CpPlanExecutor } from './plan/executor.js';
 import { SourceCopier as CpSourceCopier } from './source-copier.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
@@ -59,7 +59,7 @@ export class Handler implements ToolHandler<CpInput> {
     }
     const lines: string[] = [];
     for (const outcome of outcomes) {
-      if (outcome.copied > Digits.zero) {
+      if (outcome.copied > CollectionSizes.empty) {
         lines.push(`'${outcome.job.source.requested}' -> '${outcome.job.destination.full}'`);
       }
     }
@@ -87,7 +87,7 @@ export class Handler implements ToolHandler<CpInput> {
     });
     const total: number = outcomes.reduce(
       (sum: number, outcome: CpJobOutcome): number => sum + outcome.copied,
-      Digits.zero,
+      CollectionSizes.empty,
     );
     return this.results.text(Handler.report(outcomes, input), {
       copied: total,

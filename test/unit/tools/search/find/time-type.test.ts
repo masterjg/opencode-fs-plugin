@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
@@ -48,12 +48,12 @@ it('matches filesystem type predicates', async (): Promise<void> => {
     const stats = await fixture.lstat('tree/a.txt');
     const fsType = await new MatchFindType(fixture.runtime).filesystemType(file, stats.dev);
     const matched = await findSupport.invoke(fixture, { fstype: fsType, paths: ['tree/a.txt'] });
-    expect(matched.metadata).toEqual({ found: Digits.one });
+    expect(matched.metadata).toEqual({ found: CollectionSizes.single });
     const mismatch = await findSupport.invoke(fixture, {
       fstype: 'definitely-not-a-fs',
       paths: ['tree/a.txt'],
     });
-    expect(mismatch.metadata).toEqual({ found: Digits.zero });
+    expect(mismatch.metadata).toEqual({ found: CollectionSizes.empty });
   });
 });
 

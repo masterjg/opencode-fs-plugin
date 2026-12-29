@@ -1,28 +1,31 @@
 import type { Buf } from '../support/readonly/buf.js';
 import type { CodedError } from '../support/errors/coded-error.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { RenderedResult } from '../contracts/rendered-result.js';
 import type { Ro } from '../support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { ExitCode as ToolExitCode } from '../contracts/tool/exit-code.js';
 import type { Result as ToolResult } from '../contracts/tool/result.js';
-import { Values } from '@/core/support/numbers/values.js';
+
+const BINARY_PROBE_LENGTH = 8192;
+const NUL_BYTE_VALUE = 0;
 
 /** Result renderer for UTF-8 output, stderr, and binary Base64 failures. */
 export class BinaryAwareResultRenderer {
-  private readonly binaryProbeLength: number = (Digits.one + Digits.one)
-    ** (Values.ten + Digits.one + Digits.one + Digits.one);
+  private readonly binaryProbeLength: number = BINARY_PROBE_LENGTH;
 
-  private readonly failureExitCode: ToolExitCode = Digits.one;
+  private readonly failureExitCode: ToolExitCode = ExitCodes.failure;
 
-  private readonly successExitCode: ToolExitCode = Digits.zero;
+  private readonly successExitCode: ToolExitCode = ExitCodes.success;
 
   public render(result: Ro<ToolResult>): RenderedResult {
     const metadata: Record<string, unknown> = this.metadataFor(result);
     const stderr: string | undefined = result.stderr;
-    if (typeof stderr !== 'undefined' && stderr.length > Digits.zero) {
+    if (typeof stderr !== 'undefined' && stderr.length > CollectionSizes.empty) {
       metadata.stderr = stderr;
     }
-    if (result.stdout.length === Digits.zero) {
+    if (result.stdout.length === CollectionSizes.empty) {
       return { content: '', metadata };
     }
     metadata.bytes = result.stdout.length;
@@ -47,8 +50,8 @@ export class BinaryAwareResultRenderer {
 
   private isBinary(buffer: Buf): boolean {
     const length: number = Math.min(buffer.length, this.binaryProbeLength);
-    for (let index: number = Digits.zero; index < length; index += Digits.one) {
-      if (buffer[index] === Digits.zero) {
+    for (let index: number = SequenceIndexes.first; index < length; index += SequenceIndexes.next) {
+      if (buffer[index] === NUL_BYTE_VALUE) {
         return true;
       }
     }
@@ -72,7 +75,7 @@ export class BinaryAwareResultRenderer {
       return { binary: true, content: stdout.toString('base64') };
     }
     const content: string = stdout.toString('utf8');
-    if (typeof stderr === 'undefined' || stderr.length === Digits.zero) {
+    if (typeof stderr === 'undefined' || stderr.length === CollectionSizes.empty) {
       return { binary: false, content };
     }
     const separator: string = content.endsWith('\n') ? '' : '\n';

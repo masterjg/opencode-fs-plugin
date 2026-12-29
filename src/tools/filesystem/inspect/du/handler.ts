@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Input as DuInput } from '@/tools/filesystem/inspect/du/input.js';
 import type { Measurement as DuMeasurement } from '@/tools/filesystem/inspect/du/measurement.js';
@@ -10,6 +10,7 @@ import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options
 import { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import {
@@ -31,8 +32,6 @@ export class Handler implements ToolHandler<DuInput> {
   private readonly optionResolver: DuOptionResolver = new DuOptionResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
-
-  private readonly zero: number = Digits.zero;
 
   /** Builds a root measurer backed by the concurrent tree walker. */
   private static measurer(ctx: Ro<RunContext>): RootDuMeasurer {
@@ -81,7 +80,7 @@ export class Handler implements ToolHandler<DuInput> {
     const rows: DuEntry[] = measurements.flatMap((item: Ro<DuMeasurement>): readonly DuEntry[] => item.rows);
     const grand: number = measurements.reduce(
       (sum: number, item: Ro<DuMeasurement>): number => sum + item.total,
-      this.zero,
+      CollectionSizes.empty,
     );
     if (options.total) {
       rows.push({ bytes: grand, path: 'total' });
@@ -98,11 +97,12 @@ export class Handler implements ToolHandler<DuInput> {
     const lines: string[] = rows.map(
       (row: Ro<DuEntry>): string => `${this.formats.format(row.bytes, options.human)}\t${row.path}`,
     );
-    const text: string = lines.length > this.zero ? `${lines.join('\n')}\n` : '';
+    const body: string = lines.join('\n');
+    const text: string = body.length > CollectionSizes.empty ? `${body}\n` : '';
     return this.results.text(
       text,
       { total: grand },
-      Digits.zero,
+      ExitCodes.success,
     );
   }
 }

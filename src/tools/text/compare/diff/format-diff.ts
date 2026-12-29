@@ -1,6 +1,6 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
@@ -22,7 +22,7 @@ export class FormatDiff {
     return this.results.text(
       message,
       { differences: !equal },
-      equal ? Digits.zero : Digits.one,
+      equal ? ExitCodes.success : ExitCodes.failure,
     );
   }
 }

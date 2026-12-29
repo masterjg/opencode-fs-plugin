@@ -1,4 +1,5 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { FileModeMasks } from '../file-mode-masks.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
 import type { NamedRegexGroups } from '../../../support/regex/named-regex-groups.js';
@@ -7,7 +8,6 @@ import type { WhoMaskResolver as PosixWhoMaskResolver } from './who-mask-resolve
 import type { Ro } from '../../../support/readonly/ro.js';
 
 const CLAUSE_PATTERN: RegExp = /^(?<who>[ugoa]*)(?<op>[+\-=])(?<permissions>.*)$/u;
-const OCTAL_7777 = 0o7777;
 
 interface ClauseParts {
   readonly operator: string;
@@ -21,8 +21,6 @@ export class ModeClauseApplier {
 
   private readonly dependencies: Ro<PosixModeClauseApplierDependencies>;
 
-  private readonly zero: number = Digits.zero;
-
   public constructor(dependencies: Ro<PosixModeClauseApplierDependencies>) {
     this.dependencies = dependencies;
   }
@@ -35,7 +33,7 @@ export class ModeClauseApplier {
     mode: string,
   ): number {
     const parts: ClauseParts = this.parseClause(clause, mode);
-    if (parts.permissions.length === this.zero && parts.operator !== '=') {
+    if (parts.permissions.length === CollectionSizes.empty && parts.operator !== '=') {
       return result;
     }
     return this.clauseBits(
@@ -57,10 +55,16 @@ export class ModeClauseApplier {
       return this.dependencies.bitwise.or(result, bits);
     }
     if (operator === '-') {
-      return this.dependencies.bitwise.and(result, this.dependencies.bitwise.complement(bits, OCTAL_7777));
+      return this.dependencies.bitwise.and(
+        result,
+        this.dependencies.bitwise.complement(bits, FileModeMasks.fullPermissions),
+      );
     }
     return this.dependencies.bitwise.or(
-      this.dependencies.bitwise.and(result, this.dependencies.bitwise.complement(whoMask, OCTAL_7777)),
+      this.dependencies.bitwise.and(
+        result,
+        this.dependencies.bitwise.complement(whoMask, FileModeMasks.fullPermissions),
+      ),
       bits,
     );
   }

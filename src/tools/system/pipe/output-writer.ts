@@ -15,7 +15,7 @@ import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-op
 import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
 
-const OCTAL_666 = 0o666;
+const DEFAULT_PIPE_OUTPUT_MODE = 0o666;
 
 /** Writes pipe output files using safe no-follow output services. */
 export class OutputWriter {
@@ -38,7 +38,7 @@ export class OutputWriter {
       stdout,
       {
         append,
-        mode: OCTAL_666,
+        mode: DEFAULT_PIPE_OUTPUT_MODE,
         signal: ctx.signal,
       },
     );

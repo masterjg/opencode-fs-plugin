@@ -1,4 +1,3 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { lsSupport } from './ls-support.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -7,30 +6,39 @@ import type { Input as StatInput } from '@/tools/filesystem/inspect/stat/input.j
 import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
 
+const DEFAULT_TIMESTAMP_MS = 0;
+const EMPTY_FILE_BYTES = 0;
 const MODE_FILE = 0o100644;
 const BLKSIZE = 4096;
 const DEFAULT_DATE = new Date('2024-01-02T03:04:05.000Z');
+const NO_BLOCKS = 0;
+const NO_DEVICE_ID = 0;
+const NO_GROUP_ID = 0;
+const NO_INODE = 0;
+const NO_SPECIAL_DEVICE_ID = 0;
+const NO_USER_ID = 0;
+const SINGLE_LINK_COUNT = 1;
 
 const DEFAULTS: StatFileStats = {
   ...statViewSupport.statFor('file'),
   atime: DEFAULT_DATE,
-  atimeMs: Digits.zero,
+  atimeMs: DEFAULT_TIMESTAMP_MS,
   birthtime: DEFAULT_DATE,
-  birthtimeMs: Digits.zero,
+  birthtimeMs: DEFAULT_TIMESTAMP_MS,
   blksize: BLKSIZE,
-  blocks: Digits.zero,
+  blocks: NO_BLOCKS,
   ctime: DEFAULT_DATE,
-  ctimeMs: Digits.zero,
-  dev: Digits.zero,
-  gid: Digits.zero,
-  ino: Digits.zero,
+  ctimeMs: DEFAULT_TIMESTAMP_MS,
+  dev: NO_DEVICE_ID,
+  gid: NO_GROUP_ID,
+  ino: NO_INODE,
   mode: MODE_FILE,
   mtime: DEFAULT_DATE,
-  mtimeMs: Digits.zero,
-  nlink: Digits.one,
-  rdev: Digits.zero,
-  size: Digits.zero,
-  uid: Digits.zero,
+  mtimeMs: DEFAULT_TIMESTAMP_MS,
+  nlink: SINGLE_LINK_COUNT,
+  rdev: NO_SPECIAL_DEVICE_ID,
+  size: EMPTY_FILE_BYTES,
+  uid: NO_USER_ID,
 };
 
 /** Builds synthetic stat fields with optional overrides. */

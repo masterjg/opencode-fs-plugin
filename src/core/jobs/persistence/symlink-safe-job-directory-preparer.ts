@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 
-const OCTAL_700 = 0o700;
+const PRIVATE_DIRECTORY_MODE = 0o700;
 
 /** Prepares job directories while rejecting symlinked or non-directory components. */
 export class SymlinkSafeJobDirectoryPreparer {
@@ -28,13 +28,13 @@ export class SymlinkSafeJobDirectoryPreparer {
     if (await this.missingComponents(root, absolute)) {
       await this.dependencies.calls.run(async (): Promise<void> => {
         await this.dependencies.runtime.fs.mkdir(absolute, {
-          mode: OCTAL_700,
+          mode: PRIVATE_DIRECTORY_MODE,
           recursive: true,
         });
       });
     }
     await this.dependencies.calls.run(async (): Promise<void> => {
-      await this.dependencies.runtime.fs.chmod(absolute, OCTAL_700);
+      await this.dependencies.runtime.fs.chmod(absolute, PRIVATE_DIRECTORY_MODE);
     });
   }
 
@@ -76,7 +76,7 @@ export class SymlinkSafeJobDirectoryPreparer {
     return await this.missingAt(
       next,
       parts,
-      index + Digits.one,
+      index + SequenceIndexes.next,
     );
   }
 
@@ -85,7 +85,7 @@ export class SymlinkSafeJobDirectoryPreparer {
     return await this.missingAt(
       root,
       parts,
-      Digits.zero,
+      SequenceIndexes.first,
     );
   }
 }

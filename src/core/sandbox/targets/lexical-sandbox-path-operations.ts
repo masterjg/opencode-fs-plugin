@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
@@ -9,11 +9,11 @@ const NUL_BYTE = '\0';
 
 /** Lexical path operations for sandbox target resolution. */
 export class LexicalSandboxPathOperations {
+  private readonly emptyLength: number = CollectionSizes.empty;
+
   private readonly nodePath: typeof path = path;
 
   private readonly nulByte: string = NUL_BYTE;
-
-  private readonly zero: number = Digits.zero;
 
   public absolute(sandbox: Ro<SandboxRoots>, target: string): string {
     this.assertTarget(target);
@@ -21,7 +21,7 @@ export class LexicalSandboxPathOperations {
   }
 
   public assertTarget(target: string): void {
-    if (target.length === this.zero) {
+    if (target.length === CollectionSizes.empty) {
       throw new FsError('Target path is empty.', 'empty');
     }
     if (target.includes(this.nulByte)) {
@@ -38,7 +38,8 @@ export class LexicalSandboxPathOperations {
 
   public contains(sandbox: Ro<SandboxRoots>, candidate: string): boolean {
     const isRoot: boolean = candidate === sandbox.root;
-    const isBelow: boolean = candidate.length > this.zero && candidate.startsWith(sandbox.rootSep);
+    const isBelow: boolean = candidate.length > this.emptyLength
+      && candidate.startsWith(sandbox.rootSep);
     return isRoot || isBelow;
   }
 

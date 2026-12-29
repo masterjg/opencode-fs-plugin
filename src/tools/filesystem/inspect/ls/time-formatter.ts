@@ -1,11 +1,13 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Options as LsOptions } from './options.js';
 import { RelativeDateFormatter } from '@/core/fs/paths/metadata/relative-date-formatter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { Values } from '@/core/support/numbers/values.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
-const ISO_TIME_START = Values.ten + Digits.one;
-const ISO_MILLIS_END = ISO_TIME_START + Values.twelve;
+const ISO_DATE_LENGTH = 10;
+const ISO_MINUTE_LENGTH = 16;
+const ISO_MILLIS_END = 23;
+const ISO_SHORT_TIME_START = 5;
+const ISO_TIME_START = 11;
 
 /** Formats ls long-listing timestamps using the selected GNU time style. */
 export class TimeFormatter {
@@ -15,13 +17,15 @@ export class TimeFormatter {
   public format(date: Ro<Date>, options: Ro<LsOptions>): string {
     const iso: string = date.toISOString();
     if ((options.fullTime ?? false) || options.timeStyle === 'full-iso') {
-      return `${iso.slice(Digits.zero, Values.ten)} ${iso.slice(ISO_TIME_START, ISO_MILLIS_END)}000000 +0000`;
+      const datePart: string = iso.slice(SequenceIndexes.first, ISO_DATE_LENGTH);
+      const timePart: string = iso.slice(ISO_TIME_START, ISO_MILLIS_END);
+      return `${datePart} ${timePart}000000 +0000`;
     }
     if (options.timeStyle === 'long-iso') {
-      return iso.slice(Digits.zero, Values.sixteen).replace('T', ' ');
+      return iso.slice(SequenceIndexes.first, ISO_MINUTE_LENGTH).replace('T', ' ');
     }
     if (options.timeStyle === 'iso') {
-      return `${iso.slice(Digits.five, Values.ten)} ${iso.slice(ISO_TIME_START, Values.sixteen)}`;
+      return `${iso.slice(ISO_SHORT_TIME_START, ISO_DATE_LENGTH)} ${iso.slice(ISO_TIME_START, ISO_MINUTE_LENGTH)}`;
     }
     return this.relative.format(date);
   }

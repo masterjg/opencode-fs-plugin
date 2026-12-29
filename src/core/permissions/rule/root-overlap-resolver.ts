@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { RootPatternExtractor as WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
 
 const ROOT_PATH = '/';
@@ -24,7 +24,7 @@ export class RootOverlapResolver {
   }
 
   private static prefixOverlap(prefix: string, root: string): boolean {
-    if (prefix.length === Digits.zero) {
+    if (prefix.length === CollectionSizes.empty) {
       return true;
     }
     const rooted: string = root === ROOT_PATH ? ROOT_PATH : `${root}${ROOT_PATH}`;

@@ -1,4 +1,3 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { Entry as LsEntry } from './entry.js';
 import { NameClassifier as LsNameClassifier } from '../name-classifier.js';
 import type { Options as LsOptions } from '../options.js';
@@ -13,6 +12,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+
+const LINK_COUNT_WIDTH = 2;
+const SIZE_COLUMN_WIDTH = 8;
 
 /** Formats ls entries in short or long form with classified names and owner columns. */
 export class Formatter {
@@ -143,11 +145,11 @@ export class Formatter {
     const parts: string[] = this.optionalColumns(entry, options);
     parts.push(
       this.modeFormatter.format(entry.stats),
-      String(this.numbers.toNumber(entry.stats.nlink)).padStart(Digits.two),
+      String(this.numbers.toNumber(entry.stats.nlink)).padStart(LINK_COUNT_WIDTH),
     );
     parts.push(...await this.owner.columns(entry.stats, options));
     parts.push(
-      this.displaySize(entry, options).padStart(Digits.eight),
+      this.displaySize(entry, options).padStart(SIZE_COLUMN_WIDTH),
       this.time.format(entry.stats.mtime, options),
     );
     return `${parts.join(' ')} ${name}${Formatter.linkSuffix(entry)}`;

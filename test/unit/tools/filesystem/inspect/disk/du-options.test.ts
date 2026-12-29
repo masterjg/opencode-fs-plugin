@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { OptionResolver as DuOptionResolver } from '@/tools/filesystem/inspect/du/option-resolver.js';
+
+const ROOT_MAX_DEPTH = 0;
 
 it('defaults absent du options to false', (): void => {
   const resolver = new DuOptionResolver();
@@ -20,7 +21,7 @@ it('preserves explicit du flags and maxDepth', (): void => {
     all: true,
     follow: true,
     human: true,
-    maxDepth: Digits.zero,
+    maxDepth: ROOT_MAX_DEPTH,
     oneFileSystem: true,
     summarize: true,
     total: true,

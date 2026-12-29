@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { GapReason as ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
 
 class GapError extends Error {
@@ -11,6 +10,8 @@ class GapError extends Error {
   }
 }
 
+const INVALID_API_VALUE = 1;
+
 const gapApi = (gapErrorClass: unknown): unknown => ({ capabilityGapError: gapErrorClass });
 
 const notError = (): object => ({ gaps: [] });
@@ -21,7 +22,7 @@ it('rejects invalid capability gap inputs', (): void => {
   expect(detector.reason(new GapError(), null)).toBeUndefined();
   expect(detector.reason(new GapError(), 'bad')).toBeUndefined();
   expect(detector.reason(new GapError(), {})).toBeUndefined();
-  expect(detector.reason(new GapError(), gapApi(Digits.one))).toBeUndefined();
+  expect(detector.reason(new GapError(), gapApi(INVALID_API_VALUE))).toBeUndefined();
   expect(detector.reason(new Error('plain'), api)).toBeUndefined();
   expect(detector.reason(notError(), gapApi(Object))).toBeUndefined();
   expect(detector.reason(new GapError('bad', 'bad'), api)).toBeUndefined();

@@ -1,11 +1,12 @@
 import * as crypto from 'node:crypto';
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
+const EMPTY_DOWNLOAD_BYTE_COUNT = 0;
 const URL_TEXT = 'http://example.test/text';
 const TEXT = 'hello world\n';
 const TEXT_BYTES = 12;
@@ -52,7 +53,7 @@ it('downloads bodies atomically with checksums and permission entries', async ()
       output: 'downloads/text.txt',
     });
     expect(await fixture.read('downloads/text.txt')).toBe(TEXT);
-    expect(fixture.permission.requests).toHaveLength(Digits.one);
+    expect(fixture.permission.requests).toHaveLength(CollectionSizes.single);
     const [entries] = fixture.permission.requests;
     const [entry] = entries ?? [];
     expect(entry?.target.requested).toBe('downloads/text.txt');
@@ -65,7 +66,7 @@ it('downloads empty bodies without a checksum', async (): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
     const result = await call.invoke({ output: 'empty.txt', url: URL_TEXT });
     expect(curlSystemSupport.text(result)).toBe('Downloaded 0 bytes to empty.txt\n');
-    expect(result.metadata).toMatchObject({ bytes: Digits.zero, checksum: NO_VALUE });
+    expect(result.metadata).toMatchObject({ bytes: EMPTY_DOWNLOAD_BYTE_COUNT, checksum: NO_VALUE });
     expect(await fixture.read('empty.txt')).toBe('');
   });
 });

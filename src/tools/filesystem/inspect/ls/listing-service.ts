@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Entry as LsEntry } from './entry/entry.js';
 import { Formatter as LsEntryFormatter } from './entry/formatter.js';
 import { Reader as LsEntryReader } from './entry/reader.js';
@@ -9,6 +9,7 @@ import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-conv
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 
 const DOT = '.';
@@ -46,7 +47,7 @@ export class ListingService {
   public async listTarget(target: Ro<ResolvedTarget>): Promise<string> {
     const stats: Stats = await this.ctx.sandbox.lstat(target.full, target.requested);
     const lines: string[] = await this.collect({
-      depth: Digits.zero,
+      depth: SequenceIndexes.first,
       full: target.full,
       requested: target.requested,
       stats,
@@ -107,7 +108,7 @@ export class ListingService {
         ? `./${entry.name}`
         : path.join(listingPath.requested, entry.name);
       lines.push('', ...await this.collect({
-        depth: listingPath.depth + Digits.one,
+        depth: listingPath.depth + SequenceIndexes.next,
         full: entry.full,
         requested,
         stats: entry.stats,
@@ -120,7 +121,7 @@ export class ListingService {
   private totalBlocks(entries: readonly Ro<LsEntry>[]): number {
     return entries.reduce(
       (sum: number, entry: Ro<LsEntry>): number => sum + this.numbers.toNumber(entry.stats.blocks),
-      Digits.zero,
+      CollectionSizes.empty,
     );
   }
 }

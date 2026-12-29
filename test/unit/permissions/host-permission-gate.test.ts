@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { support as permissionGateSupport } from '@support/permissions/gate/support.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 it('asserts host permission gate scenarios', async (): Promise<void> => {
   const outcomes = await permissionGateSupport.runAll();
@@ -8,7 +8,7 @@ it('asserts host permission gate scenarios', async (): Promise<void> => {
     expect(item.requests, item.name).toEqual(item.expected);
     expect(item.raw, item.name).toHaveLength(item.expected.length);
   }
-  expect(outcomes[Digits.zero]?.raw[Digits.zero]).toMatchObject({
+  expect(outcomes[SequenceIndexes.first]?.raw[SequenceIndexes.first]).toMatchObject({
     action: 'fs_cp',
     agent: 'a',
     resources: ['dir/file'],

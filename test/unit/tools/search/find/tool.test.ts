@@ -1,11 +1,12 @@
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { Schema as FindSchema } from '@/tools/search/find/schema.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindTool } from '@/tools/search/find-tool.js';
 
 const FILE_MODE = 0o644;
+const CHILD_MIN_DEPTH = 1;
 
 it('exposes find tool metadata and schema fields', (): void => {
   const tool = new FindTool();
@@ -33,7 +34,7 @@ it('matches filename patterns, iname, and hidden entries', async (): Promise<voi
     expect(findSupport.lines(folded)).toEqual([findSupport.path(fixture, 'tree/a.txt')]);
     const missing = await findSupport.invoke(fixture, { ...base, name: '*.zzz' });
     expect(findSupport.text(missing)).toBe('');
-    expect(missing.metadata).toEqual({ found: Digits.zero });
+    expect(missing.metadata).toEqual({ found: CollectionSizes.empty });
   });
 });
 
@@ -44,7 +45,7 @@ it('includes the starting directory itself unless excluded by minDepth', async (
     const current = await findSupport.invoke(fixture, { paths: ['.'] });
     expect(findSupport.lines(current)).toContain('.');
     const deeper = await findSupport.invoke(fixture, {
-      minDepth: Digits.one,
+      minDepth: CHILD_MIN_DEPTH,
       paths: ['tree'],
       type: 'd',
     });

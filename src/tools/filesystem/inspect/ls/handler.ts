@@ -1,6 +1,6 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import type { Input as LsInput } from './input.js';
 import { ListingService as LsListingService } from './listing-service.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
@@ -36,7 +36,7 @@ export class Handler implements ToolHandler<LsInput> {
       ),
       signal: ctx.signal,
     });
-    if (targets.length > Digits.zero) {
+    if (targets.length > CollectionSizes.empty) {
       const entries: PermissionEntry[] = targets.map(
         (target: ResolvedTarget): PermissionEntry => ({ boundary: target.full, target }),
       );
@@ -48,7 +48,9 @@ export class Handler implements ToolHandler<LsInput> {
       mapper: async (target: ResolvedTarget): Promise<string> => await service.listTarget(target),
       signal: ctx.signal,
     });
-    const content: string = blocks.filter((block: string): boolean => block.length > Digits.zero).join('\n\n');
+    const content: string = blocks
+      .filter((block: string): boolean => block.length > CollectionSizes.empty)
+      .join('\n\n');
     return this.results.text(content, { paths });
   }
 }

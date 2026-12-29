@@ -1,6 +1,6 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 const EMPTY = '';
@@ -22,12 +22,12 @@ export class FormatParser {
   /** Renders a format string with escapes and token substitutions. */
   public render(format: string, values: Ro<ReadonlyMap<string, string>>): string {
     let output: string = EMPTY;
-    let index: number = Digits.zero;
+    let index: number = SequenceIndexes.first;
     for (const match of format.matchAll(FORMAT_PATTERN)) {
       const start: number = match.index;
       output += format.slice(index, start);
       output += this.renderMatch(match, values);
-      index = start + match[Digits.zero].length;
+      index = start + match[SequenceIndexes.first].length;
     }
     return output + format.slice(index);
   }

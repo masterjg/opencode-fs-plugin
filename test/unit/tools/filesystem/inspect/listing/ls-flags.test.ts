@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
+import { ByteUnits } from '@/core/support/byte-units.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
-import { Values } from '@/core/support/numbers/values.js';
 
-const MODE_EXEC = 0o755;
+const EXECUTABLE_FILE_MODE = 0o755;
 
 it('lists hidden entries with all and almostAll', async (): Promise<void> => {
   await lsSupport.withFixture(async (fixture): Promise<void> => {
@@ -51,7 +51,7 @@ it('filters names with hide and ignore patterns', async (): Promise<void> => {
 
 it('formats long listings with size, inode, and human columns', async (): Promise<void> => {
   await lsSupport.withFixture(async (fixture): Promise<void> => {
-    await fixture.write('alpha', 'x'.repeat(Values.kibibyte));
+    await fixture.write('alpha', 'x'.repeat(ByteUnits.bytesPerKibibyte));
     const tool = new LsTool();
     const long = await fixture.run(tool, {
       long: true,
@@ -99,7 +99,7 @@ it('classifies entries and appends directory slashes', async (): Promise<void> =
   await lsSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'a');
     await fixture.write('run', 'r');
-    await fixture.chmod('run', MODE_EXEC);
+    await fixture.chmod('run', EXECUTABLE_FILE_MODE);
     await fixture.mkdir('dir');
     await fixture.link('link', 'alpha');
     const tool = new LsTool();

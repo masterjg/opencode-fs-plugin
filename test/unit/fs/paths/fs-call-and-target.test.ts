@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { fileMetadataSupport } from '@support/fs/file-metadata-support.js';
@@ -10,9 +9,11 @@ import type { Stats } from 'node:fs';
 const errors = new ErrnoErrorNormalizer();
 const calls = new ErrorMappingFsCallRunner(errors);
 const creator = new RuntimeFileTargetCreator(calls);
+const PASSED_THROUGH_RESULT = 1;
 
 it('runs calls and maps errno failures', async (): Promise<void> => {
-  expect(await calls.run(async (): Promise<number> => await Promise.resolve(Digits.one))).toBe(Digits.one);
+  expect(await calls.run(async (): Promise<number> => await Promise.resolve(PASSED_THROUGH_RESULT)))
+    .toBe(PASSED_THROUGH_RESULT);
   await expect(calls.run(async (): Promise<never> => {
     await Promise.resolve();
     throw Object.assign(new Error('denied'), { code: 'EACCES' });

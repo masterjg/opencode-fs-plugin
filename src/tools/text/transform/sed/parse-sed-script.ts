@@ -1,13 +1,18 @@
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Substitution as SedSubstitution } from './substitution.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const BACKSLASH = '\\';
-const GLOBAL_FLAG = 'g';
-const PRINT_FLAG = 'p';
 const CASE_FLAG = 'i';
-const FLAG_SEPARATOR = '$';
+const DELIMITER_OFFSET = 1;
 const DIGIT_PATTERN: RegExp = /\\(?<digit>\d)/gu;
+const FLAGS_PART_INDEX = 2;
+const FLAG_SEPARATOR = '$';
+const GLOBAL_FLAG = 'g';
+const MINIMUM_SCRIPT_LENGTH = 4;
+const MINIMUM_SUBSTITUTION_PARTS = 2;
+const PRINT_FLAG = 'p';
+const SCRIPT_BODY_START = 2;
 
 /** Parses sed s/pattern/replacement/flags scripts. */
 export class ParseSedScript {
@@ -19,38 +24,30 @@ export class ParseSedScript {
 
   private readonly flagSeparator: string = FLAG_SEPARATOR;
 
-  private readonly four: number = Digits.four;
-
   private readonly globalFlag: string = GLOBAL_FLAG;
-
-  private readonly one: number = Digits.one;
 
   private readonly printFlag: string = PRINT_FLAG;
 
-  private readonly two: number = Digits.two;
-
-  private readonly zero: number = Digits.zero;
-
   /** Parses one sed substitution script. */
   public parse(script: string, extended: boolean): SedSubstitution {
-    if (!script.startsWith('s') || script.length < this.four) {
+    if (!script.startsWith('s') || script.length < MINIMUM_SCRIPT_LENGTH) {
       throw new FsError(`Unsupported sed expression: ${script}`, 'unsupported');
     }
-    const delimiter: string = script.charAt(this.one);
+    const delimiter: string = script.charAt(DELIMITER_OFFSET);
     const parts: string[] = this.splitParts(script, delimiter);
-    if (parts.length < this.two) {
+    if (parts.length < MINIMUM_SUBSTITUTION_PARTS) {
       throw new FsError(`Invalid sed expression: ${script}`, 'invalid');
     }
-    const flags: string = parts[this.two] ?? '';
+    const flags: string = parts[FLAGS_PART_INDEX] ?? '';
     return {
       global: flags.includes(this.globalFlag),
       pattern: this.buildPattern(
-        String(parts[this.zero]),
+        String(parts[SequenceIndexes.first]),
         flags,
         extended,
       ),
       print: flags.includes(this.printFlag),
-      replacement: this.toJsReplacement(String(parts[this.one])),
+      replacement: this.toJsReplacement(String(parts[SequenceIndexes.next])),
     };
   }
 
@@ -63,10 +60,10 @@ export class ParseSedScript {
   private splitParts(script: string, delimiter: string): string[] {
     const parts: string[] = [];
     let current: string = '';
-    for (let index: number = this.two; index < script.length; index += this.one) {
+    for (let index: number = SCRIPT_BODY_START; index < script.length; index += SequenceIndexes.next) {
       const character: string = script.charAt(index);
       if (character === this.backslash) {
-        index += this.one;
+        index += SequenceIndexes.next;
         current += character + (script[index] ?? '');
       } else if (character === delimiter) {
         parts.push(current);

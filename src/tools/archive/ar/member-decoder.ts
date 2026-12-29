@@ -1,13 +1,13 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type { Header as ArHeader } from './header.js';
+import { ArHeaderLayout } from './ar-header-layout.js';
 import { HeaderParser as ArHeaderParser } from './header-parser.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 
 const MAGIC = '!<arch>\n';
-const HEADER_LENGTH = 60;
 const SLASH = '/';
 const EMPTY = '';
 
@@ -18,17 +18,11 @@ interface DecodedRecord {
 
 /** Decodes Unix ar archives with GNU short names and two-byte padding. */
 export class MemberDecoder {
-  private readonly headerLength: number = HEADER_LENGTH;
-
   private readonly headers: ArHeaderParser = new ArHeaderParser();
 
   private readonly magic: string = MAGIC;
 
   private readonly magicLength: number = MAGIC.length;
-
-  private readonly two: number = Digits.two;
-
-  private readonly zero: number = Digits.zero;
 
   private static memberFor(
     header: ArHeader,
@@ -53,12 +47,12 @@ export class MemberDecoder {
   }
 
   public decode(data: Buf): ArchiveMember[] {
-    if (data.subarray(this.zero, this.magicLength).toString('ascii') !== this.magic) {
+    if (data.subarray(SequenceIndexes.first, this.magicLength).toString('ascii') !== this.magic) {
       throw new FsError('Not an ar archive.', 'archive');
     }
     const members: ArchiveMember[] = [];
     let offset: number = this.magicLength;
-    while (offset + this.headerLength <= data.length) {
+    while (offset + ArHeaderLayout.headerLength <= data.length) {
       const decoded: DecodedRecord = this.readMember(data, offset);
       if (typeof decoded.member !== 'undefined') {
         members.push(decoded.member);
@@ -70,11 +64,11 @@ export class MemberDecoder {
 
   private readMember(data: Buf, offset: number): DecodedRecord {
     const headerText: string = data
-      .subarray(offset, offset + this.headerLength)
+      .subarray(offset, offset + ArHeaderLayout.headerLength)
       .toString('ascii');
     const header: ArHeader = this.headers.parse(headerText);
-    const dataStart: number = offset + this.headerLength;
-    const padding: number = header.size % this.two;
+    const dataStart: number = offset + ArHeaderLayout.headerLength;
+    const padding: number = header.size % ArHeaderLayout.paddingAlignment;
     const next: number = dataStart + header.size + padding;
     if (dataStart + header.size > data.length) {
       throw new FsError('Truncated ar member.', 'archive');

@@ -1,4 +1,4 @@
-import { Digits } from '@/core/support/numbers/digits.js';
+import { RecordingCounts } from '@support/recording-counts.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import type { Input as TailInput } from '@/tools/text/read/tail/input.js';
@@ -6,6 +6,8 @@ import { TailTool } from '@/tools/text/read/tail-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
+const EARLY_CALL_COUNT = 2;
+const EARLY_NOW = 0;
 const INTERVAL_MS = 50;
 const TIMEOUT_MS = 100;
 const LATE_NOW = 1000;
@@ -24,8 +26,12 @@ interface FollowOptions {
 type ActiveFixture = ReturnType<typeof textToolSupport.contextWith>;
 
 type TextFixture = Parameters<
-  Parameters<typeof textToolSupport.withTextFixture>[typeof Digits.zero]
->[typeof Digits.zero];
+  Parameters<typeof textToolSupport.withTextFixture>[RunParameterPosition]
+>[FixtureParameterPosition];
+
+type FixtureParameterPosition = 0;
+
+type RunParameterPosition = 0;
 
 interface FollowOutcome {
   readonly active: ActiveFixture;
@@ -33,10 +39,10 @@ interface FollowOutcome {
 }
 
 const lateClock = (): () => number => {
-  let calls: number = Digits.zero;
+  let calls: number = RecordingCounts.initial;
   return (): number => {
-    calls += Digits.one;
-    return calls > Digits.two ? LATE_NOW : Digits.zero;
+    calls += RecordingCounts.perEvent;
+    return calls > EARLY_CALL_COUNT ? LATE_NOW : EARLY_NOW;
   };
 };
 
@@ -86,7 +92,7 @@ const follow = async (
     ? fixture.runtime
     : runtimeOverrideSupport.overrideRuntime(fixture.runtime, options.fsOverrides);
   const runtime = textToolSupport.runtimeWith(base, {
-    now: options.now ?? ((): number => Digits.zero),
+    now: options.now ?? ((): number => EARLY_NOW),
   });
   const active = textToolSupport.contextWith(fixture, {
     runtime,

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
 import type { Plan as ArchivePlan } from '../extraction/plan.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
@@ -11,11 +11,9 @@ const SYMLINK: ArchiveEntryKind = 'symlink';
 export class SymlinkCollisionChecker {
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
-  private readonly zero: number = Digits.zero;
-
   public check(plans: readonly ArchivePlan[]): void {
     const links: Set<string> = this.symlinkTargets(plans);
-    if (links.size === this.zero) {
+    if (links.size === CollectionSizes.empty) {
       return;
     }
     const seenLinks: Set<string> = new Set<string>();

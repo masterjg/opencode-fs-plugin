@@ -2,13 +2,30 @@ import { expect, it } from 'vitest';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { HeaderParser as ArHeaderParser } from '@/tools/archive/ar/header-parser.js';
 import { MemberDecoder as ArMemberDecoder } from '@/tools/archive/ar/member-decoder.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
 import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-header-formatter.js';
-import { Values } from '@/core/support/numbers/values.js';
 
-const OCTAL_600 = 0o600;
-const OCTAL_644 = 0o644;
-const SIZE_SLICE = 2;
+const DEFAULT_FILE_MODE = 0o644;
+const EXPLICIT_FILE_MODE = 0o600;
+const ACTUAL_PAYLOAD_BYTES = 2;
+const DECLARED_SIZE_EXCESS = 3;
+const HEADER_LENGTH = 60;
+const MTIME_FIELD_WIDTH = 12;
+const UID_FIELD_WIDTH = 6;
+const GID_FIELD_WIDTH = 6;
+const MODE_FIELD_WIDTH = 8;
+const SIZE_FIELD_WIDTH = 10;
+const NAME_FIELD_WIDTH = 16;
+const EMPTY_DATA_BYTES = 0;
+const DEFAULT_GID = 0;
+const DEFAULT_MTIME = 0;
+const DEFAULT_UID = 0;
+const DEFAULT_MEMBER_SIZE = 3;
+const EXPLICIT_GID = 2;
+const EXPLICIT_MTIME = 10;
+const EXPLICIT_UID = 1;
+const EXPLICIT_MEMBER_SIZE = 4;
 const MAGIC = Buffer.from('!<arch>\n', 'ascii');
 const formatter = new ShortNameArHeaderFormatter();
 
@@ -26,11 +43,11 @@ const padField = (text: string, width: number): string => text.padStart(width, '
 
 const headerString = (fields: HeaderFields): string => [
   fields.name,
-  padField(fields.mtime, Values.twelve),
-  padField(fields.uid, Digits.six),
-  padField(fields.gid, Digits.six),
-  padField(fields.mode, Digits.eight),
-  padField(fields.size, Values.ten),
+  padField(fields.mtime, MTIME_FIELD_WIDTH),
+  padField(fields.uid, UID_FIELD_WIDTH),
+  padField(fields.gid, GID_FIELD_WIDTH),
+  padField(fields.mode, MODE_FIELD_WIDTH),
+  padField(fields.size, SIZE_FIELD_WIDTH),
   fields.end,
 ].join('');
 
@@ -39,19 +56,19 @@ const blankHeader = (overrides: Partial<HeaderFields> = {}): string => headerStr
   gid: '',
   mode: '',
   mtime: '',
-  name: 'a.txt/'.padEnd(Values.sixteen, ' '),
-  size: String(Digits.three),
+  name: 'a.txt/'.padEnd(NAME_FIELD_WIDTH, ' '),
+  size: String(DEFAULT_MEMBER_SIZE),
   uid: '',
   ...overrides,
-}).slice(Digits.zero, Values.sixty);
+}).slice(SequenceIndexes.first, HEADER_LENGTH);
 
 const member = (name: string): ArchiveMember => ({
-  data: Buffer.alloc(Digits.zero),
-  gid: Digits.zero,
-  mode: OCTAL_644,
-  mtime: Digits.zero,
+  data: Buffer.alloc(EMPTY_DATA_BYTES),
+  gid: DEFAULT_GID,
+  mode: DEFAULT_FILE_MODE,
+  mtime: DEFAULT_MTIME,
   name,
-  uid: Digits.zero,
+  uid: DEFAULT_UID,
 });
 
 const encoded = (name: string): Buffer => Buffer.from(formatter.format(member(name)), 'ascii');
@@ -62,12 +79,12 @@ const sized = (name: string, size: number): ArchiveMember => ({
 });
 
 const DEFAULT_HEADER = {
-  gid: Digits.zero,
-  mode: OCTAL_644,
-  mtime: Digits.zero,
+  gid: DEFAULT_GID,
+  mode: DEFAULT_FILE_MODE,
+  mtime: DEFAULT_MTIME,
   name: 'a.txt',
-  size: Digits.three,
-  uid: Digits.zero,
+  size: DEFAULT_MEMBER_SIZE,
+  uid: DEFAULT_UID,
 };
 const EXPLICIT_OVERRIDES: Partial<HeaderFields> = {
   gid: '2',
@@ -77,12 +94,12 @@ const EXPLICIT_OVERRIDES: Partial<HeaderFields> = {
   uid: '1',
 };
 const EXPLICIT_HEADER = {
-  gid: Digits.two,
-  mode: OCTAL_600,
-  mtime: Values.ten,
+  gid: EXPLICIT_GID,
+  mode: EXPLICIT_FILE_MODE,
+  mtime: EXPLICIT_MTIME,
   name: 'a.txt',
-  size: Digits.four,
-  uid: Digits.one,
+  size: EXPLICIT_MEMBER_SIZE,
+  uid: EXPLICIT_UID,
 };
 const SKIPPED_MEMBERS = [
   '',
@@ -115,10 +132,13 @@ it('decodes ar members and rejects truncated payloads', (): void => {
     encoded('real.txt'),
     Buffer.from('x', 'ascii'),
   ]);
-  expect(decoder.decode(payload)).toHaveLength(Digits.one);
+  expect(decoder.decode(payload)).toHaveLength(CollectionSizes.single);
   const truncated = Buffer.concat([
     MAGIC,
-    Buffer.from(formatter.format(sized('trunc.txt', SIZE_SLICE + Digits.three)), 'ascii'),
+    Buffer.from(
+      formatter.format(sized('trunc.txt', ACTUAL_PAYLOAD_BYTES + DECLARED_SIZE_EXCESS)),
+      'ascii',
+    ),
     Buffer.from('ab', 'ascii'),
   ]);
   expect(() => decoder.decode(truncated)).toThrow('Truncated ar member');

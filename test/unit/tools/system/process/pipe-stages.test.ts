@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ExitCodes } from '@/core/support/exit-codes.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { pipeFixtureSupport } from '@support/tools/system/process/pipe-fixture-support.js';
 import { ToolResolver as PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
@@ -10,6 +10,13 @@ import { contextSupport as processContextSupport } from '@support/tools/system/p
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-stages-runner.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+
+const DD_BYTE_COUNT = 3;
+const NO_INPUT_BYTES = 0;
+const NUMBERED_INPUT_BYTE_COUNT = 1;
+const NUMBERED_OUTPUT_BYTE_COUNT = 3;
+const PLAIN_INPUT_BYTE_COUNT = 3;
+const PLAIN_OUTPUT_BYTE_COUNT = 4;
 
 it('registers and resolves pipe tools', (): void => {
   const defaults = new PipeToolRegistry();
@@ -56,9 +63,9 @@ it('runs an empty pipeline and a source stage', async (): Promise<void> => {
     );
     expect(plain.data?.toString('utf8')).toBe('last');
     expect(plain.stages).toEqual([{
-      bytesIn: Digits.zero,
-      bytesOut: Digits.four,
-      exitCode: Digits.zero,
+      bytesIn: NO_INPUT_BYTES,
+      bytesOut: PLAIN_OUTPUT_BYTE_COUNT,
+      exitCode: ExitCodes.success,
       tool: 'plain',
     }]);
     const args = await runner.run(
@@ -80,9 +87,9 @@ it('runs dd as a pipe stage', async (): Promise<void> => {
     );
     expect(chain.data?.toString('utf8')).toBe('abc');
     expect(chain.stages).toEqual([{
-      bytesIn: Digits.three,
-      bytesOut: Digits.three,
-      exitCode: Digits.zero,
+      bytesIn: DD_BYTE_COUNT,
+      bytesOut: DD_BYTE_COUNT,
+      exitCode: ExitCodes.success,
       tool: 'dd',
     }]);
   });
@@ -100,15 +107,15 @@ it('threads buffers through sequential stages with summaries', async (): Promise
     expect(chain.data?.toString('utf8')).toBe('last');
     expect(chain.stages).toEqual([
       {
-        bytesIn: Digits.one,
-        bytesOut: Digits.three,
-        exitCode: Digits.one,
+        bytesIn: NUMBERED_INPUT_BYTE_COUNT,
+        bytesOut: NUMBERED_OUTPUT_BYTE_COUNT,
+        exitCode: ExitCodes.failure,
         tool: 'numbered',
       },
       {
-        bytesIn: Digits.three,
-        bytesOut: Digits.four,
-        exitCode: Digits.zero,
+        bytesIn: PLAIN_INPUT_BYTE_COUNT,
+        bytesOut: PLAIN_OUTPUT_BYTE_COUNT,
+        exitCode: ExitCodes.success,
         tool: 'plain',
       },
     ]);

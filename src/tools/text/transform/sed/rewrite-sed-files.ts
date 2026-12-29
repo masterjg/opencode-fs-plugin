@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { ApplySedCommand } from './apply-sed-command.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
@@ -12,9 +12,9 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { RewriteRequest as SedRewriteRequest } from './rewrite-request.js';
 import type { Substitution as SedSubstitution } from './substitution.js';
-import { Values } from '@/core/support/numbers/values.js';
 
 const TEMP_PREFIX = '.opencode-sed-';
+const TEMP_SUFFIX_BYTES = 6;
 
 /** Rewrites resolved files in place with parsed sed substitutions. */
 export class RewriteSedFiles {
@@ -25,8 +25,6 @@ export class RewriteSedFiles {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
   private readonly errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
-
-  private readonly six: number = Digits.six;
 
   private readonly tempPrefix: string = TEMP_PREFIX;
 
@@ -56,7 +54,7 @@ export class RewriteSedFiles {
     const stats = await this.calls.run(
       async (): Promise<{ readonly mode: number }> => await ctx.runtime.fs.stat(target.full),
     );
-    const mode: number = this.bitwise.and(stats.mode, Values.octal7777);
+    const mode: number = this.bitwise.and(stats.mode, FileModeMasks.fullPermissions);
     await ctx.runtime.fs.chmod(temp, mode).catch((): undefined => NO_VALUE);
     await this.calls.run(
       async (): Promise<void> => {
@@ -90,7 +88,7 @@ export class RewriteSedFiles {
   }
 
   private tempPath(ctx: Ro<RunContext>, target: InputTarget): string {
-    const suffix: string = ctx.runtime.randomBytes(this.six).toString('hex');
+    const suffix: string = ctx.runtime.randomBytes(TEMP_SUFFIX_BYTES).toString('hex');
     return path.join(path.dirname(target.full), `${this.tempPrefix}${suffix}`);
   }
 }

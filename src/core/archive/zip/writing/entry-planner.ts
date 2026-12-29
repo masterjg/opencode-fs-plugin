@@ -1,6 +1,7 @@
 import type * as yauzl from 'yauzl';
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { EntryDefaults } from '@/core/archive/zip/entry-defaults.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import {
   ArchiveEntryKindResolver as ModeArchiveEntryKindResolver,
@@ -14,15 +15,14 @@ import {
   ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,
 } from '@/core/archive/safe/archive-member-path-resolver.js';
 import { ArchiveTargetPlanner as SafeArchiveTargetPlanner } from '@/core/archive/safe/archive-target-planner.js';
-import { Values } from '@/core/support/numbers/values.js';
 import type { Contents as ZipContents } from '../reading/contents.js';
 import { LinkTargetReader as ZipLinkTargetReader } from '../reading/link-target-reader.js';
 import type { OverwriteOptions as ZipOverwriteOptions } from './overwrite-options.js';
 import { OverwritePolicy as ZipOverwritePolicy } from './overwrite-policy.js';
 
-const OCTAL_644 = 0o644;
-const OCTAL_755 = 0o755;
 const DIRECTORY: ArchiveEntryKind = 'directory';
+const EXTERNAL_ATTRIBUTE_MODE_SHIFT: number = 16;
+const NO_UNIX_MODE: number = 0;
 const SYMLINK: ArchiveEntryKind = 'symlink';
 
 interface ZipPlanContext {
@@ -42,21 +42,13 @@ interface PlannedZipFields {
 
 /** Plans ZIP extraction entries with overwrite and path-safety checks. */
 export class EntryPlanner {
-  private readonly attributeShift: number = Values.sixteen;
-
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
-
-  private readonly defaultDirectoryMode: number = OCTAL_755;
-
-  private readonly defaultFileMode: number = OCTAL_644;
 
   private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
   private readonly kinds: ModeArchiveEntryKindResolver = new ModeArchiveEntryKindResolver();
 
   private readonly links: ZipLinkTargetReader = new ZipLinkTargetReader();
-
-  private readonly modeMask: number = Values.octal7777;
 
   private readonly paths: SafeArchiveMemberPathResolver = new SafeArchiveMemberPathResolver();
 
@@ -65,8 +57,6 @@ export class EntryPlanner {
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
   private readonly targets: SafeArchiveTargetPlanner = new SafeArchiveTargetPlanner();
-
-  private readonly zero: number = Digits.zero;
 
   public async plan(
     ctx: Ro<RunContext>,
@@ -96,7 +86,7 @@ export class EntryPlanner {
     if (entry.fileName.endsWith('/')) {
       return this.directoryKind;
     }
-    if (unixMode !== this.zero && this.kinds.resolve(unixMode) === this.symlinkKind) {
+    if (unixMode !== NO_UNIX_MODE && this.kinds.resolve(unixMode) === this.symlinkKind) {
       return this.symlinkKind;
     }
     return 'file';
@@ -104,10 +94,10 @@ export class EntryPlanner {
 
   private entryMode(entry: Ro<yauzl.Entry>, kind: ArchiveEntryKind): number {
     const unixMode: number = this.unixMode(entry);
-    if (unixMode === this.zero) {
-      return kind === this.directoryKind ? this.defaultDirectoryMode : this.defaultFileMode;
+    if (unixMode === NO_UNIX_MODE) {
+      return kind === this.directoryKind ? EntryDefaults.directoryMode : EntryDefaults.fileMode;
     }
-    return this.bitwise.and(unixMode, this.modeMask);
+    return this.bitwise.and(unixMode, FileModeMasks.fullPermissions);
   }
 
   private async plannedEntry(
@@ -177,6 +167,6 @@ export class EntryPlanner {
   }
 
   private unixMode(entry: Ro<yauzl.Entry>): number {
-    return this.bitwise.shiftRight(entry.externalFileAttributes, this.attributeShift);
+    return this.bitwise.shiftRight(entry.externalFileAttributes, EXTERNAL_ATTRIBUTE_MODE_SHIFT);
   }
 }

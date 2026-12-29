@@ -1,8 +1,9 @@
 import { expect, it } from 'vitest';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { NodeUnameReader } from '@/tools/system/uname/node-uname-reader.js';
 import { NodeUptimeReader } from '@/tools/system/uptime/node-uptime-reader.js';
+import { TimeUnits } from '@/core/support/time-units.js';
 import { Handler as UnameHandler } from '@/tools/system/uname/handler.js';
 import type { Info as UnameInfo } from '@/tools/system/uname/info.js';
 import type { Reader as UnameReader } from '@/tools/system/uname/reader.js';
@@ -11,14 +12,18 @@ import { Handler as UptimeHandler } from '@/tools/system/uptime/handler.js';
 import type { Metrics as UptimeMetrics } from '@/tools/system/uptime/metrics.js';
 import type { Reader as UptimeReader } from '@/tools/system/uptime/reader.js';
 import { UptimeTool } from '@/tools/system/uptime-tool.js';
-import { Values } from '@/core/support/numbers/values.js';
 
-const MINUTE = Values.sixty;
-const HOUR = Values.sixty * Values.sixty;
-const DAY = HOUR * Values.twentyFour;
-const TWO_DAYS = Digits.two * DAY;
-const TWO_HOURS = Digits.two * HOUR;
-const TWO_MINUTES = Digits.two * MINUTE;
+const FIRST_LOAD_AVERAGE = 1;
+const SECOND_LOAD_AVERAGE = 2;
+const THIRD_LOAD_AVERAGE = 3;
+const LOAD_AVERAGE_COUNT = 3;
+const PLURAL_UNIT_COUNT = 2;
+const MINUTE = TimeUnits.secondsPerMinute;
+const HOUR = TimeUnits.secondsPerHour;
+const DAY = TimeUnits.secondsPerDay;
+const TWO_DAYS = PLURAL_UNIT_COUNT * DAY;
+const TWO_HOURS = PLURAL_UNIT_COUNT * HOUR;
+const TWO_MINUTES = PLURAL_UNIT_COUNT * MINUTE;
 const UNAME: UnameInfo = {
   kernel: 'Linux',
   machine: 'x86_64',
@@ -27,9 +32,9 @@ const UNAME: UnameInfo = {
   version: '#1',
 };
 const LOAD: readonly number[] = [
-  Digits.one,
-  Digits.two,
-  Digits.three,
+  FIRST_LOAD_AVERAGE,
+  SECOND_LOAD_AVERAGE,
+  THIRD_LOAD_AVERAGE,
 ];
 const UNAME_READER: UnameReader = { read: (): UnameInfo => UNAME };
 const PRETTY_CASES: readonly (readonly [number, string])[] = [
@@ -49,7 +54,7 @@ it('reads OS info through injected sources and defaults', (): void => {
   };
   expect(new NodeUnameReader(source).read()).toEqual(UNAME);
   const defaults = new NodeUnameReader().read();
-  expect(defaults.kernel.length).toBeGreaterThan(Digits.zero);
+  expect(defaults.kernel.length).toBeGreaterThan(CollectionSizes.empty);
 });
 
 it('reads uptime through injected sources and defaults', (): void => {
@@ -59,7 +64,7 @@ it('reads uptime through injected sources and defaults', (): void => {
   };
   expect(new NodeUptimeReader(source).read()).toEqual({ load: LOAD, seconds: HOUR });
   const defaults = new NodeUptimeReader().read();
-  expect(defaults.load).toHaveLength(Digits.three);
+  expect(defaults.load).toHaveLength(LOAD_AVERAGE_COUNT);
 });
 
 it('runs uname default, explicit flags, and false flags', async (): Promise<void> => {
@@ -84,7 +89,7 @@ it('exposes uname tool metadata and runs with the default reader', async (): Pro
   expect(tool.schema).toMatchObject({ type: 'object' });
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const output = await curlSystemSupport.calls(tool, fixture).text({ kernel: true });
-    expect(output.trim().length).toBeGreaterThan(Digits.zero);
+    expect(output.trim().length).toBeGreaterThan(CollectionSizes.empty);
   });
 });
 

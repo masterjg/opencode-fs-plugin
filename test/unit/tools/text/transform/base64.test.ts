@@ -1,7 +1,10 @@
 import { expect, it } from 'vitest';
 import { LineWrapper as Base64LineWrapper } from '@/tools/text/transform/base64/line-wrapper.js';
 import { Base64Tool } from '@/tools/text/transform/base64-tool.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+
+const DISABLED_WRAP_WIDTH = 0;
+const EXPECTED_BYTE_COUNT = 5;
+const WRAP_WIDTH = 4;
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 it('exposes base64 tool metadata and schema', (): void => {
@@ -15,8 +18,8 @@ it('exposes base64 tool metadata and schema', (): void => {
 
 it('wraps base64 text at custom and zero widths', (): void => {
   const wrapper = new Base64LineWrapper();
-  expect(wrapper.wrap('abcdef', Digits.four)).toBe('abcd\nef\n');
-  expect(wrapper.wrap('abc', Digits.zero)).toBe('abc\n');
+  expect(wrapper.wrap('abcdef', WRAP_WIDTH)).toBe('abcd\nef\n');
+  expect(wrapper.wrap('abc', DISABLED_WRAP_WIDTH)).toBe('abc\n');
 });
 
 it('encodes base64 files and stdin with wrapping modes', async (): Promise<void> => {
@@ -27,12 +30,12 @@ it('encodes base64 files and stdin with wrapping modes', async (): Promise<void>
       paths: ['hello.txt'],
     });
     expect(textToolSupport.text(fileResult)).toBe('aGVsbG8=\n');
-    expect(fileResult.metadata).toEqual({ bytes: Digits.five, encoded: true });
-    const wrapped = await textToolSupport.invoke(tool, fixture, { wrap: Digits.four }, {
+    expect(fileResult.metadata).toEqual({ bytes: EXPECTED_BYTE_COUNT, encoded: true });
+    const wrapped = await textToolSupport.invoke(tool, fixture, { wrap: WRAP_WIDTH }, {
       stdin: textToolSupport.stdin(fixture, 'hello'),
     });
     expect(textToolSupport.text(wrapped)).toBe('aGVs\nbG8=\n');
-    const unwrapped = await textToolSupport.invoke(tool, fixture, { wrap: Digits.zero }, {
+    const unwrapped = await textToolSupport.invoke(tool, fixture, { wrap: DISABLED_WRAP_WIDTH }, {
       stdin: textToolSupport.stdin(fixture, 'hello'),
     });
     expect(textToolSupport.text(unwrapped)).toBe('aGVsbG8=\n');
@@ -46,7 +49,7 @@ it('decodes base64 stdin with and without ignored garbage', async (): Promise<vo
       stdin: textToolSupport.stdin(fixture, 'aGVs bG8=\n'),
     });
     expect(textToolSupport.text(cleaned)).toBe('hello');
-    expect(cleaned.metadata).toEqual({ bytes: Digits.five, encoded: false });
+    expect(cleaned.metadata).toEqual({ bytes: EXPECTED_BYTE_COUNT, encoded: false });
     const garbage = await textToolSupport.invoke(
       tool,
       fixture,

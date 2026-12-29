@@ -1,6 +1,5 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { Digits } from '@/core/support/numbers/digits.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -17,6 +16,7 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WriteSplitChunks } from './write-split-chunks.js';
 
 const DEFAULT_PREFIX = 'x';
+const DEFAULT_SUFFIX_LENGTH = 2;
 
 /** Executes split requests by chunking input and writing output files. */
 export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<SplitInput> {
@@ -41,7 +41,7 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
       additional: input.additionalSuffix ?? '',
       numeric: input.numeric ?? false,
       prefix: input.prefix ?? DEFAULT_PREFIX,
-      suffixLength: input.suffixLength ?? Digits.two,
+      suffixLength: input.suffixLength ?? DEFAULT_SUFFIX_LENGTH,
     };
   }
 

@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { CollectionSizes } from '@/core/support/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
@@ -143,7 +143,7 @@ export class DirectoryRemover extends RuntimeService {
       target.full,
       input,
     );
-    if (outcome.removed.length === Digits.zero || !(input.parents ?? false)) {
+    if (outcome.removed.length === CollectionSizes.empty || !(input.parents ?? false)) {
       return outcome;
     }
     const parents: RemovalOutcome = await this.removeParentStep(

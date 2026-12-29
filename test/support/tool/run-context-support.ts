@@ -1,6 +1,6 @@
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import type { CommandContextOptions } from './command-context-options.js';
-import { Digits } from '@/core/support/numbers/digits.js';
+import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
@@ -28,7 +28,7 @@ interface RunContextParts extends CommandContextOptions {
 const pick = <T>(value: T | undefined, fallback: T): T => value ?? fallback;
 
 const create = (parts: Ro<RunContextParts>): RunContext => {
-  const concurrency: number = pick(parts.concurrency, Digits.one);
+  const concurrency: number = pick(parts.concurrency, ConcurrencyLimits.sequential);
   const permission: PermissionGate = pick(parts.permission, new RecordingPermissionGate());
   return {
     commandEnvFiles: pick(parts.commandEnvFiles, []),
