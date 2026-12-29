@@ -1,11 +1,11 @@
 import { BoundedLimiter } from './bounded-limiter.js';
-import type { ConcurrencyController } from './concurrency-controller.js';
+import type { ConcurrencyController } from './controller.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Limiter } from './limiter.js';
-import { ONE } from '../../support/numbers/one.js';
+import { ONE } from '../../support/numbers/digits/one.js';
 import type { ParallelMapRequest } from './parallel-map-request.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import { ZERO } from '../../support/numbers/zero.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Bounded controller for parallel maps, limiters, and sequential iteration. */
 export class BoundedConcurrencyController implements ConcurrencyController {

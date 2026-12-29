@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
 import { collectAsync } from '@support/collect-async.js';
-import { ONE } from '@/core/support/numbers/one.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import { streamSupport } from '@support/runtime/stream-support.js';
 import type { TextLineChunk } from '@/core/runtime/stream/text-line-chunk.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';

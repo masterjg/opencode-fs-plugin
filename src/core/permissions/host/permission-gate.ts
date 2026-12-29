@@ -1,0 +1,161 @@
+import * as path from 'node:path';
+import { ONE } from '../../support/numbers/digits/one.js';
+import type { PermissionAssertInput } from '../assert-input.js';
+import type { PermissionContext } from '../context.js';
+import type { PermissionEntry } from '../entry.js';
+import type { PermissionGate } from '../gate/gate.js';
+import type { PermissionGateServices } from '../gate/services.js';
+import type { PermissionRules } from '../rule/rules.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
+
+interface PermissionCaller {
+  readonly agent: string;
+  readonly sessionID: string;
+  readonly source: {
+    readonly id: string;
+    readonly messageID: string;
+    readonly type: 'tool';
+  };
+}
+
+/** Permission gate that delegates assertions to the OpenCode host. */
+export class HostPermissionGate implements PermissionGate {
+  private readonly action: string;
+
+  private readonly context: Ro<PermissionContext>;
+
+  private readonly services: Ro<PermissionGateServices>;
+
+  public constructor(
+    context: Ro<PermissionContext>,
+    action: string,
+    services: Ro<PermissionGateServices>,
+  ) {
+    this.action = action;
+    this.context = context;
+    this.services = services;
+  }
+
+  private static slash(value: string): string {
+    return value.split(path.sep).join('/');
+  }
+
+  public async assert(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
+    if (entries.length === ZERO) {
+      await this.assertAction(['*']);
+      return;
+    }
+    await this.assertExternal(entries);
+    const resources: string[] = [
+      ...new Set(entries.map(
+        (entry: Ro<PermissionEntry>): string => this.entryResource(entry),
+      )),
+    ];
+    await this.assertAction(resources);
+  }
+
+  public async assertExternal(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
+    const external: readonly Ro<PermissionEntry>[] = entries.filter(
+      (entry: Ro<PermissionEntry>): boolean => entry.target.outside,
+    );
+    const boundaries: ReadonlyMap<string, readonly string[]> = await this.collectBoundaries(
+      external,
+      ZERO,
+      new Map<string, readonly string[]>(),
+    );
+    await this.assertBoundaries([...boundaries.entries()], ZERO);
+  }
+
+  public async assertTrusted(resources: readonly string[]): Promise<void> {
+    await this.assertAction(resources.length === ZERO ? ['*'] : [...resources]);
+  }
+
+  public async rules(): Promise<PermissionRules> {
+    const reader = this.services.rulesReader;
+    return typeof reader === 'undefined' ? [] : await reader.read(this.context);
+  }
+
+  private async assertAction(resources: readonly string[]): Promise<void> {
+    await this.request(
+      this.action,
+      resources,
+      [...resources],
+    );
+  }
+
+  private async assertBoundaries(
+    entries: readonly (readonly [string, readonly string[]])[],
+    index: number,
+  ): Promise<void> {
+    const entry: readonly [string, readonly string[]] | undefined = entries[index];
+    if (typeof entry === 'undefined') {
+      return;
+    }
+    const [dir, roots] = entry;
+    await this.request(
+      'external_directory',
+      [`${HostPermissionGate.slash(dir)}/*`],
+      roots.map((root: string): string => `${HostPermissionGate.slash(root)}/*`),
+    );
+    await this.assertBoundaries(entries, index + ONE);
+  }
+
+  private base(): PermissionCaller {
+    return {
+      agent: this.context.agent,
+      sessionID: this.context.sessionID,
+      source: {
+        id: this.context.id,
+        messageID: this.context.messageID,
+        type: 'tool',
+      },
+    };
+  }
+
+  private async collectBoundaries(
+    entries: readonly Ro<PermissionEntry>[],
+    index: number,
+    boundaries: Ro<ReadonlyMap<string, readonly string[]>>,
+  ): Promise<ReadonlyMap<string, readonly string[]>> {
+    const entry: Ro<PermissionEntry> | undefined = entries[index];
+    if (typeof entry === 'undefined') {
+      return boundaries;
+    }
+    const dir: string = path.resolve(entry.boundary);
+    const saves: readonly string[] = boundaries.get(dir) ?? [];
+    const repoRoot: string = await this.services.projectRootLocator.find(dir);
+    const nextSaves: readonly string[] = saves.includes(repoRoot) ? saves : [...saves, repoRoot];
+    const next: Map<string, readonly string[]> = new Map<string, readonly string[]>(boundaries);
+    next.set(dir, nextSaves);
+    return await this.collectBoundaries(
+      entries,
+      index + ONE,
+      next,
+    );
+  }
+
+  private entryResource(entry: Ro<PermissionEntry>): string {
+    if (entry.target.outside) {
+      return HostPermissionGate.slash(entry.target.full);
+    }
+    return entry.resource ?? this.services.sandboxResource(entry.target.full);
+  }
+
+  private async request(
+    action: string,
+    resources: readonly string[],
+    save: readonly string[],
+  ): Promise<void> {
+    const caller: PermissionCaller = this.base();
+    const input: PermissionAssertInput = {
+      action,
+      agent: caller.agent,
+      resources,
+      save,
+      sessionID: caller.sessionID,
+      source: caller.source,
+    };
+    await this.services.assertPermission.assert(input);
+  }
+}

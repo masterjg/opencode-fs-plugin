@@ -1,10 +1,10 @@
 import * as os from 'node:os';
 import { expect, it } from 'vitest';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { ONE } from '@/core/support/numbers/one.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import { systemRuntimeSupport } from '@support/runtime/system-runtime-support.js';
-import { TEN } from '@/core/support/numbers/ten.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { TEN } from '@/core/support/numbers/values/ten.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('delegates platform operations to Node APIs', async (): Promise<void> => {
   await systemRuntimeSupport.withSystemRuntimeFile(async (runtime, file): Promise<void> => {

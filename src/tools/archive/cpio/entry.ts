@@ -1,0 +1,11 @@
+import type { ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
+import type { ArchiveMember } from '@/core/archive/members/member.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+
+/** One planned cpio extraction entry with resolved target and metadata. */
+export interface CpioEntry {
+  readonly entry: ArchiveMember;
+  readonly kind: ArchiveEntryKind;
+  readonly name: string;
+  readonly target: ResolvedTarget;
+}

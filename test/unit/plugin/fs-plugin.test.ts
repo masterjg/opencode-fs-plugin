@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { FsPluginHarness } from '@support/plugin/fs-plugin-harness.js';
-import { ONE } from '@/core/support/numbers/one.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const withPlugin = async (
   run: (harness: Ro<FsPluginHarness>) => Promise<void>,

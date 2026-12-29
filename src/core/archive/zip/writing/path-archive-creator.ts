@@ -1,0 +1,58 @@
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import { SIX } from '@/core/support/numbers/digits/six.js';
+
+import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
+import type { SourceMember } from '@/core/archive/members/source-member.js';
+import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ZipArchiveCompleter } from './archive-completer.js';
+import type { ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
+
+import { ZipFile } from 'yazl';
+import { ZipMemberAppender } from './member-appender.js';
+
+import type { ZipWriter } from './writer.js';
+
+/** Creates ZIP archives from collected filesystem members with permission checks. */
+export class ZipPathArchiveCreator {
+  private readonly appender: ZipMemberAppender = new ZipMemberAppender();
+
+  private readonly completer: ZipArchiveCompleter = new ZipArchiveCompleter();
+
+  private readonly defaultLevel: number = SIX;
+
+  private readonly permissions: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
+
+  public readonly create: (
+    ctx: Ro<RunContext>,
+    input: Ro<ZipCreationInput>,
+    members: Ro<readonly SourceMember[]>,
+    archive: Ro<ResolvedTarget>,
+  ) => Promise<ToolResult> = async (
+    ctx,
+    input,
+    members,
+    archive,
+  ): Promise<ToolResult> => {
+    await this.permissions.check(
+      ctx,
+      members,
+      archive,
+    );
+    const writer: ZipWriter = new ZipFile();
+    await this.appender.add(
+      ctx,
+      writer,
+      members,
+      input.level ?? this.defaultLevel,
+    );
+    return await this.completer.complete(
+      ctx,
+      writer,
+      archive,
+      input,
+      members.length,
+    );
+  };
+}

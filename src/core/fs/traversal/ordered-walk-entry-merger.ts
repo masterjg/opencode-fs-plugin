@@ -1,8 +1,8 @@
-import { ONE } from '../../support/numbers/one.js';
+import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { WalkEntry } from './walk-entry.js';
 
-import { ZERO } from '../../support/numbers/zero.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Ordered merger for resolved entries and recursive subtrees. */
 export class OrderedWalkEntryMerger {

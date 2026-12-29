@@ -1,6 +1,6 @@
 
 import type { Ro } from '../readonly/ro.js';
-import { ZERO } from '../numbers/zero.js';
+import { ZERO } from '../numbers/digits/zero.js';
 
 const EMPTY_GROUPS: Record<string, string> = {};
 

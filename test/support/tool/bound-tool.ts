@@ -1,5 +1,5 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolResult } from '@/core/contracts/tool-result.js';
+import type { ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Tool bound to one fixture with convenience rejection assertions. */
 export interface BoundTool<I> {

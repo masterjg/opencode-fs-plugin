@@ -1,0 +1,94 @@
+import { CanonicalSandboxFactory } from '@/core/sandbox/lifecycle/canonical-sandbox-factory.js';
+import type { CommandContextOptions } from '@support/tool/command-context-options.js';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import type { PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { PermissionRules } from '@/core/permissions/rule/rules.js';
+import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import { runContextSupport } from '@support/tool/run-context-support.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import type { TestRuntime } from '@support/test-runtime.js';
+import { withTestRuntime } from '@support/with-test-runtime.js';
+
+class CommandGate extends RecordingPermissionGate {
+  private readonly ruleList: PermissionRules;
+
+  public constructor(rules: PermissionRules = []) {
+    super();
+    this.ruleList = rules;
+  }
+
+  public override async rules(): Promise<PermissionRules> {
+    await Promise.resolve();
+    return this.ruleList;
+  }
+}
+
+interface ContextOptions extends CommandContextOptions {
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly permission?: PermissionGate;
+  readonly signal?: Ro<AbortSignal>;
+}
+
+interface ContextFixture {
+  readonly ctx: RunContext;
+  readonly gate: Ro<CommandGate>;
+  readonly root: string;
+  readonly runtime: Ro<TestRuntime>;
+  readonly sandbox: Sandbox;
+}
+
+interface ContextParts {
+  readonly gate: CommandGate;
+  readonly runtime: Ro<TestRuntime>;
+  readonly sandbox: Sandbox;
+}
+
+const makeContext = (parts: Ro<ContextParts>, options: Ro<ContextOptions>): RunContext => runContextSupport.create({
+  ...typeof options.commandEnvFiles === 'undefined' ? {} : { commandEnvFiles: options.commandEnvFiles },
+  ...typeof options.commandEnvVars === 'undefined' ? {} : { commandEnvVars: options.commandEnvVars },
+  ...typeof options.commandPaths === 'undefined' ? {} : { commandPaths: options.commandPaths },
+  ...typeof options.concurrency === 'undefined' ? {} : { concurrency: options.concurrency },
+  permission: options.permission ?? parts.gate,
+  runtime: parts.runtime,
+  sandbox: parts.sandbox,
+  ...typeof options.signal === 'undefined' ? {} : { signal: options.signal },
+});
+
+const permissionGate = (rules: PermissionRules = []): CommandGate => new CommandGate(rules);
+
+const withContext = async (
+  run: (fixture: Ro<ContextFixture>) => Promise<void>,
+  options: Ro<ContextOptions> = {},
+): Promise<void> => {
+  await withTestRuntime(async (runtime: Ro<TestRuntime>): Promise<void> => {
+    const root: string = await runtime.createTempRoot('fs-command-');
+    const sandbox: Sandbox = await new CanonicalSandboxFactory(
+      runtime,
+      new ErrnoErrorNormalizer(),
+    ).create(root);
+    const commandGate: CommandGate = new CommandGate();
+    const ctx: RunContext = makeContext(
+      {
+        gate: commandGate,
+        runtime,
+        sandbox,
+      },
+      options,
+    );
+    await run({
+      ctx,
+      gate: commandGate,
+      root,
+      runtime,
+      sandbox,
+    });
+  }, options.env ?? {});
+};
+
+/** Shared command run-context and permission-gate fixtures. */
+export const contextFixture = {
+  gate: permissionGate,
+  withContext,
+};

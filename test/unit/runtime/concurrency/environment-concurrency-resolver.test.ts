@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import { concurrencySupport } from '@support/runtime/concurrency-support.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { TEN } from '@/core/support/numbers/ten.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
+import { TEN } from '@/core/support/numbers/values/ten.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('resolves automatic and explicit concurrency limits', async (): Promise<void> => {
   await withTestRuntime(async (fallback): Promise<void> => {

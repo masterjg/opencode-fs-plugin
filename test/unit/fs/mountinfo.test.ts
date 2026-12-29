@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { MountInfoLineParser } from '@/core/fs/mountinfo/mount-info-line-parser.js';
+import { MountInfoLineParser } from '@/core/fs/mountinfo/line-parser.js';
 import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';

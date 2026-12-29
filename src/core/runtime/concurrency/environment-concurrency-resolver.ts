@@ -1,10 +1,10 @@
 import * as os from 'node:os';
-import type { ConcurrencyResolver } from './concurrency-resolver.js';
+import type { ConcurrencyResolver } from './resolver.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { ONE } from '../../support/numbers/one.js';
+import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../runtime.js';
-import { ZERO } from '../../support/numbers/zero.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Resolves concurrency from the runtime environment or available CPU parallelism. */
 export class EnvironmentConcurrencyResolver implements ConcurrencyResolver {

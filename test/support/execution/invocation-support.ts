@@ -2,7 +2,7 @@ import { executionSupport } from './execution-support.js';
 import type { InvokerFixture } from './invoker-fixture.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolExecutionContext } from '@/core/contracts/tool-execution-context.js';
+import type { ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
 
 interface InvocationOptions {
   readonly input: unknown;

@@ -1,4 +1,4 @@
-import { ErrorNormalizingService } from '@/core/support/errors/error-normalizing-service.js';
+import { ErrorNormalizingService } from '@/core/support/errors/normalizing-service.js';
 
 /** Signal sender backed by Node process.kill with errno normalization. */
 export class NodeSignalSender extends ErrorNormalizingService {

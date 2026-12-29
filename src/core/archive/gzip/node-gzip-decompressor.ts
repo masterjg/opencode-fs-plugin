@@ -4,7 +4,7 @@ import {
   type ZlibOptions,
 } from 'node:zlib';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { ErrorNormalizingService } from '@/core/support/errors/error-normalizing-service.js';
+import { ErrorNormalizingService } from '@/core/support/errors/normalizing-service.js';
 
 import { promisify } from 'node:util';
 import type { Ro } from '@/core/support/readonly/ro.js';

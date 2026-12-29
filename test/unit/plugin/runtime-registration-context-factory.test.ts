@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest';
-import { HostPermissionGateFactory } from '@/core/permissions/host-permission-gate-factory.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import { HostPermissionGateFactory } from '@/core/permissions/host/permission-gate-factory.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 import { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { Sandbox } from '@/core/sandbox/sandbox.js';
-import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
-import { TWO } from '@/core/support/numbers/two.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface FixtureFields {
   readonly root: string;

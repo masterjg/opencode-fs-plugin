@@ -1,12 +1,12 @@
 import type { FileIdentityResolver } from './file-identity-resolver.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { NO_VALUE } from '../../support/absent/no-value.js';
+import { NO_VALUE } from '../../support/no-value.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { THREE } from '../../support/numbers/three.js';
-import { TWO } from '../../support/numbers/two.js';
-import { ZERO } from '../../support/numbers/zero.js';
+import { THREE } from '../../support/numbers/digits/three.js';
+import { TWO } from '../../support/numbers/digits/two.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 interface IdTable {
   readonly byId: Map<number, string>;

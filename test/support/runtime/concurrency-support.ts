@@ -1,7 +1,7 @@
 import * as os from 'node:os';
-import { ONE } from '@/core/support/numbers/one.js';
-import { TEN } from '@/core/support/numbers/ten.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { TEN } from '@/core/support/numbers/values/ten.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const CONCURRENCY_ENV = 'OPENCODE_FS_CONCURRENCY';
 const defaultConcurrencyLimit = (): number => Math.max(ONE, os.availableParallelism());

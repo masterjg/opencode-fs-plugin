@@ -33,13 +33,15 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 - **Inject collaborators.** Pass dependencies through constructors as
   `Ro<T>` for interfaces and readonly data. Compose small focused classes
   instead of duplicating logic or reaching for global state.
-- **Tool folder contract.** Every `src/tools/<tool>/` has `<tool>-input.ts`,
-  `<tool>-schema.ts`, `<tool>-schema.json`, and `<tool>-handler.ts`. Input
-  types keep readonly fields and extend the matching `src/core/input/`
-  contract when they accept paths, sources, or files (`PathsInput`,
-  `PathInput`, `FilesInput`, `SourcesInput`). Do not split input fields into
-  `*-options.ts` unless helpers share that partial shape; name helper files
-  after their behavior and keep shared logic in `src/core/`.
+- **Tool folder contract.** Tools live under `src/tools/<category>/<tool>/`
+  with `handler.ts`, `input.ts`, `schema.ts`, and `schema.json`; the matching
+  `src/tools/<category>/<tool>-tool.ts` is the spec. Input types keep readonly
+  fields and extend the matching `src/core/input/` contract when they accept
+  paths, sources, or files (`PathsInput`, `PathInput`, `FilesInput`,
+  `SourcesInput`). Do not split input fields into `*-options.ts` unless
+  helpers share that partial shape; name helper files after their behavior
+  without repeating the tool or folder name, and keep shared logic in
+  `src/core/`.
 - **Tests stay functional.** The class/interface rule applies to `src/`.
   `.test.ts` files contain only simple constants and `it` blocks. Shared
   helpers and fixtures live in `test/support/` as single-export objects;
@@ -62,23 +64,29 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 ## Layout
 
 - `src/core/contracts/` — shared interfaces and value types.
-- `src/core/support/` — small services: errors, numbers, readonly helpers,
-  bitwise, regex, text, truthiness.
+- `src/core/support/` — small services: errors, numbers (grouped into
+  `digits/` and `values/`), readonly helpers, bitwise, regex, text, absent.
 - `src/core/runtime/` — system runtime, async scope, streams, concurrency.
-- `src/core/fs/` — filesystem services: mode codec, identity, traversal, file
-  type detection, paths, copy, output, path tools, mountinfo.
-- `src/core/sandbox/` — sandbox path and target resolution services.
-- `src/core/archive/` — shared archive extraction/creation services, with
-  format-specific subfolders `zip/` and `gzip/`.
+- `src/core/fs/` — filesystem services grouped by mode, paths, copy, output,
+  traversal, mountinfo, trash, identity, and path tools.
+- `src/core/sandbox/` — sandbox lifecycle, workspace roots, and target
+  resolution services.
+- `src/core/archive/` — shared archive services grouped into members,
+  extraction, safe, mode, inline, checks, shared, and format folders `zip/`
+  and `gzip/`.
 - `src/core/text/` — shared text input, line mapping, and result builders.
 - `src/core/process/` — `/proc` process, signal, and passwd lookup services.
-- `src/core/schema/`, `execution/`, `environment/`, `input/`, `jobs/`,
-  `permissions/`, `catalog/` — domain contracts and implementations.
-- `src/plugin/` — plugin integration.
-- `src/tools/` — one `*-tool.ts` spec per tool plus its matching per-tool
-  folder for tool-specific implementations; shared logic lives in `src/core/`.
-- `test/unit/` — mirrors `src/core/`; `test/support/` — shared fixtures and
-  lifecycle helpers; `test/setup-runtime.ts` — global test setup.
+- `src/core/contracts/`, `schema/`, `execution/`, `environment/`, `input/`,
+  `jobs/`, `permissions/` — domain contracts and implementations grouped by
+  concern (for example `contracts/tool/`, `permissions/gate/`).
+- `src/plugin/` — plugin integration, including `host/` and `tool/` adapters.
+- `src/tools/` — tool specs and implementations grouped by category:
+  `archive/`, `text/{read,transform,compare}/`,
+  `filesystem/{inspect,create,modify}/`, `search/`, and `system/`; shared
+  logic lives in `src/core/`.
+- `test/unit/` — tests for `src/core/`, `src/plugin/`, and tool categories;
+  `test/support/` — shared fixtures and lifecycle helpers;
+  `test/setup-runtime.ts` — global test setup.
 - `.config/` — ESLint, Vitest, jscpd, knip, and crowded-folders configuration.
 - `skills/filesystem/SKILL.md` — shipped skill. Keep it byte-identical to
   `/var/home/marius/.config/opencode/skills/filesystem/SKILL.md`.

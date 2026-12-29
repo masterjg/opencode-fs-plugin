@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
-import { ONE } from '@/core/support/numbers/one.js';
-import { PermissionCheckingReadTargetResolver } from '@/core/sandbox/permission-checking-read-target-resolver.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import {
+  PermissionCheckingReadTargetResolver,
+} from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
-import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import { TWO } from '@/core/support/numbers/two.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('resolves read targets in order and asserts permission entries', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {

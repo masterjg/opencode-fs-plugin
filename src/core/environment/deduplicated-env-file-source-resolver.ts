@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { EnvFileSource } from './env-file/env-file-source.js';
+import type { EnvFileSource } from './env-file/source.js';
 import type { StrictOptionEntryParser } from './strict-option-entry-parser.js';
 
 /** Resolves env-file options against a root and keeps the first index per path. */

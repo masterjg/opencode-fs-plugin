@@ -1,6 +1,6 @@
-import { EIGHT } from '@/core/support/numbers/eight.js';
-import { SIXTEEN } from '@/core/support/numbers/sixteen.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { EIGHT } from '@/core/support/numbers/digits/eight.js';
+import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const ALIGNMENT = 4;
 const CPIO_FIELDS = 13;

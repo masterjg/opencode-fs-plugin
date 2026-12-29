@@ -2,11 +2,11 @@ import type { ExpressionsInput } from './expressions-input.js';
 import type { FilesInput } from './files-input.js';
 import { FsError } from '../support/errors/fs-error.js';
 
-import { NO_VALUE } from '../support/absent/no-value.js';
+import { NO_VALUE } from '../support/no-value.js';
 import type { PathInput } from './path-input.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { SourcesInput } from './sources-input.js';
-import { ZERO } from '../support/numbers/zero.js';
+import { ZERO } from '../support/numbers/digits/zero.js';
 
 /** Resolves singular and plural input aliases with Linux-style validation. */
 export class AliasInputResolver {

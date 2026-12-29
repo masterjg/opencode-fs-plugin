@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { ListedToolCatalog } from '@support/plugin/listed-tool-catalog.js';
-import { ONE } from '@/core/support/numbers/one.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { schema } from '@support/schema/schema.js';
+import { schema } from '@support/schema.js';
 import type { TSchema } from '@sinclair/typebox';
-import { TWO } from '@/core/support/numbers/two.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const bareSchema = (): TSchema => {
   const bare: TSchema = { ...schema };

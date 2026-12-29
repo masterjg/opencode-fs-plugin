@@ -1,0 +1,174 @@
+import * as path from 'node:path';
+import { expect, it } from 'vitest';
+import { DuTool } from '@/tools/filesystem/inspect/du-tool.js';
+import { errorSupport } from '@support/error-support.js';
+import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
+import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
+
+const BLOCK_BYTES = 512;
+
+it('exposes du tool metadata', (): void => {
+  toolMetadataSupport.assert(
+    new DuTool(),
+    'du',
+    false,
+    false,
+  );
+});
+
+it('summarizes human-readable usage for a directory', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.write('tree/a.txt', 'alpha');
+    const file = await fixture.runtime.fs.stat(path.join(fixture.root, 'tree/a.txt'));
+    const dir = await fixture.runtime.fs.stat(path.join(fixture.root, 'tree'));
+    const total = (file.blocks + dir.blocks) * BLOCK_BYTES;
+    const human = new UnicodeTextUtilities(new NamedRegexGroups()).humanSize(total);
+    const result = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      human: true,
+      paths: ['tree'],
+      summarize: true,
+    });
+    expect(writeFixtureSupport.text(result)).toBe(`${human}\ttree\n`);
+    expect(result.metadata).toEqual({ total });
+    expect(result.exitCode).toBe(ZERO);
+  });
+});
+
+it('reports directory rows and defaults to the current directory', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.write('tree/sub/file.txt', 'x');
+    const tree = await writeFixtureSupport.invoke(
+      new DuTool(),
+      fixture,
+      { paths: ['tree'] },
+    );
+    const lines = writeFixtureSupport.text(tree).trim()
+      .split('\n');
+    expect(lines).toHaveLength(TWO);
+    expect(lines.at(-ONE)?.endsWith('\ttree')).toBe(true);
+    const defaulted = await writeFixtureSupport.invoke(
+      new DuTool(),
+      fixture,
+      {},
+    );
+    expect(writeFixtureSupport.text(defaulted)).toContain('\t.\n');
+  });
+});
+
+it('prints nothing for empty paths and honors the grand total', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    const empty = await writeFixtureSupport.invoke(
+      new DuTool(),
+      fixture,
+      { paths: [] },
+    );
+    expect(writeFixtureSupport.text(empty)).toBe('');
+    expect(empty.metadata).toEqual({ total: ZERO });
+    const total = await writeFixtureSupport.invoke(
+      new DuTool(),
+      fixture,
+      { paths: [], total: true },
+    );
+    expect(writeFixtureSupport.text(total)).toBe('0\ttotal\n');
+  });
+});
+
+it('reports file roots and counts hard links once', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.write('tree/a.txt', 'alpha');
+    const source = path.join(fixture.root, 'tree/a.txt');
+    await fixture.runtime.fs.link(source, path.join(fixture.root, 'tree/hard.txt'));
+    const file = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      follow: true,
+      paths: ['tree/a.txt'],
+    });
+    const fileLines = writeFixtureSupport.text(file).trim()
+      .split('\n');
+    expect(fileLines).toHaveLength(ONE);
+    expect(writeFixtureSupport.text(file)).toContain('\ttree/a.txt\n');
+    const listed = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      all: true,
+      paths: ['tree'],
+    });
+    const lines = writeFixtureSupport.text(listed).trim()
+      .split('\n');
+    const fileRows = lines.filter(
+      (line: string): boolean => line.endsWith('/tree/a.txt') || line.endsWith('/tree/hard.txt'),
+    );
+    expect(fileRows).toHaveLength(TWO);
+    expect(fileRows.filter((line: string): boolean => line.startsWith('0\t'))).toHaveLength(ONE);
+  });
+});
+
+it('does not traverse a symlink root unless follow is enabled', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.mkdir('real');
+    await fixture.write('real/child.txt', 'child');
+    await fixture.link('linkdir', 'real');
+    const unlinked = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      all: true,
+      paths: ['linkdir'],
+    });
+    const lines = writeFixtureSupport.text(unlinked).trim()
+      .split('\n');
+    expect(lines).toHaveLength(ONE);
+    expect(lines.at(ZERO)?.endsWith('\tlinkdir')).toBe(true);
+    const followed = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      all: true,
+      follow: true,
+      paths: ['linkdir'],
+    });
+    expect(writeFixtureSupport.text(followed)).toContain('child.txt');
+  });
+});
+
+it('limits recursion depth and stays on one filesystem', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.mkdir('tree/sub');
+    expect(await fixture.exists('tree/sub')).toBe(true);
+    await fixture.write('tree/sub/file.txt', 'x');
+    const limited = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      all: true,
+      maxDepth: ZERO,
+      paths: ['tree'],
+    });
+    const lines = writeFixtureSupport.text(limited).trim()
+      .split('\n');
+    expect(lines).toHaveLength(TWO);
+    expect(lines.some((line: string): boolean => line.endsWith('/tree/sub'))).toBe(true);
+    const single = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      oneFileSystem: true,
+      paths: ['tree'],
+    });
+    expect(typeof single.metadata.total).toBe('number');
+  });
+});
+
+it('asserts permission and maps missing paths', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.write('a.txt', 'x');
+    await writeFixtureSupport.invoke(
+      new DuTool(),
+      fixture,
+      { paths: ['a.txt'] },
+    );
+    expect(fixture.permission.requests).toHaveLength(ONE);
+    await writeFixtureSupport.bind(fixture, new DuTool()).rejects({ paths: ['missing'] }, 'not-found');
+  });
+});
+
+it('maps traversal read failures to access errors', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.mkdir('tree');
+    await writeFixtureSupport.bind(fixture, new DuTool()).rejects({ paths: ['tree'] }, 'access');
+  }, {
+    runtimeOverrides: {
+      readdir: errorSupport.failingFs('EACCES', 'readdir denied'),
+    },
+  });
+});

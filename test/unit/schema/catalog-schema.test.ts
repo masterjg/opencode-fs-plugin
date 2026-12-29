@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import type { CatalogDocument } from '@/core/schema/catalog-document.js';
-import { CatalogSchema } from '@/core/schema/catalog-schema.js';
-import { THREE } from '@/core/support/numbers/three.js';
+import type { CatalogDocument } from '@/core/schema/catalog/document.js';
+import { CatalogSchema } from '@/core/schema/catalog/schema.js';
+import { THREE } from '@/core/support/numbers/digits/three.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const builder = new TypeBoxSchemaBuilder();
 

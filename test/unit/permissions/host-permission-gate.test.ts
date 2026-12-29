@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { permissionGateSupport } from '@support/permissions/permission-gate-support.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { permissionGateSupport } from '@support/permissions/gate/support.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('asserts host permission gate scenarios', async (): Promise<void> => {
   const outcomes = await permissionGateSupport.runAll();

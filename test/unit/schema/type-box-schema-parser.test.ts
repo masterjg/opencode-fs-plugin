@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { schema } from '@support/schema/schema.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { schema } from '@support/schema.js';
 import type { TSchema } from '@sinclair/typebox';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 

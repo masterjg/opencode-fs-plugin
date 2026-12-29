@@ -1,5 +1,5 @@
 import { FactoryResultBuilder } from './factory-result-builder.js';
-import type { ToolResult } from '@/core/contracts/tool-result.js';
+import type { ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Builds newline-terminated text results with a line count. */
 export class NewlineResultBuilder extends FactoryResultBuilder {

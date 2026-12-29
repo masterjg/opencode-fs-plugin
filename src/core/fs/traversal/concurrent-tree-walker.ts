@@ -1,14 +1,14 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
-import type { AbortSignalChecking } from '../../runtime/abort/abort-signal-checking.js';
+import type { AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { ConcurrencyController } from '../../runtime/concurrency/concurrency-controller.js';
-import type { ConcurrencyResolver } from '../../runtime/concurrency/concurrency-resolver.js';
-import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
+import type { ConcurrencyController } from '../../runtime/concurrency/controller.js';
+import type { ConcurrencyResolver } from '../../runtime/concurrency/resolver.js';
+import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsAbortSignalChecker } from './fs-abort-signal-checker.js';
 import type { Limiter } from '../../runtime/concurrency/limiter.js';
-import { NO_VALUE } from '../../support/absent/no-value.js';
-import { ONE } from '../../support/numbers/one.js';
+import { NO_VALUE } from '../../support/no-value.js';
+import { ONE } from '../../support/numbers/digits/one.js';
 import { OrderedWalkEntryMerger } from './ordered-walk-entry-merger.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
@@ -17,7 +17,7 @@ import type { TreeWalker } from './tree-walker.js';
 import type { WalkEntry } from './walk-entry.js';
 
 import type { WalkOptions } from './walk-options.js';
-import { ZERO } from '../../support/numbers/zero.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 interface WalkState {
   readonly controller: ConcurrencyController;

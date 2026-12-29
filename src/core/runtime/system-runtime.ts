@@ -1,8 +1,8 @@
 import * as fsPromises from 'node:fs/promises';
 import * as os from 'node:os';
-import { LinuxFilesystemIdReader } from '../fs/paths/linux-filesystem-id-reader.js';
+import { LinuxFilesystemIdReader } from '../fs/paths/metadata/linux-filesystem-id-reader.js';
 import { randomBytes as nodeRandomBytes } from 'node:crypto';
-import { OCTAL_022 } from '../support/numbers/octal-022.js';
+import { OCTAL_022 } from '../support/numbers/values/octal-022.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from './runtime.js';
 

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { invocationSupport } from '@support/execution/invocation-support.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { THOUSAND } from '@/core/support/numbers/thousand.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 
 it('renders validation failures without invoking tools', async (): Promise<void> => {
   await invocationSupport.invokeFixture((fixture, result): void => {

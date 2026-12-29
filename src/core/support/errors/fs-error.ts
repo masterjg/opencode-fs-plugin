@@ -1,5 +1,5 @@
 import type { CodedError } from './coded-error.js';
-import { ERROR_CODE_PROPERTY } from './error-code-property.js';
+import { ERROR_CODE_PROPERTY } from './code-property.js';
 import type { FsErrorCode } from './fs-error-code.js';
 
 const ERROR_NAME = 'FsError';

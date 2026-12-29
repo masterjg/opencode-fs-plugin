@@ -3,8 +3,8 @@ import type { CollectedTextInput } from './collected-text-input.js';
 import type { OpenedTextInput } from './opened-text-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextInputCollector } from './text-input-collector.js';
-import type { TextInputOpener } from './text-input-opener.js';
+import type { TextInputCollector } from './input/collector.js';
+import type { TextInputOpener } from './input/opener.js';
 
 /** Collects complete text-tool input buffers after opening its stream. */
 export class CollectingTextInputReader implements TextInputCollector {

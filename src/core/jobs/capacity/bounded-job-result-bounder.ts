@@ -1,0 +1,43 @@
+
+import type { ByteSafeUtf8Truncator } from '../waiting/byte-safe-utf8-truncator.js';
+import type { RenderedResult } from '../../contracts/rendered-result.js';
+import type { Ro } from '../../support/readonly/ro.js';
+import { TRUNCATION_MARKER } from '../waiting/truncation-marker.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
+
+/** Bounds job results by byte length and marks truncated metadata. */
+export class BoundedJobResultBounder {
+  private readonly dependencies: Ro<BoundedJobResultBounderDependencies>;
+
+  public constructor(dependencies: Ro<BoundedJobResultBounderDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public bound(result: Ro<RenderedResult>): RenderedResult {
+    const bytes: number = Buffer.byteLength(result.content, 'utf8');
+    if (bytes <= this.dependencies.maxResultBytes) {
+      return {
+        content: result.content,
+        metadata: { ...result.metadata },
+      };
+    }
+    const metadata: Record<string, unknown> = {
+      ...result.metadata,
+      originalBytes: bytes,
+      truncated: true,
+    };
+    if (result.metadata.encoding === 'base64') {
+      return { content: '', metadata };
+    }
+    const markerBytes: number = Buffer.byteLength(TRUNCATION_MARKER, 'utf8');
+    const limit: number = Math.max(ZERO, this.dependencies.maxResultBytes - markerBytes);
+    const content: string = this.dependencies.truncator.truncate(result.content, limit);
+    return { content: `${content}${TRUNCATION_MARKER}`, metadata };
+  }
+}
+
+/** Collaborators and limits required by the bounded job result bounder. */
+interface BoundedJobResultBounderDependencies {
+  readonly maxResultBytes: number;
+  readonly truncator: Ro<ByteSafeUtf8Truncator>;
+}

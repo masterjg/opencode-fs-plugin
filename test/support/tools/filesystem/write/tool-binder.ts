@@ -1,0 +1,28 @@
+import type { BoundTool } from '@support/tool/bound-tool.js';
+import { expect } from 'vitest';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import { toolInvoker } from '@support/tool/invoker.js';
+import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { ToolSpec } from '@/core/contracts/tool/spec.js';
+import type { WriteFixture } from './fixture.js';
+
+const bind = <I>(
+  fixture: Ro<WriteFixture>,
+  tool: Ro<ToolSpec<I>>,
+): BoundTool<I> => ({
+  invoke: async (input: Ro<I>): Promise<ToolResult> => await toolInvoker.invoke(
+    tool,
+    fixture,
+    input,
+  ),
+  rejects: async (input: Ro<I>, code: string): Promise<void> => {
+    await expect(toolInvoker.invoke(
+      tool,
+      fixture,
+      input,
+    )).rejects.toMatchObject({ code });
+  },
+});
+
+/** Binds write tool specifications to one writable test fixture. */
+export const writeToolBinder = { bind };

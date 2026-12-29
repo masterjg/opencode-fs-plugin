@@ -1,15 +1,15 @@
-import type { AbortSignalChecking } from '../../runtime/abort/abort-signal-checking.js';
+import type { AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
 import type { BufferOrStreamDataWriter } from './buffer-or-stream-data-writer.js';
-import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
+import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '../../support/errors/fs-error.js';
-import type { OutputWriteOptions } from './output-write-options.js';
-import type { OutputWriter } from './output-writer.js';
+import type { OutputWriteOptions } from './write-options.js';
+import type { OutputWriter } from './writer.js';
 import type { ParentDirectoryBoundaryResolver } from './parent-directory-boundary-resolver.js';
-import type { ResolvedTarget } from '../../sandbox/resolved-target.js';
+import type { ResolvedTarget } from '../../sandbox/targets/resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { RuntimeOutputFileOpener } from './runtime-output-file-opener.js';
-import type { Sandbox } from '../../sandbox/sandbox.js';
+import type { Sandbox } from '../../sandbox/lifecycle/sandbox.js';
 import { SandboxOutputTargetResolver } from './sandbox-output-target-resolver.js';
 
 /** Safe output writer composing boundary, target, open, and data services. */

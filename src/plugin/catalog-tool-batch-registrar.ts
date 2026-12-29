@@ -1,14 +1,14 @@
 import type { Disposable } from '@/core/contracts/disposable.js';
-import { HostToolRegistrar } from './host-tool-registrar.js';
+import { HostToolRegistrar } from './host/tool-registrar.js';
 import type { InvocationServices } from '../core/execution/invocation-services.js';
 import { JobBackgroundRunner } from '../core/execution/background/job-background-runner.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
 import type { Ro } from '../core/support/readonly/ro.js';
 import type { SetupContext } from './setup-context.js';
 import { SpecToolInvoker } from '../core/execution/spec-tool-invoker.js';
-import type { ToolBatchRegistrar } from './tool-batch-registrar.js';
-import type { ToolCatalog } from '../core/contracts/tool-catalog.js';
-import type { ToolEditorWriter } from './tool-editor-writer.js';
+import type { ToolBatchRegistrar } from './tool/batch-registrar.js';
+import type { ToolCatalog } from '../core/contracts/tool/catalog.js';
+import type { ToolEditorWriter } from './tool/editor-writer.js';
 
 /** Registers the namespace and every catalog tool through one editor transform. */
 export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {

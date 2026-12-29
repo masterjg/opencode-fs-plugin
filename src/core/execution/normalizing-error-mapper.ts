@@ -1,5 +1,5 @@
 import type { ErrorMapper } from './error-mapper.js';
-import type { ErrorNormalizer } from '../support/errors/error-normalizer.js';
+import type { ErrorNormalizer } from '../support/errors/normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 
 /** Error mapper that preserves coded FsError values and normalizes other failures. */

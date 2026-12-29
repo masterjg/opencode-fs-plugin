@@ -1,17 +1,17 @@
 import * as path from 'node:path';
 import { externalDirectoryPolicyCaseTable } from './external-directory-policy-case-table.js';
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
-import type { PermissionRule } from '@/core/permissions/permission-rule.js';
+import type { PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { RuleBasedExternalDirectoryPolicy } from '@/core/permissions/rule-based-external-directory-policy.js';
-import { RuleRootOverlapResolver } from '@/core/permissions/rule-root-overlap-resolver.js';
+import { RuleBasedExternalDirectoryPolicy } from '@/core/permissions/rule/based-external-directory-policy.js';
+import { RuleRootOverlapResolver } from '@/core/permissions/rule/root-overlap-resolver.js';
 import { RuntimeExistingDirectoryRootFilter } from '@/core/permissions/runtime-existing-directory-root-filter.js';
-import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
 import { SortedMinimalRootSelector } from '@/core/permissions/sorted-minimal-root-selector.js';
 import type { TestRuntime } from '@support/test-runtime.js';
-import { WildcardExternalActionMatcher } from '@/core/permissions/wildcard-external-action-matcher.js';
-import { WildcardGlobPatternTranslator } from '@/core/permissions/wildcard-glob-pattern-translator.js';
-import { WildcardRootPatternExtractor } from '@/core/permissions/wildcard-root-pattern-extractor.js';
+import { WildcardExternalActionMatcher } from '@/core/permissions/wildcard/external-action-matcher.js';
+import { WildcardGlobPatternTranslator } from '@/core/permissions/wildcard/glob-pattern-translator.js';
+import { WildcardRootPatternExtractor } from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
 type Effect = PermissionRule['effect'];
 type RuleSpec = readonly [

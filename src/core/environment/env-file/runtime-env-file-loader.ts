@@ -1,8 +1,8 @@
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { EnvFileParser } from './env-file-parser.js';
-import type { EnvFileSource } from './env-file-source.js';
-import type { EnvFileTextReader } from './env-file-text-reader.js';
-import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
+import type { EnvFileParser } from './parser.js';
+import type { EnvFileSource } from './source.js';
+import type { EnvFileTextReader } from './text-reader.js';
+import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import { FsError } from '../../support/errors/fs-error.js';

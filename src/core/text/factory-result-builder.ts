@@ -1,7 +1,7 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-import type { ToolResult } from '@/core/contracts/tool-result.js';
+import type { ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Base text result builder backed by an injected result factory. */
 export abstract class FactoryResultBuilder {

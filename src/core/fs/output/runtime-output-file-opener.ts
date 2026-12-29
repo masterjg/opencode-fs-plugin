@@ -1,5 +1,5 @@
 import type { FileHandle } from 'node:fs/promises';
-import type { FsCallRunner } from '../paths/fs-call-runner.js';
+import type { FsCallRunner } from '../paths/operations/fs-call-runner.js';
 import { constants as fsConstants } from 'node:fs';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';

@@ -1,0 +1,48 @@
+import { NO_VALUE } from '@/core/support/no-value.js';
+import type { ProxyGapDetector } from './gap-detector.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
+
+const DEFAULT_REASON = "procage's egress proxy is unavailable on this host";
+const PROXY_CONSTRUCT = 'net-proxy';
+
+/** Extracts a net-proxy capability gap reason from a procage policy failure. */
+export class ProxyGapReason implements ProxyGapDetector {
+  private readonly defaultReason: string = DEFAULT_REASON;
+
+  private readonly proxyConstruct: string = PROXY_CONSTRUCT;
+
+  private static checkGapArray(error: unknown): error is Error & { readonly gaps: readonly unknown[] } {
+    return error instanceof Error
+      && 'gaps' in error
+      && Array.isArray(Reflect.get(error, 'gaps'));
+  }
+
+  private static checkGapError(error: unknown, api: unknown): boolean {
+    if (typeof api !== 'object' || api === null || !('capabilityGapError' in api)) {
+      return false;
+    }
+    const gapErrorClass: unknown = Reflect.get(api, 'capabilityGapError');
+    if (typeof gapErrorClass !== 'function') {
+      return false;
+    }
+    return error instanceof gapErrorClass;
+  }
+
+  public reason(error: unknown, api: unknown): string | undefined {
+    if (!ProxyGapReason.checkGapError(error, api) || !ProxyGapReason.checkGapArray(error)) {
+      return NO_VALUE;
+    }
+    if (!error.gaps.some((gap: unknown): boolean => this.isProxyGap(gap))) {
+      return NO_VALUE;
+    }
+    const message: string = error.message.trim();
+    return message.length > ZERO ? message : this.defaultReason;
+  }
+
+  private isProxyGap(gap: unknown): boolean {
+    if (typeof gap !== 'object' || gap === null) {
+      return false;
+    }
+    return 'construct' in gap && gap.construct === this.proxyConstruct;
+  }
+}

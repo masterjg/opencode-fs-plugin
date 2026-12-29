@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { externalDirectoryPolicySupport } from '@support/permissions/external-directory-policy-support.js';
-import type { PermissionRule } from '@/core/permissions/permission-rule.js';
-import type { RuleBasedExternalDirectoryPolicy } from '@/core/permissions/rule-based-external-directory-policy.js';
+import type { PermissionRule } from '@/core/permissions/rule/rule.js';
+import type { RuleBasedExternalDirectoryPolicy } from '@/core/permissions/rule/based-external-directory-policy.js';
 
 type RuleFactory = (
   effect: PermissionRule['effect'],

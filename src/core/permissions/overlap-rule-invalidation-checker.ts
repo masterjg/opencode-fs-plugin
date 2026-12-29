@@ -1,6 +1,6 @@
-import type { PermissionRule } from './permission-rule.js';
+import type { PermissionRule } from './rule/rule.js';
 import type { Ro } from '../support/readonly/ro.js';
-import type { RuleRootOverlapResolver } from './rule-root-overlap-resolver.js';
+import type { RuleRootOverlapResolver } from './rule/root-overlap-resolver.js';
 
 /** Invalidates allowed roots when a later non-allow rule overlaps them. */
 export class OverlapRuleInvalidationChecker {

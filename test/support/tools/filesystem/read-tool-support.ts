@@ -1,0 +1,35 @@
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import { runContextSupport } from '@support/tool/run-context-support.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { SandboxFixture } from '@support/sandbox/fixture.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
+
+interface ReadToolFixture extends SandboxFixture<Runtime> {
+  readonly ctx: Ro<RunContext>;
+  readonly errors: ErrorNormalizer;
+}
+
+const withReadToolFixture = async function withReadToolFixture(
+  run: (fixture: Ro<ReadToolFixture>) => void | Promise<void>,
+): Promise<void> {
+  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
+    await run({
+      ctx: runContextSupport.create({
+        runtime: fixture.runtime,
+        sandbox: fixture.sandbox,
+      }),
+      errors: new ErrnoErrorNormalizer(),
+      link: fixture.link,
+      root: fixture.root,
+      runtime: fixture.runtime,
+      sandbox: fixture.sandbox,
+      write: fixture.write,
+    });
+  });
+};
+
+/** Shared fixtures for fs read tool unit tests. */
+export const readToolSupport = { withReadToolFixture };

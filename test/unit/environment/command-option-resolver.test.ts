@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandOptionSupport } from '@support/environment/command-option-support.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { TWO } from '@/core/support/numbers/two.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('resolves env vars and deduplicated env files', async (): Promise<void> => {
   await commandOptionSupport.withOptions(({

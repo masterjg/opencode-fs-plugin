@@ -1,4 +1,4 @@
-import type { FileTypeStats } from '@/core/fs/paths/file-type-stats.js';
+import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 
 const statFor = (kind: string): FileTypeStats => ({
   isBlockDevice: (): boolean => kind === 'block',

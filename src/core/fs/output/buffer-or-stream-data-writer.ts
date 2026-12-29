@@ -1,5 +1,5 @@
 import type { FileHandle } from 'node:fs/promises';
-import { NO_VALUE } from '../../support/absent/no-value.js';
+import { NO_VALUE } from '../../support/no-value.js';
 import type { NodeBufferGuard } from '../../support/readonly/node-buffer-guard.js';
 import type { RecursiveCompleteBufferWriter } from './recursive-complete-buffer-writer.js';
 import type { Ro } from '../../support/readonly/ro.js';

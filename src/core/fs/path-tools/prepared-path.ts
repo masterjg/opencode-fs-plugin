@@ -1,4 +1,4 @@
-import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Stats } from 'node:fs';
 
 /** Resolved path target paired with optional pre-existing stats. */

@@ -1,6 +1,6 @@
 import type { CommandOptionResolver } from './command-option-resolver.js';
 import type { DeduplicatedEnvFileSourceResolver } from './deduplicated-env-file-source-resolver.js';
-import type { EnvFileSource } from './env-file/env-file-source.js';
+import type { EnvFileSource } from './env-file/source.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { TrustedCommandPathResolver } from './trusted-command-path-resolver.js';
 import type { ValidatedCommandEnvVarsResolver } from './env-vars/validated-command-env-vars-resolver.js';

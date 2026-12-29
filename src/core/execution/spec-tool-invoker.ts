@@ -4,15 +4,15 @@ import type { BackgroundResult } from './background-result.js';
 import type { CodedError } from '../support/errors/coded-error.js';
 import type { InvocationServices } from './invocation-services.js';
 import type { JobBackgroundRunner } from './background/job-background-runner.js';
-import type { PermissionContext } from '../permissions/permission-context.js';
-import type { PermissionGate } from '../permissions/permission-gate.js';
+import type { PermissionContext } from '../permissions/context.js';
+import type { PermissionGate } from '../permissions/gate/gate.js';
 import type { RegistrationContext } from '../contracts/registration-context.js';
 import type { RenderedResult } from '../contracts/rendered-result.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { RunContext } from '../contracts/run-context.js';
-import type { ToolExecutionContext } from '../contracts/tool-execution-context.js';
-import type { ToolInvoker } from '../contracts/tool-invoker.js';
-import type { ToolResult } from '../contracts/tool-result.js';
+import type { ToolExecutionContext } from '../contracts/tool/execution-context.js';
+import type { ToolInvoker } from '../contracts/tool/invoker.js';
+import type { ToolResult } from '../contracts/tool/result.js';
 
 /** Validates, authorizes, executes, and renders one specification tool call. */
 export class SpecToolInvoker implements ToolInvoker {

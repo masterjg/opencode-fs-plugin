@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { BackgroundFlagDetector } from '@/core/execution/background/background-flag-detector.js';
-import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/background-flag-schema-decorator.js';
+import { BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
+import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/flag-schema-decorator.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
-import { jobSupport } from '@support/jobs/job-support.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { schema } from '@support/schema/schema.js';
-import { THOUSAND } from '@/core/support/numbers/thousand.js';
+import { jobSupport } from '@support/jobs/support.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { schema } from '@support/schema.js';
+import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 import type { TSchema } from '@sinclair/typebox';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';

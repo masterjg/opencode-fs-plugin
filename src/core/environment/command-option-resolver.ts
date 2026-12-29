@@ -1,4 +1,4 @@
-import type { EnvFileSource } from './env-file/env-file-source.js';
+import type { EnvFileSource } from './env-file/source.js';
 
 /** Resolves the command tool's configured environment and path options. */
 export interface CommandOptionResolver {

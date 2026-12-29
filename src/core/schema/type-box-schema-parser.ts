@@ -1,13 +1,13 @@
 import { FsError } from '../support/errors/fs-error.js';
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
-import { ONE } from '../support/numbers/one.js';
+import { ONE } from '../support/numbers/digits/one.js';
 import type { Ro } from '../support/readonly/ro.js';
 
 import type { SchemaParser } from '../contracts/schema-parser.js';
 import type { TSchema } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import type { ValueError } from '@sinclair/typebox/errors';
-import { ZERO } from '../support/numbers/zero.js';
+import { ZERO } from '../support/numbers/digits/zero.js';
 
 const { Check: checkSchema, Errors: schemaErrors } = Value;
 

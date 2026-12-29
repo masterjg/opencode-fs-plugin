@@ -1,16 +1,16 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import type { ArchiveFixture } from '@support/tools/archive/archive-fixture.js';
-import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
-import type { ArchiveMember } from '@/core/archive/archive-member.js';
-import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
-import { ArTool } from '@/tools/ar-tool.js';
-import { FOUR } from '@/core/support/numbers/four.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { ShortNameArHeaderFormatter } from '@/tools/ar/short-name-ar-header-formatter.js';
-import { SIXTY } from '@/core/support/numbers/sixty.js';
-import type { ToolResult } from '@/core/contracts/tool-result.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import type { ArchiveFixture } from '@support/tools/archive/fixture.js';
+import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import type { ArchiveMember } from '@/core/archive/members/member.js';
+import { archiveToolSupport } from '@support/tools/archive/tool-support.js';
+import { ArTool } from '@/tools/archive/ar-tool.js';
+import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-header-formatter.js';
+import { SIXTY } from '@/core/support/numbers/values/sixty.js';
+import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const OCTAL_644 = 0o644;
 const LONG_NAME = 'this-name-is-way-too-long-for-ar.txt';

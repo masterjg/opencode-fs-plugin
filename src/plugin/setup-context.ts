@@ -1,9 +1,9 @@
 import type { AgentInfoSource } from '../core/permissions/agent-info-source.js';
 import type { OptionsContext } from './options-context.js';
-import type { PermissionAssert } from '../core/permissions/permission-assert.js';
+import type { PermissionAssert } from '../core/permissions/assert.js';
 import type { RootContext } from './root-context.js';
 import type { SessionInfoSource } from '../core/permissions/session-info-source.js';
-import type { ToolEditorHost } from './tool-editor-host.js';
+import type { ToolEditorHost } from './tool/editor-host.js';
 
 /** Host surface required to initialize and register the plugin. */
 export interface SetupContext extends RootContext, OptionsContext {

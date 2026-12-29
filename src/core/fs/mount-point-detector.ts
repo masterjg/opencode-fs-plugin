@@ -1,7 +1,7 @@
 import * as path from 'node:path';
-import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
-import type { ErrorNormalizer } from '@/core/support/errors/error-normalizer.js';
-import type { FsCallRunner } from '@/core/fs/paths/fs-call-runner.js';
+import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
+import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';

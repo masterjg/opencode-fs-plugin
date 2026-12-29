@@ -1,5 +1,5 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { EnvFileReader } from '@/core/environment/env-file/env-file-reader.js';
+import type { EnvFileReader } from '@/core/environment/env-file/reader.js';
 
 const fakeReader = (data: Buf, chunkSize: number = data.length): EnvFileReader => ({
   read: async (

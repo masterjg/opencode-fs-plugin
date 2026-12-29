@@ -1,12 +1,12 @@
 import { createReadStream } from 'node:fs';
-import type { ErrorNormalizer } from '../../support/errors/error-normalizer.js';
+import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { ONE } from '../../support/numbers/one.js';
+import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
-import { TEN } from '../../support/numbers/ten.js';
+import { TEN } from '../../support/numbers/values/ten.js';
 import type { TextLineChunk } from './text-line-chunk.js';
-import { ZERO } from '../../support/numbers/zero.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** Stream reader that collects, splits, and concatenates async buffer sources. */
 export class BufferedStreamReader {

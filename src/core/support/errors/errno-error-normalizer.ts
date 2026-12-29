@@ -1,10 +1,10 @@
-import { ERROR_CODE_PROPERTY } from './error-code-property.js';
-import type { ErrorNormalizer } from './error-normalizer.js';
+import { ERROR_CODE_PROPERTY } from './code-property.js';
+import type { ErrorNormalizer } from './normalizer.js';
 import { FsError } from './fs-error.js';
 import type { FsErrorCode } from './fs-error-code.js';
-import { NO_VALUE } from '../absent/no-value.js';
+import { NO_VALUE } from '../no-value.js';
 import type { Ro } from '../readonly/ro.js';
-import { ZERO } from '../numbers/zero.js';
+import { ZERO } from '../numbers/digits/zero.js';
 
 /** Normalizes errno values and arbitrary thrown values into FsError. */
 export class ErrnoErrorNormalizer implements ErrorNormalizer {

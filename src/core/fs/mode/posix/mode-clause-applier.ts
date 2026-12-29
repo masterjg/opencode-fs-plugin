@@ -1,0 +1,124 @@
+import { FsError } from '../../../support/errors/fs-error.js';
+import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
+import type { NamedRegexGroups } from '../../../support/regex/named-regex-groups.js';
+import type { PosixPermissionBitsResolver } from './permission-bits-resolver.js';
+import type { PosixWhoMaskResolver } from './who-mask-resolver.js';
+import type { Ro } from '../../../support/readonly/ro.js';
+import { ZERO } from '../../../support/numbers/digits/zero.js';
+
+const CLAUSE_PATTERN: RegExp = /^(?<who>[ugoa]*)(?<op>[+\-=])(?<permissions>.*)$/u;
+const OCTAL_7777 = 0o7777;
+
+interface ClauseParts {
+  readonly operator: string;
+  readonly permissions: string;
+  readonly who: string;
+}
+
+/** POSIX symbolic clause applier using injected collaborators. */
+export class PosixModeClauseApplier {
+  private readonly clausePattern: RegExp = CLAUSE_PATTERN;
+
+  private readonly dependencies: Ro<PosixModeClauseApplierDependencies>;
+
+  private readonly zero: number = ZERO;
+
+  public constructor(dependencies: Ro<PosixModeClauseApplierDependencies>) {
+    this.dependencies = dependencies;
+  }
+
+  public apply(
+    clause: string,
+    result: number,
+    isDirectory: boolean,
+    umask: number,
+    mode: string,
+  ): number {
+    const parts: ClauseParts = this.parseClause(clause, mode);
+    if (parts.permissions.length === this.zero && parts.operator !== '=') {
+      return result;
+    }
+    return this.clauseBits(
+      parts,
+      result,
+      isDirectory,
+      mode,
+      umask,
+    );
+  }
+
+  private applyOperator(
+    result: number,
+    operator: string,
+    whoMask: number,
+    bits: number,
+  ): number {
+    if (operator === '+') {
+      return this.dependencies.bitwise.or(result, bits);
+    }
+    if (operator === '-') {
+      return this.dependencies.bitwise.and(result, this.dependencies.bitwise.complement(bits, OCTAL_7777));
+    }
+    return this.dependencies.bitwise.or(
+      this.dependencies.bitwise.and(result, this.dependencies.bitwise.complement(whoMask, OCTAL_7777)),
+      bits,
+    );
+  }
+
+  private clauseBits(
+    parts: Ro<ClauseParts>,
+    result: number,
+    isDirectory: boolean,
+    mode: string,
+    umask: number,
+  ): number {
+    const whoMask: number = this.dependencies.whoMasks.mask(parts.who, umask);
+    const bits: number = this.dependencies.permissionBits.resolve({
+      current: result,
+      isDirectory,
+      mode,
+      permissions: parts.permissions,
+      who: parts.who,
+      whoMask,
+    });
+    return this.applyOperator(
+      result,
+      parts.operator,
+      whoMask,
+      bits,
+    );
+  }
+
+  private parseClause(clause: string, mode: string): ClauseParts {
+    const match: RegExpExecArray | null = this.clausePattern.exec(clause);
+    if (match === null) {
+      throw new FsError(`Invalid mode: ${mode}`, 'invalid');
+    }
+    const groups: Record<string, string> = this.dependencies.regexGroups.match(match);
+    return {
+      operator: this.dependencies.regexGroups.text(
+        groups,
+        'op',
+        '',
+      ),
+      permissions: this.dependencies.regexGroups.text(
+        groups,
+        'permissions',
+        '',
+      ),
+      who: this.dependencies.regexGroups.text(
+        groups,
+        'who',
+        '',
+      ),
+    };
+  }
+}
+
+/** Collaborators used by the POSIX symbolic mode clause applier. */
+interface PosixModeClauseApplierDependencies {
+  readonly bitwise: Ro<IntegerBitwiseOperations>;
+  readonly permissionBits: Ro<PosixPermissionBitsResolver>;
+  readonly regexGroups: Ro<NamedRegexGroups>;
+  readonly whoMasks: Ro<PosixWhoMaskResolver>;
+}

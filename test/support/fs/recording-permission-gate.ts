@@ -1,9 +1,9 @@
-import { ONE } from '@/core/support/numbers/one.js';
-import type { PermissionEntry } from '@/core/permissions/permission-entry.js';
-import type { PermissionGate } from '@/core/permissions/permission-gate.js';
-import type { PermissionRules } from '@/core/permissions/permission-rules.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { PermissionRules } from '@/core/permissions/rule/rules.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Permission gate double recording assertion entries and calls. */
 export class RecordingPermissionGate implements PermissionGate {

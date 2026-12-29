@@ -1,0 +1,85 @@
+import type { AnyTool } from '@/core/contracts/any-tool.js';
+import type { Buf } from '@/core/support/readonly/buf.js';
+import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
+import type { PipeStageInput } from '@/tools/system/pipe/stage/input.js';
+
+import type { PipeStageOutcome } from '@/tools/system/pipe/stage/outcome.js';
+import type { PipeStageSummary } from '@/tools/system/pipe/stage/summary.js';
+
+import { PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
+import type { PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { SchemaParser } from '@/core/contracts/schema-parser.js';
+
+import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
+
+/** Executes one pipe stage by parsing its arguments and running the tool. */
+export class PipeStageExecutor {
+  private readonly aborts: FsAbortSignalChecker = new FsAbortSignalChecker();
+
+  private readonly catalog: PipeToolRegistry;
+
+  private readonly parser: SchemaParser = new TypeBoxSchemaParser();
+
+  private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+
+  private readonly resolver: PipeStageToolResolver = new PipeStageToolResolver();
+
+  private readonly zero: number = ZERO;
+
+  public constructor(catalog: PipeToolRegistry) {
+    this.catalog = catalog;
+  }
+
+  private static stageContext(ctx: Ro<RunContext>, tool: Ro<AnyTool>): Ro<RunContext> {
+    return {
+      ...ctx,
+      permission: ctx.permissionFor(`fs_${tool.name}`),
+    };
+  }
+
+  public async execute(
+    ctx: Ro<RunContext>,
+    stage: Ro<PipeStageInput>,
+    data: Buf | undefined,
+  ): Promise<PipeStageOutcome> {
+    this.aborts.check(ctx.signal);
+    const tool: Ro<AnyTool> = this.resolver.resolve(this.catalog, stage.tool);
+    const parsed: never = this.parser.parse<never>(
+      tool.schema,
+      stage.args ?? {},
+      `${stage.tool} arguments`,
+    );
+    const io = typeof data === 'undefined'
+      ? { piped: true }
+      : { piped: true, stdin: this.reader.singleChunk(data) };
+    const stageContext: Ro<RunContext> = PipeStageExecutor.stageContext(ctx, tool);
+    const result: ToolResult = await tool.run(
+      stageContext,
+      parsed,
+      io,
+    );
+    return {
+      stdout: result.stdout,
+      summary: this.summary(
+        stage.tool,
+        data,
+        result,
+      ),
+    };
+  }
+
+  private summary(tool: string, data: Buf | undefined, result: Ro<ToolResult>): PipeStageSummary {
+    return {
+      bytesIn: typeof data === 'undefined' ? this.zero : data.length,
+      bytesOut: result.stdout.length,
+      exitCode: result.exitCode ?? this.zero,
+      tool,
+    };
+  }
+}

@@ -1,10 +1,10 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import { ONE } from '@/core/support/numbers/one.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SystemRuntime } from '@/core/runtime/system-runtime.js';
-import { TEN } from '@/core/support/numbers/ten.js';
+import { TEN } from '@/core/support/numbers/values/ten.js';
 
 const measureTimeout = async function measureTimeout(runtime: Ro<SystemRuntime>): Promise<number> {
   return await new Promise<number>((resolve: (value: number) => void): void => {

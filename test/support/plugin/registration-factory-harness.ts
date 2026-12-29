@@ -1,21 +1,21 @@
 import type { CommandOptionResolver } from '@/core/environment/command-option-resolver.js';
-import type { ConcurrencyResolver } from '@/core/runtime/concurrency/concurrency-resolver.js';
+import type { ConcurrencyResolver } from '@/core/runtime/concurrency/resolver.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
-import type { EnvFileSource } from '@/core/environment/env-file/env-file-source.js';
-import type { JobManagerFactory } from '@/core/jobs/job-manager-factory.js';
-import type { JobManagerOptions } from '@/core/jobs/job-manager-options.js';
-import type { PermissionAssert } from '@/core/permissions/permission-assert.js';
-import type { PermissionAssertInput } from '@/core/permissions/permission-assert-input.js';
-import type { ProjectRootLocator } from '@/core/sandbox/project-root-locator.js';
+import type { EnvFileSource } from '@/core/environment/env-file/source.js';
+import type { JobManagerFactory } from '@/core/jobs/manager/factory.js';
+import type { JobManagerOptions } from '@/core/jobs/manager/options.js';
+import type { PermissionAssert } from '@/core/permissions/assert.js';
+import type { PermissionAssertInput } from '@/core/permissions/assert-input.js';
+import type { ProjectRootLocator } from '@/core/sandbox/workspace/project-root-locator.js';
 import { RecordingPermissionAssert } from '@support/permissions/recording-permission-assert.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeRegistrationContextFactory } from '@/plugin/runtime-registration-context-factory.js';
-import type { Sandbox } from '@/core/sandbox/sandbox.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
-import { TWO } from '@/core/support/numbers/two.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Harness recording calls made while building a runtime registration context. */
 export class RegistrationFactoryHarness {

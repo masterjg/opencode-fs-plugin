@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ErrorMappingFsCallRunner } from '@/core/fs/paths/error-mapping-fs-call-runner.js';
+import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { fileMetadataSupport } from '@support/fs/file-metadata-support.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { RuntimeFileTargetCreator } from '@/core/fs/paths/runtime-file-target-creator.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { RuntimeFileTargetCreator } from '@/core/fs/paths/operations/runtime-file-target-creator.js';
 import type { Stats } from 'node:fs';
 
 const errors = new ErrnoErrorNormalizer();

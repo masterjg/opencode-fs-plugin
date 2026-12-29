@@ -1,13 +1,13 @@
-import type { EnvFileParser } from './env-file-parser.js';
+import type { EnvFileParser } from './parser.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { NO_VALUE } from '../../support/absent/no-value.js';
-import { ONE } from '../../support/numbers/one.js';
+import { NO_VALUE } from '../../support/no-value.js';
+import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { ShellEnvNameValidator } from '../env-vars/shell-env-name-validator.js';
-import { SIX } from '../../support/numbers/six.js';
-import { TWO } from '../../support/numbers/two.js';
+import { SIX } from '../../support/numbers/digits/six.js';
+import { TWO } from '../../support/numbers/digits/two.js';
 import type { ValidatedCommandEnvVarsResolver } from '../env-vars/validated-command-env-vars-resolver.js';
-import { ZERO } from '../../support/numbers/zero.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 interface LineReference {
   readonly label: string;

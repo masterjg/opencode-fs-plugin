@@ -1,7 +1,7 @@
 import { FactoryResultBuilder } from './factory-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolResult } from '@/core/contracts/tool-result.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Builds newline-joined blocks with optional metadata override. */
 export class BlockResultBuilder extends FactoryResultBuilder {

@@ -1,17 +1,17 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { FsErrorNormalizingRunner } from '@/core/archive/fs-error-normalizing-runner.js';
+import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 
-import type { GzipTransformInput } from './gzip-transform-input.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
+import type { GzipTransformInput } from './transform-input.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveOutputWriter } from '@/core/archive/safe-archive-output-writer.js';
-import type { TransformMode } from '@/core/archive/gzip/transform-mode.js';
-import type { TransformTask } from './transform-task.js';
+import { SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
+import type { TransformMode } from '@/core/archive/gzip/transform/mode.js';
+import type { TransformTask } from './transform/task.js';
 
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Reads, transforms, writes, and optionally removes one gzip-style task source. */
 export class SingleTransformExecutor {

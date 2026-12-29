@@ -1,10 +1,10 @@
 import type { BackgroundRequest } from '../background-request.js';
 import type { BackgroundResult } from '../background-result.js';
-import type { JobManager } from '../../jobs/job-manager.js';
-import type { JobStatus } from '../../jobs/job-status.js';
+import type { JobManager } from '../../jobs/manager/manager.js';
+import type { JobStatus } from '../../jobs/persistence/status.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import { TWO } from '../../support/numbers/two.js';
+import { TWO } from '../../support/numbers/digits/two.js';
 
 /** Starts background jobs and renders their immediate job-handle response. */
 export class JobBackgroundRunner {

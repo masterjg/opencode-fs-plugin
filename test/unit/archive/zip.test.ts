@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
-import { BufferZipOpener } from '@/core/archive/zip/buffer-zip-opener.js';
-import { ValidateZipEntryOpener } from '@/core/archive/zip/validate-zip-entry-opener.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
+import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 import { zipEntryFixtureSupport } from '@support/tools/archive/zip-entry-fixture-support.js';
 
 const OCTAL_755 = 0o755;

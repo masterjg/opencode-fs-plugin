@@ -8,11 +8,11 @@ import type { RegistrationContextFactory } from '@/plugin/registration-context-f
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RootContext } from '@/plugin/root-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { Sandbox } from '@/core/sandbox/sandbox.js';
-import type { SandboxFactory } from '@/core/sandbox/sandbox-factory.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import type { SandboxFactory } from '@/core/sandbox/lifecycle/factory.js';
 import type { SandboxRootResolver } from '@/plugin/sandbox-root-resolver.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
-import type { ToolBatchRegistrar } from '@/plugin/tool-batch-registrar.js';
+import type { ToolBatchRegistrar } from '@/plugin/tool/batch-registrar.js';
 
 interface FactoryCall {
   readonly context: Ro<SetupContext>;

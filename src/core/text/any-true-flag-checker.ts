@@ -1,5 +1,5 @@
 
-import { ONE } from '@/core/support/numbers/one.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Flag checker scanning selected keys for a true value. */

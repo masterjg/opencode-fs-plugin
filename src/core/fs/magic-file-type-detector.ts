@@ -1,14 +1,14 @@
 import type { Buf } from '../support/readonly/buf.js';
 import type { FileType } from './file-type.js';
 
-import { FIVE } from '../support/numbers/five.js';
-import { FOUR } from '../support/numbers/four.js';
-import { KIBIBYTE } from '../support/numbers/kibibyte.js';
-import { NO_VALUE } from '../support/absent/no-value.js';
-import { ONE } from '../support/numbers/one.js';
-import { SEVEN } from '../support/numbers/seven.js';
-import { TWO } from '../support/numbers/two.js';
-import { ZERO } from '../support/numbers/zero.js';
+import { FIVE } from '../support/numbers/digits/five.js';
+import { FOUR } from '../support/numbers/digits/four.js';
+import { KIBIBYTE } from '../support/numbers/values/kibibyte.js';
+import { NO_VALUE } from '../support/no-value.js';
+import { ONE } from '../support/numbers/digits/one.js';
+import { SEVEN } from '../support/numbers/digits/seven.js';
+import { TWO } from '../support/numbers/digits/two.js';
+import { ZERO } from '../support/numbers/digits/zero.js';
 
 interface MagicSignature {
   readonly signature: Buffer;

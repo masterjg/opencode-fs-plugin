@@ -1,0 +1,71 @@
+import type { BuildPolicy } from '../build/policy.js';
+import type { CagedCage } from '../caged/cage.js';
+import type { CagedPlan } from '../caged/plan.js';
+import type { CageFactory } from '../cage/factory.js';
+import type { CageOptionsFor } from '../cage/options-for.js';
+import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
+import type { ProcageApiSource } from '../procage/api-source.js';
+import type { ProcagePolicy } from '../procage/policy/policy.js';
+import type { ProcagePolicyDocument } from '../procage/policy/document.js';
+import type { ProxyGapDetector } from '../proxy/gap-detector.js';
+import { ProxyUnsupportedError } from '../proxy/unsupported-error.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+
+/** Builds a procage cage, falling back with a typed error when proxying is unsupported. */
+export class CreateCage implements CageFactory {
+  private readonly collaborators: {
+    readonly gapReason: Ro<ProxyGapDetector>;
+    readonly loader: Ro<ProcageApiSource>;
+    readonly options: CageOptionsFor;
+    readonly policyBuilder: BuildPolicy;
+  };
+
+  private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
+
+  public constructor(
+    loader: Ro<ProcageApiSource>,
+    policyBuilder: BuildPolicy,
+    options: CageOptionsFor,
+    gapReason: Ro<ProxyGapDetector>,
+  ) {
+    const collaborators = {
+      gapReason,
+      loader,
+      options,
+      policyBuilder,
+    };
+    this.collaborators = collaborators;
+  }
+
+  public async create(plan: Ro<CagedPlan>): Promise<CagedCage> {
+    const api = await this.collaborators.loader.load();
+    const presetJson: unknown = api.policy.preset('agent_workspace', { workspace: plan.ctx.sandbox.root }).toJSON();
+    const doc: ProcagePolicyDocument = this.collaborators.policyBuilder.build(plan.input, presetJson);
+    try {
+      const base: ProcagePolicy = api.policy.fromJSON(doc);
+      const policy: ProcagePolicy = typeof plan.input.network === 'undefined'
+        ? base
+        : base.withProxy([]);
+      return api.cage(policy, this.collaborators.options.build(plan.input));
+    } catch (error: unknown) {
+      return this.failPolicyBuild(
+        error,
+        api,
+        plan.input,
+      );
+    }
+  }
+
+  private failPolicyBuild(error: unknown, api: unknown, input: Ro<CagedPlan['input']>): never {
+    const reason: string | undefined = typeof input.network === 'undefined'
+      ? NO_VALUE
+      : this.collaborators.gapReason.reason(error, api);
+    if (typeof reason !== 'undefined') {
+      throw new ProxyUnsupportedError(reason);
+    }
+    throw new FsError(`exec policy rejected: ${this.errors.message(error)}`, 'unsupported');
+  }
+}

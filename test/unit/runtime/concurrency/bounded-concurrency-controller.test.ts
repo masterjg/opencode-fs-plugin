@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { BoundedLimiter } from '@/core/runtime/concurrency/bounded-limiter.js';
 import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
-import { ONE } from '@/core/support/numbers/one.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ParallelMapRequest } from '@/core/runtime/concurrency/parallel-map-request.js';
-import { TEN } from '@/core/support/numbers/ten.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { TEN } from '@/core/support/numbers/values/ten.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('runs sequential visitors in order and returns limiters', async (): Promise<void> => {
   const controller = new BoundedConcurrencyController(ONE + ONE);

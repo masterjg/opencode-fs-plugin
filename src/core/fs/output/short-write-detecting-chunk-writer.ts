@@ -1,10 +1,10 @@
 import type { Buf } from '../../support/readonly/buf.js';
 import type { ChunkWriter } from './chunk-writer.js';
 import type { FileHandle } from 'node:fs/promises';
-import type { FsCallRunner } from '../paths/fs-call-runner.js';
+import type { FsCallRunner } from '../paths/operations/fs-call-runner.js';
 import { FsError } from '../../support/errors/fs-error.js';
-import { NO_VALUE } from '../../support/absent/no-value.js';
-import { ONE } from '../../support/numbers/one.js';
+import { NO_VALUE } from '../../support/no-value.js';
+import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
 /** Chunk writer that maps errors and rejects zero-byte writes. */

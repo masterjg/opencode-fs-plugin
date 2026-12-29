@@ -1,0 +1,59 @@
+import * as path from 'node:path';
+import type { ProcagePolicyDocument } from '../procage/policy/document.js';
+import type { ProcagePolicyRule } from '../procage/policy/rule.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+
+/** Adds one deduplicated access rule to a policy document. */
+export class AddRule {
+  private readonly pathApi = path;
+
+  public add(
+    doc: Ro<ProcagePolicyDocument>,
+    access: string,
+    target: string,
+  ): ProcagePolicyDocument {
+    const subpath: string = this.pathApi.resolve(target);
+    if (
+      doc.fs.some((rule: Ro<ProcagePolicyRule>): boolean => rule.access === access
+        && 'subpath' in rule.target
+        && rule.target.subpath === subpath)
+    ) {
+      return doc;
+    }
+    return {
+      ...doc,
+      fs: [
+        ...doc.fs,
+        {
+          access,
+          target: { subpath },
+        },
+      ],
+    };
+  }
+
+  public addGlob(
+    doc: Ro<ProcagePolicyDocument>,
+    access: string,
+    glob: string,
+  ): ProcagePolicyDocument {
+    const normalized: string = this.pathApi.normalize(glob);
+    if (
+      doc.fs.some((rule: Ro<ProcagePolicyRule>): boolean => rule.access === access
+        && 'glob' in rule.target
+        && rule.target.glob === normalized)
+    ) {
+      return doc;
+    }
+    return {
+      ...doc,
+      fs: [
+        ...doc.fs,
+        {
+          access,
+          target: { glob: normalized },
+        },
+      ],
+    };
+  }
+}

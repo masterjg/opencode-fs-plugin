@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
 
 it('resolves create and parent targets inside the sandbox', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async ({ root, sandbox }): Promise<void> => {

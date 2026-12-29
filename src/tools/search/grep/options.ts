@@ -1,0 +1,13 @@
+import type { GrepInput } from './input.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+
+/** Resolved search options shared by every grep buffer. */
+export interface GrepOptions {
+  readonly after: number;
+  readonly before: number;
+  readonly input: Ro<GrepInput>;
+  readonly maxCount: number | undefined;
+  readonly regex: RegExp;
+  readonly showName: boolean;
+  readonly summary: boolean;
+}

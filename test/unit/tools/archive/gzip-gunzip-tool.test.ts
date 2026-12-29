@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
+import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { chunkStream } from '@support/chunk-stream.js';
-import { GunzipTool } from '@/tools/gunzip-tool.js';
-import { GzipTool } from '@/tools/gzip-tool.js';
+import { GunzipTool } from '@/tools/archive/gunzip-tool.js';
+import { GzipTool } from '@/tools/archive/gzip-tool.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('compresses files with keep and force', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {

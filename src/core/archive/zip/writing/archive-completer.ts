@@ -1,0 +1,46 @@
+import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+
+import { SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
+
+import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
+import type { ZipWriter } from '@/core/archive/zip/writing/writer.js';
+
+import { ZipWriterFinisher } from './writer-finisher.js';
+
+/** Finishes ZIP output streams, writes them, and builds creation tool results. */
+export class ZipArchiveCompleter {
+  private readonly finisher: ZipWriterFinisher = new ZipWriterFinisher();
+
+  private readonly output: SafeArchiveOutputWriter = new SafeArchiveOutputWriter();
+
+  private readonly results: BufferResultFactory = new BufferResultFactory();
+
+  public readonly complete: (
+    ctx: Ro<RunContext>,
+    writer: Ro<ZipWriter>,
+    archive: Ro<ResolvedTarget>,
+    input: Ro<ZipCreationInput>,
+    members: number,
+  ) => Promise<ToolResult> = async (
+    ctx,
+    writer,
+    archive,
+    input,
+    members,
+  ): Promise<ToolResult> => {
+    const data: Buffer = await this.finisher.finish(writer);
+    await this.output.write(
+      ctx,
+      archive.full,
+      data,
+    );
+    return this.results.text('', {
+      archive: input.archive,
+      members,
+    });
+  };
+}

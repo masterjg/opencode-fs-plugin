@@ -1,5 +1,5 @@
-import type { PermissionAssert } from '@/core/permissions/permission-assert.js';
-import type { PermissionAssertInput } from '@/core/permissions/permission-assert-input.js';
+import type { PermissionAssert } from '@/core/permissions/assert.js';
+import type { PermissionAssertInput } from '@/core/permissions/assert-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Permission assert double recording host permission requests. */

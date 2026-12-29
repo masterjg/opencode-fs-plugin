@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { fileTypeDetectorFixtures } from '@support/fs/file-type-detector-fixtures.js';
-import { FOUR } from '@/core/support/numbers/four.js';
-import { KIBIBYTE } from '@/core/support/numbers/kibibyte.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { FOUR } from '@/core/support/numbers/digits/four.js';
+import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('detects empty, magic, and tar files', (): void => {
   expect(fileTypeDetectorFixtures.detector.detect(Buffer.alloc(ZERO))).toEqual({

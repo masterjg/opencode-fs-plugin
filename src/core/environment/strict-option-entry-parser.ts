@@ -1,6 +1,6 @@
 import { FsError } from '../support/errors/fs-error.js';
 
-import { ZERO } from '../support/numbers/zero.js';
+import { ZERO } from '../support/numbers/digits/zero.js';
 
 const NUL_BYTE = '\0';
 

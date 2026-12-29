@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest';
 import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
-import type { PermissionContext } from '@/core/permissions/permission-context.js';
-import type { PermissionGate } from '@/core/permissions/permission-gate.js';
-import type { PermissionInfoSnapshot } from '@/core/permissions/permission-info-snapshot.js';
-import type { PermissionRule } from '@/core/permissions/permission-rule.js';
+import type { PermissionContext } from '@/core/permissions/context.js';
+import type { PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { PermissionInfoSnapshot } from '@/core/permissions/info-snapshot.js';
+import type { PermissionRule } from '@/core/permissions/rule/rule.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
-import { RecordingValues } from '@support/plugin/recording-values.js';
+import { RecordingValues } from '@support/plugin/recording/values.js';
 import { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { Sandbox } from '@/core/sandbox/sandbox.js';
-import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
 import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
 
 const identity: PermissionContext = {

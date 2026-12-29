@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { WildcardGlobPatternTranslator } from '@/core/permissions/wildcard-glob-pattern-translator.js';
+import { WildcardGlobPatternTranslator } from '@/core/permissions/wildcard/glob-pattern-translator.js';
 
 const translator = new WildcardGlobPatternTranslator();
 

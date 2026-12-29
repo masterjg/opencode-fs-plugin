@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/archive-fixture-support.js';
-import { archiveToolSupport } from '@support/tools/archive/archive-tool-support.js';
-import { archiveZipFixtures } from '@support/tools/archive/archive-zip-fixtures.js';
-import { UnzipTool } from '@/tools/unzip-tool.js';
-import { ZipTool } from '@/tools/zip-tool.js';
+import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { archiveToolSupport } from '@support/tools/archive/tool-support.js';
+import { archiveZipFixtures } from '@support/tools/archive/zip-fixtures.js';
+import { UnzipTool } from '@/tools/archive/unzip-tool.js';
+import { ZipTool } from '@/tools/archive/zip-tool.js';
 
 it('lists and extracts zip trees', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {

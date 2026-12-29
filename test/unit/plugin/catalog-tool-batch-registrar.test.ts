@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { BackgroundFlagDetector } from '@/core/execution/background/background-flag-detector.js';
-import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/background-flag-schema-decorator.js';
-import { BinaryAwareResultRenderer } from '@/core/execution/format/binary-aware-result-renderer.js';
+import { BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
+import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/flag-schema-decorator.js';
+import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { CatalogToolBatchRegistrar } from '@/plugin/catalog-tool-batch-registrar.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
@@ -10,18 +10,18 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { executionSupport } from '@support/execution/execution-support.js';
 import { ListedToolCatalog } from '@support/plugin/listed-tool-catalog.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
-import { ONE } from '@/core/support/numbers/one.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
-import { RecordingToolEditor } from '@support/plugin/recording-tool-editor.js';
+import { RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
-import { schema } from '@support/schema/schema.js';
+import { sandboxSupport } from '@support/sandbox/support.js';
+import { schema } from '@support/schema.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
-import type { ToolEditorWriter } from '@/plugin/tool-editor-writer.js';
+import type { ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const makeRegistrar = (): CatalogToolBatchRegistrar => {
   const tool: AnyTool = pluginSupport.demoTool('alpha', schema);

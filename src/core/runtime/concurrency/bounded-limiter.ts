@@ -1,7 +1,7 @@
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Limiter } from './limiter.js';
-import { ONE } from '../../support/numbers/one.js';
-import { ZERO } from '../../support/numbers/zero.js';
+import { ONE } from '../../support/numbers/digits/one.js';
+import { ZERO } from '../../support/numbers/digits/zero.js';
 
 /** FIFO limiter allowing at most a fixed number of concurrent tasks. */
 export class BoundedLimiter implements Limiter {

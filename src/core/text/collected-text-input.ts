@@ -1,4 +1,4 @@
-import type { InputTarget } from '@/core/sandbox/input-target.js';
+import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 
 /** Fully buffered text-tool input plus its resolved targets. */
 export interface CollectedTextInput {

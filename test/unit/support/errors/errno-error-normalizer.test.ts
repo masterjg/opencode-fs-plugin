@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
-import { ONE } from '@/core/support/numbers/one.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
 
 it('extracts error codes and detects missing paths', (): void => {
   const normalizer = new ErrnoErrorNormalizer();

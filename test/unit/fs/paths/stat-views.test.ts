@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
-import { LexicalSubpathChecker } from '@/core/fs/paths/lexical-subpath-checker.js';
+import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { modeSupport } from '@support/fs/mode-support.js';
-import { NodeStatTypeNameResolver } from '@/core/fs/paths/node-stat-type-name-resolver.js';
-import { NumericStatConverter } from '@/core/fs/paths/numeric-stat-converter.js';
-import { ONE } from '@/core/support/numbers/one.js';
-import { RelativeDateFormatter } from '@/core/fs/paths/relative-date-formatter.js';
-import { StatModeStringFormatter } from '@/core/fs/paths/stat-mode-string-formatter.js';
+import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
+import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
+import { ONE } from '@/core/support/numbers/digits/one.js';
+import { RelativeDateFormatter } from '@/core/fs/paths/metadata/relative-date-formatter.js';
+import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
-import { TWO } from '@/core/support/numbers/two.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const typeNames = new NodeStatTypeNameResolver();
 const numbers = new NumericStatConverter();

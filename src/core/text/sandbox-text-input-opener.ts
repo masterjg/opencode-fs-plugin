@@ -1,9 +1,9 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import type { InputTarget } from '@/core/sandbox/input-target.js';
+import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { OpenedTextInput } from './opened-text-input.js';
-import type { ReadTargetResolver } from '@/core/sandbox/read-target-resolver.js';
+import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextInputOpener } from './text-input-opener.js';
+import type { TextInputOpener } from './input/opener.js';
 
 /** Opens text-tool inputs with permission-checked target resolution and streaming. */
 export class SandboxTextInputOpener implements TextInputOpener {

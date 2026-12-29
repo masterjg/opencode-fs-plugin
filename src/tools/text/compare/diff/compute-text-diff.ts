@@ -1,0 +1,104 @@
+import { type CreatePatchOptionsNonabortable, createTwoFilesPatch } from 'diff';
+import type { Buf } from '@/core/support/readonly/buf.js';
+import type { DiffInput } from './input.js';
+import type { DiffPatchRequest } from './patch-request.js';
+import { NO_VALUE } from '@/core/support/no-value.js';
+import type { Ro } from '@/core/support/readonly/ro.js';
+
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
+
+const EMPTY_LABEL = '';
+const HORIZONTAL_WHITESPACE: RegExp = /[^\S\n]+/gu;
+const LINE_WHITESPACE: RegExp = /\s+/gu;
+const NEWLINE = '\n';
+
+type LineComparator = (left: string, right: string) => boolean;
+type ExtendedPatchOptions = CreatePatchOptionsNonabortable & {
+  readonly comparator: LineComparator;
+};
+
+/** Detects binary data, normalizes text, and creates unified patches. */
+export class ComputeTextDiff {
+  private readonly emptyLabel: string = EMPTY_LABEL;
+
+  private readonly horizontalWhitespace: RegExp = HORIZONTAL_WHITESPACE;
+
+  private readonly lineWhitespace: RegExp = LINE_WHITESPACE;
+
+  private readonly newline: string = NEWLINE;
+
+  private readonly zero: number = ZERO;
+
+  /** Reports whether either body contains a NUL byte. */
+  public looksBinary(leftBody: Buf, rightBody: Buf): boolean {
+    return leftBody.includes(this.zero) || rightBody.includes(this.zero);
+  }
+
+  /** Normalizes text for whitespace and case insensitive comparisons. */
+  public normalize(text: string, input: Ro<DiffInput>): string {
+    const cased: string = input.ignoreCase ?? false ? text.toLowerCase() : text;
+    return input.ignoreWhitespace ?? false
+      ? cased.replaceAll(this.horizontalWhitespace, '')
+      : cased;
+  }
+
+  /** Creates a unified patch between two text bodies. */
+  public patch(request: Ro<DiffPatchRequest>): string {
+    return createTwoFilesPatch(
+      request.left,
+      request.right,
+      request.oldText,
+      request.newText,
+      this.emptyLabel,
+      this.emptyLabel,
+      this.patchOptions(request.unified, request.input),
+    );
+  }
+
+  /** Canonicalizes one diff line while preserving its newline marker. */
+  private canonicalLine(line: string, input: Ro<DiffInput>): string {
+    const hasNewline: boolean = line.endsWith(this.newline);
+    let content: string = hasNewline ? line.slice(ZERO, -this.newline.length) : line;
+    if (input.ignoreWhitespace ?? false) {
+      content = content.replaceAll(this.lineWhitespace, '');
+    }
+    if (input.ignoreCase ?? false) {
+      content = content.toLowerCase();
+    }
+    return hasNewline ? `${content}${this.newline}` : content;
+  }
+
+  /** Builds a line comparator for active comparison options. */
+  private comparator(input?: Ro<DiffInput>): LineComparator | undefined {
+    if (typeof input === 'undefined') {
+      return NO_VALUE;
+    }
+    if (!(input.ignoreWhitespace ?? false) && !(input.ignoreCase ?? false)) {
+      return NO_VALUE;
+    }
+    return (left: string, right: string): boolean => this.equalLines(
+      left,
+      right,
+      input,
+    );
+  }
+
+  /** Compares two line tokens using the active normalization options. */
+  private equalLines(left: string, right: string, input: Ro<DiffInput>): boolean {
+    return this.canonicalLine(left, input) === this.canonicalLine(right, input);
+  }
+
+  /** Builds patch options with an optional line comparator. */
+  private patchOptions(unified: number, input?: Ro<DiffInput>): CreatePatchOptionsNonabortable {
+    const base: CreatePatchOptionsNonabortable = { context: unified };
+    const comparator: LineComparator | undefined = this.comparator(input);
+    if (typeof comparator === 'undefined') {
+      return base;
+    }
+    const extended: ExtendedPatchOptions = {
+      ...base,
+      comparator,
+    };
+    return extended;
+  }
+}

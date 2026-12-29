@@ -1,15 +1,15 @@
 import * as path from 'node:path';
 import * as yauzl from 'yauzl';
-import type { ArchiveFixture } from './archive-fixture.js';
-import { BufferZipOpener } from '@/core/archive/zip/buffer-zip-opener.js';
-import type { PlannedZipEntry } from '@/core/archive/zip/planned-zip-entry.js';
+import type { ArchiveFixture } from './fixture.js';
+import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
+import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { ZERO } from '@/core/support/numbers/zero.js';
-import type { ZipContents } from '@/core/archive/zip/zip-contents.js';
-import { ZipEntryPlanner } from '@/core/archive/zip/zip-entry-planner.js';
-import type { ZipOverwriteOptions } from '@/core/archive/zip/zip-overwrite-options.js';
-import { ZipOverwritePolicy } from '@/core/archive/zip/zip-overwrite-policy.js';
-import { ZipTool } from '@/tools/zip-tool.js';
+import { ZERO } from '@/core/support/numbers/digits/zero.js';
+import type { ZipContents } from '@/core/archive/zip/reading/contents.js';
+import { ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
+import type { ZipOverwriteOptions } from '@/core/archive/zip/writing/overwrite-options.js';
+import { ZipOverwritePolicy } from '@/core/archive/zip/writing/overwrite-policy.js';
+import { ZipTool } from '@/tools/archive/zip-tool.js';
 
 const mutableEntry = (entry: Ro<yauzl.Entry>): yauzl.Entry => {
   const raw: yauzl.Entry = new yauzl.Entry();

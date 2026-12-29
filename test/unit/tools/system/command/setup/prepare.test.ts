@@ -1,0 +1,98 @@
+import * as path from 'node:path';
+import { expect, it } from 'vitest';
+import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { contextFixture } from '@support/tools/system/command/context-fixture.js';
+import { NetworkApprovals } from '@/tools/system/command/network/approvals.js';
+import { PrepareCommand } from '@/tools/system/command/execution/prepare-command.js';
+import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
+import { TWO } from '@/core/support/numbers/digits/two.js';
+
+const PLUGIN_ENV = commandFixtures.env([['PLUGIN_VAR', 'plugin']]);
+const SYSTEM_PATH = commandFixtures.env([['PATH', '/usr/bin:/bin']]);
+
+it('tracks network assertions and external path approvals', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx, gate }): Promise<void> => {
+    const approvals = new NetworkApprovals(ctx.permissionFor('fs_command_network'));
+    expect(approvals.resources).toEqual([]);
+    expect(approvals.approved).toEqual([]);
+    await approvals.assert('host-a');
+    await approvals.assert('host-a');
+    await approvals.assert('host-b');
+    expect(approvals.resources).toEqual(['host-a', 'host-b']);
+    expect(gate.trusted).toEqual([
+      ['host-a'],
+      ['host-a'],
+      ['host-b'],
+    ]);
+    approvals.approve([{ full: '/first' }, { full: '/first' }]);
+    approvals.approve([{ full: '/second' }, { full: '/first' }]);
+    expect(approvals.approved).toEqual([
+      { full: '/first' },
+      { full: '/second' },
+    ]);
+  });
+});
+
+it('prepares validated command inputs', async (): Promise<void> => {
+  await contextFixture.withContext(async ({
+    ctx,
+    root,
+    runtime,
+  }): Promise<void> => {
+    const prepared: PreparedCagedCommand = await new PrepareCommand().prepare(ctx, {
+      args: ['-x'],
+      command: 'true',
+      cwd: '.',
+      envVars: commandFixtures.env([['PER_CALL', 'yes']]),
+    });
+    try {
+      expect(prepared).toMatchObject({
+        args: ['-x'],
+        command: 'true',
+        cwd: await runtime.fs.realpath(root),
+        envVars: commandFixtures.env([['PER_CALL', 'yes']]),
+      });
+      expect(path.dirname(prepared.tempDir)).toBe(ctx.tmpdir);
+    } finally {
+      await runtime.fs.rm(prepared.tempDir, { force: true, recursive: true });
+    }
+  }, {
+    commandEnvVars: PLUGIN_ENV,
+    env: SYSTEM_PATH,
+  });
+});
+
+it('uses configured command paths before PATH', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    const prepared = await new PrepareCommand().prepare(ctx, { command: 'true' });
+    try {
+      expect(prepared.commandPaths).toEqual(['/usr/bin']);
+      expect(prepared.executable.path.startsWith('/usr/bin/')).toBe(true);
+    } finally {
+      await ctx.runtime.fs.rm(prepared.tempDir, { force: true, recursive: true });
+    }
+  }, {
+    commandPaths: ['/usr/bin'],
+    concurrency: TWO,
+    env: {},
+  });
+});
+
+it('loads configured env files during preparation', async (): Promise<void> => {
+  await contextFixture.withContext(async (parts): Promise<void> => {
+    const envFile: string = path.join(parts.root, 'command.env');
+    await parts.runtime.fs.writeFile(envFile, 'FROM_FILE=value\n');
+    const prepared = await new PrepareCommand().prepare({
+      ...parts.ctx,
+      commandEnvFiles: [{ index: TWO, path: envFile }],
+    }, { command: 'true' });
+    try {
+      expect(prepared.fileEnvVars).toEqual(commandFixtures.env([['FROM_FILE', 'value']]));
+    } finally {
+      await parts.runtime.fs.rm(prepared.tempDir, {
+        force: true,
+        recursive: true,
+      });
+    }
+  }, { env: SYSTEM_PATH });
+});

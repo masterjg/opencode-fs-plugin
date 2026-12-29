@@ -1,9 +1,9 @@
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
 
-import { ONE } from '../support/numbers/one.js';
+import { ONE } from '../support/numbers/digits/one.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
-import { ZERO } from '../support/numbers/zero.js';
+import { ZERO } from '../support/numbers/digits/zero.js';
 
 /** Filters roots by realpath identity and directory metadata. */
 export class RuntimeExistingDirectoryRootFilter extends RuntimeService {
