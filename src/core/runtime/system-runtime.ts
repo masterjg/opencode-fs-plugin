@@ -1,5 +1,6 @@
 import * as fsPromises from 'node:fs/promises';
 import * as os from 'node:os';
+import { LinuxFilesystemIdReader } from '../fs/paths/linux-filesystem-id-reader.js';
 import { randomBytes as nodeRandomBytes } from 'node:crypto';
 import { OCTAL_022 } from '../support/numbers/octal-022.js';
 import type { Ro } from '../support/readonly/ro.js';
@@ -14,6 +15,8 @@ export class SystemRuntime implements Runtime {
   public readonly fs = fsPromises;
 
   private readonly clockNow = Date.now;
+
+  private readonly filesystemIdReader: LinuxFilesystemIdReader = new LinuxFilesystemIdReader();
 
   private readonly nodeClearTimeout = globalThis.clearTimeout.bind(globalThis);
 
@@ -35,6 +38,11 @@ export class SystemRuntime implements Runtime {
 
   public clearTimeout(handle: Ro<NodeJS.Timeout | undefined>): void {
     this.nodeClearTimeout(handle);
+  }
+
+  /** Reads the native filesystem ID formatted like GNU stat -f. */
+  public async filesystemId(full: string): Promise<string | undefined> {
+    return await Promise.resolve(this.filesystemIdReader.read(full));
   }
 
   public homedir(): string {

@@ -47,6 +47,10 @@ export class TestRuntime implements Runtime {
     }));
   }
 
+  public async filesystemId(full: string): Promise<string | undefined> {
+    return await this.base.filesystemId(full);
+  }
+
   public homedir(): string {
     return this.base.homedir();
   }

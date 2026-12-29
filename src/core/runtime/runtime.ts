@@ -6,6 +6,7 @@ export interface Runtime {
   readonly clearTimeout: (handle: Ro<NodeJS.Timeout | undefined>) => void;
   readonly env: Readonly<Record<string, string | undefined>>;
   readonly fetch: typeof globalThis.fetch;
+  readonly filesystemId: (full: string) => Promise<string | undefined>;
   readonly fs: typeof FsPromises;
   readonly homedir: () => string;
   readonly now: () => number;

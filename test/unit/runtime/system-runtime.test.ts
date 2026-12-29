@@ -13,6 +13,7 @@ it('delegates platform operations to Node APIs', async (): Promise<void> => {
     expect(typeof runtime.fetch).toBe('function');
     expect(runtime.homedir()).toBe(os.homedir());
     expect(runtime.tmpdir()).toBe(os.tmpdir());
+    expect(await runtime.filesystemId(file)).toBeUndefined();
     expect(typeof runtime.umask()).toBe('number');
     expect(runtime.now()).toBeGreaterThanOrEqual(ZERO);
     expect(runtime.randomBytes(ONE)).toHaveLength(ONE);

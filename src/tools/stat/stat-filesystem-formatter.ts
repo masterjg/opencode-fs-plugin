@@ -39,14 +39,15 @@ export class StatFilesystemFormatter {
   ): Promise<string> {
     const stats: StatsFs | BigIntStatsFs = await this.readStats(runtime, full);
     const typeHex: string = this.numbers.toNumber(stats.type).toString(SIXTEEN);
+    const fsid: string = await runtime.filesystemId(full) ?? typeHex;
     const typeName: string = this.typeNames.resolve(stats.type);
-    const format: string | undefined = input.format;
-    if (typeof format !== 'undefined') {
+    if (typeof input.format !== 'undefined') {
       return this.formatParser.render(
-        format,
+        input.format,
         this.tokens(
           requested,
           stats,
+          fsid,
           typeHex,
           typeName,
         ),
@@ -55,7 +56,7 @@ export class StatFilesystemFormatter {
     return this.defaultText(
       requested,
       stats,
-      typeHex,
+      fsid,
       typeName,
     );
   }
@@ -64,14 +65,14 @@ export class StatFilesystemFormatter {
   private defaultText(
     requested: string,
     stats: Ro<StatsFs | BigIntStatsFs>,
-    typeHex: string,
+    fsid: string,
     typeName: string,
   ): string {
     const blockSize: string = String(this.numbers.toNumber(stats.bsize));
     const fundamental: string = String(this.numbers.toNumber(stats.frsize));
     return [
       `  File: "${requested}"`,
-      `    ID: ${typeHex} Namelen: ${NAMELEN}     Type: ${typeName}`,
+      `    ID: ${fsid} Namelen: ${NAMELEN}     Type: ${typeName}`,
       `Block size: ${blockSize}       Fundamental block size: ${fundamental}`,
       `Blocks: Total: ${String(this.numbers.toNumber(stats.blocks))}`
       + `    Free: ${String(this.numbers.toNumber(stats.bfree))}`
@@ -93,6 +94,7 @@ export class StatFilesystemFormatter {
   private tokens(
     requested: string,
     stats: Ro<StatsFs | BigIntStatsFs>,
+    fsid: string,
     typeHex: string,
     typeName: string,
   ): ReadonlyMap<string, string> {
@@ -102,7 +104,7 @@ export class StatFilesystemFormatter {
       ['c', String(this.numbers.toNumber(stats.files))],
       ['d', String(this.numbers.toNumber(stats.ffree))],
       ['f', String(this.numbers.toNumber(stats.bfree))],
-      ['i', typeHex],
+      ['i', fsid],
       ['l', NAMELEN],
       ['n', requested],
       ['s', String(this.numbers.toNumber(stats.bsize))],

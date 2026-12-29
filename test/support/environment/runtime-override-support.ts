@@ -4,6 +4,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 interface RuntimeParts {
   readonly clearTimeout?: Runtime['clearTimeout'];
   readonly fetch?: Runtime['fetch'];
+  readonly filesystemId?: Runtime['filesystemId'];
   readonly fs?: Runtime['fs'];
   readonly homedir?: Runtime['homedir'];
   readonly now?: Runtime['now'];
@@ -33,6 +34,10 @@ const wrap = (runtime: Ro<Runtime>, parts: Ro<RuntimeParts>): Ro<Runtime> => ({
   }),
   env: runtime.env,
   fetch: pick(parts.fetch, runtime.fetch),
+  filesystemId: pick(
+    parts.filesystemId,
+    async (full: string): Promise<string | undefined> => await runtime.filesystemId(full),
+  ),
   fs: pick(parts.fs, runtime.fs),
   homedir: pick(parts.homedir, (): string => runtime.homedir()),
   now: pick(parts.now, (): number => runtime.now()),
