@@ -5,7 +5,9 @@ import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 
 const DELETED_MATCH_COUNT = 4;
+
 const PATH_SEPARATOR_LENGTH = 1;
+
 const ROOT_MAX_DEPTH = 0;
 
 it('rejects incompatible action combinations', async (): Promise<void> => {
@@ -51,13 +53,16 @@ it('allows safe empty delete and trash actions and recursive false', async (): P
 it('deletes matched files deepest-first without removing the starting directory', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const deleteBase: FindInput = { action: 'delete', paths: ['tree'] };
+
     const result = await findSupport.invoke(fixture, { ...deleteBase, name: '*.txt' });
+
     const names = [
       'tree/.hidden.txt',
       'tree/a.txt',
       'tree/empty.txt',
       'tree/sub/c.txt',
     ];
+
     const expected: string[] = names.map((name: string): string => findSupport.path(fixture, name));
     expect(result.metadata.action).toBe('delete');
     expect(result.metadata.found).toBe(DELETED_MATCH_COUNT);
@@ -104,6 +109,7 @@ it('removes matched directories only with recursive and keeps a starting directo
 it('deletes a starting file, unlinks symlinks, and deduplicates overlapping roots', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const deleteBase: FindInput = { action: 'delete', paths: ['tree'] };
+
     const link = await findSupport.invoke(fixture, { ...deleteBase, name: 'link' });
     expect(link.metadata.removed).toEqual([findSupport.path(fixture, 'tree/link')]);
     expect(await fixture.exists('tree/a.txt')).toBe(true);

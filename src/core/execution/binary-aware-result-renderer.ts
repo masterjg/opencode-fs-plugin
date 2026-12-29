@@ -9,6 +9,7 @@ import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.j
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const BINARY_PROBE_LENGTH = 8192;
+
 const NUL_BYTE_VALUE = 0;
 
 /** Result renderer for UTF-8 output, stderr, and binary Base64 failures. */
@@ -21,6 +22,7 @@ export class BinaryAwareResultRenderer {
 
   public render(result: Ro<ToolResult>): RenderedResult {
     const metadata: Record<string, unknown> = this.metadataFor(result);
+
     const stderr: string | undefined = result.stderr;
     if (typeof stderr !== 'undefined' && stderr.length > CollectionSizes.empty) {
       metadata.stderr = stderr;

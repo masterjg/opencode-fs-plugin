@@ -8,13 +8,16 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ROOT: string = fileURLToPath(new URL('../..', import.meta.url));
+
 const SOURCE_ROOTS: readonly string[] = ['src', 'test/support'];
+
 const EXPORT_PATTERN: RegExp = new RegExp(
   '^export\\s+(?:(?:declare\\s+)?(?:abstract\\s+)?'
   + '(?:class|interface|type|const|let|var|function|enum)\\s+(?<name>[A-Za-z0-9_$]+)'
   + '|const\\s+\\[(?<destructured>[A-Za-z0-9_$]+)\\])',
   'gmu',
 );
+
 const DEFAULT_PATTERN = /^export\s+default\b/mu;
 
 /** Lists every TypeScript module under one repository-relative source root. */

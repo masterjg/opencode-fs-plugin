@@ -6,11 +6,14 @@ import type { TextLineChunk } from '@/core/runtime/stream/text-line-chunk.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const EXACT_BYTE_LIMIT = 2;
+
 const PARTIAL_BYTE_LIMIT = 3;
+
 const INVALID_CHUNK_VALUE = 1;
 
 it('collects buffer and string chunks with limits', async (): Promise<void> => {
   const reader = streamSupport.makeReader();
+
   const combined: Buffer = await reader.collect(chunkStream([Buffer.from('ab'), 'cd']));
   expect(combined.toString('utf8')).toBe('abcd');
   const exact: Buffer = await reader.collect(chunkStream(['ab', 'cd']), EXACT_BYTE_LIMIT);
@@ -23,14 +26,17 @@ it('collects buffer and string chunks with limits', async (): Promise<void> => {
 it('reads configured files, stdin, and reports missing files', async (): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
     const reader = streamSupport.makeReader();
+
     const {
       first,
       missing,
       second,
     } = await streamSupport.seedReaderFiles(runtime);
+
     const files: AsyncIterable<Buffer> = reader.inputStream([first, second]);
     expect((await reader.collect(files)).toString('utf8')).toBe('onetwo');
     const stdin = chunkStream([Buffer.from('stdin')]);
+
     const fromStdin: AsyncIterable<Buffer> = reader.inputStream([], stdin);
     expect((await reader.collect(fromStdin)).toString('utf8')).toBe('stdin');
     await expect(reader.collect(reader.inputStream([]))).rejects.toMatchObject({ code: 'invalid' });
@@ -41,6 +47,7 @@ it('reads configured files, stdin, and reports missing files', async (): Promise
 
 it('splits stream chunks into lines including a final unterminated tail', async (): Promise<void> => {
   const reader = streamSupport.makeReader();
+
   const lines: TextLineChunk[] = await collectAsync(reader.lines(chunkStream([
     Buffer.from('ab'),
     Buffer.from('c\nx\ntail'),
@@ -58,6 +65,7 @@ it('splits stream chunks into lines including a final unterminated tail', async 
 
 it('yields a single chunk', async (): Promise<void> => {
   const reader = streamSupport.makeReader();
+
   const single: Buffer = await reader.collect(reader.singleChunk(Buffer.from('one')));
   expect(single.toString('utf8')).toBe('one');
   const invalid: AsyncIterable<Buffer> = reader.singleChunk(INVALID_CHUNK_VALUE);

@@ -13,18 +13,31 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const PROCESS_LIMIT = 1;
+
 const PROCESS_THREAD_COUNT = 1;
+
 const PROCESS_UID = 1;
+
 const ROOT_PARENT_PID = 1;
+
 const SAMPLE_PID = 1;
+
 const SAMPLE_PPID = 2;
+
 const SAMPLE_RSS_BYTE_COUNT = 3;
+
 const SAMPLE_START_TIME = 1;
+
 const SORTED_FIRST_PID = 1;
+
 const SORTED_SECOND_PID = 2;
+
 const SORT_START_EARLIER = 1;
+
 const SORT_START_LATER = 2;
+
 const THIRD_PROCESS_INDEX = 2;
+
 const THREE_PROCESS_COUNT = 3;
 
 const sampleRow = (): PsRow => ({
@@ -40,9 +53,13 @@ const sampleRow = (): PsRow => ({
   user: 'u',
 });
 
+const handler = new PsHandler();
+
 it('formats headers and aligned rows with optional header suppression', (): void => {
   const formatter = new PsRowFormatter();
+
   const row = sampleRow();
+
   const lines = formatter.format([row], false);
   expect(lines[SequenceIndexes.first]).toBe('   PID   PPID USER       STAT        RSS COMMAND');
   expect(lines[SequenceIndexes.next]).toBe('     1      2 u          S             3 node app.js');
@@ -86,7 +103,6 @@ it('filters, formats, and reports ps table rows', async (): Promise<void> => {
   await procFixtureSupport.withProc(
     processScenarioSupport.standardProcConfig,
     async ({ ctx, permission }): Promise<void> => {
-      const handler = new PsHandler();
       const table = await handler.execute(ctx, { pids: [processValues.pidMain] });
       expect(table.metadata).toEqual({ processes: CollectionSizes.single });
       expect(table.stdout.toString('utf8')).toContain('node app.js');
@@ -100,7 +116,6 @@ it('filters, formats, and reports ps table rows', async (): Promise<void> => {
 
 it('filters by command and user with limit and sorting', async (): Promise<void> => {
   await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
-    const handler = new PsHandler();
     const filtered = await handler.execute(ctx, {
       command: '^node',
       limit: PROCESS_LIMIT,
@@ -118,8 +133,8 @@ it('filters by command and user with limit and sorting', async (): Promise<void>
 
 it('formats ps json output and rejects invalid filters', async (): Promise<void> => {
   await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
-    const handler = new PsHandler();
     const json = await handler.execute(ctx, { format: 'json' });
+
     const parsed: unknown = JSON.parse(json.stdout.toString('utf8').trim());
     expect(parsed).toHaveLength(THREE_PROCESS_COUNT);
     expect(Array.isArray(parsed) ? parsed[SequenceIndexes.first] : NO_VALUE).toMatchObject({

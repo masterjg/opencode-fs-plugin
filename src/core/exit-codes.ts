@@ -1,4 +1,5 @@
 const FAILURE = 1;
+
 const SUCCESS = 0;
 
 /** Conventional process exit codes. */

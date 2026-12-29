@@ -4,10 +4,15 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const CARET_OFFSET = 64;
+
 const DELETE_CODE = 127;
+
 const FIRST_EXTENDED_CONTROL = 11;
+
 const LAST_CONTROL = 31;
+
 const LAST_EARLY_CONTROL = 8;
+
 const QUESTION_MARK_CODE = 63;
 
 /** Applies cat line decorations for tabs, non-printing characters, and line ends. */
@@ -34,6 +39,7 @@ export class Formatter {
 
   public shouldNumber(text: string, input: Ro<CatInput>): boolean {
     const number: boolean = input.number ?? false;
+
     const nonBlank: boolean = input.numberNonBlank ?? false;
     if (!number && !nonBlank) {
       return false;

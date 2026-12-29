@@ -10,9 +10,13 @@ interface MagicSignature {
 }
 
 const ASCII_LIMIT: number = 128;
+
 const NUL_BYTE: number = 0;
+
 const TAR_MAGIC_LENGTH: number = 5;
+
 const TAR_MAGIC_OFFSET: number = 257;
+
 const TAR_MAGIC_END: number = TAR_MAGIC_OFFSET + TAR_MAGIC_LENGTH;
 
 const MAGIC_TEXT = `
@@ -52,9 +56,13 @@ const MAGIC_SIGNATURES: readonly MagicSignature[] = MAGIC_TEXT.trim()
   .map(parseMagicLine);
 
 const EMPTY_TYPE: FileType = { description: 'empty', mime: 'inode/x-empty' };
+
 const DATA_TYPE: FileType = { description: 'data', mime: 'application/octet-stream' };
+
 const ASCII_TYPE: FileType = { description: 'ASCII text', mime: 'text/plain' };
+
 const UTF8_TYPE: FileType = { description: 'UTF-8 Unicode text', mime: 'text/plain; charset=utf-8' };
+
 const TAR_TYPE: FileType = { description: 'POSIX tar archive', mime: 'application/x-tar' };
 
 /** Magic-byte file type detector for common archives, executables, and text. */

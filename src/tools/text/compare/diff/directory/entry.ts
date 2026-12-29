@@ -69,6 +69,7 @@ export class Entry {
     );
     if (stats.isSymbolicLink()) {
       const target = await ctx.sandbox.resolveFollow(file);
+
       const entry: PermissionEntry = {
         boundary: this.boundaryResolver.resolve(target.full),
         target,

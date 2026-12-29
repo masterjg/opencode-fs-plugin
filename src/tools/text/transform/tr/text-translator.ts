@@ -64,6 +64,7 @@ export class TextTranslator {
         source,
         replacement,
       );
+
       const repeated: boolean = squeeze && mapped === previous && source.includes(char);
       if (repeated) {
         continue;

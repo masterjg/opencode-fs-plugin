@@ -4,8 +4,11 @@ import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-s
 import { ZipTool } from '@/tools/archive/zip-tool.js';
 
 const ARCHIVE_MEMBER_COUNT = 5;
+
 const SINGLE_MEMBER_COUNT = 1;
+
 const MAX_COMPRESSION_LEVEL = 9;
+
 const STORE_COMPRESSION_LEVEL = 0;
 
 it('creates zip archives from paths and levels', async (): Promise<void> => {
@@ -34,6 +37,7 @@ it('reports missing zip sources', async (): Promise<void> => {
 it('creates zip archives from inline input and member names', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const zip = archiveToolSupport.bind(fixture, new ZipTool());
+
     const inline = await zip.invoke({
       archive: 'inline.zip',
       input: 'inline',

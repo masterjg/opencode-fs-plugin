@@ -34,6 +34,7 @@ export class RecursiveTreeCopier implements TreeCopier {
   ): Promise<number> {
     this.dependencies.abortChecker.check(options.signal);
     const limit: Ro<CopyLimiter> = options.limiter ?? this.dependencies.immediateLimiter;
+
     const stats: Stats = await this.dependencies.sourceStats.read(
       source,
       options,

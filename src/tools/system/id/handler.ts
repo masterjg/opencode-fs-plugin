@@ -10,6 +10,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const GROUP_ONLY = 'group';
+
 const USER_ONLY = 'user';
 
 /** Executes the `id` tool using an injectable identity reader. */

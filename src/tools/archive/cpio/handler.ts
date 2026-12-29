@@ -80,6 +80,7 @@ export class Handler extends ArchiveModeHandler implements ToolHandler<CpioInput
     full: string,
   ): Promise<ArchiveMember[]> {
     const buffer: Buffer = await this.files.read(ctx, full);
+
     const decoded: CpioArchive = this.decoder.decode(buffer);
     this.abort.check(ctx.signal);
     return this.selector.select(decoded.entries, input.members);

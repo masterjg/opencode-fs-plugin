@@ -2,6 +2,7 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const LEADING_SPACES = /^ +/u;
+
 const SPACE = ' ';
 
 /** Wraps fold lines at a fixed width and optionally breaks at spaces. */

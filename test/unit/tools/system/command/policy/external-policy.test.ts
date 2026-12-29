@@ -10,6 +10,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 
 const SYSTEM_PATH = commandFixtures.env([['PATH', '/usr/bin:/bin']]);
+
 const RM_OPTIONS = {
   force: true,
   recursive: true,
@@ -35,6 +36,7 @@ const prepareWithRules = async function prepareWithRules(
   rules: readonly PermissionRule[],
 ): Promise<PreparedCagedCommand> {
   const permission = contextFixture.gate(rules);
+
   const prepared: PreparedCagedCommand = await new PrepareCommand().prepare({
     ...ctx,
     permission,

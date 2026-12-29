@@ -6,14 +6,17 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 
 const DAY_MS = 86_400_000;
+
 const CLOCK_OFFSET_DAYS = 2;
+
 const MILLISECOND_OFFSET = 1;
+
 const DEVICE_ID_OFFSET = 1;
 
 it('evaluates age windows and time fields deterministically', async (): Promise<void> => {
-  await findSupport.withFixture(async (fixture): Promise<void> => {
-    const stats = await findSupport.alphaStats(fixture);
+  await findSupport.withAlphaStats((stats): void => {
     const clockOffset: number = CLOCK_OFFSET_DAYS * DAY_MS;
+
     const time = new MatchFindTime((): number => stats.mtimeMs + clockOffset);
     expect(time.matchesAge(stats, {})).toBe(true);
     expect(time.matchesAge(stats, { mtime: '2' })).toBe(true);
@@ -33,8 +36,7 @@ it('evaluates age windows and time fields deterministically', async (): Promise<
 });
 
 it('evaluates newer references with deterministic clocks', async (): Promise<void> => {
-  await findSupport.withFixture(async (fixture): Promise<void> => {
-    const stats = await findSupport.alphaStats(fixture);
+  await findSupport.withAlphaStats((stats): void => {
     const time = new MatchFindTime((): number => stats.mtimeMs);
     expect(time.newerMatches(stats, {})).toBe(true);
     expect(time.newerMatches(stats, { newer: stats.mtimeMs })).toBe(false);
@@ -57,10 +59,7 @@ it('evaluates newer references with deterministic clocks', async (): Promise<voi
 });
 
 it('rejects same-file matches on a different device', async (): Promise<void> => {
-  await findSupport.withFixture(async (workspace): Promise<void> => {
-    const stats = await findSupport.alphaStats(workspace);
-    const expressions = new EvalFindExpression();
-    const base = {};
+  await findSupport.withAlphaStats((stats): void => {
     const skewed = new Proxy(stats, {
       get(target: Ro<Stats>, property): unknown {
         if (property === 'dev') {
@@ -69,8 +68,7 @@ it('rejects same-file matches on a different device', async (): Promise<void> =>
         return Reflect.get(target, property);
       },
     });
-    expect(expressions.ownerMatches(skewed, {
-      ...base,
+    expect(new EvalFindExpression().ownerMatches(skewed, {
       samefile: { dev: stats.dev, ino: stats.ino },
     })).toBe(false);
   });

@@ -3,6 +3,7 @@ import { FsError } from '@/core/errors/fs-error.js';
 import { NumberRadices } from '@/core/number-radices.js';
 
 const MAXIMUM_CPIO_FIELD_VALUE = 0xffffffff;
+
 const MINIMUM_CPIO_FIELD_VALUE = 0;
 
 /** Formats cpio fields as eight-digit uppercase-free hexadecimal text. */

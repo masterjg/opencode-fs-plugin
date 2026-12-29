@@ -19,12 +19,14 @@ export class DecidePath {
       return;
     }
     const boundary: string = await DecidePath.boundary(ctx, open);
+
     const target: ResolvedTarget = {
       full: open.path,
       outside: true,
       realAncestor: open.path,
       requested: open.path,
     };
+
     const entry: PermissionEntry = { boundary, target };
     await ctx.permission.assertExternal([entry]);
   }
@@ -34,6 +36,7 @@ export class DecidePath {
       return path.dirname(open.path);
     }
     const stats: Stats | undefined = await ctx.runtime.fs.stat(open.path).catch((): undefined => NO_VALUE);
+
     const directory: boolean = typeof stats !== 'undefined' && stats.isDirectory();
     return directory ? open.path : path.dirname(open.path);
   }

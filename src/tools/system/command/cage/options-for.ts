@@ -5,8 +5,11 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const ROOT_PATH = '/';
+
 const RELAXATIONS: readonly Relaxation[] = ['signals-same-user', 'no-unix-sockets'];
+
 const ALLOW_OTHER_PROCESSES: readonly string[] = ['proc-other-processes'];
+
 const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
 
 /** Builds procage cage options from one caged command input. */
@@ -19,7 +22,9 @@ export class OptionsFor {
 
   public build(input: Ro<CagedInput>): CageOptions {
     const relax: Relaxation[] = [...this.relax];
+
     const { pathDecider } = input;
+
     const options: CageOptions = {
       acceptSpawnSnapshot: true,
       fileViolations: true,

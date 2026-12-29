@@ -75,6 +75,7 @@ export class FileDownloader extends RuntimeService {
 
   private tempPath(full: string): string {
     const directory: string = path.dirname(full);
+
     const name: string = `.${path.basename(full)}.${this.runtime.randomBytes(TEMP_SUFFIX_BYTES).toString('hex')}.part`;
     return path.join(directory, name);
   }
@@ -86,6 +87,7 @@ export class FileDownloader extends RuntimeService {
       maxBytes: request.maxBytes,
       response: request.response,
     });
+
     const sink: DownloadFailureSink = FileDownloader.sink();
     await this.writer.writeAll(
       temp,

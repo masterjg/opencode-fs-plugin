@@ -13,6 +13,7 @@ export class Handler implements ToolHandler<ChownInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<ChownInput>): Promise<ToolResult> {
     const service: ChownApplier = new ChownApplier(ctx.runtime);
+
     const outcome: ChownOutcome = await service.apply(ctx, input);
     return this.results.text('', {
       changed: outcome.changed,

@@ -1,7 +1,11 @@
 const COMPRESSION_DISABLED = 0;
+
 const DEFAULT_COMPRESSION_LEVEL = 6;
+
 const DEFAULT_DIRECTORY_MODE = 0o755;
+
 const DEFAULT_FILE_MODE = 0o644;
+
 const SYMLINK_FILE_MODE = 0o120777;
 
 /** Default ZIP entry compression and permission values. */

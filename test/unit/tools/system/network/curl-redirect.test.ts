@@ -6,18 +6,26 @@ import { CurlTool } from '@/tools/system/curl-tool.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const URL_ROOT = 'http://example.test/root';
+
 const URL_TEXT = 'http://example.test/text';
+
 const URL_LOOP = 'http://example.test/loop';
+
 const URL_OTHER = 'https://other.test/text';
+
 const TEXT = 'hello world\n';
+
 const HTTP_FOUND = 302;
+
 const MAX_REDIRECTS = 2;
+
 const STATUS_303 = 303;
 
 it('follows redirects, rewrites POST to GET, and checks each hop', async (): Promise<void> => {
   const responses = [curlFetchSupport.redirect('/text'), curlFetchSupport.text(TEXT)];
   await curlSystemSupport.withFetch(responses, async (fixture, scripted): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
+
     const result = await call.invoke({
       body: 'payload',
       method: 'POST',
@@ -50,8 +58,7 @@ it('handles 303 redirects and cancels redirect bodies', async (): Promise<void> 
     'moved',
   ), curlFetchSupport.text(TEXT)];
   await curlSystemSupport.withFetch(responses, async (fixture, scripted): Promise<void> => {
-    const call = curlSystemSupport.calls(new CurlTool(), fixture);
-    expect(await call.text({
+    expect(await curlSystemSupport.calls(new CurlTool(), fixture).text({
       body: 'payload',
       method: 'POST',
       url: URL_ROOT,
@@ -78,8 +85,10 @@ it('returns redirect responses when followRedirects is false', async (): Promise
     'manual',
   )];
   await curlSystemSupport.withFetch(responses, async (fixture, scripted): Promise<void> => {
-    const call = curlSystemSupport.calls(new CurlTool(), fixture);
-    const result = await call.invoke({ followRedirects: false, url: URL_ROOT });
+    const result = await curlSystemSupport.calls(new CurlTool(), fixture).invoke({
+      followRedirects: false,
+      url: URL_ROOT,
+    });
     expect(curlSystemSupport.text(result)).toBe('manual');
     expect(result.metadata).toMatchObject({
       headers: curlFetchSupport.headers([['location', '/text']]),
@@ -136,11 +145,11 @@ it('enforces cross-origin redirect header policy through the follower', async ()
     await call.fail({ headers: auth, url: 'https://example.test/root' }, { code: 'unsupported' });
   });
   const safe = curlFetchSupport.headers([['accept', '*/*']]);
-  const responses = [
+
+  await curlSystemSupport.withFetch([
     curlFetchSupport.redirect('http://other.test/text'),
     curlFetchSupport.text(TEXT),
-  ];
-  await curlSystemSupport.withFetch(responses, async (fixture, scripted): Promise<void> => {
+  ], async (fixture, scripted): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
     expect(await call.text({ headers: safe, url: 'http://example.test/root' })).toBe(TEXT);
     expect(scripted.requests[SequenceIndexes.next]?.headers).toEqual(safe);

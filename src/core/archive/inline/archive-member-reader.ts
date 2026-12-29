@@ -29,6 +29,7 @@ export class ArchiveMemberReader {
     request: Ro<InlineMemberRequest>,
   ): Promise<ArchiveInlineMember> {
     const data: Buffer = await this.inputs.read(request, request.io);
+
     const name: string | undefined = this.paths.resolve(request.member ?? this.defaultMember);
     if (typeof name === 'undefined') {
       throw new FsError('member must not be empty.', 'invalid');

@@ -13,6 +13,7 @@ import type { EditorHost as ToolEditorHost } from '@/plugin/tool/editor-host.js'
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 
 const DISPOSAL_COUNT_STEP = 1;
+
 const HANDLE_DISPOSAL_MARKER = 1;
 
 const permissionInput = (): PermissionAssertInput => ({
@@ -98,8 +99,11 @@ class RecordingPluginHost {
 
 it('runs setup when detached from the plugin instance', async (): Promise<void> => {
   const host = new RecordingPluginHost();
+
   const plugin = new OpencodePlugin(host.plugin());
+
   const setup = plugin.setup.bind(null);
+
   const context = {
     location: {
       directory: '/repo',
@@ -109,6 +113,7 @@ it('runs setup when detached from the plugin instance', async (): Promise<void> 
     permission: host.permission(),
     tool: host.tool(),
   };
+
   const cleanup = await setup(context);
   expect(host.context?.location.directory).toBe('/repo');
   expect(host.permissionCalls).toEqual([permissionInput()]);
@@ -123,7 +128,9 @@ it('constructs the plugin with its default dependencies', (): void => {
 
 it('maps setup permission and tool hooks through the plugin entrypoint', async (): Promise<void> => {
   const host = new RecordingPluginHost();
+
   const options = {};
+
   const context = {
     agent: permissionSource,
     location: {
@@ -135,6 +142,7 @@ it('maps setup permission and tool hooks through the plugin entrypoint', async (
     session: permissionSource,
     tool: host.tool(),
   };
+
   const cleanup = await new OpencodePlugin(host.plugin()).setup(context);
   expect(host.context?.location.directory).toBe('/repo');
   expect(host.context?.options).toBe(options);

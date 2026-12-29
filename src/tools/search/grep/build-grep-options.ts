@@ -5,12 +5,19 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { ValidatedPatternCompiler } from '@/tools/search/grep/criteria/validated-pattern-compiler.js';
 
 const EMPTY = '';
+
 const FIXED_META: RegExp = /[.*+?^${}()|[\]\\]/gu;
+
 const ESCAPE_REPLACEMENT = '\\$&';
+
 const FLAG_FALSE = false;
+
 const LINE_PREFIX = '^(?:';
+
 const LINE_SUFFIX = ')$';
+
 const WORD_PREFIX = '\\b(?:';
+
 const WORD_SUFFIX = ')\\b';
 
 interface GrepBounds {
@@ -83,6 +90,7 @@ export class BuildGrepOptions {
   /** Builds the final regex from escaped and wrapped source. */
   private regex(input: Ro<GrepInput>): RegExp {
     const escaped: string = this.escape(input);
+
     const worded: string = this.wrapPattern(
       escaped,
       input.word,

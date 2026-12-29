@@ -5,6 +5,7 @@ const regexGroups = new NamedRegexGroups();
 
 it('reads named and unnamed regular expression groups', (): void => {
   const named: RegExpExecArray | null = (/(?<left>a)(?<right>b)/u).exec('ab');
+
   const unnamed: RegExpExecArray | null = (/ab/u).exec('ab');
   if (named === null || unnamed === null) {
     throw new Error('regex fixture did not match');

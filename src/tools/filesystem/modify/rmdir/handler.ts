@@ -16,6 +16,7 @@ export class Handler implements ToolHandler<RmdirInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<RmdirInput>): Promise<ToolResult> {
     const remover: RmdirDirectoryRemover = new RmdirDirectoryRemover(ctx.runtime);
+
     const outcome: RemovalOutcome = await this.removals.collect(
       ctx,
       input.paths,

@@ -78,6 +78,7 @@ const assertInvocation = async (
     throw new Error('missing registered tool');
   }
   const context = executionSupport.toolContext();
+
   const rendered = await added.execute({ name: 'value' }, context);
   expect(rendered.metadata).toMatchObject({ ok: true });
   expect(gates.actions).toEqual(['fs_alpha']);
@@ -92,16 +93,20 @@ const assertInvocation = async (
 it('registers the namespace and catalog tools through the host transform', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     const editor = new RecordingToolEditor();
+
     const handle: Disposable = {
       dispose: async (): Promise<void> => await Promise.resolve(),
     };
+
     const gates = new RecordingGateFactory();
+
     const registration = pluginSupport.registration({
       gates,
       jobs: new DisposableJobManager(),
       runtime: fixture.runtime,
       sandbox: fixture.sandbox,
     });
+
     const returned = await makeRegistrar().register(
       makeContext(editor, handle),
       registration,

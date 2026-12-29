@@ -12,6 +12,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_TEMPLATE = 'tmp.XXXXXXXXXX';
+
 const MINIMUM_TAIL_LENGTH = 3;
 
 /** Handler implementing the `mktemp` tool. */
@@ -44,6 +45,7 @@ export class Handler implements ToolHandler<MktempInput> {
       return trusted;
     }
     const userTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(tmpdir);
+
     const dir: string = userTarget.full;
     await Handler.assertUnderTarget(
       ctx,
@@ -63,14 +65,18 @@ export class Handler implements ToolHandler<MktempInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<MktempInput>): Promise<ToolResult> {
     const template: string = input.template ?? DEFAULT_TEMPLATE;
+
     const tail: string = Handler.templateTail(template);
     Handler.assertComponent(template, 'template');
     if (typeof input.suffix !== 'undefined') {
       Handler.assertComponent(input.suffix, 'suffix');
     }
     const dir: string = await Handler.resolveBaseDir(ctx, input.tmpdir);
+
     const creator: MktempPathCreator = new MktempPathCreator(ctx.runtime);
+
     const directory: boolean = input.directory ?? false;
+
     const request: MktempPathRequest = {
       dir,
       directory,
@@ -78,6 +84,7 @@ export class Handler implements ToolHandler<MktempInput> {
       suffix: input.suffix,
       tail,
     };
+
     const candidate: string = await creator.create(request);
     return this.results.text(`${candidate}\n`, {
       directory,

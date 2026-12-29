@@ -66,16 +66,19 @@ export class Directory {
       left: targets.left.full,
       right: targets.right.full,
     };
+
     const items: DiffEntry[] = await this.tree.collect(
       ctx,
       input,
       pair,
     );
+
     const rendered: RenderedDiffEntry[] = await this.renderItems(
       ctx,
       input,
       items,
     );
+
     const lines: string[] = Directory.present(rendered);
     return this.formatter.result(!Directory.hasDifferences(rendered), lines.join(''));
   }

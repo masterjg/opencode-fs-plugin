@@ -5,6 +5,7 @@ import { DecideNetwork } from '@/tools/system/command/approval/decide-network.js
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 
 const FLOW_PORT = 0;
+
 const FLOW_RUN_NUMBER = 0;
 
 const flow: Procage.Flow = {
@@ -16,7 +17,9 @@ const flow: Procage.Flow = {
 
 it('reports abort state and asserts non-aborted signals', (): void => {
   const detector = new IsAborted();
+
   const asserter = new AssertNotAborted(detector);
+
   const controller = new AbortController();
   expect(detector.isAborted(controller.signal)).toBe(false);
   expect((): void => {
@@ -31,6 +34,7 @@ it('reports abort state and asserts non-aborted signals', (): void => {
 
 it('decides proxied flows from permission assertion results', async (): Promise<void> => {
   const seen: string[] = [];
+
   const decide = new DecideNetwork().create(async (resource: string): Promise<void> => {
     await Promise.resolve();
     seen.push(resource);

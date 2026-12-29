@@ -1,5 +1,5 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import type { CompareSortValues } from '@/tools/text/transform/sort/values/compare-sort-values.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
@@ -41,12 +41,14 @@ export class ValueOrder {
     keys: Ro<SortKeySpec[]> | undefined,
   ): number {
     const hasKeys: boolean = typeof keys !== 'undefined' && keys.length > CollectionSizes.empty;
+
     const request: SortCompareRequest = {
       input,
       keys,
       left,
       right,
     };
+
     const primary: number = this.comparePrimary(request);
     if (primary !== EQUAL_ORDER) {
       return hasKeys ? primary : this.comparator.applyReverse(primary, input);

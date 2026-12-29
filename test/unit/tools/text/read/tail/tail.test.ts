@@ -7,11 +7,18 @@ import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const DEFAULT_LINE_COUNT = 10;
+
 const REQUESTED_LINE_COUNT = 3;
+
 const SINGLE_BYTE_COUNT = 1;
+
 const SINGLE_LINE_COUNT = 1;
+
 const TWO_BYTE_COUNT = 2;
+
 const TWO_LINE_COUNT = 2;
+
+const tool = new TailTool();
 
 it('exposes tail tool metadata and schema', (): void => {
   toolMetadataSupport.assert(
@@ -41,6 +48,7 @@ it('validates tail options and resolves ranges', (): void => {
 
 it('slices tail bytes and lines with optional start offsets', (): void => {
   const slicer = new TailBufferSlicer();
+
   const sliced = slicer.slice(
     Buffer.from('abcdef'),
     { count: TWO_BYTE_COUNT, input: { bytes: TWO_BYTE_COUNT } },
@@ -58,7 +66,6 @@ it('slices tail bytes and lines with optional start offsets', (): void => {
 
 it('tails stdin lines with default and explicit counts', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    const tool = new TailTool();
     const defaults = await textToolSupport.invoke(
       tool,
       fixture,
@@ -76,7 +83,6 @@ it('tails stdin lines with default and explicit counts', async (): Promise<void>
 
 it('tails multi-file headers with quiet and verbose flags', async (): Promise<void> => {
   await textToolSupport.withHeaderFixture(async (fixture): Promise<void> => {
-    const tool = new TailTool();
     const result = await textToolSupport.invoke(tool, fixture, {
       lines: SINGLE_LINE_COUNT,
       paths: ['a.txt', 'b.txt'],
@@ -114,7 +120,6 @@ it('tails bytes from one file without a header', async (): Promise<void> => {
 
 it('rejects invalid tail options, missing files, and empty input', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    const tool = new TailTool();
     await textToolSupport.rejects(
       tool,
       fixture,

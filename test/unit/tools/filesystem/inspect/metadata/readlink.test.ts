@@ -95,6 +95,7 @@ it('resolves missing paths and asserts permissions', async (): Promise<void> => 
       mode: 'missing',
       paths: ['new/link'],
     });
+
     const expected = path.join(
       fixture.root,
       'new',

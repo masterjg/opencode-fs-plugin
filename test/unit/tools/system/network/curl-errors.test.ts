@@ -6,8 +6,11 @@ import { CurlTool } from '@/tools/system/curl-tool.js';
 import { NO_VALUE } from '@/core/no-value.js';
 
 const URL_TEXT = 'http://example.test/text';
+
 const TEXT = 'hello world\n';
+
 const TIMEOUT_INPUT = 100;
+
 const INTERNAL_ERROR = 500;
 
 it('rejects invalid URLs, schemes, and body combinations before fetching', async (): Promise<void> => {
@@ -36,6 +39,7 @@ it('maps connection failures to IO errors', async (): Promise<void> => {
 
 it('maps timeouts to interrupted errors and stops the timer', async (): Promise<void> => {
   const fetch = curlFetchSupport.rejectingOnAbort(curlFetchSupport.text(TEXT));
+
   const timer = (): NodeJS.Timeout => globalThis.setTimeout((): undefined => NO_VALUE, TIMEOUT_INPUT);
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
@@ -68,6 +72,7 @@ it('rejects already-aborted contexts without fetching', async (): Promise<void> 
 
 it('forwards a context abort during fetch as an interrupted error', async (): Promise<void> => {
   const controller = new AbortController();
+
   const fetch = async (): Promise<Response> => {
     controller.abort();
     await Promise.resolve();

@@ -4,7 +4,9 @@ import type { Metadata as CurlResponseMetadata } from '@/tools/system/curl/respo
 import type { Ro } from '@/core/readonly/ro.js';
 
 const BYTES_FIELD = 'bytes';
+
 const HEADERS_FIELD = 'headers';
+
 const NEWLINE = '\n';
 
 /** Builds curl response metadata and downloaded-file result text. */

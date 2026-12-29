@@ -1,6 +1,7 @@
 import type { RuleRow } from './rule-data.js';
 
 const IIFE_OPTION = 'IIFEs';
+
 const MAX_COMPLEXITY = 7;
 
 const MAX_DEPTH = 3;

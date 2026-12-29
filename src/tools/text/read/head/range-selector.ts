@@ -35,6 +35,7 @@ export class RangeSelector {
       return await this.stream.collect(stream, input.bytes);
     }
     const count: number = input.lines ?? RangeDefaults.defaultLineCount;
+
     const skip: number = input.skip ?? CollectionSizes.empty;
     return await this.takeLines(
       stream,

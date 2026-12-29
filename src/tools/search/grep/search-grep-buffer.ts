@@ -24,6 +24,7 @@ export class SearchGrepBuffer {
         options,
         rows: [],
       });
+
       const matched: boolean = line.freshRegex().test(data.toString('utf8'));
       if (matched) {
         return { lines: [`Binary file ${name} matches`], matched };
@@ -31,6 +32,7 @@ export class SearchGrepBuffer {
       return { lines: [], matched };
     }
     const rows: readonly string[] = this.text.splitLines(data.toString('utf8'));
+
     const state: GrepRun = this.matcher.run(new GrepLine({
       name,
       options,

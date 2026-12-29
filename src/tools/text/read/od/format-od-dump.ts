@@ -3,12 +3,19 @@ import { NumberRadices } from '@/core/number-radices.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BYTES_PER_HEX_GROUP = 2;
+
 const DOT = '.';
+
 const PRINTABLE_ASCII_MINIMUM = 0x20;
+
 const PRINTABLE_ASCII_MAXIMUM = 0x7e;
+
 const HEX_COLUMN_TRAILING_TRIM = 1;
+
 const HEX_COLUMN_WIDTH_PER_BYTE = 3;
+
 const HEX_GROUP_WIDTH = 4;
+
 const OFFSET_WIDTH = 8;
 
 /** Formats binary rows into od offset, hex, and ASCII columns. */
@@ -26,7 +33,9 @@ export class FormatOdDump {
     const lines: string[] = [];
     for (let position: number = SequenceIndexes.first; position < slice.length; position += width) {
       const row: Buffer = slice.subarray(position, position + width);
+
       const padWidth: number = width * HEX_COLUMN_WIDTH_PER_BYTE;
+
       const hex: string = this.hexGroups(row).padEnd(padWidth - HEX_COLUMN_TRAILING_TRIM, ' ');
       lines.push(
         `${(offset + position).toString(NumberRadices.hexadecimal).padStart(OFFSET_WIDTH, '0')}: `

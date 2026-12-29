@@ -42,6 +42,7 @@ export class Handler implements ToolHandler<CurlInput> {
       timedOut = true;
       controller.abort();
     }, timeoutMs);
+
     const forwardAbort = (): void => {
       controller.abort();
     };
@@ -62,9 +63,13 @@ export class Handler implements ToolHandler<CurlInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<CurlInput>): Promise<ToolResult> {
     const url: URL = this.redirects.parseUrl(input.url);
+
     const prepared: CurlRequest = this.builder.prepare(input);
+
     const timeoutMs: number = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+
     const guard: TimeoutGuard = Handler.startTimeout(ctx, timeoutMs);
+
     const errors: FsErrorMapper = new CurlAbortErrorMapper(
       guard.controller,
       guard.isTimedOut,

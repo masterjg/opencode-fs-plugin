@@ -1,4 +1,5 @@
 const DEFAULT_UMASK = 0o022;
+
 const FULL_PERMISSIONS = 0o7777;
 
 /** Shared POSIX permission masks. */

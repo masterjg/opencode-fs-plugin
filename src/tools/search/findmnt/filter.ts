@@ -4,7 +4,9 @@ import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const ROOT = '/';
+
 const SLASH = '/';
+
 const TRAILING_SLASHES: RegExp = /\/+$/u;
 
 /** Applies filesystem type and path filters to parsed mount rows. */

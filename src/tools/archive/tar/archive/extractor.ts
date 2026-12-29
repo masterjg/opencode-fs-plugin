@@ -21,6 +21,7 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
 const DIRECTORY = 'directory';
+
 const SYMLINK = 'symlink';
 
 /** Extracts tar archives through planning, permission checks, and materialization. */
@@ -47,12 +48,14 @@ export class Extractor {
     buffer: Buf,
   ): Promise<ToolResult> {
     const destTarget: ResolvedTarget = await this.planning.roots.resolve(ctx, input.directory);
+
     const planned: TarPlannedEntry[] = await this.planEntries(
       ctx,
       destTarget.full,
       buffer,
       input,
     );
+
     const names: string[] = await this.extractPlanned(
       ctx,
       destTarget,
@@ -143,6 +146,7 @@ export class Extractor {
       return NO_VALUE;
     }
     const kind: ArchiveEntryKind = this.entryKind(header);
+
     const target: ResolvedTarget = await this.planning.planner.plan(
       ctx,
       destRoot,

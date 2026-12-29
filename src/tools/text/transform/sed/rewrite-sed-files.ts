@@ -14,6 +14,7 @@ import type { RewriteRequest as SedRewriteRequest } from '@/tools/text/transform
 import type { Substitution as SedSubstitution } from '@/tools/text/transform/sed/substitution.js';
 
 const TEMP_PREFIX = '.opencode-sed-';
+
 const TEMP_SUFFIX_BYTES = 6;
 
 /** Rewrites resolved files in place with parsed sed substitutions. */
@@ -54,6 +55,7 @@ export class RewriteSedFiles {
     const stats = await this.calls.run(
       async (): Promise<{ readonly mode: number }> => await ctx.runtime.fs.stat(target.full),
     );
+
     const mode: number = this.bitwise.and(stats.mode, FileModeMasks.fullPermissions);
     await ctx.runtime.fs.chmod(temp, mode).catch((): undefined => NO_VALUE);
     await this.calls.run(
@@ -72,12 +74,15 @@ export class RewriteSedFiles {
     const data: Buffer = await this.calls.run(
       async (): Promise<Buffer> => await ctx.runtime.fs.readFile(target.full),
     );
+
     const transformed: string = this.applier.transform(
       data.toString('utf8'),
       substitutions,
       quiet,
     );
+
     const temp: string = this.tempPath(ctx, target);
+
     const writer: FileStreamWriter = new FileStreamWriter(ctx.runtime, this.errors);
     await writer.writeAll(temp, Buffer.from(transformed, 'utf8'));
     await this.preserveAndRename(

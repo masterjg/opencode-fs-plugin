@@ -19,9 +19,13 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const CHECKSUM_PATTERN: RegExp = /^(?:(?<algorithm>md5|sha1|sha256|sha512):)?(?<digest>[0-9a-fA-F]+)$/u;
+
 const MD5 = 'md5';
+
 const SHA1 = 'sha1';
+
 const SHA256 = 'sha256';
+
 const SHA512 = 'sha512';
 
 /** Delivers a final response as buffered stdout or a downloaded file. */
@@ -50,12 +54,14 @@ export class Deliverer {
 
   public async deliver(ctx: Ro<RunContext>, request: Ro<CurlDeliveryRequest>): Promise<ToolResult> {
     const output: string | undefined = request.input.output;
+
     const metadata: CurlResponseMetadata = this.formatter.response(
       request.response,
       request.finalUrl,
       request.method,
       output ?? null,
     );
+
     const checksum: CurlChecksum | undefined = this.checksumFor(request.input.checksum);
     if (typeof output === 'undefined') {
       return await this.bodyResult(

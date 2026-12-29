@@ -5,12 +5,16 @@ import { procageFixtures } from '@support/tools/system/command/procage-fixtures.
 import { runCagedSupport } from '@support/tools/system/command/run-caged-support.js';
 
 const ABORTED_EXIT = 130;
+
 const NO_SPAWNS = 0;
+
 const SPAWN_INCREMENT = 1;
 
 it('kills a child aborted during spawn and reports interruption', async (): Promise<void> => {
   const controller = new AbortController();
+
   const child: CagedChild = procageFixtures.fakeRun();
+
   const result = await runCagedSupport.run(
     runCagedSupport.spawnChild(child, (): void => controller.abort()),
     { signal: controller.signal },
@@ -24,9 +28,11 @@ it('kills a child aborted during spawn and reports interruption', async (): Prom
 
 it('reports aborted output failures as intact failed outcomes', async (): Promise<void> => {
   const controller = new AbortController();
+
   const child = procageFixtures.fakeRun({
     output: runCagedSupport.failingOutput('killed', (): void => controller.abort()),
   });
+
   const result = await runCagedSupport.run(runCagedSupport.spawnChild(child), {
     input: commandFixtures.cagedInput({
       network: async (): Promise<boolean> => await Promise.resolve(true),

@@ -6,6 +6,7 @@ import type { Ro } from '@/core/readonly/ro.js';
 
 it('exposes a copy of every bundled tool', (): void => {
   const catalog = new BundledToolCatalog();
+
   const tools = catalog.all();
   expect(tools.length).toBeGreaterThan(CollectionSizes.empty);
   expect(tools.some((tool: Ro<AnyTool>): boolean => tool.name === 'find')).toBe(true);

@@ -25,6 +25,7 @@ it('moves single and multiple sources into a directory', async (): Promise<void>
     await fixture.mkdir('folder');
     await fixture.write('alpha.txt', 'alpha');
     const mv = writeToolSupport.bind(fixture, new MvTool());
+
     const single = await mv.invoke({
       destination: 'folder',
       source: 'alpha.txt',
@@ -80,6 +81,7 @@ it('filters verbose output to moved paths and silences non-verbose runs', async 
     await writeToolSupport.seedAlphaBetaDest(fixture);
     await fixture.write('dest/beta.txt', 'old-beta');
     const mv = writeToolSupport.bind(fixture, new MvTool());
+
     const partial = await mv.invoke({
       destination: 'dest',
       noClobber: true,
@@ -102,6 +104,7 @@ it('replaces existing files and moves dangling symlink sources', async (): Promi
     await fixture.write('replaced.txt', 'replaced');
     await fixture.link('dangling', 'missing-target');
     const mv = writeToolSupport.bind(fixture, new MvTool());
+
     const replaced = await mv.invoke({
       destination: 'replaced.txt',
       source: 'alpha.txt',

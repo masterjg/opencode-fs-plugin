@@ -38,6 +38,7 @@ export class LexicalSandboxPathOperations {
 
   public contains(sandbox: Ro<SandboxRoots>, candidate: string): boolean {
     const isRoot: boolean = candidate === sandbox.root;
+
     const isBelow: boolean = candidate.length > this.emptyLength
       && candidate.startsWith(sandbox.rootSep);
     return isRoot || isBelow;

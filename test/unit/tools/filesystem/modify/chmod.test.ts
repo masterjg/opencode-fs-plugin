@@ -5,7 +5,9 @@ import { modeSupport } from '@support/fs/mode-support.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const RESTRICTED_FILE_MODE = 0o600;
+
 const USER_EXECUTABLE_FILE_MODE = 0o744;
+
 const RECURSIVE_CHANGED_COUNT = 4;
 
 it('changes octal modes with verbose reporting', async (): Promise<void> => {

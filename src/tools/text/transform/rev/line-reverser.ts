@@ -14,6 +14,7 @@ export class LineReverser {
   public reverse(line: Ro<TextLine>): string {
     const reversed: string = this.text.codePoints(line.text).reverse()
       .join('');
+
     const newline: string = line.newline ? '\n' : '';
     return `${reversed}${newline}`;
   }

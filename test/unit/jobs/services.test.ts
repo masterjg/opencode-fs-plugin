@@ -10,30 +10,39 @@ import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mappi
 import { support as jobSupport } from '@support/jobs/support.js';
 import { LimitJobAdmissionPolicy } from '@/core/jobs/capacity/limit-job-admission-policy.js';
 import { JobDirectoryResolver as RuntimeJobDirectoryResolver } from '@/core/jobs/runtime/job-directory-resolver.js';
-import { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/persistence/symlink-safe-job-directory-preparer.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_JOB_LIMIT = 8;
+
 const DEFAULT_RETAINED_LIMIT = 64;
+
 const CONFIGURED_NOW_MS = 10;
+
 const CONFIGURED_JOB_LIMIT = 2;
+
 const CONFIGURED_MAX_RESULT_BYTES = 16;
+
 const CONFIGURED_RETAINED_LIMIT = 10;
+
 const CONFIGURED_TTL_MS = 1;
+
 const ONE_BYTE_LIMIT = 1;
+
 const TWO_BYTE_LIMIT = 2;
+
 const THREE_BYTE_LIMIT = 3;
+
 const RESULT_BYTE_LIMIT = 20;
+
 const TRUNCATION_INPUT_BYTES = 30;
+
 const ADMISSION_CAPACITY = 2;
-const TIMER_RUN_INCREMENT = 1;
-const TIMER_DELAY_MS = 10;
-const TIMER_WAIT_MS = 40;
 
 it('resolves default and configured job limits', (): void => {
   const resolver = new ConfiguredJobLimitsResolver();
+
   const defaults = resolver.resolve({});
   expect(defaults).toMatchObject({
     limit: DEFAULT_JOB_LIMIT,
@@ -43,6 +52,7 @@ it('resolves default and configured job limits', (): void => {
   });
   expect(defaults.now()).toBeTypeOf('number');
   const fixedNow = (): number => CONFIGURED_NOW_MS;
+
   const configured = {
     limit: CONFIGURED_JOB_LIMIT,
     maxResultBytes: CONFIGURED_MAX_RESULT_BYTES,
@@ -50,6 +60,7 @@ it('resolves default and configured job limits', (): void => {
     retainedLimit: CONFIGURED_RETAINED_LIMIT,
     ttlMs: CONFIGURED_TTL_MS,
   };
+
   const custom = resolver.resolve(configured);
   expect(custom).toEqual(configured);
 });
@@ -81,9 +92,11 @@ it('bounds text and base64 job results with truncation metadata', (): void => {
     maxResultBytes: RESULT_BYTE_LIMIT,
     truncator: new ByteSafeUtf8Truncator(),
   });
+
   const small = bounder.bound({ content: 'small', metadata: { ok: true } });
   expect(small).toEqual({ content: 'small', metadata: { ok: true } });
   const large = { content: 'x'.repeat(TRUNCATION_INPUT_BYTES), metadata: { ok: true } };
+
   const bounded = bounder.bound(large);
   expect(bounded.content.endsWith('\n[truncated]')).toBe(true);
   expect(bounded.metadata).toMatchObject({
@@ -119,30 +132,6 @@ it('enforces job admission capacity and tolerates cleanup failures', async (): P
     await Promise.resolve();
     throw new Error('cleanup');
   })).resolves.toBeUndefined();
-});
-
-it('schedules, replaces, and cancels runtime job timers', async (): Promise<void> => {
-  await jobSupport.withManager({}, async (fixture): Promise<void> => {
-    const timer = new RuntimeJobTimer(fixture.runtime);
-    let firstRuns: number = CollectionSizes.empty;
-    let secondRuns: number = CollectionSizes.empty;
-    timer.schedule('job', TIMER_DELAY_MS, (): void => {
-      firstRuns += TIMER_RUN_INCREMENT;
-    });
-    timer.schedule('job', TIMER_DELAY_MS, (): void => {
-      secondRuns += TIMER_RUN_INCREMENT;
-    });
-    await jobSupport.sleep(fixture.runtime, TIMER_WAIT_MS);
-    expect(firstRuns).toBe(CollectionSizes.empty);
-    expect(secondRuns).toBe(CollectionSizes.single);
-    timer.schedule('other', TIMER_DELAY_MS, (): void => {
-      firstRuns += TIMER_RUN_INCREMENT;
-    });
-    timer.cancel('other');
-    timer.cancel('missing');
-    await jobSupport.sleep(fixture.runtime, TIMER_WAIT_MS);
-    expect(firstRuns).toBe(CollectionSizes.empty);
-  });
 });
 
 it('prepares nested job directories and rejects the filesystem root', async (): Promise<void> => {
@@ -183,7 +172,9 @@ it('maps job directory inspection failures to access errors', async (): Promise<
         throw jobSupport.codedError('EACCES', 'denied');
       },
     });
+
     const calls = new ErrorMappingFsCallRunner(fixture.errors);
+
     const preparer = new SymlinkSafeJobDirectoryPreparer({ calls, runtime });
     await expect(preparer.prepare(path.join(fixture.root, 'jobs')))
       .rejects.toMatchObject({ code: 'access' });

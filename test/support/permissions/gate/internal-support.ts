@@ -99,6 +99,7 @@ const readRules = async (): Promise<{
   readonly provided: PermissionRules;
 }> => {
   const identities: PermissionContext[] = [];
+
   const reader: PermissionRulesReader = {
     read: async (identity: Ro<PermissionContext>): Promise<PermissionRules> => {
       await Promise.resolve();

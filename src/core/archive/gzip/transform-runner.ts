@@ -41,6 +41,7 @@ export class TransformRunner {
       return await this.stdinResult(request.io, request.mode);
     }
     const stdout: boolean = request.input.stdout ?? false;
+
     const targets: TransformTask[] = await this.planner.plan(
       ctx,
       paths,

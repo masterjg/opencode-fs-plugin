@@ -28,6 +28,7 @@ const namesOf = (entries: Ro<readonly WalkEntry[]>): string[] => entries.map(
 
 const seedWalk = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   const root: string = await runtime.createTempRoot('fs-walk-');
+
   const dir: string = path.join(root, 'dir');
   await runtime.fs.mkdir(path.join(dir, 'sub'), { recursive: true });
   await runtime.fs.writeFile(path.join(dir, 'a'), 'a');
@@ -42,7 +43,9 @@ const seedWalk = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
 
 const seedLinks = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   const root: string = await runtime.createTempRoot('fs-walk-links-');
+
   const dir: string = path.join(root, 'dir');
+
   const target: string = path.join(root, 'target');
   await runtime.fs.mkdir(dir);
   await runtime.fs.mkdir(target);
@@ -67,6 +70,7 @@ const withWalkErrors = async function withWalkErrors(
 ): Promise<void> {
   await withTestRuntime(async (runtime: Ro<TestRuntime>): Promise<void> => {
     const root: string = await runtime.createTempRoot('fs-walk-errors-');
+
     const loop: string = path.join(root, 'loop');
     await runtime.fs.symlink(loop, loop);
     await run(makeWalker(runtime), {

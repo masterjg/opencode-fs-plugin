@@ -6,8 +6,11 @@ import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-r
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const EXPECTED_FILE_COUNT = 2;
+
 const MIN_STRING_LENGTH = 2;
+
 const NUL_BYTE = 0;
+
 const SOH_BYTE = 1;
 
 it('extracts printable ASCII runs and handles no matches', (): void => {
@@ -19,6 +22,7 @@ it('extracts printable ASCII runs and handles no matches', (): void => {
 it('extracts strings from stdin with default length', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new StringsTool();
+
     const piped = await textToolSupport.run(
       tool,
       ctx,
@@ -35,6 +39,7 @@ it('extracts strings from files and exposes tool metadata', async (): Promise<vo
     await fixture.write('a.bin', 'xy');
     await fixture.write('b.bin', 'abcdef');
     const tool = new StringsTool();
+
     const files = await textToolSupport.run(tool, ctx, {
       minLength: MIN_STRING_LENGTH,
       paths: ['a.bin', 'b.bin'],

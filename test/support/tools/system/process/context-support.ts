@@ -23,11 +23,13 @@ interface ContextParts {
 
 const build = (parts: Ro<ContextParts>): ContextFixture => {
   const permission = new RecordingPermissionGate();
+
   const base: RunContext = runContextSupport.create({
     permission,
     runtime: parts.runtime,
     sandbox: parts.sandbox,
   });
+
   const withJobs: RunContext = typeof parts.jobs === 'undefined'
     ? base
     : {

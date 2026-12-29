@@ -1,10 +1,15 @@
 import type { Buf } from '@/core/readonly/buf.js';
 
 const CENTRAL_FLAG = 8;
+
 const CLEARED_FLAG_BYTE = 0;
+
 const ENCRYPTED_FLAG_BYTE = 1;
+
 const EOCD: Buffer = Buffer.from('504b0506', 'hex');
+
 const EOCD_CENTRAL_OFFSET = 16;
+
 const LOCAL_FLAG = 6;
 
 const centralOffset = (buffer: Buf): number => buffer.lastIndexOf(EOCD) + EOCD_CENTRAL_OFFSET;

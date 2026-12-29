@@ -20,6 +20,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const SORT_DEFAULT = 'pid';
+
 const JSON_FORMAT = 'json';
 
 interface PsFilters {
@@ -54,16 +55,24 @@ export class Handler implements ToolHandler<PsInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<PsInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const users: Ro<EtcPasswdUserDirectory> = new EtcPasswdUserDirectory(ctx.runtime);
+
     const filters: PsFilters = await this.selectionOptions(input, users);
+
     const reader = new ProcProcessReader(ctx.runtime, new ProcStatLineParser());
+
     const lister = new ProcProcessLister(ctx.runtime, reader);
+
     const rows: ProcessInfo[] = await lister.list(ctx.concurrency, ctx.signal);
+
     const selected: ProcessInfo[] = rows
       .filter((row: ProcessInfo): boolean => typeof filters.pids === 'undefined' || filters.pids.has(row.pid))
       .filter((row: ProcessInfo): boolean => typeof filters.uid === 'undefined' || row.uid === filters.uid)
       .filter((row: ProcessInfo): boolean => typeof filters.regex === 'undefined' || filters.regex.test(row.command));
+
     const sorted: ProcessInfo[] = this.sorter.sort(selected, input.sortBy ?? SORT_DEFAULT);
+
     const limited: ProcessInfo[] = Handler.limitRows(sorted, input.limit);
+
     const withUsers: PsRow[] = await ctx.tasks.map({
       items: limited,
       mapper: async (row: Ro<ProcessInfo>): Promise<PsRow> => ({
@@ -92,6 +101,7 @@ export class Handler implements ToolHandler<PsInput> {
       )}\n`, { processes: rows.length });
     }
     const lines: string[] = this.formatter.format(rows, input.noHeader ?? false);
+
     const text: string = Handler.joinLines(lines);
     return this.results.text(text, { processes: rows.length });
   }
@@ -100,9 +110,11 @@ export class Handler implements ToolHandler<PsInput> {
     const pids: ReadonlySet<number> | undefined = typeof input.pids === 'undefined'
       ? NO_VALUE
       : new Set(input.pids);
+
     const regex: RegExp | undefined = typeof input.command === 'undefined'
       ? NO_VALUE
       : this.compile(input.command);
+
     const uid: number | undefined = typeof input.user === 'undefined'
       ? NO_VALUE
       : await users.uidFor(input.user);

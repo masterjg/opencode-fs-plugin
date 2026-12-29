@@ -22,6 +22,7 @@ export class SandboxTextInputOpener implements TextInputOpener {
     stdin,
   ): Promise<OpenedTextInput> => {
     const targets: InputTarget[] = await this.targets.resolve(ctx, paths);
+
     const fullPaths: string[] = targets.map((target: Ro<InputTarget>): string => target.full);
     return {
       stream: this.reader.inputStream(fullPaths, stdin),

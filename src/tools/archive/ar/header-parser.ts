@@ -5,23 +5,41 @@ import { NumberRadices } from '@/core/number-radices.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const HEADER_END = '`\n';
+
 const MTIME_START = ArHeaderLayout.nameWidth;
+
 const MTIME_END = MTIME_START + ArHeaderLayout.timeWidth;
+
 const UID_START = MTIME_END;
+
 const UID_END = UID_START + ArHeaderLayout.idWidth;
+
 const GID_START = UID_END;
+
 const GID_END = GID_START + ArHeaderLayout.idWidth;
+
 const MODE_START = GID_END;
+
 const MODE_END = MODE_START + ArHeaderLayout.modeWidth;
+
 const SIZE_START = MODE_END;
+
 const SIZE_END = SIZE_START + ArHeaderLayout.sizeWidth;
+
 const HEADER_END_START = SIZE_END;
+
 const HEADER_END_END = ArHeaderLayout.headerLength;
+
 const DECIMAL_FIELD: RegExp = /^\d+$/u;
+
 const OCTAL_FIELD: RegExp = /^[0-7]+$/u;
+
 const EMPTY = '';
+
 const TRAILING_SLASH: RegExp = /\/$/u;
+
 const DEFAULT_MEMBER_MODE = 0o644;
+
 const BLANK_NUMERIC_FIELD_VALUE = 0;
 
 /** Parses Unix ar header fields with strict decimal and octal validation. */

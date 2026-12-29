@@ -35,7 +35,9 @@ export class StreamArchiveCreator {
       io,
       member: input.member,
     });
+
     const writer: ZipWriter = new ZipFile();
+
     const level: number = input.level ?? this.defaultCompressionLevel;
     writer.addBuffer(member.data, this.namer.name(member.name), {
       compress: level !== EntryDefaults.compressionDisabled,

@@ -8,7 +8,9 @@ import { NO_VALUE } from '@/core/no-value.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const MAGIC = '!<arch>\n';
+
 const SLASH = '/';
+
 const EMPTY = '';
 
 interface DecodedRecord {
@@ -66,9 +68,13 @@ export class MemberDecoder {
     const headerText: string = data
       .subarray(offset, offset + ArHeaderLayout.headerLength)
       .toString('ascii');
+
     const header: ArHeader = this.headers.parse(headerText);
+
     const dataStart: number = offset + ArHeaderLayout.headerLength;
+
     const padding: number = header.size % ArHeaderLayout.paddingAlignment;
+
     const next: number = dataStart + header.size + padding;
     if (dataStart + header.size > data.length) {
       throw new FsError('Truncated ar member.', 'archive');

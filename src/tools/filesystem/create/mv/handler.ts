@@ -36,10 +36,12 @@ export class Handler implements ToolHandler<MvInput> {
 
   private static createServices(runtime: Ro<Runtime>): MvServices {
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
+
     const metadata = new RuntimeFileMetadataReader({
       errors,
       runtime,
     });
+
     const calls = new ErrorMappingFsCallRunner(errors);
     return {
       mover: new MvPathMover(
@@ -79,12 +81,15 @@ export class Handler implements ToolHandler<MvInput> {
       throw new FsError('mv needs sources: [...]', 'invalid');
     }
     const services: MvServices = Handler.createServices(ctx.runtime);
+
     const sources: MvSource[] = await services.planner.collect(ctx, requestedSources);
+
     const plan: MvPlan = await services.planner.plan(
       ctx,
       sources,
       input.destination,
     );
+
     const moved: string[] = await services.mover.moveAll(
       ctx,
       plan.jobs,

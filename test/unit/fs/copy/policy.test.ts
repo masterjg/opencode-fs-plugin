@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
+import { copySeedSupport } from '@support/fs/copy-seed-support.js';
 import { copySupport } from '@support/fs/copy-support.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { RecordingCounts } from '@support/recording-counts.js';
@@ -9,9 +10,10 @@ const ALTERNATE_DEVICE_OFFSET = 1;
 
 it('detects link copies and rejects symlink destinations', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
-    const file: string = await fixture.write('file', 'x');
-    const stats = await fixture.runtime.fs.lstat(file);
+    const { file, stats } = await copySeedSupport.fileWithStats(fixture);
+
     const link: string = await fixture.symlink('link', file);
+
     const linkStats = await fixture.runtime.fs.lstat(link);
     expect(fixture.policy.isLinkCopy(linkStats, { concurrency: ConcurrencyLimits.sequential })).toBe(false);
     expect(fixture.policy.isLinkCopy(linkStats, {
@@ -32,9 +34,10 @@ it('detects link copies and rejects symlink destinations', async (): Promise<voi
 
 it('accepts distinct file identities', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
-    const file: string = await fixture.write('file', 'x');
-    const stats = await fixture.runtime.fs.stat(file);
+    const { file, stats } = await copySeedSupport.fileWithStats(fixture, true);
+
     const other: string = await fixture.write('other', 'y');
+
     const otherStats = await fixture.runtime.fs.lstat(other);
     fixture.policy.assertDistinctFiles(
       file,
@@ -61,8 +64,7 @@ it('accepts distinct file identities', async (): Promise<void> => {
 
 it('rejects copying onto the same file identity', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
-    const file: string = await fixture.write('file', 'x');
-    const stats = await fixture.runtime.fs.lstat(file);
+    const { file, stats } = await copySeedSupport.fileWithStats(fixture);
     expect(() => {
       fixture.policy.assertDistinctFiles(
         file,
@@ -75,8 +77,7 @@ it('rejects copying onto the same file identity', async (): Promise<void> => {
 
 it('evaluates no-clobber skip decisions and callbacks', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
-    const file: string = await fixture.write('file', 'x');
-    const stats = await fixture.runtime.fs.lstat(file);
+    const { stats } = await copySeedSupport.fileWithStats(fixture);
     let skipped: number = RecordingCounts.initial;
     expect(fixture.policy.skipNoClobber({ concurrency: ConcurrencyLimits.sequential }, stats)).toBe(false);
     expect(fixture.policy.skipNoClobber({

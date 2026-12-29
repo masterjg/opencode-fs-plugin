@@ -30,11 +30,13 @@ export class FindTime {
   /** Matches mtime and mmin age expressions. */
   public matchesAge(stats: Ro<Stats>, input: Ro<FindInput>): boolean {
     const elapsed: number = this.clock() - stats.mtimeMs;
+
     const days: boolean = this.windowMatches(
       elapsed,
       input.mtime,
       TimeUnits.millisecondsPerDay,
     );
+
     const minutes: boolean = this.windowMatches(
       elapsed,
       input.mmin,

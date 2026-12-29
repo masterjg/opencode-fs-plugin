@@ -13,7 +13,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 
 const MIN_TIMEOUT_MS = 100;
+
 const TIMEOUT_MARGIN_MS = 1;
+
 const BELOW_MIN_TIMEOUT_MS = MIN_TIMEOUT_MS - TIMEOUT_MARGIN_MS;
 
 /** Parses input with the command input schema. */
@@ -46,7 +48,9 @@ it('delegates handler execution to the command executor', async (): Promise<void
       metadata: { command: 'cmd' },
       stdout: Buffer.from('ok'),
     };
+
     const calls: Ro<CommandInput>[] = [];
+
     const executor = {
       execute: async (
         innerCtx: Ro<RunContext>,
@@ -60,6 +64,7 @@ it('delegates handler execution to the command executor', async (): Promise<void
         return result;
       },
     };
+
     const output: ToolResult = await new CommandHandler(executor).execute(
       ctx,
       { command: 'cmd' },

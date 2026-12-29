@@ -7,6 +7,7 @@ const CONTEXT: PermissionContext = {
   messageID: 'm',
   sessionID: 's',
 };
+
 const EXPECTED_RULES: PermissionRules = [
   {
     action: 'fs_command',

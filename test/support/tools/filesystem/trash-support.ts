@@ -10,8 +10,11 @@ import { TrashTool } from '@/tools/filesystem/modify/trash-tool.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const dataDir = (root: string): string => path.join(path.dirname(root), 'data');
+
 const trashRoot = (root: string): string => path.join(dataDir(root), 'Trash');
+
 const filesRoot = (root: string): string => path.join(trashRoot(root), 'files');
+
 const xdgEnv = (root: string): Readonly<Record<string, string | undefined>> => Object.fromEntries([
   ['XDG_DATA_HOME', dataDir(root)],
 ]);

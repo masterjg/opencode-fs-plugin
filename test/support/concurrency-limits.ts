@@ -1,4 +1,5 @@
 const SEQUENTIAL = 1;
+
 const PAIR = 2;
 
 /** Concurrency limits used by traversal and copy test fixtures. */

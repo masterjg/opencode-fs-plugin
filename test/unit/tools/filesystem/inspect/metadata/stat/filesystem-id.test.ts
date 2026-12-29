@@ -8,8 +8,11 @@ import {
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const EXT4_MAGIC = 0xef53;
+
 const FILESYSTEM_ID = 'a47c23e957fb14f2';
+
 const UNIT_STATFS_VALUE = 1;
+
 const STATFS = {
   bavail: UNIT_STATFS_VALUE,
   bfree: UNIT_STATFS_VALUE,
@@ -45,7 +48,9 @@ it('formats runtime filesystem IDs for default output and %i', async (): Promise
     const withId = runtimeOverrideSupport.wrap(withStatfs(runtime), {
       filesystemId: async (): Promise<string | undefined> => await Promise.resolve(FILESYSTEM_ID),
     });
+
     const formatter = new StatFilesystemFormatter();
+
     const plain = await formatter.format(
       withId,
       'alpha',

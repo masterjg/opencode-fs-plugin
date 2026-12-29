@@ -7,18 +7,27 @@ import { CurlTool } from '@/tools/system/curl-tool.js';
 import { NO_VALUE } from '@/core/no-value.js';
 
 const EMPTY_DOWNLOAD_BYTE_COUNT = 0;
+
 const URL_TEXT = 'http://example.test/text';
+
 const TEXT = 'hello world\n';
+
 const TEXT_BYTES = 12;
+
 const HTTP_OK = 200;
+
 const MD5 = crypto.createHash('md5').update(TEXT)
   .digest('hex');
+
 const SHA1 = crypto.createHash('sha1').update(TEXT)
   .digest('hex');
+
 const SHA256 = crypto.createHash('sha256').update(TEXT)
   .digest('hex');
+
 const SHA512 = crypto.createHash('sha512').update(TEXT)
   .digest('hex');
+
 const CHECKSUM_CASES: readonly (readonly [string, string])[] = [
   [`md5:${MD5}`, MD5],
   [`sha1:${SHA1}`, SHA1],
@@ -30,8 +39,10 @@ const CHECKSUM_CASES: readonly (readonly [string, string])[] = [
 it('verifies every supported checksum algorithm', async (): Promise<void> => {
   await Promise.all(CHECKSUM_CASES.map(async ([checksum, expected]): Promise<void> => {
     await curlSystemSupport.withFetch([curlFetchSupport.text(TEXT)], async (fixture): Promise<void> => {
-      const call = curlSystemSupport.calls(new CurlTool(), fixture);
-      const result = await call.invoke({ checksum, url: URL_TEXT });
+      const result = await curlSystemSupport.calls(new CurlTool(), fixture).invoke({
+        checksum,
+        url: URL_TEXT,
+      });
       expect(result.metadata).toMatchObject({ checksum: expected, sha256: SHA256 });
     });
   }));
@@ -41,6 +52,7 @@ it('downloads bodies atomically with checksums and permission entries', async ()
   await curlSystemSupport.withFetch([curlFetchSupport.text(TEXT)], async (fixture): Promise<void> => {
     await fixture.mkdir('downloads');
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
+
     const result = await call.invoke({
       checksum: `sha256:${SHA256}`,
       output: 'downloads/text.txt',
@@ -55,6 +67,7 @@ it('downloads bodies atomically with checksums and permission entries', async ()
     expect(await fixture.read('downloads/text.txt')).toBe(TEXT);
     expect(fixture.permission.requests).toHaveLength(CollectionSizes.single);
     const [entries] = fixture.permission.requests;
+
     const [entry] = entries ?? [];
     expect(entry?.target.requested).toBe('downloads/text.txt');
   });
@@ -64,6 +77,7 @@ it('downloads empty bodies without a checksum', async (): Promise<void> => {
   const empty = new Response(null, { status: HTTP_OK });
   await curlSystemSupport.withFetch([empty], async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
+
     const result = await call.invoke({ output: 'empty.txt', url: URL_TEXT });
     expect(curlSystemSupport.text(result)).toBe('Downloaded 0 bytes to empty.txt\n');
     expect(result.metadata).toMatchObject({ bytes: EMPTY_DOWNLOAD_BYTE_COUNT, checksum: NO_VALUE });
@@ -93,6 +107,7 @@ it('removes temporary files after checksum mismatches and reports failures', asy
 
 it('rejects checksum mismatches in body results', async (): Promise<void> => {
   const responses = [curlFetchSupport.text(TEXT), curlFetchSupport.text(TEXT)];
+
   const checksums = ['sha256:deadbeef', 'md5:0000'];
   await curlSystemSupport.withFetch(responses, async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);

@@ -42,8 +42,11 @@ export class SafeOutputWriterFactory {
   /** Creates a safe output writer bound to the supplied runtime. */
   public create(runtime: Ro<Runtime>): OutputWriter {
     const errors = new ErrnoErrorNormalizer();
+
     const calls: FsCallRunner = new ErrorMappingFsCallRunner(errors);
+
     const chunks: ChunkWriter = new ShortWriteDetectingChunkWriter({ calls });
+
     const signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
     return new SafeOutputWriter({
       abortChecker: signalChecker,

@@ -18,6 +18,7 @@ export class SymlinkSafeJobDirectoryPreparer {
 
   public async prepare(directory: string): Promise<void> {
     const absolute: string = path.resolve(directory);
+
     const root: string = path.parse(absolute).root;
     if (absolute === root) {
       throw new FsError(

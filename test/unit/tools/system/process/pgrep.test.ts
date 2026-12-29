@@ -12,9 +12,10 @@ const THREE_MATCH_COUNT = 3;
 
 const pgrepLine = (pid: number): string => `${String(pid)}\n`;
 
+const handler = new PgrepHandler();
+
 it('matches by name and full command line', async (): Promise<void> => {
   await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
-    const handler = new PgrepHandler();
     const matches = await handler.execute(ctx, { pattern: 'node' });
     expect(matches.metadata).toEqual({ matched: CollectionSizes.single });
     expect(matches.stdout.toString('utf8')).toBe(pgrepLine(processValues.pidMain));
@@ -33,7 +34,6 @@ it('matches by name and full command line', async (): Promise<void> => {
 
 it('supports delimiters, users, ordering, and empty matches', async (): Promise<void> => {
   await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
-    const handler = new PgrepHandler();
     const delimited = await handler.execute(ctx, { delimiter: ' ', pattern: 'e' });
     expect(delimited.metadata).toEqual({ matched: THREE_MATCH_COUNT });
     expect(delimited.stdout.toString('utf8')).toBe('42 43 44 ');
@@ -52,7 +52,6 @@ it('supports delimiters, users, ordering, and empty matches', async (): Promise<
 
 it('rejects invalid pgrep patterns, ordering, and users', async (): Promise<void> => {
   await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
-    const handler = new PgrepHandler();
     await expect(handler.execute(ctx, { pattern: '[' })).rejects.toMatchObject({ code: 'invalid' });
     await expect(handler.execute(ctx, {
       newest: true,

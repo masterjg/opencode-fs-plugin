@@ -7,9 +7,13 @@ import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const EARLY_CALL_COUNT = 2;
+
 const EARLY_NOW = 0;
+
 const INTERVAL_MS = 50;
+
 const TIMEOUT_MS = 100;
+
 const LATE_NOW = 1000;
 
 interface FollowOptions {
@@ -91,13 +95,16 @@ const follow = async (
   const base = typeof options.fsOverrides === 'undefined'
     ? fixture.runtime
     : runtimeOverrideSupport.overrideRuntime(fixture.runtime, options.fsOverrides);
+
   const runtime = textToolSupport.runtimeWith(base, {
     now: options.now ?? ((): number => EARLY_NOW),
   });
+
   const active = textToolSupport.contextWith(fixture, {
     runtime,
     ...typeof options.signal === 'undefined' ? {} : { signal: options.signal },
   });
+
   const result = await textToolSupport.invoke(
     new TailTool(),
     active,

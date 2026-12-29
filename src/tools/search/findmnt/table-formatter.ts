@@ -3,6 +3,7 @@ import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const HEADER = 'TARGET SOURCE FSTYPE OPTIONS';
+
 const SEPARATOR = ' ';
 
 /** Formats mount entries as findmnt display rows. */

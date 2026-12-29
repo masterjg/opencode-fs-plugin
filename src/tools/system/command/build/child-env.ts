@@ -9,6 +9,7 @@ export class ChildEnv {
 
   public build(plan: Ro<CagedPlan>): Record<string, string> {
     const { ctx, input } = plan;
+
     const envEntries: [string, string][] = [['TMPDIR', input.tempDir]];
     if (input.commandPaths.length > CollectionSizes.empty) {
       const pathEntry: string = [

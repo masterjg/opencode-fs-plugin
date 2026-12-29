@@ -22,6 +22,7 @@ it('runs a caged child with disabled networking and filtered violations', async 
       commandFixtures.violation({ operation: 'read', target: 'relative' }),
     ]),
   });
+
   const result = await runCagedSupport.run(runCagedSupport.spawnChild(child), {
     input: commandFixtures.cagedInput({ timeoutMs: TIMEOUT_MS }),
   });
@@ -44,11 +45,14 @@ it('passes input to proxied children and normalizes null exit codes', async (): 
       stdout: Buffer.from('proxied'),
     }),
   );
+
   const runner = runCagedSupport.spawnChild(procageFixtures.fakeRun({ output }));
+
   const input = commandFixtures.cagedInput({
     input: Buffer.from('stdin'),
     network: async (): Promise<boolean> => await Promise.resolve(true),
   });
+
   const result = await runCagedSupport.run(runner, { input });
   expect(result).toMatchObject({
     exitCode: ExitCodes.failure,
@@ -63,6 +67,7 @@ it('maps timed-out children to exit code 124', async (): Promise<void> => {
       timedOut: true,
     })),
   });
+
   const result = await runCagedSupport.run(runCagedSupport.spawnChild(child), {
     input: commandFixtures.cagedInput(),
   });

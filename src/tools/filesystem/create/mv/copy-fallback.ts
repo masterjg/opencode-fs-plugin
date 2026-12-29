@@ -51,7 +51,9 @@ export class CopyFallback extends RuntimeService {
   ): Promise<void> {
     await this.assertDestination(job);
     const limiter: Ro<CopyLimiter> = ctx.tasks.createLimiter();
+
     const skipped: { count: number } = { count: CollectionSizes.empty };
+
     const copied: number = await this.tree.copyTree(job.target.full, job.destination, {
       concurrency: ctx.concurrency,
       dereference: false,

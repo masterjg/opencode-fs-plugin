@@ -119,6 +119,7 @@ export class DirectoryRemover extends RuntimeService {
       return EMPTY_OUTCOME;
     }
     const label: string = sandbox.resource(current);
+
     const rest: RemovalOutcome = await this.removeParentStep(
       ctx,
       input,

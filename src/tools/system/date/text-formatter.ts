@@ -4,9 +4,13 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const DATE_FORMAT = 'date';
+
 const PAD_WIDTH = 2;
+
 const RFC_FORMAT = 'rfc';
+
 const UNIX_FORMAT = 'unix';
+
 const ZERO_OFFSET_MINUTES = 0;
 
 /** Formats a Date using the selected output style and timezone. */
@@ -33,15 +37,25 @@ export class TextFormatter {
 
   private localIso(date: Ro<Date>): string {
     const offset: number = -this.offsetFor(date);
+
     const sign: '-' | '+' = offset >= ZERO_OFFSET_MINUTES ? '+' : '-';
+
     const hours: string = TextFormatter.padded(Math.floor(Math.abs(offset) / TimeUnits.secondsPerMinute));
+
     const minutes: string = TextFormatter.padded(Math.abs(offset) % TimeUnits.secondsPerMinute);
+
     const year: string = String(date.getFullYear());
+
     const month: string = TextFormatter.padded(date.getMonth() + SequenceIndexes.next);
+
     const day: string = TextFormatter.padded(date.getDate());
+
     const hoursText: string = TextFormatter.padded(date.getHours());
+
     const minutesText: string = TextFormatter.padded(date.getMinutes());
+
     const secondsText: string = TextFormatter.padded(date.getSeconds());
+
     const time: string = `${hoursText}:${minutesText}:${secondsText}`;
     return `${year}-${month}-${day}T${time}${sign}${hours}:${minutes}`;
   }

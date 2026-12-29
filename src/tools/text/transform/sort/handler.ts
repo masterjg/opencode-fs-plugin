@@ -1,6 +1,6 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import { CompareSortValues } from '@/tools/text/transform/sort/values/compare-sort-values.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { OpenedTextInput } from '@/core/text/opened-text-input.js';
@@ -20,6 +20,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const NUL = '\0';
+
 const NEWLINE = '\n';
 
 /** Executes sort requests by reading, ordering, and checking records. */
@@ -59,12 +60,15 @@ export class Handler implements ToolHandler<SortInput> {
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const keys: SortKeySpec[] | undefined = this.order.parseKeys(input);
+
     const opened: OpenedTextInput = await this.opener.open(
       ctx,
       input.paths ?? [],
       io.stdin,
     );
+
     const separator: string = input.zeroTerminated ?? false ? NUL : NEWLINE;
+
     const rows: string[] = await this.order.readRecords(opened.stream, separator);
     if (Handler.checkRequested(input)) {
       return this.order.checkRows(

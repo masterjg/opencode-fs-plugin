@@ -10,10 +10,15 @@ import { readToolSupport } from '@support/tools/filesystem/read-tool-support.js'
 import { TarFileMatcher } from '@/tools/filesystem/inspect/file/tar-file-matcher.js';
 
 const PNG_BYTES = Buffer.from('89504e470d0a1a0a', 'hex');
+
 const FOURTH_KIBIBYTE_DIVISOR = 4;
+
 const FOURTH_KIBIBYTE = ByteUnits.bytesPerKibibyte / FOURTH_KIBIBYTE_DIVISOR;
+
 const USTAR_MAGIC_OFFSET_DELTA = 1;
+
 const TAR_USTAR_OFFSET = FOURTH_KIBIBYTE + USTAR_MAGIC_OFFSET_DELTA;
+
 const EXPECTED_FILE_COUNT = 2;
 
 it('exposes file tool metadata and schema', (): void => {
@@ -32,6 +37,7 @@ it('identifies descriptions and mime types', async (): Promise<void> => {
     const result = await new FileTool().run(fixture.ctx, {
       paths: ['note.txt', 'image.png'],
     }, {});
+
     const expected = new BufferResultFactory().text(
       'note.txt: ASCII text\nimage.png: PNG image data\n',
       { files: EXPECTED_FILE_COUNT },
@@ -66,7 +72,9 @@ it('detects tar archives and empty files', async (): Promise<void> => {
 
 it('matches magic and tar signatures through the shared detector', (): void => {
   const { detector } = fileTypeDetectorFixtures;
+
   const magic = new MagicFileMatcher(detector);
+
   const tar = new TarFileMatcher(detector);
   expect(magic.match(PNG_BYTES)).toEqual({
     description: 'PNG image data',

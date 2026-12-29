@@ -29,6 +29,7 @@ it('omits symlink names when readlink fails', async (): Promise<void> => {
     const result = await writeFixtureSupport.invoke(new StatTool(), fixture, {
       paths: ['link'],
     });
+
     const rendered = writeFixtureSupport.text(result);
     expect(rendered.includes('->')).toBe(false);
   }, {

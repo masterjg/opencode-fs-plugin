@@ -44,9 +44,12 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
 
   public async walkAll(root: string, options: Ro<WalkOptions> = {}): Promise<readonly WalkEntry[]> {
     const limit: number = this.concurrency.resolve(options.concurrency);
+
     const controller: ConcurrencyController = new BoundedConcurrencyController(limit);
+
     const maxDepth: number = options.maxDepth
       ?? (options.recursive ?? true ? Number.POSITIVE_INFINITY : SequenceIndexes.first);
+
     const state: WalkState = {
       controller,
       gate: controller.createLimiter(),
@@ -119,6 +122,7 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
   private async walkDir(current: string, depth: number, state: Ro<WalkState>): Promise<WalkEntry[]> {
     this.abortChecker.check(state.options.signal);
     const resolved: (WalkEntry | undefined)[] = await this.resolveEntries(current, state);
+
     const subtrees: readonly (WalkEntry[] | undefined)[] = await state.controller.map({
       ...typeof state.options.signal === 'undefined' ? {} : { signal: state.options.signal },
       items: resolved,

@@ -37,6 +37,7 @@ export class Requester {
       throw new FsError('HTTP request aborted.', 'interrupted');
     }
     const job: CurlHttpJob = Requester.jobFor(setup);
+
     const result: CurlHttpResult = await this.dependencies.follower.follow(ctx, job);
     await this.dependencies.status.validate(
       result,

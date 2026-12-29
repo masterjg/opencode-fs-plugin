@@ -4,11 +4,17 @@ import { TouchTool } from '@/tools/filesystem/create/touch-tool.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const JANUARY_MONTH_INDEX = 0;
+
 const HUNDRED_SECONDS_MS = 100_000;
+
 const TWO_HUNDRED_SECONDS_MS = 200_000;
+
 const THREE_HUNDRED_SECONDS = 300;
+
 const YEAR_1999 = 1999;
+
 const YEAR_2020 = 2020;
+
 const YEAR_2024 = 2024;
 
 it('creates files and updates times from dates and now', async (): Promise<void> => {

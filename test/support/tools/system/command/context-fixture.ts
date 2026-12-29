@@ -64,11 +64,14 @@ const withContext = async (
 ): Promise<void> => {
   await withTestRuntime(async (runtime: Ro<TestRuntime>): Promise<void> => {
     const root: string = await runtime.createTempRoot('fs-command-');
+
     const sandbox: Sandbox = await new CanonicalSandboxFactory(
       runtime,
       new ErrnoErrorNormalizer(),
     ).create(root);
+
     const commandGate: CommandGate = new CommandGate();
+
     const ctx: RunContext = makeContext(
       {
         gate: commandGate,

@@ -3,7 +3,9 @@ import { FsError } from '@/core/errors/fs-error.js';
 import { identitySupport } from '@support/fs/identity-support.js';
 
 const KNOWN_ID = 1000;
+
 const ROOT_ID = 0;
+
 const UNRESOLVED_USER_ID = 9_990;
 
 it('looks up and resolves user and group ids with caching', async (): Promise<void> => {

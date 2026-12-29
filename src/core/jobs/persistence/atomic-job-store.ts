@@ -5,6 +5,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import type { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/persistence/symlink-safe-job-directory-preparer.js';
 
 const PRIVATE_FILE_MODE = 0o600;
+
 const RANDOM_SUFFIX_BYTES = 6;
 
 /** Atomic job status store writing private temporary files before rename. */
@@ -29,7 +30,9 @@ export class AtomicJobStore {
   ): Promise<void> {
     await this.dependencies.preparer.prepare(this.directory);
     const suffix: string = this.dependencies.runtime.randomBytes(RANDOM_SUFFIX_BYTES).toString('hex');
+
     const temp: string = `${status.statusPath}.${String(process.pid)}.${suffix}.tmp`;
+
     const payload = {
       ...typeof status.finishedAt === 'undefined' ? {} : { finishedAt: status.finishedAt },
       ...status.hasResult ?? false ? { hasResult: true } : {},

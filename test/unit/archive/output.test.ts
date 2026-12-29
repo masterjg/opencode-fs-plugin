@@ -13,9 +13,14 @@ import { runContextSupport } from '@support/tool/run-context-support.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 
 const PERMISSION_BITS_MODULUS = 0o1000;
+
 const REQUESTED_EXECUTABLE_MODE = 0o755;
+
 const DEFAULT_ARCHIVE_FILE_MODE = 0o644;
+
 const SYMLINK_FILE_TYPE = 0o120000;
+
+const materializer = new FileSystemArchiveMaterializer();
 
 const target = (root: string, name: string): ResolvedTarget => ({
   full: path.join(root, name),
@@ -27,6 +32,7 @@ const target = (root: string, name: string): ResolvedTarget => ({
 it('writes plain and mode-aware archive output files', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const writer = new SafeArchiveOutputWriter();
+
     const plain = path.join(fixture.root, 'plain.bin');
     await writer.write(
       fixture.ctx,
@@ -42,6 +48,7 @@ it('writes plain and mode-aware archive output files', async (): Promise<void> =
       REQUESTED_EXECUTABLE_MODE,
     );
     const stats = await fixture.runtime.fs.stat(modePath);
+
     const codec = new PosixFileModeCodec(fixture.runtime);
     expect((stats.mode % PERMISSION_BITS_MODULUS).toString(NumberRadices.octal)).toBe(
       codec.safeMode(REQUESTED_EXECUTABLE_MODE).toString(NumberRadices.octal),
@@ -52,7 +59,9 @@ it('writes plain and mode-aware archive output files', async (): Promise<void> =
 it('reports aborted and missing archive output paths', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const plain = path.join(fixture.root, 'aborted.bin');
+
     const writer = new SafeArchiveOutputWriter();
+
     const abortedCtx = runContextSupport.aborted(fixture);
     await expect(writer.write(
       abortedCtx,
@@ -77,6 +86,7 @@ it('reports aborted and missing archive output paths', async (): Promise<void> =
 it('writes nested archive files with explicit modes', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const fileWriter = new ModeApplyingArchiveFileWriter();
+
     const leaf = path.join(
       fixture.root,
       'nested',
@@ -94,7 +104,6 @@ it('writes nested archive files with explicit modes', async (): Promise<void> =>
 
 it('materializes archive directories', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const materializer = new FileSystemArchiveMaterializer();
     const directory: MaterializedEntry = {
       kind: 'directory',
       mode: REQUESTED_EXECUTABLE_MODE,
@@ -107,7 +116,6 @@ it('materializes archive directories', async (): Promise<void> => {
 
 it('materializes archive symlinks and rejects empty link targets', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const materializer = new FileSystemArchiveMaterializer();
     const symlink: MaterializedEntry = {
       kind: 'symlink',
       linkname: 'made',
@@ -128,7 +136,6 @@ it('materializes archive symlinks and rejects empty link targets', async (): Pro
 
 it('materializes archive file payloads and empty files', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const materializer = new FileSystemArchiveMaterializer();
     await materializer.materialize(fixture.ctx, {
       data: Buffer.from('payload'),
       kind: 'file',

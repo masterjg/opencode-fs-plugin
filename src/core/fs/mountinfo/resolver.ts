@@ -6,8 +6,11 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const EMPTY = '';
+
 const NEWLINE = '\n';
+
 const ROOT = '/';
+
 const SPACE = ' ';
 
 /** Resolves the best matching mountinfo entry for absolute paths. */
@@ -56,6 +59,7 @@ export class Resolver {
   /** Parses mountinfo rows while tolerating read failures. */
   private async readMounts(runtime: Ro<Runtime>): Promise<readonly MountInfo[]> {
     const text: string = await this.reader.read(runtime).catch((): string => EMPTY);
+
     const mounts: MountInfo[] = [];
     for (const line of text.split(NEWLINE)) {
       const fields: string[] = line.split(SPACE);

@@ -1,6 +1,7 @@
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const CONTINUATION_BYTE_MAX: number = 0xc0;
+
 const CONTINUATION_BYTE_MIN: number = 0x80;
 
 /** Truncates UTF-8 text at a byte limit without splitting a code point. */

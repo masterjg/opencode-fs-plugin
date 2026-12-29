@@ -12,6 +12,7 @@ import { SizeParser as TruncateSizeParser } from '@/tools/filesystem/modify/trun
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const MINIMUM_FILE_SIZE = 0;
+
 const OPEN_FLAGS: number = fsConstants.O_WRONLY + fsConstants.O_NOFOLLOW;
 
 /** Runtime-backed truncate path resolver, sizer, and file operation. */
@@ -39,6 +40,7 @@ export class FileOperator extends RuntimePathOperator {
     requested: string,
   ): Promise<boolean> {
     const noDereference: boolean = input.noDereference ?? false;
+
     const prepared = await this.prepare(
       ctx,
       requested,

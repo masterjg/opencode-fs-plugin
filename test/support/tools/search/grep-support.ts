@@ -44,6 +44,7 @@ const withGrepFixture = async function withGrepFixture(
       base.runtime,
       options.runtimeOverrides,
     );
+
     const { ctx, permission } = runContextSupport.fixtureWithRuntime(base, runtime);
     await run({
       ctx,

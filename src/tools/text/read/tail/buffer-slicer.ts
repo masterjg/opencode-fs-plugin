@@ -15,7 +15,9 @@ export class BufferSlicer {
       return data.subarray(Math.max(SequenceIndexes.first, data.length - count));
     }
     const text: string = data.toString('utf8');
+
     const trailing: boolean = text.endsWith(this.newline);
+
     const parts: string[] = text.split(this.newline);
     if (trailing) {
       parts.pop();
@@ -23,6 +25,7 @@ export class BufferSlicer {
     const selected: string[] = input.fromStart ?? false
       ? parts.slice(count - SequenceIndexes.next)
       : parts.slice(Math.max(SequenceIndexes.first, parts.length - count));
+
     const suffix: string = trailing ? this.newline : '';
     return Buffer.from(`${selected.join(this.newline)}${suffix}`, 'utf8');
   }

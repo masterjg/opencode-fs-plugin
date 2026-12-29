@@ -7,15 +7,25 @@ import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const BEFORE_FIRST_FIELD = 0;
+
 const EXPECTED_SINGLE_LINE_COUNT = 1;
+
 const FIFTH_FIELD = 5;
+
 const FIRST_CHARACTER = 1;
+
 const FIRST_FIELD = 1;
+
 const MATCHED_LINE_COUNT = 2;
+
 const SECOND_BYTE = 2;
+
 const SECOND_CHARACTER = 2;
+
 const SECOND_FIELD = 2;
+
 const SEVENTH_FIELD = 7;
+
 const THIRD_FIELD = 3;
 
 /** Builds a cut line record without a trailing newline. */
@@ -117,6 +127,7 @@ it('cuts fields from files and characters or bytes from stdin', async (): Promis
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     await fixture.write('data.tsv', 'a\tb\tc');
     const tool = new CutTool();
+
     const fileResult = await textToolSupport.invoke(tool, fixture, {
       fields: '1,3',
       paths: ['data.tsv'],

@@ -3,6 +3,7 @@ import { ByteUnits } from '@/core/byte-units.js';
 import { fileTypeDetectorFixtures } from '@support/fs/file-type-detector-fixtures.js';
 
 const EMPTY_INPUT_BYTES = 0;
+
 const TAR_MAGIC_OFFSET = 257;
 
 it('detects empty, magic, and tar files', (): void => {

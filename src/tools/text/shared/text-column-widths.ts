@@ -1,4 +1,5 @@
 const COUNT_COLUMN_WIDTH = 7;
+
 const LINE_NUMBER_COLUMN_WIDTH = 6;
 
 /** Standard text output column widths. */

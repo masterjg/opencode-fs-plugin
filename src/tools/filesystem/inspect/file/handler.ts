@@ -17,8 +17,11 @@ export class Handler implements ToolHandler<FileInput> {
 
   private static async lines(ctx: Ro<RunContext>, input: Ro<FileInput>): Promise<string[]> {
     const resolver: PermissionCheckingReadTargetResolver = new PermissionCheckingReadTargetResolver();
+
     const targets: InputTarget[] = await resolver.resolve(ctx, input.paths);
+
     const detector: DetectFileType = new DetectFileType(ctx.runtime);
+
     const renderer: FileTypeLineRenderer = new FileTypeLineRenderer(input.mime ?? false);
     return await ctx.tasks.map({
       items: targets,

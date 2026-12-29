@@ -11,12 +11,19 @@ import { SignalCatalog } from '@/core/process/signal-catalog.js';
 import { starterRow } from '@support/tools/system/process/starter-row.js';
 
 const PARENT_PID = 1;
+
 const THREAD_COUNT = 4;
+
 const ROOT_UID = 0;
+
 const EMPTY_BUFFER_BYTES = CollectionSizes.empty;
+
 const CLAMP_CONCURRENCY = 0;
+
 const LIST_CONCURRENCY = 2;
+
 const EXPECTED_PROCESS_COUNT = 2;
+
 const ABORT_CONCURRENCY = CollectionSizes.single;
 
 const PASSWD_CONFIG = {
@@ -60,6 +67,7 @@ const LIST_CONFIG = {
 
 it('parses stat rows and command lines', (): void => {
   const parser = new ProcStatLineParser();
+
   const parsed = parser.parse(
     processValues.pidMain,
     starterRow(processValues.pidMain, 'a b'),
@@ -135,7 +143,9 @@ it('reads processes from a synthetic proc runtime', async (): Promise<void> => {
 it('lists numeric proc entries concurrently', async (): Promise<void> => {
   await procFixtureSupport.withProc(LIST_CONFIG, async (fixture): Promise<void> => {
     const reader = new ProcProcessReader(fixture.runtime, new ProcStatLineParser());
+
     const lister = new ProcProcessLister(fixture.runtime, reader);
+
     const rows = await lister.list(CLAMP_CONCURRENCY);
     expect(rows.map((row): number => row.pid).sort((left, right): number => left - right)).toEqual([
       processValues.pidMain,

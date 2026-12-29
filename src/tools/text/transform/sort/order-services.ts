@@ -1,5 +1,5 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import type { CompareSortValues } from '@/tools/text/transform/sort/values/compare-sort-values.js';
 import type { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';

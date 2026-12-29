@@ -3,6 +3,7 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const NEGATIVE_SIGN: number = -1;
+
 const POSITIVE_SIGN: number = 1;
 
 /** Parses absolute and relative truncate size strings. */
@@ -22,9 +23,13 @@ export class SizeParser {
       return referenceSize;
     }
     const first: string = size.slice(SequenceIndexes.first, SequenceIndexes.next);
+
     const signed: boolean = first === '+' || first === '-';
+
     const sign: number = first === '-' ? NEGATIVE_SIGN : POSITIVE_SIGN;
+
     const magnitude: number = this.text.parseSize(signed ? size.slice(SequenceIndexes.next) : size);
+
     const delta: number = sign * magnitude;
     return signed ? current + delta : magnitude;
   }

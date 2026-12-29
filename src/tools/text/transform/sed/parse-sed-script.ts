@@ -3,15 +3,25 @@ import type { Substitution as SedSubstitution } from '@/tools/text/transform/sed
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BACKSLASH = '\\';
+
 const CASE_FLAG = 'i';
+
 const DELIMITER_OFFSET = 1;
+
 const DIGIT_PATTERN: RegExp = /\\(?<digit>\d)/gu;
+
 const FLAGS_PART_INDEX = 2;
+
 const FLAG_SEPARATOR = '$';
+
 const GLOBAL_FLAG = 'g';
+
 const MINIMUM_SCRIPT_LENGTH = 4;
+
 const MINIMUM_SUBSTITUTION_PARTS = 2;
+
 const PRINT_FLAG = 'p';
+
 const SCRIPT_BODY_START = 2;
 
 /** Parses sed s/pattern/replacement/flags scripts. */
@@ -34,6 +44,7 @@ export class ParseSedScript {
       throw new FsError(`Unsupported sed expression: ${script}`, 'unsupported');
     }
     const delimiter: string = script.charAt(DELIMITER_OFFSET);
+
     const parts: string[] = this.splitParts(script, delimiter);
     if (parts.length < MINIMUM_SUBSTITUTION_PARTS) {
       throw new FsError(`Invalid sed expression: ${script}`, 'invalid');
@@ -53,6 +64,7 @@ export class ParseSedScript {
 
   private buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
     const caseFlag: string = flags.includes(this.caseFlag) ? this.caseFlag : '';
+
     const extendedPrefix: string = extended ? '' : '';
     return new RegExp(pattern, `${extendedPrefix}${caseFlag}g`);
   }

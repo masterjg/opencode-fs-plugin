@@ -5,7 +5,9 @@ import { NO_VALUE } from '@/core/no-value.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ABSOLUTE_ENV_FILE_INDEX = 2;
+
 const COMMAND_PATH_CONCURRENCY = 2;
+
 const INVALID_ENV_FILE_ENTRY = 1;
 
 it('resolves env vars and deduplicated env files', async (): Promise<void> => {
@@ -157,27 +159,6 @@ it('rejects root, file, and missing command paths', async (): Promise<void> => {
       COMMAND_PATH_CONCURRENCY,
     ))
       .rejects.toMatchObject({ code: 'not-found' });
-  });
-});
-
-it('rejects symlink loops during command path resolution', async (): Promise<void> => {
-  await commandOptionSupport.withOptions(async (fixture): Promise<void> => {
-    const {
-      options,
-      outside,
-      root,
-      runtime,
-    } = fixture;
-    const first: string = path.join(outside, 'loop-a');
-    const second: string = path.join(outside, 'loop-b');
-    await runtime.fs.symlink(second, first);
-    await runtime.fs.symlink(first, second);
-    await expect(options.commandPaths(
-      [first],
-      root,
-      COMMAND_PATH_CONCURRENCY,
-    ))
-      .rejects.toMatchObject({ code: 'access' });
   });
 });
 

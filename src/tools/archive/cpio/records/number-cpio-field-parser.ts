@@ -3,6 +3,7 @@ import { FsError } from '@/core/errors/fs-error.js';
 import { NumberRadices } from '@/core/number-radices.js';
 
 const HEX_FIELD: RegExp = /^[0-9a-fA-F]{8}$/u;
+
 const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;
 
 /** Parses cpio numeric fields, rejecting malformed widths and digits. */

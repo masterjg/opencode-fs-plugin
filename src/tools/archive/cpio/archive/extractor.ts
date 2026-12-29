@@ -57,7 +57,9 @@ export class Extractor implements ArchiveMemberExtracting {
     entry: Ro<ArchiveMember>,
   ): Promise<CpioEntry> {
     const name: string = this.planning.names.normalize(entry.name);
+
     const kind: ArchiveEntryKind = this.kinds.resolve(entry.mode);
+
     const target: ResolvedTarget = await this.planning.planner.plan(
       ctx,
       root.full,

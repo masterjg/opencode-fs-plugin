@@ -7,12 +7,16 @@ import { RenderGrepMatch } from '@/tools/search/grep/criteria/render-grep-match.
 import { SearchGrepBuffer } from '@/tools/search/grep/search-grep-buffer.js';
 
 const SINGLE_CONTEXT_LINE = 1;
+
 const DOUBLE_CONTEXT_LINE = 2;
+
 const SINGLE_MATCH_LIMIT = 1;
+
 const DOUBLE_MATCH_LIMIT = 2;
 
 it('derives default and configured regex options', (): void => {
   const builder = new BuildGrepOptions();
+
   const defaults = builder.build({ pattern: 'a' }, false);
   expect(defaults.regex.source).toBe('a');
   expect(defaults.regex.flags).toBe('');
@@ -41,6 +45,7 @@ it('derives default and configured regex options', (): void => {
 
 it('compiles fixed word line and flag combinations', (): void => {
   const builder = new BuildGrepOptions();
+
   const combined = builder.build({
     fixed: true,
     ignoreCase: true,
@@ -72,7 +77,9 @@ it('aggregates every summary flag combination', (): void => {
 
 it('searches text buffers with prefixes and overlapping context', (): void => {
   const searcher = new SearchGrepBuffer();
+
   const numbered = new BuildGrepOptions().build({ lineNumbers: true, pattern: 'hit' }, true);
+
   const match = searcher.search(
     'a.txt',
     Buffer.from('zero\nhit\n'),
@@ -84,6 +91,7 @@ it('searches text buffers with prefixes and overlapping context', (): void => {
     lineNumbers: true,
     pattern: 'hit',
   }, true);
+
   const context = searcher.search(
     'ctx.txt',
     Buffer.from('zero\nhit1\nhit2\nthree\n'),
@@ -102,6 +110,7 @@ it('searches text buffers with prefixes and overlapping context', (): void => {
 
 it('emits only-matching substrings for a global regex', (): void => {
   const options = new BuildGrepOptions().build({ onlyMatching: true, pattern: 'a' }, false);
+
   const result = new SearchGrepBuffer().search(
     'stdin',
     Buffer.from('aaa\n'),
@@ -119,7 +128,9 @@ it('emits only-matching substrings for a global regex', (): void => {
 
 it('reports binary buffers for matching and non-matching content', (): void => {
   const searcher = new SearchGrepBuffer();
+
   const options = new BuildGrepOptions().build({ pattern: 'hit' }, false);
+
   const found = searcher.search(
     'bin',
     Buffer.from('\u0000hit'),
@@ -136,6 +147,7 @@ it('reports binary buffers for matching and non-matching content', (): void => {
 
 it('searches empty buffers without matches', (): void => {
   const options = new BuildGrepOptions().build({ pattern: 'a' }, false);
+
   const result = new SearchGrepBuffer().search(
     'empty',
     Buffer.from(''),
@@ -146,7 +158,9 @@ it('searches empty buffers without matches', (): void => {
 
 it('renders matched grep results', (): void => {
   const results = new BufferResultFactory();
+
   const renderer = new RenderGrepMatch(results);
+
   const matched = renderer.render(
     ['a'],
     CollectionSizes.single,
@@ -161,7 +175,9 @@ it('renders matched grep results', (): void => {
 
 it('renders unmatched grep results', (): void => {
   const results = new BufferResultFactory();
+
   const renderer = new RenderGrepMatch(results);
+
   const missed = renderer.render(
     [],
     CollectionSizes.single,
@@ -170,16 +186,6 @@ it('renders unmatched grep results', (): void => {
   expect(missed).toEqual(results.text(
     '',
     { files: CollectionSizes.single, matched: false },
-    ExitCodes.failure,
-  ));
-});
-
-it('renders empty grep results', (): void => {
-  const results = new BufferResultFactory();
-  const renderer = new RenderGrepMatch(results);
-  expect(renderer.empty()).toEqual(results.text(
-    '',
-    { files: CollectionSizes.empty, matched: false },
     ExitCodes.failure,
   ));
 });

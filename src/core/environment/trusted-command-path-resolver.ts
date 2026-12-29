@@ -47,8 +47,11 @@ export class TrustedCommandPathResolver {
       raw,
       'commandPaths must be an array of absolute directory paths.',
     );
+
     const root: string = path.parse(sandboxRoot).root;
+
     const controller: BoundedConcurrencyController = new BoundedConcurrencyController(concurrency);
+
     const results: CommandPathResult[] = await controller.map({
       items: entries,
       mapper: async (entry: unknown): Promise<CommandPathResult> => await this.resolveEntry(
@@ -57,6 +60,7 @@ export class TrustedCommandPathResolver {
         sandboxRoot,
       ),
     });
+
     const resolved: Set<string> = new Set<string>();
     for (const result of results) {
       if (!result.ok) {

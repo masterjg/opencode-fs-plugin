@@ -8,8 +8,11 @@ import { resultCaseSupport } from '@support/tool/result-case-support.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const PAIRED_FILE_COUNT = 2;
+
 const TWO_MATCH_LIMIT = 2;
+
 const THREE_MATCH_LIMIT = 3;
+
 const SINGLE_CONTEXT_LINE = 1;
 
 interface SummaryCase {

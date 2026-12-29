@@ -51,13 +51,21 @@ const createStorageServices = (
   runtime: Ro<Runtime>,
 ): CopyStorageServices => {
   const errors = new ErrnoErrorNormalizer();
+
   const calls = new ErrorMappingFsCallRunner(errors);
+
   const metadata = new RuntimeFileMetadataReader({ errors, runtime });
+
   const optionalLstat = new LimitedOptionalLstatReader(metadata);
+
   const numbers = new NumericStatConverter();
+
   const policy = new SafeCopyPolicy({ numbers, optionalLstat });
+
   const sourceStats = new RuntimeSourceStatsReader({ calls, runtime });
+
   const ensureParent = new RuntimeParentDirectoryEnsurer({ calls, runtime });
+
   const preserver = new ModeTimeMetadataPreserver({
     bitwise: new IntegerBitwiseOperations(),
     calls,
@@ -124,8 +132,11 @@ const makeFixture = (
   root: string,
 ): CopyFixture => {
   const storage = createStorageServices(runtime);
+
   const copiers = createEntryCopiers(runtime, storage);
+
   const abortChecker = new FsAbortSignalChecker();
+
   const treeCopier = new RecursiveTreeCopier({
     abortChecker,
     directoryCopier: copiers.directoryCopier,

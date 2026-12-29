@@ -34,20 +34,24 @@ export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const targets: InputTarget[] = await this.inputs.resolver.resolve(ctx, input.paths ?? []);
+
     const tables: string[][] = await this.readTables(
       ctx,
       targets,
       io,
     );
+
     const delimiters: string = typeof input.delimiters === 'undefined'
       || input.delimiters.length === CollectionSizes.empty
       ? this.delimiter
       : input.delimiters;
+
     const rows: string[] = this.joiner.buildRows(
       tables,
       delimiters,
       input.serial ?? false,
     );
+
     const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(rows, { rows: rows.length });
   }

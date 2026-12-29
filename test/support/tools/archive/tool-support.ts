@@ -77,6 +77,7 @@ const listInput = (archive: string, options: Ro<ListOptions> = {}): ListInput =>
 
 const seedInputs = async (fixture: Ro<ArchiveFixture>, nested: boolean): Promise<void> => {
   const sub: string = nested ? 'dir/sub/b.txt' : 'dir/sub.txt';
+
   const target: string = nested ? 'sub/b.txt' : 'sub.txt';
   await fixture.write('a.txt', 'alpha\n');
   await fixture.write(sub, 'beta\n');

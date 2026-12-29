@@ -1,6 +1,9 @@
 const BINARY = 2;
+
 const DECIMAL = 10;
+
 const HEXADECIMAL = 16;
+
 const OCTAL = 8;
 
 /** Numeric bases used by parsing and formatting code. */

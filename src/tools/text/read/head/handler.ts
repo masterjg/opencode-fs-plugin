@@ -36,13 +36,16 @@ export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<H
   ): Promise<ToolResult> {
     this.selector.assertOptions(input);
     const paths: readonly string[] = input.paths ?? [];
+
     const targets: InputTarget[] = await this.resolver.resolve(ctx, paths);
+
     const output: Buffer[] = await this.readTargets(
       ctx,
       targets,
       input,
       io,
     );
+
     const rendered: string = Buffer.concat(output).toString('utf8');
     return this.results.text(rendered, { paths });
   }
@@ -58,6 +61,7 @@ export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<H
       return [await this.selector.select(stream, input)];
     }
     const header: boolean = Handler.needsHeader(targets.length, input);
+
     const select = async (stream: Ro<AsyncIterable<Buffer>>): Promise<Buffer> => await this.selector.select(
       stream,
       input,

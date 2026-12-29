@@ -3,11 +3,11 @@ import { PermissionGateFactory as HostPermissionGateFactory } from '@/core/permi
 import { NO_VALUE } from '@/core/no-value.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
-import { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
+import type { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
+import { registrationSupport } from '@support/plugin/registration-support.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 
@@ -88,8 +88,7 @@ const assertEmptyOptions = async (
 };
 
 it('wires resolved options, jobs, and runtime into a registration context', async (): Promise<void> => {
-  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
-    const harness = new RegistrationFactoryHarness(fixture.runtime);
+  await registrationSupport.withRegistration(async (fixture, harness): Promise<void> => {
     const registration = await harness.create(wiredContext(harness), fixture.sandbox);
     assertWiring(
       fixture,
@@ -100,16 +99,14 @@ it('wires resolved options, jobs, and runtime into a registration context', asyn
 });
 
 it('uses empty options and handles absent permission sources', async (): Promise<void> => {
-  await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
-    const harness = new RegistrationFactoryHarness(fixture.runtime);
-    const registration = await harness.create(
-      pluginSupport.setupContext(),
-      fixture.sandbox,
-    );
+  await registrationSupport.withRegistration(async (fixture, harness): Promise<void> => {
     await assertEmptyOptions(
       fixture,
       harness,
-      registration,
+      await harness.create(
+        pluginSupport.setupContext(),
+        fixture.sandbox,
+      ),
     );
   });
 });

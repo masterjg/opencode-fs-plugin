@@ -5,7 +5,9 @@ import { TextColumnWidths } from '@/tools/text/shared/text-column-widths.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 
 const BLANK = ' ';
+
 const DEFAULT_SEPARATOR = '\t';
+
 const NEWLINE = '\n';
 
 /** Formats nl lines with right-aligned numbers or blank padding. */
@@ -25,13 +27,16 @@ export class LineFormatter {
     numbered: boolean,
   ): string {
     const width: number = input.width ?? TextColumnWidths.lineNumberColumn;
+
     const separator: string = input.separator ?? this.defaultSeparator;
+
     const prefix: string = this.prefix(
       value,
       width,
       separator,
       numbered,
     );
+
     const end: string = line.newline ? this.newline : '';
     return `${prefix}${line.text}${end}`;
   }

@@ -7,10 +7,11 @@ import { GrepTool } from '@/tools/search/grep-tool.js';
 
 const MATCHED_FILE_PAIR_COUNT = 2;
 
+const tool = new GrepTool();
+
 it('exposes grep metadata and finds a literal file match', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('main.txt', 'one\nError two\nthree\n');
-    const tool = new GrepTool();
     expect(tool.name).toBe('grep');
     expect(tool.mutates).toBe(false);
     expect(tool.pipeable).toBe('filter');
@@ -56,7 +57,6 @@ it('suppresses filenames with noFilename across multiple files', async (): Promi
 it('forces and suppresses filenames for single file probes', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('main.txt', 'one\nError two\n');
-    const tool = new GrepTool();
     const forced = await grepSupport.invoke(tool, fixture, {
       path: 'main.txt',
       pattern: 'Error',
@@ -74,7 +74,6 @@ it('forces and suppresses filenames for single file probes', async (): Promise<v
 
 it('greps standard input chunks and reports no matches', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    const tool = new GrepTool();
     const matched = await grepSupport.invoke(tool, fixture, { pattern: 'x' }, {
       stdin: chunkStream([Buffer.from('x\n'), Buffer.from('y\n')]),
     });
@@ -92,7 +91,6 @@ it('greps standard input chunks and reports no matches', async (): Promise<void>
 it('rejects missing stdin and invalid patterns', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('main.txt', 'hit\n');
-    const tool = new GrepTool();
     await expect(grepSupport.invoke(
       tool,
       fixture,
@@ -114,7 +112,6 @@ it('rejects missing stdin and invalid patterns', async (): Promise<void> => {
 it('matches word line and invert flags', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('words.txt', 'one\ntwo one\nfour\n');
-    const tool = new GrepTool();
     const word = await grepSupport.invoke(tool, fixture, {
       path: 'words.txt',
       pattern: 'one',

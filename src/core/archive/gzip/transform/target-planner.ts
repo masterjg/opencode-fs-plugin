@@ -20,7 +20,9 @@ export class TargetPlanner {
       const outputPath: string | undefined = stdout
         ? this.absent
         : mode.destination(requested);
+
       const source: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+
       const destination: ResolvedTarget = typeof outputPath === 'undefined'
         ? source
         : await ctx.sandbox.resolveForWrite(outputPath);

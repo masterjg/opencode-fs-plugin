@@ -22,7 +22,9 @@ export class Environment {
   /** Builds one buffered stream reader and its line and collected readers. */
   public constructor() {
     const stream: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+
     const resolver: PermissionCheckingReadTargetResolver = new PermissionCheckingReadTargetResolver();
+
     const opener = new SandboxTextInputOpener(resolver, stream);
     this.collector = new CollectingTextInputReader(opener, stream);
     this.lines = new LineStreamTextInputReader(opener, stream);

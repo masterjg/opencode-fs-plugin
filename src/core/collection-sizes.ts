@@ -1,4 +1,5 @@
 const EMPTY = 0;
+
 const SINGLE = 1;
 
 /** Reusable element counts for collection checks. */

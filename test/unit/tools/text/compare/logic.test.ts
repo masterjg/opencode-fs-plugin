@@ -6,13 +6,16 @@ import { NO_VALUE } from '@/core/no-value.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 
 const BINARY_NUL_BYTE = 0;
+
 const UNIFIED_CONTEXT_LINES = 3;
 
 it('classifies boundaries and builds diff results', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
     const formatter = new FormatDiff();
+
     const dirStats = await fixture.runtime.fs.stat(fixture.root);
+
     const fileStats = await fixture.runtime.fs.stat(`${fixture.root}/file.txt`);
     expect(formatter.boundaryKind(dirStats)).toBe('directory');
     expect(formatter.boundaryKind(fileStats)).toBe('file');

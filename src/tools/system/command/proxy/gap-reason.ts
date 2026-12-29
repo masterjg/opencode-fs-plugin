@@ -3,6 +3,7 @@ import { NO_VALUE } from '@/core/no-value.js';
 import type { GapDetector as ProxyGapDetector } from '@/tools/system/command/proxy/gap-detector.js';
 
 const DEFAULT_REASON = "procage's egress proxy is unavailable on this host";
+
 const PROXY_CONSTRUCT = 'net-proxy';
 
 /** Extracts a net-proxy capability gap reason from a procage policy failure. */

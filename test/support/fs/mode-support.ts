@@ -25,10 +25,15 @@ type FormatCase = readonly [mode: number, expected: string];
 type InvalidCase = readonly [mode: string, throws: boolean];
 
 const MODE_644 = parseOctal('644');
+
 const MODE_666 = parseOctal('666');
+
 const MODE_755 = parseOctal('755');
+
 const MODE_777 = parseOctal('777');
+
 const MODE_1777 = parseOctal('1777');
+
 const MODE_2755 = parseOctal('2755');
 
 const withModeCodec = async function withModeCodec(
@@ -73,6 +78,7 @@ const PARSE_TABLE = [
 ];
 
 const PARSE_CASES: readonly ParseCase[] = PARSE_TABLE.map(parseRow);
+
 const UMASK_PARSE_CASES: readonly UmaskParseCase[] = [
   [
     '+x',

@@ -5,9 +5,13 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_CONCURRENT_JOB_LIMIT: number = 8;
+
 const DEFAULT_MAX_RESULT_BYTES: number = ByteUnits.bytesPerMebibyte;
+
 const DEFAULT_NOW: () => number = Date.now;
+
 const DEFAULT_RETAINED_JOB_LIMIT: number = 64;
+
 const DEFAULT_TTL_MS: number = TimeUnits.millisecondsPerHour;
 
 /** Resolves job limits from options with bounded default settings. */

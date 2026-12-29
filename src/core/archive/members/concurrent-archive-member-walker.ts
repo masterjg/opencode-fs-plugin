@@ -41,6 +41,7 @@ export class ConcurrentArchiveMemberWalker {
       recursive: true,
       signal: options.signal,
     };
+
     const walked: readonly WalkEntry[] = await this.walker.walkAll(full, walkOptions);
     return walked.flatMap((entry: Ro<WalkEntry>): SourceMember[] => {
       const member: string = `${name}/${this.namer.name(path.relative(full, entry.path))}`;

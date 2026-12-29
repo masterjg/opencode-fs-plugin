@@ -38,8 +38,11 @@ export class FilesystemFormatter {
     input: Ro<StatInput>,
   ): Promise<string> {
     const stats: StatsFs | BigIntStatsFs = await this.readStats(runtime, full);
+
     const typeHex: string = this.numbers.toNumber(stats.type).toString(NumberRadices.hexadecimal);
+
     const fsid: string = await runtime.filesystemId(full) ?? typeHex;
+
     const typeName: string = this.typeNames.resolve(stats.type);
     if (typeof input.format !== 'undefined') {
       return this.formatParser.render(
@@ -69,6 +72,7 @@ export class FilesystemFormatter {
     typeName: string,
   ): string {
     const blockSize: string = String(this.numbers.toNumber(stats.bsize));
+
     const fundamental: string = String(this.numbers.toNumber(stats.frsize));
     return [
       `  File: "${requested}"`,

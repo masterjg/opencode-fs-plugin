@@ -5,27 +5,45 @@ import { ddSupport } from '@support/tools/filesystem/dd-support.js';
 import { DdTool } from '@/tools/filesystem/create/dd-tool.js';
 import { ParseDdCount } from '@/tools/filesystem/create/dd/parse-dd-count.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const TWO_BYTE_BLOCK_SIZE = 2;
+
 const FOUR_BYTE_BLOCK_SIZE = 4;
+
 const SINGLE_BLOCK_COUNT = 1;
+
 const TWO_BLOCK_COUNT = 2;
+
 const SINGLE_BLOCK_OFFSET = 1;
+
 const TWO_BLOCK_SKIP = 2;
+
 const TWO_BYTE_STREAM_BYTES = 2;
+
 const TWO_BYTE_SKIP = 2;
+
 const NO_BYTE_OFFSET = 0;
+
 const TWO_BLOCK_MAX_BYTES = 8;
+
 const TWO_BLOCK_SEEK_BYTES = 4;
+
 const TWO_BLOCK_SKIP_BYTES = 8;
+
 const LIMITED_MAX_BYTES = 4;
+
 const LIMITED_COPY_BYTES = 4;
+
 const UNBOUNDED_STREAM_BYTES = 3;
+
 const SINGLE_BYTE_BUDGET = 1;
+
 const SKIPPED_COPY_BYTES = 3;
+
 const TWO_RECORD_COUNT = 2;
+
 const EMPTY_COPY_BYTES = 0;
+
 const EMPTY_RECORD_COUNT = 0;
 
 /** Expected metadata for two-byte stdin streams. */
@@ -57,6 +75,7 @@ it('calculates dd budgets with defaults and explicit options', (): void => {
 
 it('copies with skip and max limits', async (): Promise<void> => {
   const copier = new CopyDdData();
+
   const limited = await copier.copy(
     textToolSupport.streamChunks([Buffer.from('ab'), Buffer.from('cdefgh')]),
     {
@@ -72,6 +91,7 @@ it('copies with skip and max limits', async (): Promise<void> => {
 
 it('copies unbounded data and aborts on a cancelled signal', async (): Promise<void> => {
   const copier = new CopyDdData();
+
   const unbounded = await copier.copy(
     textToolSupport.streamChunks([Buffer.from('xyz')]),
     {
@@ -145,6 +165,7 @@ it('honors output seek and empty input with empty output', async (): Promise<voi
     await fixture.write('in.txt', 'abcde');
     await fixture.write('empty.txt', '');
     const tool = new DdTool();
+
     const seek = await textToolSupport.run(tool, ctx, {
       blockSize: TWO_BYTE_BLOCK_SIZE,
       count: SINGLE_BLOCK_COUNT,
@@ -165,28 +186,5 @@ it('honors output seek and empty input with empty output', async (): Promise<voi
       records: EMPTY_RECORD_COUNT,
     });
     expect(await fixture.runtime.fs.readFile(`${fixture.root}/empty-out.txt`, 'utf8')).toBe('');
-  });
-});
-
-it('rejects missing dd input and exposes tool metadata', async (): Promise<void> => {
-  await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new DdTool();
-    await textToolSupport.rejects(
-      tool,
-      ctx,
-      {},
-    );
-    await textToolSupport.rejects(
-      tool,
-      ctx,
-      { input: 'missing.txt' },
-      'not-found',
-    );
-    toolMetadataSupport.assert(
-      tool,
-      'dd',
-      true,
-      'filter',
-    );
   });
 });

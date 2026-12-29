@@ -8,12 +8,19 @@ import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-stri
 import { statViewSupport } from '@support/fs/stat-view-support.js';
 
 const typeNames = new NodeStatTypeNameResolver();
+
 const numbers = new NumericStatConverter();
+
 const relativeDates = new RelativeDateFormatter();
+
 const subpaths = new LexicalSubpathChecker();
+
 const BIGINT_INPUT = 2;
+
 const MODE_FILE = 0o100644;
+
 const MODE_DIR = 0o40755;
+
 const NUMERIC_INPUT = 1;
 
 it('resolves every entry type name and the unknown fallback', (): void => {
@@ -34,6 +41,7 @@ it('converts numbers and bigints to numbers', (): void => {
 
 it('formats recent and older dates', (): void => {
   const recent = new Date('2024-01-05T09:07:00');
+
   const now = new Date('2024-01-06T00:00:00');
   expect(relativeDates.format(recent, now)).toBe('Jan  5 09:07');
   expect(relativeDates.format(new Date('2000-01-01T00:00:00'), now)).toBe('Jan  1  2000');

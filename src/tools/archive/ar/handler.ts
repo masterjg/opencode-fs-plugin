@@ -51,7 +51,9 @@ export class Handler extends ArchiveModeHandler implements ToolHandler<ArInput> 
     request: Ro<ReadResultRequest>,
   ): Promise<ToolResult> {
     const { archive, input } = request;
+
     const stored: ArchiveMember[] = this.decoder.decode(await this.files.read(ctx, archive.full));
+
     const chosen: ArchiveMember[] = this.selector.select(stored, input.members);
     if (input.mode === 'list') {
       return this.lister.list(chosen);

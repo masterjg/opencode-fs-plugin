@@ -80,6 +80,7 @@ const sessionField = (
 
 const setupContext = (overrides: Ro<SetupContextOverrides> = {}): SetupContext => {
   const agent: AgentInfoSource | undefined = overrides.agent;
+
   const session: SessionInfoSource | undefined = overrides.session;
   return {
     ...agentField(agent),

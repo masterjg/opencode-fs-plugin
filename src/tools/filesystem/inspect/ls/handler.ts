@@ -27,30 +27,33 @@ export class Handler implements ToolHandler<LsInput> {
 
   /** Executes one ls request over its requested paths. */
   public async execute(ctx: Ro<RunContext>, input: Ro<LsInput>): Promise<ToolResult> {
-    const paths: readonly string[] = this.aliases.pathsFrom(input) ?? [DEFAULT_PATH];
+    const requestedPaths: readonly string[] = this.aliases.pathsFrom(input) ?? [DEFAULT_PATH];
+
     const targets: ResolvedTarget[] = await ctx.tasks.map({
-      items: paths,
+      items: requestedPaths,
       mapper: async (requested: string): Promise<ResolvedTarget> => await Handler.resolveTarget(
         ctx,
         requested,
       ),
       signal: ctx.signal,
     });
+
+    const service: LsListingService = new LsListingService(ctx, input);
     if (targets.length > CollectionSizes.empty) {
       const entries: PermissionEntry[] = targets.map(
         (target: ResolvedTarget): PermissionEntry => ({ boundary: target.full, target }),
       );
       await ctx.permission.assert(entries);
     }
-    const service: LsListingService = new LsListingService(ctx, input);
     const blocks: string[] = await ctx.tasks.map({
       items: targets,
       mapper: async (target: ResolvedTarget): Promise<string> => await service.listTarget(target),
       signal: ctx.signal,
     });
+
     const content: string = blocks
       .filter((block: string): boolean => block.length > CollectionSizes.empty)
       .join('\n\n');
-    return this.results.text(content, { paths });
+    return this.results.text(content, { paths: requestedPaths });
   }
 }

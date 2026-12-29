@@ -163,11 +163,13 @@ it('prunes excluded directory trees', async (): Promise<void> => {
       path: `${fixture.root}/tree`,
       stats: await fixture.lstat('tree'),
     };
+
     const childEntry = {
       name: 'file.txt',
       path: `${fixture.root}/tree/file.txt`,
       stats: await fixture.lstat('tree/file.txt'),
     };
+
     const filter = new TarExcludeFilter(
       (member: string): boolean => member === 'tree' || member === 'tree/file.txt',
     );

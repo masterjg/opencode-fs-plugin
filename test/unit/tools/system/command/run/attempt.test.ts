@@ -32,7 +32,9 @@ const plainAssert = async (): Promise<void> => await Promise.resolve();
 it('runs proxied attempts through the decider factory', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const plans: Ro<CagedPlan>[] = [];
+
     const outcome = commandFixtures.outcome();
+
     const caged: CagedRunner = {
       run: async (plan): Promise<ExecOutcome> => {
         await Promise.resolve();
@@ -40,11 +42,13 @@ it('runs proxied attempts through the decider factory', async (): Promise<void> 
         return outcome;
       },
     };
+
     const runner = new RunAttempt(
       noAbort,
       caged,
       deciderFactory,
     );
+
     const attempt = await runner.execute(
       ctx,
       base,
@@ -58,12 +62,14 @@ it('runs proxied attempts through the decider factory', async (): Promise<void> 
 it('rethrows non-proxy errors', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const boom = new Error('boom');
+
     const failing: CagedRunner = {
       run: async (): Promise<ExecOutcome> => {
         await Promise.resolve();
         throw boom;
       },
     };
+
     const runner = new RunAttempt(
       noAbort,
       failing,
@@ -80,7 +86,9 @@ it('rethrows non-proxy errors', async (): Promise<void> => {
 it('falls back to disabled networking on proxy gaps', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const outcome = commandFixtures.outcome();
+
     const modes: boolean[] = [];
+
     const gapRunner: CagedRunner = {
       run: async (plan): Promise<ExecOutcome> => {
         await Promise.resolve();
@@ -91,11 +99,13 @@ it('falls back to disabled networking on proxy gaps', async (): Promise<void> =>
         return outcome;
       },
     };
+
     const runner = new RunAttempt(
       noAbort,
       gapRunner,
       deciderFactory,
     );
+
     const fallback = await runner.execute(
       ctx,
       base,

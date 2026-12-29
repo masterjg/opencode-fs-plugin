@@ -61,8 +61,10 @@ export class PlanBuilder {
     destination: string,
   ): Promise<MvPlan> {
     const destTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(destination);
+
     const joinInto: boolean = await this.dependencies.support.destinationDirectory(destTarget.full, sources.length)
       || sources.length > CollectionSizes.single;
+
     const jobs: MvJob[] = sources.map((source: Ro<MvSource>): MvJob => ({
       ...source,
       destination: joinInto
@@ -76,6 +78,7 @@ export class PlanBuilder {
 
   private async assertNotReferent(job: Ro<MvJob>): Promise<void> {
     const destinationStats: Stats | undefined = await this.dependencies.metadata.optionalLstat(job.destination);
+
     const { referent } = job;
     if (typeof referent === 'undefined' || typeof destinationStats === 'undefined') {
       return;

@@ -1,22 +1,39 @@
 import { NumberRadices } from '@/core/number-radices.js';
 
 const FS_EXT4 = 0xef53;
+
 const FS_XFS = 0x58465342;
+
 const FS_BTRFS = 0x9123683e;
+
 const FS_NFS = 0x6969;
+
 const FS_CIFS = 0xff534d42;
+
 const FS_SMB2 = 0xfe534d42;
+
 const FS_TMPFS = 0x01021994;
+
 const FS_OVERLAY = 0x794c7630;
+
 const FS_FUSE = 0x65735546;
+
 const FS_PROC = 0x9fa0;
+
 const FS_SYSFS = 0x62656572;
+
 const FS_DEVTMPFS = 0x1cd1;
+
 const FS_9P = 0x01021997;
+
 const FS_RAMFS = 0x858458f6;
+
 const FS_SQUASHFS = 0x73717368;
+
 const FS_ZFS = 0x2fc12fc1;
+
 const FS_VFAT = 0x4d44;
+
 const FS_EXFAT = 0x2011bab0;
 
 const FILESYSTEM_TYPES: ReadonlyMap<number, string> = new Map<number, string>([

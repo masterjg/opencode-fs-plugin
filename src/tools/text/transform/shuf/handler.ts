@@ -12,6 +12,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const NUL = '\0';
+
 const NEWLINE = '\n';
 
 /** Executes shuf requests by reading records and shuffling them. */
@@ -27,12 +28,15 @@ export class Handler extends TextToolHandler<ShufInput> implements ToolHandler<S
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const delimiter: ShufDelimiter = input.zeroTerminated ?? false ? NUL : NEWLINE;
+
     const collected: CollectedTextInput = await this.collect(ctx, { input, io });
+
     const rows: string[] = this.shuffler.shuffle(
       collected.data.toString('utf8'),
       delimiter,
       input.headCount,
     );
+
     const text: string = rows.length > CollectionSizes.empty ? `${rows.join(delimiter)}${delimiter}` : '';
     return this.results.text(text, { lines: rows.length });
   }

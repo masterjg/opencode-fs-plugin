@@ -20,6 +20,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const ACCESS_FALLBACK = 'access';
+
 const DEFAULT_PATH = '.';
 
 /** Executes df requests by resolving targets, reading statfs, and formatting rows. */
@@ -44,8 +45,11 @@ export class Handler implements ToolHandler<DfInput> {
   /** Executes one df request and returns newline-terminated table rows. */
   public async execute(ctx: Ro<RunContext>, input: Ro<DfInput>): Promise<ToolResult> {
     const paths: readonly string[] = input.paths ?? [DEFAULT_PATH];
+
     const targets: InputTarget[] = await this.resolver.resolve(ctx, paths);
+
     const rows: string[] = [DfRowFormatter.header(input)];
+
     const formatted: string[] = await ctx.tasks.map({
       items: targets,
       mapper: async (target: Ro<InputTarget>): Promise<string> => await this.row(
@@ -69,6 +73,7 @@ export class Handler implements ToolHandler<DfInput> {
       async (): Promise<StatsFs> => await ctx.runtime.fs.statfs(target.full),
       ACCESS_FALLBACK,
     );
+
     const mount: MountInfo | undefined = await this.mounts.resolve(ctx.runtime, target.full);
     return this.formatter.row(
       target.requested,

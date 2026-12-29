@@ -11,6 +11,7 @@ import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
 const BOUNDARY_KIND = 'file';
+
 const MISSING_CODE: FsErrorCode = 'not-found';
 
 /** Runtime-backed reader for path existence, metadata, and link facts. */
@@ -73,6 +74,7 @@ export class RuntimeFileMetadataReader implements FileMetadataReader {
   ): Promise<{ readonly dev: number; readonly ino: number } | undefined> {
     try {
       const followed = await sandbox.resolveFollow(requested);
+
       const stats: Stats = await sandbox.stat(followed.full, requested);
       return {
         dev: stats.dev,

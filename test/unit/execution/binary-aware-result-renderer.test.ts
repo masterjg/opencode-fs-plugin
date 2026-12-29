@@ -70,6 +70,7 @@ it('renders stderr with and without a separating newline', (): void => {
 
 it('renders coded failures as error or blocked responses', (): void => {
   const error = new FsError('bad', 'io');
+
   const failed: RenderedResult = resultRendererFixtures.renderer.renderError(error);
   expect(failed).toEqual({
     content: 'ERROR: bad',

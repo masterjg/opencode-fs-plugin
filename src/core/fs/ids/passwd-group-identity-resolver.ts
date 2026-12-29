@@ -6,7 +6,9 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 const ID_FIELD_INDEX: number = 2;
+
 const MINIMUM_ID_FIELDS: number = 3;
+
 const NAME_FIELD_INDEX: number = 0;
 
 interface IdTable {
@@ -84,6 +86,7 @@ export class PasswdGroupIdentityResolver extends RuntimeService implements FileI
       return Number(value);
     }
     const file: string = kind === 'group' ? this.files.group : this.files.user;
+
     const id: number | undefined = (await this.loadIds(file))?.byName.get(value);
     if (typeof id === 'undefined') {
       throw new FsError(`Unknown ${kind}: "${value}".`, 'invalid');

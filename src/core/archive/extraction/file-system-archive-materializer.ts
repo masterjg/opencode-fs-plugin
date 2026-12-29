@@ -11,6 +11,7 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const DIRECTORY = 'directory';
+
 const SYMLINK = 'symlink';
 
 /** Materializes archive directories, symlinks, and regular files. */

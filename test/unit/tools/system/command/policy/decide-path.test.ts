@@ -49,6 +49,7 @@ const withOutside = async function withOutside(
     runtime,
   }): Promise<void> => {
     const temp: string = await runtime.createTempRoot(prefix);
+
     const outside: string = await runtime.fs.realpath(temp);
     await run({
       ctx,
@@ -79,6 +80,7 @@ it('asks for external file and directory paths', async (): Promise<void> => {
     runtime,
   }): Promise<void> => {
     const file = path.join(outside, 'file.txt');
+
     const dir = path.join(outside, 'dir');
     await runtime.fs.writeFile(file, 'x');
     await runtime.fs.mkdir(dir);
@@ -107,7 +109,9 @@ it('asks for missing and created paths using their parent boundary', async (): P
     outside,
   }): Promise<void> => {
     const missing = path.join(outside, 'missing.txt');
+
     const created = path.join(outside, 'created.txt');
+
     const decider = new DecidePath().create(ctx);
     expect(await decider(readRequest(missing))).toBe(true);
     expect(await decider(readRequest(created, true))).toBe(true);
@@ -135,6 +139,7 @@ it('returns false when the permission gate rejects an external open', async (): 
     runtime,
   }): Promise<void> => {
     const outside = await runtime.createTempRoot('fs-command-denied-');
+
     const decider = new DecidePath().create(ctx);
     expect(await decider(readRequest(path.join(outside, 'secret.txt')))).toBe(false);
   }, { permission: commandFixtures.rejectGate });

@@ -43,6 +43,7 @@ export class Tree {
     paths: Ro<PathPair>,
   ): Promise<OptionalPairStats> {
     const left: Stats | undefined = await Tree.optionalLstat(ctx, paths.left);
+
     const right: Stats | undefined = await Tree.optionalLstat(ctx, paths.right);
     return {
       left,
@@ -57,6 +58,7 @@ export class Tree {
     pair: Ro<PathPair>,
   ): Promise<DiffEntry[]> {
     const items: DiffEntry[] = [];
+
     const names: Set<string> = await this.entries.collectNames(
       ctx,
       input,
@@ -85,6 +87,7 @@ export class Tree {
       left: path.join(pair.left, name),
       right: path.join(pair.right, name),
     };
+
     const stats: OptionalPairStats = await Tree.statsFor(ctx, paths);
     if (typeof stats.left === 'undefined' || typeof stats.right === 'undefined') {
       return [this.entries.missingItem(

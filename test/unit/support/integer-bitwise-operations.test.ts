@@ -2,16 +2,27 @@ import { expect, it } from 'vitest';
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 
 const bitwise = new IntegerBitwiseOperations();
+
 const ALTERNATING_BITS = 0b1010;
+
 const FOURTH_BIT = 0b1000;
+
 const HIGH_AND_MIDDLE_BITS = 0b110;
+
 const HIGH_BIT = 0b100;
+
 const LOWEST_BIT = 0b1;
+
 const LOW_THREE_BITS = 0b111;
+
 const LOW_TWO_BITS = 0b11;
+
 const MIDDLE_BIT = 0b10;
+
 const NO_BITS = 0;
+
 const ONE_BIT_SHIFT = 1;
+
 const TWO_BIT_SHIFT = 2;
 
 it('computes bitwise AND and OR for non-negative integers', (): void => {

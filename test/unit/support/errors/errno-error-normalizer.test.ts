@@ -40,6 +40,7 @@ it('formats messages for every thrown value shape', (): void => {
 
 it('maps errno failures and fallbacks to FsError', (): void => {
   const normalizer = new ErrnoErrorNormalizer();
+
   const missing = normalizer.from(Object.assign(new Error('missing'), { code: 'ENOENT' }));
   expect(missing).toBeInstanceOf(FsError);
   expect(missing.code).toBe('not-found');

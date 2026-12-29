@@ -13,6 +13,7 @@ interface FakeCage {
 }
 
 const OUTPUT_TIMEOUT_MS = 1;
+
 const SPAWN_OPTION_COUNT = 2;
 
 const outcome = (): SpawnOutcome => commandFixtures.spawnOutcome();
@@ -38,6 +39,7 @@ const fakeRun = (onCall: (call: string) => void): unknown => ({
 
 const fakeCage = (onCall: (call: string) => void): FakeCage => {
   const commands: string[] = [];
+
   const options: unknown[] = [];
   return {
     commands,
@@ -69,11 +71,15 @@ it('rejects values without a cage spawn method', (): void => {
 
 it('adapts cage spawning, child control, output, and violations', async (): Promise<void> => {
   const calls: string[] = [];
+
   const cage = fakeCage((call: string): void => {
     calls.push(call);
   });
+
   const adapter = new ProcageCageAdapter(cage);
+
   const child = await adapter.spawn(['true'], {});
+
   const full = await adapter.spawn(['echo'], {
     cwd: '/tmp',
     env: { key: 'value' },

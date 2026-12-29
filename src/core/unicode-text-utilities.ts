@@ -7,16 +7,27 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BACKSLASH = '\\';
+
 const EMPTY_LIST: readonly string[] = [];
+
 const NEGATIVE_BYTES_BOUNDARY = 0;
+
 const NEGATIVE_SIGN = -1;
+
 const NEWLINE = '\n';
+
 const POSITIVE_SIGN = 1;
+
 const SINGLE_DECIMAL_LIMIT = 10;
+
 const SINGLE_DECIMAL_PLACES = 1;
+
 const SIZE_PATTERN: RegExp = /^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu;
+
 const SUFFIXES = 'KMGTPE';
+
 const TAB = '\t';
+
 const UNIT_MULTIPLIER_AT_BASE = 1;
 
 /** Unicode-aware text, escape, line, and byte-size utilities using an injected regex-group helper. */
@@ -95,8 +106,11 @@ export class UnicodeTextUtilities {
       throw new FsError('size is empty.', 'invalid');
     }
     const groups: Record<string, string> = this.parseSizeMatch(value.trim(), SIZE_PATTERN);
+
     const sign: number = groups.sign === '-' ? NEGATIVE_SIGN : POSITIVE_SIGN;
+
     const amount: number = Number(groups.number);
+
     const suffix: string = this.regexGroups.text(
       groups,
       'suffix',

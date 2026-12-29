@@ -34,8 +34,11 @@ export class Handler implements ToolHandler<CpInput> {
       errors: new ErrnoErrorNormalizer(),
       runtime: ctx.runtime,
     });
+
     const numbers = new NumericStatConverter();
+
     const support = new MetadataCopyPlanValidator({ metadata, numbers });
+
     const subpaths = new LexicalSubpathChecker();
     return {
       executor: new CpPlanExecutor({
@@ -68,23 +71,28 @@ export class Handler implements ToolHandler<CpInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<CpInput>): Promise<ToolResult> {
     const services: CpServices = Handler.createServices(ctx);
+
     const flags: CpFlags = services.planner.flags(input);
+
     const sources = await services.resolver.resolve(
       ctx,
       input,
       flags,
     );
+
     const plan: CpPlan = await services.planner.build(
       ctx,
       input,
       sources,
     );
+
     const outcomes: CpJobOutcome[] = await services.executor.execute({
       ctx,
       flags,
       input,
       plan,
     });
+
     const total: number = outcomes.reduce(
       (sum: number, outcome: CpJobOutcome): number => sum + outcome.copied,
       CollectionSizes.empty,

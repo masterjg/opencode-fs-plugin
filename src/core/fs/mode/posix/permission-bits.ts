@@ -1,17 +1,31 @@
 const ALL_PERMISSIONS = 0o777;
+
 const EXECUTE_BIT = 0o1;
+
 const EXECUTE_PERMISSIONS = 0o111;
+
 const GROUP_PERMISSIONS = 0o070;
+
 const NO_PERMISSIONS = 0;
+
 const OTHER_PERMISSIONS = 0o007;
+
 const READ_BIT = 0o4;
+
 const READ_PERMISSIONS = 0o444;
+
 const SET_GROUP_ID_BIT = 0o2000;
+
 const SET_USER_ID_BIT = 0o4000;
+
 const STICKY_BIT = 0o1000;
+
 const TRIPLET_PERMISSION_MASK = 0o7;
+
 const USER_PERMISSIONS = 0o700;
+
 const WRITE_BIT = 0o2;
+
 const WRITE_PERMISSIONS = 0o222;
 
 /** POSIX permission bit masks shared by symbolic and octal mode processing. */

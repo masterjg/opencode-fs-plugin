@@ -25,9 +25,13 @@ interface CommandOptionFixture {
 
 const makeResolver = (runtime: Ro<Runtime>): ValidatedCommandOptionResolver => {
   const entries = new StrictOptionEntryParser();
+
   const errors = new ErrnoErrorNormalizer();
+
   const envFileResolver = new DeduplicatedEnvFileSourceResolver(entries);
+
   const envVarsResolver = new ValidatedCommandEnvVarsResolver(new ShellEnvNameValidator());
+
   const pathResolver = new TrustedCommandPathResolver({
     entries,
     errors,
@@ -53,7 +57,9 @@ const withOptions = async (
 ): Promise<void> => {
   await sandboxSupport.withRootRuntime('fs-command-options-', async (runtime, root): Promise<void> => {
     const outside: string = await runtime.createTempRoot('fs-command-options-outside-');
+
     const inside: string = path.join(root, 'inside');
+
     const outsideFile: string = path.join(outside, 'outside-file');
     await runtime.fs.mkdir(inside);
     await runtime.fs.writeFile(outsideFile, 'x');

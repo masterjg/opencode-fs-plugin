@@ -17,6 +17,7 @@ it('defaults absent du options to false', (): void => {
 
 it('preserves explicit du flags and maxDepth', (): void => {
   const resolver = new DuOptionResolver();
+
   const options = {
     all: true,
     follow: true,

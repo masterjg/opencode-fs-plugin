@@ -3,7 +3,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 
 const DEFAULT_LABEL = 'commandEnvVars';
+
 const MANAGED_NAMES: ReadonlySet<string> = new Set(['PATH', 'TMPDIR']);
+
 const NUL_BYTE = '\0';
 
 /** Command environment resolver enforcing names, managed keys, and string values. */
@@ -39,6 +41,7 @@ export class ValidatedCommandEnvVarsResolver {
       return {};
     }
     const source: Record<string, unknown> = ValidatedCommandEnvVarsResolver.assertMap(raw, label);
+
     const entries: [string, string][] = Object.entries(source).map(
       ([name, value]: readonly [string, unknown]): [string, string] => [name, this.entryValue(
         name,

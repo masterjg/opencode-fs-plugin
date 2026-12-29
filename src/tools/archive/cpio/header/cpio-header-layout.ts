@@ -1,13 +1,23 @@
 const FIELD_WIDTH = 8;
+
 const FILE_SIZE_FIELD_INDEX = 6;
+
 const GROUP_ID_FIELD_INDEX = 3;
+
 const HEADER_LENGTH = 110;
+
 const MAGIC_LENGTH = 6;
+
 const MODE_FIELD_INDEX = 1;
+
 const MTIME_FIELD_INDEX = 5;
+
 const NAME_SIZE_FIELD_INDEX = 11;
+
 const NAME_TERMINATOR_LENGTH = 1;
+
 const OCTAL_FILE_TYPE_MASK = 0o170000;
+
 const USER_ID_FIELD_INDEX = 2;
 
 /** Shared newc cpio header layout positions, widths, and mode masks. */

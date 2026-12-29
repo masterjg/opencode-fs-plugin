@@ -4,9 +4,13 @@ import { FsError } from '@/core/errors/fs-error.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/u;
+
 const GARBAGE_PATTERN = /[^A-Za-z0-9+/=]/gu;
+
 const WHITESPACE_PATTERN = /\s+/gu;
+
 const BASE64_BLOCK_CHARS = 4;
+
 const INVALID_SINGLE_TAIL_CHARS = 1;
 
 /** Decodes base64 text while validating length and alphabet. */

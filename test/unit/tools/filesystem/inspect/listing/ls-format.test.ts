@@ -11,11 +11,17 @@ import { statViewSupport } from '@support/fs/stat-view-support.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const REGULAR_FILE_MODE = 0o100644;
+
 const EXECUTABLE_FILE_MODE = 0o100755;
+
 const UNMAPPED_OWNER_ID = 0;
+
 const FIXTURE_BLOCK_COUNT = 8;
+
 const ISO_DATE = new Date('2024-01-05T09:07:00.123Z');
+
 const OLD_LOCAL_DATE = new Date('2000-01-05T09:07:00');
+
 const IDENTITY = {
   lookupGroup: async (): Promise<string> => await Promise.resolve('staff'),
   lookupUser: async (): Promise<string> => await Promise.resolve('alice'),
@@ -90,12 +96,15 @@ it('formats every ls time style', (): void => {
 
 it('formats owner columns and block sizes', async (): Promise<void> => {
   const numbers = new NumericStatConverter();
+
   const text = new UnicodeTextUtilities(new NamedRegexGroups());
+
   const owner = new LsOwnerFormatter(
     IDENTITY,
     numbers,
     text,
   );
+
   const stats = {
     blocks: FIXTURE_BLOCK_COUNT,
     gid: UNMAPPED_OWNER_ID,

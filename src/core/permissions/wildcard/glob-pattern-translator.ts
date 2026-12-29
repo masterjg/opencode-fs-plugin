@@ -2,12 +2,19 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { NO_VALUE } from '@/core/no-value.js';
 
 const ROOT = '/';
+
 const STAR = '*';
+
 const GLOBSTAR = '**';
+
 const DOT = '.';
+
 const DOT_DOT = '..';
+
 const STAR_RUN: RegExp = /\*+/gu;
+
 const ALL_STARS: RegExp = /^\*+$/u;
+
 const ESCAPED_LITERALS: RegExp = /[\\[\]{}]/gu;
 
 /** Translates OpenCode external-directory patterns to procage globs. */
@@ -33,6 +40,7 @@ export class GlobPatternTranslator {
       return NO_VALUE;
     }
     const segments: string[] = resource.slice(ROOT.length).split(this.root);
+
     const translated: string[] = [];
     for (const segment of segments) {
       const output: string | undefined = this.segment(segment);

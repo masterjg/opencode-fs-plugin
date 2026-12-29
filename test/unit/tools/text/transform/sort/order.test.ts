@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import { CompareSortValues } from '@/tools/text/transform/sort/values/compare-sort-values.js';
 import { ExitCodes } from '@/core/exit-codes.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
@@ -35,6 +35,7 @@ it('parses keys and reads separated records across chunks', async (): Promise<vo
 
 it('sorts unique rows and empty key lists', (): void => {
   const order = makeOrder();
+
   const unique = order.sortedRows(
     [
       'b',
@@ -55,7 +56,9 @@ it('sorts unique rows and empty key lists', (): void => {
 
 it('sorts by multiple keys and falls back when keys are equal', (): void => {
   const order = makeOrder();
+
   const keys = order.parseKeys({ keys: ['1,1', '2,2n'] });
+
   const rows = order.sortedRows(
     [
       'a 10',
@@ -71,6 +74,7 @@ it('sorts by multiple keys and falls back when keys are equal', (): void => {
     'b 1',
   ]);
   const equalKeys = order.parseKeys({ keys: ['1,1'] });
+
   const equalRows = order.sortedRows(
     ['a y', 'a x'],
     {},
@@ -81,7 +85,9 @@ it('sorts by multiple keys and falls back when keys are equal', (): void => {
 
 it('applies key modifiers and global reverse ordering', (): void => {
   const order = makeOrder();
+
   const reverse = order.parseKeys({ keys: ['1,1r'] });
+
   const modified = order.sortedRows(
     ['a', 'b'],
     { reverse: true },
@@ -95,6 +101,7 @@ it('applies key modifiers and global reverse ordering', (): void => {
   );
   expect(unmodified).toEqual(['b', 'a']);
   const equalKeys = order.parseKeys({ keys: ['1,1'] });
+
   const globalReverse = order.sortedRows(
     ['a', 'b'],
     { reverse: true },

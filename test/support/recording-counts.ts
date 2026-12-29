@@ -1,4 +1,5 @@
 const INITIAL_RECORDED_EVENT_COUNT = 0;
+
 const EVENTS_PER_RECORDED_CALL = 1;
 
 /** Start and step values for counters that record test double events. */

@@ -44,15 +44,18 @@ export class Handler extends TextToolHandler<TrInput> implements ToolHandler<TrI
     const source: readonly string[] = input.complement ?? false
       ? this.sets.complement(this.sets.expand(input.set1))
       : this.sets.expand(input.set1);
+
     const replacement: readonly string[] = typeof input.set2 === 'undefined'
       ? []
       : this.sets.expand(input.set2);
+
     const render = (line: Ro<TextLine>): string => this.translator.translate(
       line.text,
       source,
       replacement,
       input,
     );
+
     const rows: string[] = await this.mapLines(
       ctx,
       { input, io },

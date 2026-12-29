@@ -17,6 +17,16 @@ interface JobManagerFixture {
   readonly records: string[];
 }
 
+const RUNNING_START_TIME = 0;
+
+const runningStatus = (): JobStatus => ({
+  id: 'job_one',
+  startedAt: RUNNING_START_TIME,
+  state: 'running',
+  statusPath: '/tmp/job_one.json',
+  tool: 'demo',
+});
+
 const defaultStatus = (): JobStatus => ({
   id: 'job_default',
   startedAt: DEFAULT_STARTED_AT,
@@ -83,4 +93,5 @@ const create = function create(controls: Ro<JobManagerControls> = {}): JobManage
 export const jobManagerSupport = {
   create,
   defaultStatus,
+  runningStatus,
 };

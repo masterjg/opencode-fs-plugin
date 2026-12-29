@@ -15,6 +15,7 @@ export class MetadataCopyPlanValidator {
 
   public async destinationDirectory(full: string, sourceCount: number): Promise<boolean> {
     const stats = await this.dependencies.metadata.optionalLstat(full);
+
     const directory: boolean = stats?.isDirectory() ?? false;
     if (sourceCount > CollectionSizes.single && !directory) {
       throw new FsError('Multiple sources require an existing directory destination.', 'not-directory');

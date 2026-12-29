@@ -16,8 +16,11 @@ import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcom
 type PartialRo<T> = Ro<Partial<T>>;
 
 const EMPTY_OUTPUT_LENGTH = 0;
+
 const TIMEOUT_MS = 1_000;
+
 const VIOLATION_PID = 1;
+
 const VIOLATION_REPEATS = 1;
 
 const violation = (overrides: PartialRo<CommandViolation> = {}): CommandViolation => ({

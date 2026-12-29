@@ -7,24 +7,35 @@ import { CurlTool } from '@/tools/system/curl-tool.js';
 import { NO_VALUE } from '@/core/no-value.js';
 
 const EMPTY_RESPONSE_BYTE_COUNT = 0;
+
 const MAX_RESPONSE_BYTE_COUNT = 5;
+
 const URL_TEXT = 'http://example.test/text';
+
 const TEXT = 'hello world\n';
+
 const TEXT_BYTES = 12;
+
 const BINARY = Buffer.from('0001fffe', 'hex');
+
 const HTTP_OK = 200;
+
 const SHA256_TEXT = crypto.createHash('sha256').update(TEXT)
   .digest('hex');
+
 const SHA256_BINARY = crypto.createHash('sha256').update(BINARY)
   .digest('hex');
+
 const RESPONSE_HEADERS = curlFetchSupport.headers([
   ['content-type', 'text/plain'],
   ['x-test', 'yes'],
 ]);
+
 const JSON_HEADERS = curlFetchSupport.headers([['content-type', 'application/json']]);
 
 it('fetches text with headers, metadata, and permission checks', async (): Promise<void> => {
   const response = curlFetchSupport.text(TEXT, { headers: RESPONSE_HEADERS, statusText: 'OK' });
+
   const requestHeaders = curlFetchSupport.headers([['X-Test', 'yes']]);
   await curlSystemSupport.withFetch([response], async (fixture, scripted): Promise<void> => {
     const result = await curlSystemSupport.invoke(new CurlTool(), fixture, {
@@ -56,6 +67,7 @@ it('fetches text with headers, metadata, and permission checks', async (): Promi
 
 it('sends raw request bodies', async (): Promise<void> => {
   const requestHeaders = curlFetchSupport.headers([['X-Custom', '1']]);
+
   const response = curlFetchSupport.text('raw');
   await curlSystemSupport.withFetch([response], async (fixture, scripted): Promise<void> => {
     const raw = await curlSystemSupport.invoke(new CurlTool(), fixture, {
@@ -76,6 +88,7 @@ it('sends raw request bodies', async (): Promise<void> => {
 
 it('sends JSON request bodies with custom content types', async (): Promise<void> => {
   const customHeaders = curlFetchSupport.headers([['Content-Type', 'application/vnd.test+json']]);
+
   const response = curlFetchSupport.text('json-reply');
   await curlSystemSupport.withFetch([response], async (fixture, scripted): Promise<void> => {
     const json = await curlSystemSupport.invoke(new CurlTool(), fixture, {
@@ -119,6 +132,7 @@ it('returns binary and JSON response bodies unchanged', async (): Promise<void> 
   ];
   await curlSystemSupport.withFetch(responses, async (fixture): Promise<void> => {
     const tool = new CurlTool();
+
     const binary = await curlSystemSupport.invoke(
       tool,
       fixture,
@@ -142,6 +156,7 @@ it('enforces maxBytes limits while streaming response chunks', async (): Promise
     curlFetchSupport.stream(chunks),
   ], async (fixture): Promise<void> => {
     const tool = new CurlTool();
+
     const exact = await curlSystemSupport.invoke(tool, fixture, {
       maxBytes: TEXT_BYTES,
       url: URL_TEXT,

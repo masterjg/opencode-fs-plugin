@@ -70,6 +70,7 @@ export class ModeApplier extends RuntimeService {
     referenceMode: number | undefined,
   ): Promise<boolean> {
     const currentMode: number = this.currentMode(stats);
+
     const nextMode: number = this.nextMode(
       input,
       stats,

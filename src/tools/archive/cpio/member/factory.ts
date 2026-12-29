@@ -16,6 +16,7 @@ import type { Stats } from 'node:fs';
 import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_MEMBER = 'stdin';
+
 const STDIN_MODE = 0o100644;
 
 /** Builds cpio members from filesystem paths or stdin bytes. */
@@ -60,6 +61,7 @@ export class Factory {
     io: Ro<IO>,
   ): Promise<ArchiveMember> {
     const data: Buffer = await this.inputs.read(input, io);
+
     const name: string = this.names.normalize(input.member ?? this.defaultMember);
     return {
       data,

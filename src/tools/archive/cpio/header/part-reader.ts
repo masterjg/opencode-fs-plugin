@@ -24,6 +24,7 @@ export class PartReader {
       offset,
       nameSize,
     );
+
     const span: CpioMemberSpan = this.memberSpan(
       data,
       offset,
@@ -57,9 +58,11 @@ export class PartReader {
     legacyNamePadding: boolean,
   ): CpioMemberSpan {
     const nameStart: number = offset + CpioHeaderLayout.headerLength;
+
     const namePadding: number = legacyNamePadding
       ? this.padding.padding(nameSize)
       : this.padding.padding(nameStart + nameSize);
+
     const dataStart: number = nameStart + nameSize + namePadding;
     if (dataStart > data.length || dataStart + size > data.length) {
       throw new FsError('Truncated cpio member.', 'archive');

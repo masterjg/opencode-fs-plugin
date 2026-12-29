@@ -36,6 +36,7 @@ export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
         registration,
         renderer: this.dependencies.renderer,
       });
+
       const registrar: HostToolRegistrar = new HostToolRegistrar({
         decorator: this.dependencies.decorator,
         editor,

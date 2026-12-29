@@ -27,6 +27,7 @@ export class RuntimeEnvFileLoader {
 
   public async load(file: string, label: string): Promise<Readonly<Record<string, string>>> {
     const real: string = await this.realPath(file, label);
+
     const handle: FileHandle = await this.openHandle(real, label);
     try {
       const text: string = await this.dependencies.textReader.read(handle, label);
@@ -42,11 +43,13 @@ export class RuntimeEnvFileLoader {
     signal: Ro<AbortSignal>,
   ): Promise<Readonly<Record<string, string>>> {
     const controller: BoundedConcurrencyController = new BoundedConcurrencyController(concurrency);
+
     const results: readonly EnvFileResult[] = await controller.map({
       items: sources,
       mapper: async (source: EnvFileSource): Promise<EnvFileResult> => await this.loadResult(source),
       signal,
     });
+
     const merged: Map<string, string> = new Map<string, string>();
     for (const result of results) {
       if (!result.ok) {

@@ -5,17 +5,29 @@ import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const text = new UnicodeTextUtilities(new NamedRegexGroups());
+
 const CODE_POINT_COUNT = 2;
+
 const EMPTY_SIZE_BYTES = 0;
+
 const FIVE_KIBIBYTE_COUNT = 5;
+
 const NEGATIVE_TWO_GIBIBYTE_COUNT = 2;
+
 const ONE_AND_A_HALF_MEBIBYTE_COUNT = 1.5;
+
 const TEN_BYTES = 10;
+
 const TEN_KIBIBYTE_COUNT = 10;
+
 const ZEBIBYTE_SCALE_EXPONENT = 7;
+
 const FIVE_KIBIBYTES = ByteUnits.bytesPerKibibyte * FIVE_KIBIBYTE_COUNT;
+
 const NEGATIVE_TWO_GIBIBYTES = -ByteUnits.bytesPerGibibyte * NEGATIVE_TWO_GIBIBYTE_COUNT;
+
 const ONE_AND_A_HALF_MEBIBYTES = ByteUnits.bytesPerMebibyte * ONE_AND_A_HALF_MEBIBYTE_COUNT;
+
 const TEN_KIBIBYTES = ByteUnits.bytesPerKibibyte * TEN_KIBIBYTE_COUNT;
 
 it('handles code points and escapes', (): void => {

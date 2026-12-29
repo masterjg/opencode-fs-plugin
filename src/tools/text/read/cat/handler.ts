@@ -66,6 +66,7 @@ export class Handler implements ToolHandler<CatInput> {
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const paths: readonly string[] = this.aliases.pathsFrom(input) ?? [];
+
     const opened: OpenedTextInput = await this.opener.open(
       ctx,
       paths,

@@ -68,6 +68,7 @@ it('asserts reference metadata and reads symlink referent ids', async (): Promis
     write,
   }): Promise<void> => {
     const file: string = await write('target.txt', 'hello');
+
     const stats: Stats = await reader.referenceStats(
       sandbox,
       gate,

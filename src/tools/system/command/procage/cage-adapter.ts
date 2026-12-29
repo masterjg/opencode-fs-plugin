@@ -36,6 +36,7 @@ export class CageAdapter implements CagedCage {
       ...typeof options.stdin === 'undefined' ? {} : { stdin: options.stdin },
       shell: false,
     };
+
     const run: Procage.Run = await this.cage.spawn([...command], spawnOptions);
     return {
       close: (): void => {

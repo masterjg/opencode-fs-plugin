@@ -27,6 +27,7 @@ export class OutputWriter {
     append: boolean,
   ): Promise<void> {
     const writer: SafeOutputWriter = this.writerFor(ctx.runtime);
+
     const target: ResolvedTarget = await writer.resolve(ctx.sandbox, output);
     await ctx.permission.assert([{
       boundary: writer.boundary(target.full),
@@ -45,13 +46,18 @@ export class OutputWriter {
 
   private writerFor(runtime: Ro<Runtime>): SafeOutputWriter {
     const errors: ErrnoErrorNormalizer = this.errors;
+
     const calls: ErrorMappingFsCallRunner = new ErrorMappingFsCallRunner(errors);
+
     const chunks: ShortWriteDetectingChunkWriter = new ShortWriteDetectingChunkWriter({ calls });
+
     const signalChecker: FsAbortSignalChecker = new FsAbortSignalChecker();
+
     const complete: RecursiveCompleteBufferWriter = new RecursiveCompleteBufferWriter({
       chunks,
       signalChecker,
     });
+
     const dataWriter: BufferOrStreamDataWriter = new BufferOrStreamDataWriter({
       bufferGuard: new NodeBufferGuard(),
       writer: complete,

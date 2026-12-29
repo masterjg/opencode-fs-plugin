@@ -38,9 +38,12 @@ export class FsPlugin implements PluginEntrypoint {
 
   public async setup(context: Ro<SetupContext>): Promise<Disposable> {
     const root: string = this.services.rootResolver.resolve(context);
+
     const sandbox: Sandbox = await this.services.sandboxFactory.create(root);
+
     const registration: RegistrationContext = await this
       .services.registrationContextFactory.create(context, sandbox);
+
     const handle: Disposable = await this.services.toolRegistrar.register(
       context,
       registration,

@@ -4,7 +4,9 @@ import { NumberRadices } from '@/core/number-radices.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const SPACE = ' ';
+
 const HEADER_END = '`\n';
+
 const SLASH = '/';
 
 /** Formats Unix ar headers with 16-byte GNU short names and padded fields. */

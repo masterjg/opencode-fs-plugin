@@ -14,7 +14,9 @@ it('trashes matched files into the XDG trash and asserts trusted access', async 
       name: 'a.txt',
       paths: ['tree'],
     });
+
     const root = trashSupport.trashRoot(fixture.root);
+
     const full = findSupport.path(fixture, 'tree/a.txt');
     expect(result.metadata).toMatchObject({
       action: 'trash',
@@ -39,6 +41,7 @@ it('trashes directories and selects unique trash names', async (): Promise<void>
     await fixture.mkdir('folder');
     await fixture.write('folder/inside.txt', 'inside');
     const root = trashSupport.trashRoot(fixture.root);
+
     const files = trashSupport.filesRoot(fixture.root);
     await fs.mkdir(files, { recursive: true });
     await fs.writeFile(path.join(files, 'folder'), 'old');

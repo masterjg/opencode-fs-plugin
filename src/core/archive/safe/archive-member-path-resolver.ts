@@ -4,7 +4,9 @@ import { FsError } from '@/core/errors/fs-error.js';
 import { NO_VALUE } from '@/core/no-value.js';
 
 const NULL_BYTE = '\0';
+
 const SLASH = '/';
+
 const PARENT_SEGMENT = '..';
 
 /** Resolves archive member names to safe relative paths with optional stripping. */

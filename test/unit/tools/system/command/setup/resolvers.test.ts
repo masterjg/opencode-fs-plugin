@@ -36,6 +36,7 @@ it('validates commands, arguments, and environment overlays', (): void => {
 
 it('resolves stdin bytes from pipeline input', async (): Promise<void> => {
   const resolver = new ResolveInputData(new BufferedStreamReader(new ErrnoErrorNormalizer()));
+
   const input = await resolver.resolve(
     { command: 'tool', stdin: 'input' },
     { stdin: chunkStream([Buffer.from('piped')]) },

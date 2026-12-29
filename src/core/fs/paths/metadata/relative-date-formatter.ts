@@ -2,9 +2,13 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const DATE_PART_WIDTH: number = 2;
+
 const HALF_YEAR_DAYS: number = 183;
+
 const RECENT_WINDOW_MS: number = HALF_YEAR_DAYS * TimeUnits.millisecondsPerDay;
+
 const MONTH_LOCALE = 'en-US';
+
 const MONTH_FORMAT: Intl.DateTimeFormatOptions['month'] = 'short';
 
 /** Formats recent dates as time and older dates as year. */
@@ -22,8 +26,11 @@ export class RelativeDateFormatter {
       this.locale,
       { month: this.monthFormat },
     );
+
     const day: string = String(date.getDate()).padStart(this.padWidth, ' ');
+
     const recent: boolean = Math.abs(now.getTime() - date.getTime()) < this.recentWindow;
+
     const time: string = recent
       ? `${this.padded(date.getHours())}:${this.padded(date.getMinutes())}`
       : String(date.getFullYear());

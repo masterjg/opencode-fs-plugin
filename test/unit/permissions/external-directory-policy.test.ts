@@ -13,6 +13,7 @@ it('derives existing external roots from permission rules', async (): Promise<vo
         expected,
       ]): Promise<void> => {
         const rules: PermissionRule[] = externalDirectoryPolicySupport.expandRules(specs, root);
+
         const expanded: string[] = externalDirectoryPolicySupport.expandExpectedList(expected, root);
         expect(await policy.roots(rules, ROOT_SCAN_CONCURRENCY), name).toEqual(expanded);
       },

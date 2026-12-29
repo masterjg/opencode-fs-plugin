@@ -2,8 +2,11 @@ import { NumberRadices } from '@/core/number-radices.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const ACCUMULATOR_START = 0;
+
 const BIT_SET = 1;
+
 const LOWEST_BIT_PLACE = 1;
+
 const NO_REMAINING_BITS = 0;
 
 type BitwiseOperation = 'and' | 'or';

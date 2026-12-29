@@ -4,9 +4,13 @@ import { TextFormatter as DateTextFormatter } from '@/tools/system/date/text-for
 import { DateTool } from '@/tools/system/date-tool.js';
 
 const OFFSET_EAST = -330;
+
 const OFFSET_WEST = 120;
+
 const NOW_MS = 1_577_934_245_000;
+
 const LOCAL_ISO_PATTERN = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}[+-]\d{2}:\d{2}\n$/u;
+
 const UNIX_EPOCH = 0;
 
 it('exposes the date tool specification', (): void => {
@@ -79,7 +83,9 @@ it('formats local values, uses the runtime clock, and rejects invalid dates', as
 
 it('formats east and west timezone offsets with injected providers', (): void => {
   const date = new Date('2020-01-02T12:00:00Z');
+
   const east = new DateTextFormatter((): number => OFFSET_EAST);
+
   const west = new DateTextFormatter((): number => OFFSET_WEST);
   expect(east.format(date, { format: 'iso', utc: false }))
     .toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30\n$/u);

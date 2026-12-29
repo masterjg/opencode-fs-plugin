@@ -4,8 +4,11 @@ import { NO_VALUE } from '@/core/no-value.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ROOT = '/';
+
 const STAR = '*';
+
 const STAR_STAR_SUFFIX = '/**';
+
 const STAR_SUFFIX = '/*';
 
 /** Extracts rooted subtree directories from trailing-wildcard resources. */

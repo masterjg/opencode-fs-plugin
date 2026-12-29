@@ -34,9 +34,13 @@ export class Handler implements ToolHandler<MkdirInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<MkdirInput>): Promise<ToolResult> {
     const directories: readonly string[] = this.aliases.directoryPaths(input);
+
     const mode: number | undefined = Handler.parseMode(ctx, input);
+
     const creator: MkdirDirectoryCreator = new MkdirDirectoryCreator(ctx.runtime);
+
     const resolver: MkdirPathResolver = new MkdirPathResolver();
+
     const summaries: string[] = [];
     let createdAny: boolean = false;
     await ctx.tasks.eachSequential(directories, async (requested: string): Promise<void> => {

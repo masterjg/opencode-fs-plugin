@@ -31,6 +31,7 @@ export class Writer {
       input,
       io,
     );
+
     const encoded: Buffer = this.encoder.encode(entries, ctx.runtime.now());
     await this.outputs.write(
       ctx,

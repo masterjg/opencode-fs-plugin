@@ -5,21 +5,37 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
 const DEFAULT_PASSWD = 'root:x:0:0:root:/root:/bin/bash\nmarius:x:1000:1000::/home/marius:/bin/bash\n';
+
 const DEFAULT_PPID = 1;
+
 const DEFAULT_RSS_PAGES = 256;
+
 const DEFAULT_START_TIME = 12345;
+
 const DEFAULT_THREADS = 4;
+
 const DEFAULT_UID = 1000;
+
 const PPID_INDEX = 1;
+
 const PROC_MARKER_INDEX = 1;
+
 const PROC_PART_INDEX = 3;
+
 const PROC_PID_INDEX = 2;
+
 const PROC_PID_TARGET_PARTS = 3;
+
 const PROC_TARGET_PARTS = 4;
+
 const RSS_INDEX = 21;
+
 const START_TIME_INDEX = 19;
+
 const STATE_INDEX = 0;
+
 const THREADS_INDEX = 17;
+
 const DEFAULT_TAIL = 'S 1 1 1 0 -1 4194560 0 0 0 0 0 0 0 0 20 0 4 0 12345 100000 256';
 
 interface ProcTarget {
@@ -153,6 +169,7 @@ const makeOverrides = function makeOverrides(
     target,
     encoding,
   );
+
   const stat = async (target: string): Promise<unknown> => {
     const pid: number | undefined = parseProcPid(target);
     if (typeof pid === 'undefined') {

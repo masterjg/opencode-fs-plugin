@@ -4,6 +4,7 @@ import { StrictEnvFileParser } from '@/core/environment/env-file/strict-env-file
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
 
 const validator = new ShellEnvNameValidator();
+
 const parser = new StrictEnvFileParser({
   commandEnvVars: new ValidatedCommandEnvVarsResolver(validator),
   nameValidator: validator,

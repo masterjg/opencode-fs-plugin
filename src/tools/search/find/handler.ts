@@ -45,7 +45,9 @@ export class Handler implements ToolHandler<FindInput> {
     const action: FindAction = input.action ?? 'print';
     this.assertCombination(input, action);
     const paths: readonly string[] = this.aliases.pathsFrom(input) ?? ['.'];
+
     const options: Ro<FindOptions> = await this.resolveOptions(ctx, input);
+
     const found: FindEntry[] = await this.scanRoots(
       ctx,
       options,
@@ -61,6 +63,7 @@ export class Handler implements ToolHandler<FindInput> {
       );
     }
     const renderer: RenderFindEntry = new RenderFindEntry(new FormatFindPrintf(ctx.runtime));
+
     const rendered: string[] = await renderer.renderAll(
       ctx,
       found,
@@ -90,6 +93,7 @@ export class Handler implements ToolHandler<FindInput> {
       return this.results.text(rendered.join(''), { found: rendered.length });
     }
     const separator: string = input.print0 ?? false ? '\0' : '\n';
+
     const content: string = rendered.length === CollectionSizes.empty
       ? ''
       : `${rendered.join(separator)}${separator}`;
@@ -99,11 +103,14 @@ export class Handler implements ToolHandler<FindInput> {
   /** Compiles patterns and resolves file and owner references for one call. */
   private async resolveOptions(ctx: Ro<RunContext>, input: Ro<FindInput>): Promise<FindOptions> {
     const patterns: Ro<FindPatterns> = this.patterns.build(input);
+
     const metadata: RuntimeFileMetadataReader = new RuntimeFileMetadataReader({
       errors: this.errors,
       runtime: ctx.runtime,
     });
+
     const times: MatchFindTime = new MatchFindTime(ctx.runtime.now.bind(ctx.runtime));
+
     const references: ParseFindReference = new ParseFindReference({
       identity: new PasswdGroupIdentityResolver(ctx.runtime),
       metadata,
@@ -111,6 +118,7 @@ export class Handler implements ToolHandler<FindInput> {
       regexGroups: new NamedRegexGroups(),
       times,
     });
+
     const resolved: FindPatterns = await references.resolve(
       ctx,
       input,
@@ -129,8 +137,11 @@ export class Handler implements ToolHandler<FindInput> {
     paths: readonly string[],
   ): Promise<FindEntry[]> {
     const checker: CheckFindEntry = new CheckFindEntry(ctx.runtime);
+
     const walker: WalkFindTree = new WalkFindTree(ctx.runtime, this.errors);
+
     const scanner: ScanFindDirectory = new ScanFindDirectory(checker, walker);
+
     const found: FindEntry[] = [];
     await ctx.tasks.eachSequential(paths, async (requested: string): Promise<void> => {
       found.push(...await scanner.scan(

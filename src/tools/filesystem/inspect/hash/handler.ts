@@ -50,6 +50,7 @@ export class Handler implements ToolHandler<HashInput> {
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const algorithm: HashAlgorithm = input.algorithm ?? 'sha256';
+
     const files: readonly string[] | undefined = this.aliases.filesFrom(input);
     if (typeof files === 'undefined' || files.length === CollectionSizes.empty) {
       return await this.hashStdin(io, algorithm);
@@ -85,7 +86,9 @@ export class Handler implements ToolHandler<HashInput> {
     files: readonly string[],
   ): Promise<ToolResult> {
     const targets: InputTarget[] = await this.resolver.resolve(ctx, files);
+
     const tag: boolean = input.tag ?? false;
+
     const lines: string[] = await ctx.tasks.map({
       items: targets,
       mapper: async (target: InputTarget): Promise<string> => await this.checksumLine(

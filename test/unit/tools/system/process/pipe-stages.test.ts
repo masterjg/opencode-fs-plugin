@@ -12,11 +12,20 @@ import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DD_BYTE_COUNT = 3;
+
 const NO_INPUT_BYTES = 0;
+
 const NUMBERED_INPUT_BYTE_COUNT = 1;
+
 const NUMBERED_OUTPUT_BYTE_COUNT = 3;
+
 const PLAIN_INPUT_BYTE_COUNT = 3;
+
 const PLAIN_OUTPUT_BYTE_COUNT = 4;
+
+const plainCatalog = new PipeToolRegistry([pipeFixtureSupport.plainTool]);
+
+const plainRunner = new SequentialPipeStagesRunner(plainCatalog);
 
 it('registers and resolves pipe tools', (): void => {
   const defaults = new PipeToolRegistry();
@@ -34,6 +43,7 @@ it('registers and resolves pipe tools', (): void => {
     ),
     false,
   );
+
   const catalog = new PipeToolRegistry([
     pipeFixtureSupport.plainTool,
     pipeFixtureSupport.numberedTool,
@@ -47,16 +57,14 @@ it('registers and resolves pipe tools', (): void => {
 });
 
 it('runs an empty pipeline and a source stage', async (): Promise<void> => {
-  const catalog = new PipeToolRegistry([pipeFixtureSupport.plainTool]);
-  const runner = new SequentialPipeStagesRunner(catalog);
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
-    const empty = await runner.run(
+    const empty = await plainRunner.run(
       ctx,
       [],
       NO_VALUE,
     );
     expect(empty).toEqual({ data: NO_VALUE, stages: [] });
-    const plain = await runner.run(
+    const plain = await plainRunner.run(
       ctx,
       [{ tool: 'plain' }],
       NO_VALUE,
@@ -68,7 +76,7 @@ it('runs an empty pipeline and a source stage', async (): Promise<void> => {
       exitCode: ExitCodes.success,
       tool: 'plain',
     }]);
-    const args = await runner.run(
+    const args = await plainRunner.run(
       ctx,
       [{ args: {}, tool: 'plain' }],
       NO_VALUE,
@@ -80,6 +88,7 @@ it('runs an empty pipeline and a source stage', async (): Promise<void> => {
 it('runs dd as a pipe stage', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
     const runner = new SequentialPipeStagesRunner(new PipeToolRegistry());
+
     const chain = await runner.run(
       ctx,
       [{ tool: 'dd' }],
@@ -97,6 +106,7 @@ it('runs dd as a pipe stage', async (): Promise<void> => {
 
 it('threads buffers through sequential stages with summaries', async (): Promise<void> => {
   const catalog = new PipeToolRegistry([pipeFixtureSupport.plainTool, pipeFixtureSupport.numberedTool]);
+
   const runner = new SequentialPipeStagesRunner(catalog);
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
     const chain = await runner.run(
@@ -123,16 +133,14 @@ it('threads buffers through sequential stages with summaries', async (): Promise
 });
 
 it('rejects invalid stage arguments, unknown tools, and aborted signals', async (): Promise<void> => {
-  const catalog = new PipeToolRegistry([pipeFixtureSupport.plainTool]);
-  const runner = new SequentialPipeStagesRunner(catalog);
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
-    await expect(runner.run(
+    await expect(plainRunner.run(
       ctx,
       [{ args: { bad: true }, tool: 'plain' }],
       NO_VALUE,
     ))
       .rejects.toMatchObject({ code: 'invalid' });
-    await expect(runner.run(
+    await expect(plainRunner.run(
       ctx,
       [{ tool: 'missing' }],
       NO_VALUE,
@@ -142,7 +150,7 @@ it('rejects invalid stage arguments, unknown tools, and aborted signals', async 
       ...ctx,
       signal: AbortSignal.abort(),
     };
-    await expect(runner.run(
+    await expect(plainRunner.run(
       aborted,
       [{ tool: 'plain' }],
       NO_VALUE,

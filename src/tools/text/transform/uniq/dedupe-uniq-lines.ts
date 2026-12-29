@@ -7,6 +7,7 @@ import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { Input as UniqInput } from '@/tools/text/transform/uniq/input.js';
 
 const FIELD_SEPARATOR: RegExp = /\s+/u;
+
 const REPEATED_MINIMUM_COUNT = 2;
 
 /** Mutable row state while deduplicating adjacent uniq lines. */
@@ -29,6 +30,7 @@ export class DedupeUniqLines {
     stream: Ro<AsyncIterable<TextLine>>,
   ): Promise<string[]> {
     const output: string[] = [];
+
     const state: UniqLineState = {
       count: CollectionSizes.empty,
       first: '',

@@ -26,13 +26,17 @@ const withProc = async function withProc(
     const byPid: ReadonlyMap<number, Ro<ProcSeed>> = new Map(
       config.processes.map((seed: Ro<ProcSeed>): [number, Ro<ProcSeed>] => [seed.pid, seed]),
     );
+
     const overrides: Readonly<Record<string, unknown>> = procRuntimeSupport.makeOverrides(
       fixture.runtime,
       config,
       byPid,
     );
+
     const runtime: Ro<Runtime> = runtimeOverrideSupport.overrideRuntime(fixture.runtime, overrides);
+
     const permission: RecordingPermissionGate = new RecordingPermissionGate();
+
     const ctx: RunContext = runContextSupport.create({
       permission,
       runtime,

@@ -71,6 +71,7 @@ export class Handler implements ToolHandler<DiffInput> {
       return this.formatter.result(false, `Files ${input.left} and ${input.right} differ\n`);
     }
     const oldText: string = leftData.toString('utf8');
+
     const newText: string = rightData.toString('utf8');
     if (this.differ.normalize(oldText, input) === this.differ.normalize(newText, input)) {
       return this.formatter.result(true);
@@ -94,6 +95,7 @@ export class Handler implements ToolHandler<DiffInput> {
       input,
       targets,
     } = request;
+
     const [leftData, rightData]: [Buffer, Buffer] = await this.calls.run(
       async (): Promise<[Buffer, Buffer]> => [
         await ctx.runtime.fs.readFile(targets.left.full),
@@ -112,9 +114,13 @@ export class Handler implements ToolHandler<DiffInput> {
 
   private async resolveOperands(ctx: Ro<RunContext>, input: Ro<DiffInput>): Promise<DiffTargets> {
     const left = await ctx.sandbox.resolveFollow(input.left);
+
     const right = await ctx.sandbox.resolveFollow(input.right);
+
     const leftStats = await ctx.sandbox.lstat(left.full, input.left);
+
     const rightStats = await ctx.sandbox.lstat(right.full, input.right);
+
     const entries: PermissionEntry[] = [
       {
         boundary: ctx.sandbox.boundaryFor(left.full, this.formatter.boundaryKind(leftStats)),

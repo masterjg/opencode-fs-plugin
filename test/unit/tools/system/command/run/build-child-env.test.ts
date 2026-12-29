@@ -6,10 +6,15 @@ import { CreateAbortWatch } from '@/tools/system/command/guards/create-abort-wat
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 
 const ABORT_CALLBACK_INCREMENT = 1;
+
 const CALLBACK_INCREMENT = 1;
+
 const NO_ABORT_CALLBACK_COUNT = 0;
+
 const NO_CALLBACK_COUNT = 0;
+
 const SINGLE_ABORT_CALLBACK_COUNT = 1;
+
 const TIMEOUT_MS = 1_000;
 
 it('builds child environments with PATH and merged overlays', async (): Promise<void> => {
@@ -22,6 +27,7 @@ it('builds child environments with PATH and merged overlays', async (): Promise<
       tempDir: '/tmp/temp',
       timeoutMs: TIMEOUT_MS,
     });
+
     const actual = new BuildChildEnv().build({ ctx, input });
     expect(actual).toEqual(commandFixtures.env([
       ['CALL', 'call'],
@@ -47,6 +53,7 @@ it('builds child environments without PATH entries', async (): Promise<void> => 
         timeoutMs: TIMEOUT_MS,
       }),
     };
+
     const expected = commandFixtures.env([
       ['PATH', ''],
       ['PLUGIN', 'plugin'],

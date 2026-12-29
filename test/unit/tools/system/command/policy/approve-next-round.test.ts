@@ -13,10 +13,15 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { UnapprovedPathFinder } from '@/tools/system/command/approval/unapproved-path-finder.js';
 
 const FIRST_ROUND_CALL_COUNT = 1;
+
 const FIRST_ROUND_LIMIT = 1;
+
 const INITIAL_ROUND_CALL_COUNT = 0;
+
 const MAX_APPROVAL_ROUNDS = 12;
+
 const ROUND_CALL_INCREMENT = 1;
+
 const SECOND_ROUND_CALL_COUNT = 2;
 
 const base: CagedInput = commandFixtures.cagedInput();
@@ -49,6 +54,7 @@ const simpleExecutor = (attempt: NetworkAttempt): AttemptExecutor => ({
 it('approves denied paths and reruns until no new approvals are found', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const first = attemptOf(commandFixtures.outcome());
+
     const second = attemptOf(commandFixtures.outcome());
     let roundCalls = INITIAL_ROUND_CALL_COUNT;
     const finder: UnapprovedPathFinder = {
@@ -57,13 +63,17 @@ it('approves denied paths and reruns until no new approvals are found', async ()
         return roundCalls === FIRST_ROUND_CALL_COUNT ? ['/denied'] : [];
       },
     };
+
     const executor = simpleExecutor(second);
+
     const network = commandFixtures.approvals();
+
     const round = new ApproveNextRound(
       deniedApprover,
       executor,
       finder,
     );
+
     const result = await round.approve(
       ctx,
       base,
@@ -80,15 +90,19 @@ it('approves denied paths and reruns until no new approvals are found', async ()
 it('stops after twelve approval rounds even when paths were added', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const attempt = attemptOf(commandFixtures.outcome());
+
     const finder: UnapprovedPathFinder = {
       find: (): string[] => ['/denied'],
     };
+
     const network = commandFixtures.approvals();
+
     const round = new ApproveNextRound(
       deniedApprover,
       simpleExecutor(attempt),
       finder,
     );
+
     const result = await round.approve(
       ctx,
       base,

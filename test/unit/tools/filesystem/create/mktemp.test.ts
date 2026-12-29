@@ -5,7 +5,9 @@ import { MktempTool } from '@/tools/filesystem/create/mktemp-tool.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const PRIVATE_FILE_MODE = 0o600;
+
 const PRIVATE_DIRECTORY_MODE = 0o700;
+
 const PERMISSION_BITS_MODULUS = 4096;
 
 it('exposes mktemp tool metadata and schema', (): void => {
@@ -20,6 +22,7 @@ it('exposes mktemp tool metadata and schema', (): void => {
 it('creates a unique file in tmpdir with a trusted permission', async (): Promise<void> => {
   await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
     const result = await mktempSupport.invoke(fixture, {});
+
     const candidate: string = mktempSupport.text(result).trimEnd();
     expect(mktempSupport.text(result)).toBe(`${candidate}\n`);
     expect(result.metadata).toEqual({ directory: false, path: candidate });
@@ -38,6 +41,7 @@ it('creates a directory with a template prefix and suffix', async (): Promise<vo
       suffix: '.d',
       template: 'work.XXXX',
     });
+
     const candidate: string = mktempSupport.text(result).trimEnd();
     expect(result.metadata).toEqual({ directory: true, path: candidate });
     expect(path.basename(candidate)).toMatch(/^work\.[0-9a-f]{4}\.d$/u);
@@ -51,7 +55,9 @@ it('uses an existing tmpdir and asserts its wildcard resource', async (): Promis
   await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
     await fixture.runtime.fs.mkdir(path.join(fixture.root, 'sub'), { recursive: true });
     const result = await mktempSupport.invoke(fixture, { tmpdir: 'sub' });
+
     const candidate: string = mktempSupport.text(result).trimEnd();
+
     const dir: string = path.join(fixture.root, 'sub');
     expect(path.dirname(candidate)).toBe(dir);
     expect(fixture.permission.trusted).toEqual([]);

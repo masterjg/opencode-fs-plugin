@@ -1,12 +1,21 @@
 const HOURS_PER_DAY = 24;
+
 const MILLISECONDS_PER_DAY = 86_400_000;
+
 const MILLISECONDS_PER_HOUR = 3_600_000;
+
 const MILLISECONDS_PER_MINUTE = 60_000;
+
 const MILLISECONDS_PER_SECOND = 1_000;
+
 const MINUTES_PER_HOUR = 60;
+
 const MONTHS_PER_YEAR = 12;
+
 const SECONDS_PER_DAY = 86_400;
+
 const SECONDS_PER_HOUR = 3_600;
+
 const SECONDS_PER_MINUTE = 60;
 
 /** Time and calendar unit conversions. */

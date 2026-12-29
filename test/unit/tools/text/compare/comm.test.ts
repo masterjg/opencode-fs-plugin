@@ -6,10 +6,12 @@ import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-r
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const MERGED_LINE_COUNT = 3;
+
 const REQUESTED_PATH_COUNT = 2;
 
 it('merges comm columns with default and custom suppression options', (): void => {
   const merger = new CompareCommLines();
+
   const rows = { left: ['a', 'c'], right: ['b', 'c'] };
   expect(merger.merge(rows, {})).toEqual([
     'a',
@@ -35,6 +37,7 @@ it('merges comm files and authorizes both paths', async (): Promise<void> => {
     await fixture.write('left.txt', 'a\nc\n');
     await fixture.write('right.txt', 'b\nc\n');
     const tool = new CommTool();
+
     const result = await textToolSupport.run(tool, ctx, {
       left: 'left.txt',
       right: 'right.txt',

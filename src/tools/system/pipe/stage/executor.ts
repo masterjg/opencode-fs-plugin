@@ -55,15 +55,19 @@ export class Executor {
   ): Promise<PipeStageOutcome> {
     this.aborts.check(ctx.signal);
     const tool: Ro<AnyTool> = this.resolver.resolve(this.catalog, stage.tool);
+
     const parsed: never = this.parser.parse<never>(
       tool.schema,
       stage.args ?? {},
       `${stage.tool} arguments`,
     );
+
     const io = typeof data === 'undefined'
       ? { piped: true }
       : { piped: true, stdin: this.reader.singleChunk(data) };
+
     const stageContext: Ro<RunContext> = Executor.stageContext(ctx, tool);
+
     const result: ToolResult = await tool.run(
       stageContext,
       parsed,

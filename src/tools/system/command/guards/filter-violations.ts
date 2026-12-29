@@ -2,8 +2,11 @@ import type { Violation as CommandViolation } from '@/tools/system/command/guard
 import type { Ro } from '@/core/readonly/ro.js';
 
 const ABSOLUTE_PREFIX = '/';
+
 const NETWORK_OPERATION = 'network-outbound';
+
 const WRITE_KIND = 'write';
+
 const INET_TARGET: RegExp = /AF_INET|AF_INET6/u;
 
 /** Keeps write path and network violations relevant to command reporting. */

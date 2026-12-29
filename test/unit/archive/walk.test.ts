@@ -12,7 +12,9 @@ import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 const PERMISSION_REQUEST_COUNT = 3;
+
 const ROOT_BOUNDARY_INDEX = 2;
+
 const SERIAL_CONCURRENCY = 1;
 
 const sourceMember = async (
@@ -28,10 +30,12 @@ it('walks archive members with bounded concurrency', async (): Promise<void> => 
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await archiveToolSupport.seedWalk(fixture);
     const walker = new ConcurrentArchiveMemberWalker(fixture.runtime);
+
     const all = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
       concurrency: SERIAL_CONCURRENCY,
       signal: fixture.ctx.signal,
     });
+
     const names = all.map((entry: Ro<SourceMember>): string => entry.name);
     expect(names).toEqual(expect.arrayContaining([
       'top/a.txt',
@@ -51,6 +55,7 @@ it('filters walked archive members', async (): Promise<void> => {
         && !member.endsWith('b.txt'),
       signal: fixture.ctx.signal,
     });
+
     const names = filtered.map((entry: Ro<SourceMember>): string => entry.name);
     expect(names).not.toContain('top/sub/b.txt');
   });
@@ -63,7 +68,9 @@ it('checks source permissions with archive boundaries', async (): Promise<void> 
       await sourceMember(fixture, 'walk'),
       await sourceMember(fixture, 'walk/a.txt'),
     ];
+
     const archive = await fixture.sandbox.resolveForWrite('out.tar');
+
     const checker = new SourceArchivePermissionChecker();
     await checker.check(
       fixture.ctx,
@@ -71,6 +78,7 @@ it('checks source permissions with archive boundaries', async (): Promise<void> 
       archive,
     );
     const { requests } = fixture.permission;
+
     const last = requests.at(SequenceIndexes.previous) ?? [];
     expect(last).toHaveLength(PERMISSION_REQUEST_COUNT);
     expect(last.at(SequenceIndexes.first)?.boundary).toBe(path.join(fixture.root, 'walk'));

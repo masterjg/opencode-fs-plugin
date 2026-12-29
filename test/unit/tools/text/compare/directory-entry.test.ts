@@ -10,7 +10,9 @@ it('collects directory names with and without excludes', async (): Promise<void>
     await fixture.write('left/skip.txt', 's');
     await fixture.write('right/b.txt', 'b');
     const entries = new DiffDirectoryEntry();
+
     const dirs = [`${fixture.root}/left`, `${fixture.root}/right`];
+
     const filtered = await entries.collectNames(
       ctx,
       {
@@ -36,6 +38,7 @@ it('collects directory names with and without excludes', async (): Promise<void>
 
 it('builds missing entries for both directory sides', (): void => {
   const entries = new DiffDirectoryEntry();
+
   const pair = { left: 'L', right: 'R' };
   expect(entries.missingItem(
     pair,

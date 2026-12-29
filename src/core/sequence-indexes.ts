@@ -1,6 +1,9 @@
 const FIRST = 0;
+
 const NEXT = 1;
+
 const NOT_FOUND = -1;
+
 const PREVIOUS = -1;
 
 /** Reusable positions and offsets for sequence algorithms. */

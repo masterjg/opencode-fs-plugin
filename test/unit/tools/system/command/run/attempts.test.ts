@@ -8,6 +8,7 @@ import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/a
 import { Attempts as RunAttempts } from '@/tools/system/command/run/attempts.js';
 
 const APPROVER_ARGUMENT_COUNT = 5;
+
 const EXECUTOR_ARGUMENT_COUNT = 3;
 
 const base: CagedInput = commandFixtures.cagedInput();
@@ -20,7 +21,9 @@ const attemptOf = (): NetworkAttempt => ({
 it('runs the initial attempt and hands it to the round approver', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const final = attemptOf();
+
     const calls: string[] = [];
+
     const executor: AttemptExecutor = {
       execute: async (...args: readonly unknown[]): Promise<NetworkAttempt> => {
         await Promise.resolve();
@@ -29,6 +32,7 @@ it('runs the initial attempt and hands it to the round approver', async (): Prom
         return attemptOf();
       },
     };
+
     const approver: AttemptApprover = {
       approve: async (...args: readonly unknown[]): Promise<NetworkAttempt> => {
         await Promise.resolve();
@@ -37,7 +41,9 @@ it('runs the initial attempt and hands it to the round approver', async (): Prom
         return final;
       },
     };
+
     const network = commandFixtures.approvals();
+
     const result = await new RunAttempts(executor, approver).run(
       ctx,
       base,

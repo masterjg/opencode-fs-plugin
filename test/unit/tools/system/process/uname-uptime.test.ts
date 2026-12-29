@@ -14,16 +14,27 @@ import type { Reader as UptimeReader } from '@/tools/system/uptime/reader.js';
 import { UptimeTool } from '@/tools/system/uptime-tool.js';
 
 const FIRST_LOAD_AVERAGE = 1;
+
 const SECOND_LOAD_AVERAGE = 2;
+
 const THIRD_LOAD_AVERAGE = 3;
+
 const LOAD_AVERAGE_COUNT = 3;
+
 const PLURAL_UNIT_COUNT = 2;
+
 const MINUTE = TimeUnits.secondsPerMinute;
+
 const HOUR = TimeUnits.secondsPerHour;
+
 const DAY = TimeUnits.secondsPerDay;
+
 const TWO_DAYS = PLURAL_UNIT_COUNT * DAY;
+
 const TWO_HOURS = PLURAL_UNIT_COUNT * HOUR;
+
 const TWO_MINUTES = PLURAL_UNIT_COUNT * MINUTE;
+
 const UNAME: UnameInfo = {
   kernel: 'Linux',
   machine: 'x86_64',
@@ -31,12 +42,15 @@ const UNAME: UnameInfo = {
   release: '6.0',
   version: '#1',
 };
+
 const LOAD: readonly number[] = [
   FIRST_LOAD_AVERAGE,
   SECOND_LOAD_AVERAGE,
   THIRD_LOAD_AVERAGE,
 ];
+
 const UNAME_READER: UnameReader = { read: (): UnameInfo => UNAME };
+
 const PRETTY_CASES: readonly (readonly [number, string])[] = [
   [MINUTE, 'up 1 minute'],
   [HOUR + MINUTE, 'up 1 hour, 1 minute'],
@@ -96,7 +110,9 @@ it('exposes uname tool metadata and runs with the default reader', async (): Pro
 it('runs uptime default, load averages, and pretty durations', async (): Promise<void> => {
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const reader: UptimeReader = { read: (): UptimeMetrics => ({ load: LOAD, seconds: MINUTE }) };
+
     const handler = new UptimeHandler(reader);
+
     const plain = await handler.execute(fixture.ctx, {});
     expect(curlSystemSupport.text(plain)).toBe('60.00 seconds\n');
     expect(plain.metadata).toEqual({ load: LOAD, seconds: MINUTE });
@@ -112,6 +128,7 @@ it('covers plural duration branches and uptime tool defaults', async (): Promise
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     await Promise.all(PRETTY_CASES.map(async ([seconds, expected]): Promise<void> => {
       const reader: UptimeReader = { read: (): UptimeMetrics => ({ load: LOAD, seconds }) };
+
       const result = await new UptimeHandler(reader).execute(fixture.ctx, { pretty: true });
       expect(curlSystemSupport.text(result)).toBe(`${expected}\n`);
     }));

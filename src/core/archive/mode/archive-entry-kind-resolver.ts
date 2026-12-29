@@ -2,7 +2,9 @@ import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 
 const DIRECTORY_FILE_TYPE = 0o040000;
+
 const FILE_TYPE_MASK = 0o170000;
+
 const SYMLINK_FILE_TYPE = 0o120000;
 
 /** Resolves archive entry kinds from POSIX file-type mode bits. */

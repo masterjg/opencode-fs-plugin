@@ -1,7 +1,11 @@
 const BYTES_PER_GIBIBYTE = 1_073_741_824;
+
 const BYTES_PER_KIBIBYTE = 1_024;
+
 const BYTES_PER_MEBIBYTE = 1_048_576;
+
 const BYTES_PER_PEBIBYTE = 1_125_899_906_842_624;
+
 const BYTES_PER_TEBIBYTE = 1_099_511_627_776;
 
 /** Binary byte-size units. */

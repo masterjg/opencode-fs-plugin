@@ -35,6 +35,7 @@ export class BoundedDirectoryCopier {
     const entries: string[] = await request.limit.run(
       async (): Promise<string[]> => await this.readEntries(request.src),
     );
+
     const copied: number = await this.copyEntries(request, entries);
     if (request.options.preserve ?? false) {
       await this.dependencies.preserver.preserve(
@@ -53,6 +54,7 @@ export class BoundedDirectoryCopier {
     const controller: BoundedConcurrencyController = new BoundedConcurrencyController(
       Math.max(CollectionSizes.single, request.options.concurrency),
     );
+
     const results: number[] = await controller.map({
       items: entries,
       mapper: async (name: string): Promise<number> => await request.copier.copyTree(

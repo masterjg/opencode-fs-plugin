@@ -10,6 +10,7 @@ type FixtureParameterPosition = 0;
 type RunParameterPosition = 0;
 
 const OLD_EPOCH_MS = 1_000_000;
+
 const NEW_EPOCH_MS = 2_000_000;
 
 interface UpdatePairOptions {
@@ -40,6 +41,7 @@ const seedUpdatePair = async (
   options: Ro<UpdatePairOptions>,
 ): Promise<void> => {
   const oldDate = new Date(OLD_EPOCH_MS);
+
   const newDate = new Date(NEW_EPOCH_MS);
   await fixture.write('alpha.txt', 'alpha');
   await fixture.write(options.destination, 'old-content');

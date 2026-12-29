@@ -1,6 +1,7 @@
 import type { Algorithm as HashAlgorithm } from '@/tools/filesystem/inspect/hash/algorithm.js';
 
 const ASSIGNMENT = ' = ';
+
 const SEPARATOR = '  ';
 
 /** Formats checksum output lines for files and standard input. */

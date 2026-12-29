@@ -3,10 +3,15 @@ import { NumberRadices } from '@/core/number-radices.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const CAPTURE_GROUP_INDEX = 1;
+
 const ESCAPED_OCTAL_PATTERN: RegExp = /\\(?<octal>[0-7]{3})/gu;
+
 const FS_TYPE_FIELD_OFFSET = 1;
+
 const OPTIONS_FIELD = 5;
+
 const SOURCE_FIELD_OFFSET = 2;
+
 const TARGET_FIELD = 4;
 
 /** Parser for mountinfo rows with octal-escaped target and source paths. */
@@ -17,6 +22,7 @@ export class LineParser {
 
   public parse(line: string): MountInfo {
     const fields: string[] = line.split(' ');
+
     const separator: number = fields.indexOf('-');
     return {
       fsType: String(fields[separator + FS_TYPE_FIELD_OFFSET]),

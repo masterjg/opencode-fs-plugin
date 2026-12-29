@@ -15,6 +15,7 @@ export class StreamTextInputReader extends CollectingTextInputReader implements 
       paths,
       stdin,
     );
+
     const stream = this.reader.lines(opened.stream);
     return {
       stream,

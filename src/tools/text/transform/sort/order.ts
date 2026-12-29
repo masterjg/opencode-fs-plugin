@@ -44,6 +44,7 @@ export class Order {
         keys,
       ) > EQUAL_ORDER) {
         const line: number = index + SequenceIndexes.next;
+
         const message: string = input.checkQuiet ?? false ? '' : `sort: disorder at line ${String(line)}\n`;
         return this.results.text(message, {
           checked: false,

@@ -16,7 +16,9 @@ export class WorkingDirectory {
 
   public async resolve(ctx: Ro<RunContext>, input: Ro<CommandInput>): Promise<ResolvedTarget> {
     const requested: string = input.cwd ?? '.';
+
     const cwdTarget: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+
     const cwdStats: Stats = await ctx.sandbox.stat(cwdTarget.full, requested);
     if (!cwdStats.isDirectory()) {
       throw new FsError(`cwd is not a directory: "${requested}"`, 'not-directory');

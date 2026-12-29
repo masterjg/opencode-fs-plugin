@@ -7,12 +7,19 @@ import { RedirectStatusRange } from '@/tools/system/shared/redirect-status-range
 import type { Ro } from '@/core/readonly/ro.js';
 
 const GET_METHOD = 'GET';
+
 const HEAD_METHOD = 'HEAD';
+
 const HTTP_FOUND = 302;
+
 const HTTP_MOVED_PERMANENTLY = 301;
+
 const HTTP_PROTOCOL = 'http:';
+
 const HTTPS_PROTOCOL = 'https:';
+
 const POST_METHOD = 'POST';
+
 const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
   'accept',
   'accept-language',

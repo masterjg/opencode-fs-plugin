@@ -3,6 +3,7 @@ import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpat
 import { NO_VALUE } from '@/core/no-value.js';
 
 const PARENT_SEGMENT = '..';
+
 const EMPTY = '';
 
 /** Resolves stable archive names for requested source paths. */
@@ -28,6 +29,7 @@ export class RelativeArchiveSourceNamer {
       }
     } else {
       const normalized: string = path.normalize(requested);
+
       const parts: readonly string[] = normalized.split(path.sep);
       if (!path.isAbsolute(normalized) && !parts.includes(this.parentSegment)) {
         return normalized;

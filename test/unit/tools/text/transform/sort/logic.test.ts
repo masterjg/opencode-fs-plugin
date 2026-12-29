@@ -1,17 +1,24 @@
 import { expect, it } from 'vitest';
-import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import { CompareSortValues } from '@/tools/text/transform/sort/values/compare-sort-values.js';
 import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
 import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
 
 const END_SORT_CHAR = 4;
+
 const EQUAL_COMPARISON_RESULT = 0;
+
 const FIRST_SORT_FIELD = 1;
+
 const INVALID_KEY = 'bad';
+
 const SECOND_SORT_CHAR = 2;
+
 const SECOND_SORT_FIELD = 2;
+
 const THIRD_SORT_FIELD = 3;
+
 const values = new CompareSortValues();
 
 /** Builds a comparator for the given sort input and key spec. */

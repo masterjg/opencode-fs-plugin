@@ -63,6 +63,7 @@ export class BodyReader {
 
   public async collect(request: Ro<CurlBodyReadRequest>): Promise<CurlCollectedBody> {
     const state: CurlBodyAccumulator = new CurlBodyAccumulator(request.checksum);
+
     const body: Buffer = await this.reader.collect(
       BodyReader.digestingChunks(request, state),
     );

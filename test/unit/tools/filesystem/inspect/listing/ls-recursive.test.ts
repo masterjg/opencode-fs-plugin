@@ -8,6 +8,7 @@ it('lists subdirectories recursively with requested path headers', async (): Pro
     await fixture.write('tree/sub/leaf', 'l');
     await fixture.write('tree/top', 't');
     const tool = new LsTool();
+
     const tree = lsSupport.text(await fixture.run(tool, { paths: ['tree'], recursive: true }));
     expect(tree).toContain('tree:');
     expect(tree).toContain('tree/sub:');
@@ -28,6 +29,7 @@ it('skips dot entries while recursing with all', async (): Promise<void> => {
       paths: ['tree'],
       recursive: true,
     });
+
     const lines = lsSupport.text(result).split('\n');
     expect(lines).toContain('tree/sub:');
     expect(lines).toContain('leaf');

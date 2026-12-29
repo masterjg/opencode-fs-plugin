@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import { CompareSortValues } from '@/tools/text/transform/sort/values/compare-sort-values.js';
 import type { Entry as LsEntry } from '@/tools/filesystem/inspect/ls/entry/entry.js';
 import type { Options as LsOptions } from '@/tools/filesystem/inspect/ls/options.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -33,6 +33,7 @@ export class Sorter {
   /** Returns entries sorted according to the active ls ordering flags. */
   public sort(entries: readonly Ro<LsEntry>[], options: Ro<LsOptions>): LsEntry[] {
     const sortBy: LsSortKey = options.sortBy ?? 'name';
+
     const sorted: LsEntry[] = [...entries];
     if (Sorter.needsSorting(options, sortBy)) {
       sorted.sort(this.sortComparator(options, sortBy));

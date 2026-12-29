@@ -16,7 +16,9 @@ export class FileOwnerChanger extends RuntimeService {
   ): Promise<void> {
     try {
       const stats = await this.runtime.fs.lstat(entry.full);
+
       const nextUid: number = ownership.uid ?? stats.uid;
+
       const nextGid: number = ownership.gid ?? stats.gid;
       if (noDereference) {
         await this.runtime.fs.lchown(

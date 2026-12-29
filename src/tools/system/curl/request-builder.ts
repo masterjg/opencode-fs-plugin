@@ -5,9 +5,13 @@ import { FsError } from '@/core/errors/fs-error.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const BODY_FIELD = 'body';
+
 const CONTENT_TYPE = 'content-type';
+
 const GET_METHOD = 'GET';
+
 const HEAD_METHOD = 'HEAD';
+
 const JSON_FIELD = 'json';
 
 /** Validates curl input and builds the outgoing request description. */
@@ -24,6 +28,7 @@ export class RequestBuilder {
 
   public prepare(input: Ro<CurlInput>): CurlRequest {
     const method: CurlMethod = this.methodFor(input);
+
     const headers: Record<string, string> = { ...input.headers };
     if (typeof input.json === 'undefined') {
       return {

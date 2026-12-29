@@ -3,7 +3,9 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { SignedExpression } from '@/tools/search/find/expressions/signed-expression.js';
 
 const EXACT_SIGN = 0;
+
 const NEGATIVE_SIGN = -1;
+
 const POSITIVE_SIGN = 1;
 
 /** Compares numeric values against GNU `+N`, `-N`, and exact `N` expressions. */
@@ -36,6 +38,7 @@ export class SignedNumberMatcher {
     whole: boolean,
   ): boolean {
     const value: number = whole ? Math.floor(actual) : actual;
+
     const parsed: Ro<SignedExpression> = this.split(expression);
     return this.compare(
       value,

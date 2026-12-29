@@ -3,7 +3,9 @@ import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js'
 import type { Ro } from '@/core/readonly/ro.js';
 
 const BLOCK_NAME = 'block special file';
+
 const CHARACTER_NAME = 'character special file';
+
 const UNKNOWN_NAME = 'unknown';
 
 /** Node stat predicate resolver producing GNU-style type names. */

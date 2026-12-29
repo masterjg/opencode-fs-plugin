@@ -6,6 +6,7 @@ export class AdmissionGate {
 
   public async run<T>(task: () => Promise<T>): Promise<T> {
     const gate: PromiseWithResolvers<undefined> = Promise.withResolvers<undefined>();
+
     const previous: Promise<void> = this.pending;
     this.pending = gate.promise;
     await previous;

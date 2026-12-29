@@ -1,5 +1,6 @@
 
 const MINIMUM_WRAPPING_WIDTH = 0;
+
 const NEWLINE = '\n';
 
 /** Wraps encoded base64 text at the requested line width. */

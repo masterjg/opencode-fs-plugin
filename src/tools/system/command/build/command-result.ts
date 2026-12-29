@@ -54,7 +54,9 @@ export class CommandResult implements CommandResultBuilder {
 
   public build(report: Ro<CommandReport>): BaseCommandResult {
     const outcome: Ro<ExecOutcome> = report.attempt.outcome;
+
     const sandboxBlocked: boolean = this.builders.blocked.blocked(outcome);
+
     const metadata: CommandMetadata = this.builders.metadata.build(
       report,
       outcome,

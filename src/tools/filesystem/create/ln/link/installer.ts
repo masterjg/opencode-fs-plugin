@@ -39,6 +39,7 @@ export class Installer extends RuntimeService {
       joinInto,
       sourcePaths,
     } = request;
+
     const created: string[] = [];
     await ctx.tasks.eachSequential(sourcePaths, async (requested: string): Promise<void> => {
       const link: string = this.resolver.linkPathFor(
@@ -64,13 +65,16 @@ export class Installer extends RuntimeService {
     input: Ro<LnInput>,
   ): Promise<void> {
     const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
+
     const entry: PermissionEntry = Installer.permissionEntry(ctx, linkTarget);
+
     const source: LinkSource = await this.resolver.sourceFor(
       ctx,
       requested,
       linkTarget.full,
       input,
     );
+
     const entries: PermissionEntry[] = [entry, ...source.entries];
     await ctx.permission.assert(entries);
     if (input.force ?? false) {

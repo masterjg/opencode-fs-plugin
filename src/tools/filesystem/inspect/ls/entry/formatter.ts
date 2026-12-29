@@ -14,6 +14,7 @@ import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-stri
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const LINK_COUNT_WIDTH = 2;
+
 const SIZE_COLUMN_WIDTH = 8;
 
 /** Formats ls entries in short or long form with classified names and owner columns. */
@@ -33,6 +34,7 @@ export class Formatter {
   /** Creates a formatter backed by the runtime. */
   public constructor(runtime: Ro<Runtime>) {
     const codec: PosixFileModeCodec = new PosixFileModeCodec(runtime);
+
     const text: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
     this.modeFormatter = new StatModeStringFormatter(codec, this.numbers);
     this.owner = new LsOwnerFormatter(

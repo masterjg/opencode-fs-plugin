@@ -2,12 +2,19 @@ import { expect, it } from 'vitest';
 import { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
 
 const EQUAL_COMPARISON_RESULT = 0;
+
 const FIRST_SORT_FIELD = 1;
+
 const RANGE_END_CHAR = 3;
+
 const RANGE_END_FIELD = 3;
+
 const RANGE_START_CHAR = 2;
+
 const RANGE_START_FIELD = 2;
+
 const SAMPLE_COMPARISON_RESULT = 3;
+
 const SECOND_SORT_FIELD = 2;
 
 it('applies reverse, stable, and whole-line comparisons', (): void => {
@@ -42,6 +49,7 @@ it('extracts default and field sort keys', (): void => {
 
 it('extracts key ranges with character, blank, and separator rules', (): void => {
   const comparator = new SortComparator();
+
   const blankSpec = { modifiers: new Set(['b']), startField: FIRST_SORT_FIELD };
   expect(comparator.keyText(
     '  a b',

@@ -6,13 +6,21 @@ import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
 import type { ParallelMapRequest } from '@/core/runtime/concurrency/parallel-map-request.js';
 
 const PAIR_CONCURRENCY_LIMIT = 2;
+
 const SINGLE_CONCURRENCY_LIMIT = 1;
+
 const INVALID_ZERO_CONCURRENCY = 0;
+
 const TASK_COUNT_STEP = 1;
+
 const WEIGHT_FACTOR = 10;
+
 const FIRST_ITEM_VALUE = 1;
+
 const SECOND_ITEM_VALUE = 2;
+
 const THIRD_ITEM_VALUE = 3;
+
 const FOURTH_ITEM_VALUE = 4;
 
 it('runs sequential visitors in order and returns limiters', async (): Promise<void> => {
@@ -35,6 +43,7 @@ it('runs sequential visitors in order and returns limiters', async (): Promise<v
 
 it('maps items with bounded concurrency while preserving order', async (): Promise<void> => {
   const controller = new BoundedConcurrencyController(PAIR_CONCURRENCY_LIMIT);
+
   const items: readonly number[] = [
     FIRST_ITEM_VALUE,
     SECOND_ITEM_VALUE,
@@ -53,6 +62,7 @@ it('maps items with bounded concurrency while preserving order', async (): Promi
       return item * item;
     },
   };
+
   const results: number[] = await controller.map(request);
   expect(results).toEqual(items.map((item: number): number => item * item));
   expect(peak).toBe(PAIR_CONCURRENCY_LIMIT);
@@ -60,6 +70,7 @@ it('maps items with bounded concurrency while preserving order', async (): Promi
 
 it('rejects when an operation is interrupted', async (): Promise<void> => {
   const controller = new BoundedConcurrencyController(SINGLE_CONCURRENCY_LIMIT);
+
   const aborted = new AbortController();
   aborted.abort();
   const mapper = async (item: number): Promise<number> => await Promise.resolve(item);

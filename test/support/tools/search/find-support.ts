@@ -146,6 +146,15 @@ const alphaStats = async function alphaStats(
   return await fixture.lstat('alpha.txt');
 };
 
+/** Runs a callback after seeding alpha.txt and reading its stats. */
+const withAlphaStats = async (
+  run: (stats: Ro<Stats>) => Promise<void> | void,
+): Promise<void> => {
+  await withFixture(async (fixture): Promise<void> => {
+    await run(await alphaStats(fixture));
+  });
+};
+
 /** Seeds alpha.txt with its filesystem type matcher. */
 const filesystemProbe = async function filesystemProbe(
   fixture: FindFixture,
@@ -155,7 +164,9 @@ const filesystemProbe = async function filesystemProbe(
   readonly value: string;
 }> {
   const stats: Stats = await alphaStats(fixture, 'x');
+
   const type = new MatchFindType(fixture.runtime);
+
   const value: string = await type.filesystemType('alpha', stats.dev);
   return {
     stats,
@@ -177,6 +188,7 @@ export const findSupport = {
   seedTree,
   setTime,
   text: toolInvoker.text,
+  withAlphaStats,
   withFixture,
   withSeededFixture,
 };

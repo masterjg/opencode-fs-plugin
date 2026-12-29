@@ -6,19 +6,30 @@ import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-r
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const BYTE_A = 0x41;
+
 const BYTE_LOW = 0x01;
+
 const BYTE_DEL = 0x7f;
+
 const BYTE_B = 0x42;
+
 const CLAMPED_SLICE_LENGTH = 4;
+
 const CLAMPED_SLICE_OFFSET = 3;
+
 const EXPECTED_DUMP_BYTE_COUNT = 2;
+
 const ROW_BYTE_WIDTH = 2;
+
 const SLICE_LENGTH = 2;
+
 const SLICE_OFFSET = 1;
+
 const START_OFFSET = 0;
 
 it('formats od rows with padding, offsets, and printable ASCII', (): void => {
   const dumper = new FormatOdDump();
+
   const lines = dumper.format(
     Buffer.from([
       BYTE_A,
@@ -62,6 +73,7 @@ it('dumps files with offsets, lengths, and clamped slices', async (): Promise<vo
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('data.bin', 'ABCDE');
     const tool = new OdTool();
+
     const sliced = await textToolSupport.run(tool, ctx, {
       length: SLICE_LENGTH,
       offset: SLICE_OFFSET,

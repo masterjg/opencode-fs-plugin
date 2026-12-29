@@ -7,8 +7,11 @@ import { PrepareCommand } from '@/tools/system/command/execution/prepare-command
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
 
 const ENV_FILE_INDEX = 2;
+
 const PREPARE_CONCURRENCY = 2;
+
 const PLUGIN_ENV = commandFixtures.env([['PLUGIN_VAR', 'plugin']]);
+
 const SYSTEM_PATH = commandFixtures.env([['PATH', '/usr/bin:/bin']]);
 
 it('tracks network assertions and external path approvals', async (): Promise<void> => {

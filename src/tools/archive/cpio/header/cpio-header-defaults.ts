@@ -1,4 +1,5 @@
 const ABSENT_MODE = 0;
+
 const ABSENT_OWNER_ID = 0;
 
 /** Numeric defaults for missing newc cpio header fields. */

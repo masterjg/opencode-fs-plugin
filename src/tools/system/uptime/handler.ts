@@ -11,6 +11,7 @@ import type { Metrics as UptimeMetrics } from '@/tools/system/uptime/metrics.js'
 import type { Reader as UptimeReader } from '@/tools/system/uptime/reader.js';
 
 const LOAD_DECIMAL_PLACES = 2;
+
 const SECONDS_DECIMAL_PLACES = 2;
 
 /** Executes the `uptime` tool against an injectable metrics reader. */
@@ -33,10 +34,15 @@ export class Handler implements ToolHandler<UptimeInput> {
 
   private static pretty(seconds: number): string {
     const days: number = Math.floor(seconds / TimeUnits.secondsPerDay);
+
     const dayRemainder: number = seconds % TimeUnits.secondsPerDay;
+
     const hours: number = Math.floor(dayRemainder / TimeUnits.secondsPerHour);
+
     const hourRemainder: number = seconds % TimeUnits.secondsPerHour;
+
     const minutes: number = Math.floor(hourRemainder / TimeUnits.secondsPerMinute);
+
     const parts: string[] = [];
     if (days > CollectionSizes.empty) {
       parts.push(Handler.plural(days, 'day'));
@@ -51,11 +57,15 @@ export class Handler implements ToolHandler<UptimeInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<UptimeInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const metrics: UptimeMetrics = this.reader.read();
+
     const pretty: boolean = input.pretty ?? false;
+
     const loadAverage: boolean = input.loadAverage ?? false;
+
     const base: string = pretty
       ? Handler.pretty(metrics.seconds)
       : `${metrics.seconds.toFixed(SECONDS_DECIMAL_PLACES)} seconds`;
+
     const load: string = loadAverage
       ? ` load average: ${Handler.formattedLoad(metrics.load)}`
       : '';

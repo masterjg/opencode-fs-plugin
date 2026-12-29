@@ -118,7 +118,9 @@ const fakeProcage = (options: Ro<FakeProcageOptions> = {}): {
   readonly calls: FakeCalls;
 } => {
   const calls = new FakeCalls();
+
   const policy: ProcagePolicy = makeFakePolicy(calls, options.withProxyError);
+
   const api: ProcageModule = {
     cage: makeFakeCageConstructor(calls, options.cageError),
     policy: makeFakePolicyApi(options, policy),

@@ -7,7 +7,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 
 const emptySchema = new TypeBoxSchemaBuilder().object({}, { additionalProperties: false });
+
 const results: BufferResultFactory = new BufferResultFactory();
+
 const IO_ARGUMENT_INDEX = 2;
 
 const makeTool = function makeTool(

@@ -4,17 +4,29 @@ import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const FSID_HIGH = 0xa47c23e9;
+
 const FSID_HIGH_WORD_OFFSET = 0;
+
 const FSID_LOW = 0x57fb14f2;
+
 const FSID_HEX = 'a47c23e957fb14f2';
+
 const FSID_OFFSET = 56;
+
 const FSID_WORD_SIZE = 4;
+
 const FSID_BYTES = 8;
+
 const SUCCESS = 0;
+
 const FAILURE = 1;
+
 const CSTRING_TYPE = 1;
+
 const I32_TYPE = 2;
+
 const PTR_TYPE = 3;
+
 const FFI_TYPES = {
   cstring: CSTRING_TYPE,
   i32: I32_TYPE,
@@ -114,6 +126,7 @@ it('returns undefined when the Bun FFI module or binding is invalid', (): void =
 
 it('falls back across both libc candidates when each binding is invalid', (): void => {
   const calls: string[] = [];
+
   const reader = makeReader((library: string): unknown => {
     calls.push(library);
     return NO_VALUE;

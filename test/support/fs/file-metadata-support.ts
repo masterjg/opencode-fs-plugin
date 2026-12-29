@@ -19,6 +19,7 @@ const createLoop = async (
   root: string,
 ): Promise<void> => {
   const first: string = path.join(root, 'a');
+
   const second: string = path.join(root, 'b');
   await link('a', second);
   await link('b', first);

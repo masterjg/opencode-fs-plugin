@@ -18,7 +18,9 @@ const invokeFixture = async (
     const effective: Ro<ToolExecutionContext> = typeof options.sessionID === 'undefined'
       ? context
       : { ...context, sessionID: options.sessionID };
+
     const target = typeof options.tool === 'undefined' ? fixture.tool : fixture[options.tool];
+
     const result: RenderedResult = await fixture.invoker.invoke(
       target,
       options.input,

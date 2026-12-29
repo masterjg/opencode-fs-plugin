@@ -4,6 +4,7 @@ import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-conv
 import type { Ro } from '@/core/readonly/ro.js';
 
 const EXECUTABLE_PERMISSION_MASK = 0o111;
+
 const NO_MODE_BITS = 0;
 
 /** Stat predicates and mode bits needed for ls classify indicators. */

@@ -13,8 +13,11 @@ const ASSEMBLED_LINE_COUNT = 2;
 
 it('maps decoded lines to single or multiple rendered rows', async (): Promise<void> => {
   const reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
+
   const mapper = new CollectingTextLineMapper();
+
   const input = reader.lines(reader.singleChunk(Buffer.from('a\nb')));
+
   const rows = await mapper.map(input, (line): string | readonly string[] => {
     if (line.text === 'a') {
       return ['x', 'y'];
@@ -36,6 +39,7 @@ it('checks selected true flags', (): void => {
 
 it('builds newline, joined, and block results', (): void => {
   const factory = new BufferResultFactory();
+
   const newline = new NewlineResultBuilder(factory).build(['a', 'b']);
   expect(newline.stdout.toString('utf8')).toBe('a\nb\n');
   expect(newline.metadata).toEqual({ lines: ASSEMBLED_LINE_COUNT });
@@ -48,7 +52,9 @@ it('builds newline, joined, and block results', (): void => {
 
 it('builds block results with defaults and empty rows', (): void => {
   const factory = new BufferResultFactory();
+
   const block = new BlockResultBuilder(factory);
+
   const content = block.build(['a', 'b']);
   expect(content.stdout.toString('utf8')).toBe('a\nb\n');
   expect(content.metadata).toEqual({ lines: ASSEMBLED_LINE_COUNT });

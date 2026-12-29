@@ -13,7 +13,6 @@ import type { ResolveOptions as SandboxResolveOptions } from '@/core/sandbox/wor
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 import type { WriteState } from '@/core/sandbox/lifecycle/write-state.js';
-
 const MAX_SYMLINK_HOPS = 40;
 
 /** Symlink-aware target resolver using injected path and metadata services. */
@@ -63,6 +62,7 @@ export class SymlinkAwareTargetResolver {
 
   public async resolveFollow(context: Ro<SandboxContext>, target: string): Promise<ResolvedTarget> {
     const abs: string = this.pathOps.absolute(context, target);
+
     const real: string = await this.metadata.read(
       async (pathTarget: string): Promise<string> => await context.runtime.fs.realpath(pathTarget),
       abs,
@@ -93,6 +93,7 @@ export class SymlinkAwareTargetResolver {
 
   public async resolveForWrite(context: Ro<SandboxContext>, target: string): Promise<ResolvedTarget> {
     const abs: string = this.pathOps.absolute(context, target);
+
     const state: WriteState = { ...context, target };
     return await this.resolveWriteStep(
       state,
@@ -103,11 +104,12 @@ export class SymlinkAwareTargetResolver {
 
   public async resolveParent(context: Ro<SandboxContext>, target: string): Promise<ResolvedTarget> {
     const abs: string = this.pathOps.absolute(context, target);
+
     const { real, tail }: ExistingAncestor = await this.ancestors.resolve(context, path.dirname(abs));
-    const parent: string = tail.length > CollectionSizes.empty ? path.join(real, ...tail) : real;
+
     return this.pathOps.resolvedTarget(
       context,
-      parent,
+      tail.length > CollectionSizes.empty ? path.join(real, ...tail) : real,
       target,
       real,
     );
@@ -135,7 +137,9 @@ export class SymlinkAwareTargetResolver {
   private async createTarget(context: Ro<SandboxContext>, target: string): Promise<ResolvedTarget> {
     this.pathOps.assertTarget(target);
     const abs: string = path.resolve(context.root, target);
+
     const { real, tail }: ExistingAncestor = await this.ancestors.resolve(context, path.dirname(abs));
+
     const full: string = path.join(
       real,
       ...tail,
@@ -184,6 +188,7 @@ export class SymlinkAwareTargetResolver {
       throw new FsError(`Too many symbolic links: "${state.target}".`, 'io');
     }
     const link: string = await this.readLinkTarget(state, node);
+
     const next: string = path.resolve(path.dirname(node), link);
     return await this.resolveWriteStep(
       state,

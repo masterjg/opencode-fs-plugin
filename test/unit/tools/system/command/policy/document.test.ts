@@ -12,6 +12,7 @@ import type { Document as ProcagePolicyDocument } from '@/tools/system/command/p
 import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 
 const NUMERIC_NET_MODE = 1;
+
 const ruleAdder = new AddRules(new AddRule());
 
 it('adds deduplicated access rules', (): void => {
@@ -101,6 +102,7 @@ it('exposes hard-deny waiver classes and probes bare names', (): void => {
 
 it('validates policy document structure', (): void => {
   const guard = new IsPolicyDocument();
+
   const valid: unknown = commandFixtures.policyDocument();
   expect(guard.isPolicyDocument(valid)).toBe(true);
   expect(guard.isPolicyDocument(null)).toBe(false);

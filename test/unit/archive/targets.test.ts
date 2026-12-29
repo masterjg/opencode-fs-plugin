@@ -11,9 +11,12 @@ import { SandboxArchiveRequestResolver } from '@/core/archive/extraction/sandbox
 import { SandboxArchiveTargetResolver } from '@/core/archive/extraction/sandbox-archive-target-resolver.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 
+const resolver = new SandboxArchiveTargetResolver();
+
+const planner = new SafeArchiveTargetPlanner();
+
 it('resolves normal archive targets and rejects type conflicts', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const resolver = new SandboxArchiveTargetResolver();
     const normal = await resolver.resolve(
       fixture.sandbox,
       fixture.root,
@@ -40,16 +43,17 @@ it('resolves normal archive targets and rejects type conflicts', async (): Promi
 
 it('rejects resolved targets outside the sandbox root', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const resolver = new SandboxArchiveTargetResolver();
     const escapeTarget: ResolvedTarget = {
       full: path.join(fixture.root, 'missing.txt'),
       outside: false,
       realAncestor: fixture.root,
       requested: 'missing.txt',
     };
+
     const proxy = sandboxOverrideSupport.override(fixture.sandbox, {
       resolveForCreate: async (): Promise<ResolvedTarget> => await Promise.resolve(escapeTarget),
     });
+
     const attempt = resolver.resolve(
       proxy,
       '/unrelated',
@@ -63,7 +67,6 @@ it('rejects resolved targets outside the sandbox root', async (): Promise<void> 
 
 it('rejects aborted target planning', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const planner = new SafeArchiveTargetPlanner();
     const abortedCtx = runContextSupport.aborted(fixture);
     await expect(planner.plan(
       abortedCtx,
@@ -77,7 +80,6 @@ it('rejects aborted target planning', async (): Promise<void> => {
 
 it('plans symlink targets and rejects unsafe link targets', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const planner = new SafeArchiveTargetPlanner();
     const symlink = await planner.plan(
       fixture.ctx,
       fixture.root,
@@ -98,7 +100,6 @@ it('plans symlink targets and rejects unsafe link targets', async (): Promise<vo
 
 it('plans plain file targets ignoring link targets', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
-    const planner = new SafeArchiveTargetPlanner();
     const target = await planner.plan(
       fixture.ctx,
       fixture.root,
@@ -114,6 +115,7 @@ it('resolves archive requests and enforces aborts', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha');
     const abortedCtx = runContextSupport.aborted(fixture);
+
     const requests = new SandboxArchiveRequestResolver();
     await expect(requests.resolve(abortedCtx, 'a.txt'))
       .rejects.toMatchObject({ code: 'interrupted' });
@@ -126,6 +128,7 @@ it('resolves target modes for create, list, and extract', async (): Promise<void
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha');
     const modes = new ArchiveTargetModeResolver();
+
     const created = await modes.resolve(fixture.ctx, { archive: 'new.bin', mode: 'create' });
     expect(created.full).toBe(path.join(fixture.root, 'new.bin'));
     const listed = await modes.resolve(fixture.ctx, { archive: 'a.txt', mode: 'list' });

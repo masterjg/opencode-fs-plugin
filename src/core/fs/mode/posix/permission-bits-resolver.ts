@@ -65,6 +65,7 @@ export class PermissionBitsResolver {
 
   private setidBits(who: string): number {
     const user: number = who === '' || who.includes('u') ? PermissionBits.setUserId : PermissionBits.none;
+
     const group: number = who === '' || who.includes('g') ? PermissionBits.setGroupId : PermissionBits.none;
     return this.bitwise.or(user, group);
   }

@@ -19,12 +19,15 @@ export class ProcessLister extends RuntimeService {
 
   public async list(concurrency: number, signal?: Ro<AbortSignal>): Promise<ProcessInfo[]> {
     const entries: string[] = await this.runtime.fs.readdir('/proc');
+
     const pids: number[] = entries
       .filter((name: string): boolean => PID_PATTERN.test(name))
       .map(Number);
+
     const tasks: BoundedConcurrencyController = new BoundedConcurrencyController(
       Math.max(CollectionSizes.single, concurrency),
     );
+
     const rows: (ProcessInfo | undefined)[] = await tasks.map({
       ...typeof signal === 'undefined' ? {} : { signal },
       items: pids,

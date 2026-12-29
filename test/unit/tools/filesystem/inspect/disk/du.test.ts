@@ -11,10 +11,15 @@ import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const BLOCK_BYTES = 512;
+
 const TREE_ROW_COUNT = 2;
+
 const EMPTY_TOTAL_BYTES = 0;
+
 const HARDLINK_PAIR_COUNT = 2;
+
 const DEPTH_LIMITED_ROW_COUNT = 2;
+
 const ROOT_MAX_DEPTH = 0;
 
 it('exposes du tool metadata', (): void => {
@@ -30,9 +35,13 @@ it('summarizes human-readable usage for a directory', async (): Promise<void> =>
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('tree/a.txt', 'alpha');
     const file = await fixture.runtime.fs.stat(path.join(fixture.root, 'tree/a.txt'));
+
     const dir = await fixture.runtime.fs.stat(path.join(fixture.root, 'tree'));
+
     const total = (file.blocks + dir.blocks) * BLOCK_BYTES;
+
     const human = new UnicodeTextUtilities(new NamedRegexGroups()).humanSize(total);
+
     const result = await writeFixtureSupport.invoke(new DuTool(), fixture, {
       human: true,
       paths: ['tree'],
@@ -52,6 +61,7 @@ it('reports directory rows and defaults to the current directory', async (): Pro
       fixture,
       { paths: ['tree'] },
     );
+
     const lines = writeFixtureSupport.text(tree).trim()
       .split('\n');
     expect(lines).toHaveLength(TREE_ROW_COUNT);
@@ -92,6 +102,7 @@ it('reports file roots and counts hard links once', async (): Promise<void> => {
       follow: true,
       paths: ['tree/a.txt'],
     });
+
     const fileLines = writeFixtureSupport.text(file).trim()
       .split('\n');
     expect(fileLines).toHaveLength(CollectionSizes.single);
@@ -100,8 +111,10 @@ it('reports file roots and counts hard links once', async (): Promise<void> => {
       all: true,
       paths: ['tree'],
     });
+
     const lines = writeFixtureSupport.text(listed).trim()
       .split('\n');
+
     const fileRows = lines.filter(
       (line: string): boolean => line.endsWith('/tree/a.txt') || line.endsWith('/tree/hard.txt'),
     );
@@ -120,6 +133,7 @@ it('does not traverse a symlink root unless follow is enabled', async (): Promis
       all: true,
       paths: ['linkdir'],
     });
+
     const lines = writeFixtureSupport.text(unlinked).trim()
       .split('\n');
     expect(lines).toHaveLength(CollectionSizes.single);
@@ -143,6 +157,7 @@ it('limits recursion depth and stays on one filesystem', async (): Promise<void>
       maxDepth: ROOT_MAX_DEPTH,
       paths: ['tree'],
     });
+
     const lines = writeFixtureSupport.text(limited).trim()
       .split('\n');
     expect(lines).toHaveLength(DEPTH_LIMITED_ROW_COUNT);

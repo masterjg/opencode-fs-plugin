@@ -24,6 +24,7 @@ export class SandboxArchiveTargetResolver {
     kind: ArchiveEntryKind,
   ): Promise<ResolvedTarget> {
     const target: ResolvedTarget = await sandbox.resolveForCreate(destination);
+
     const existing: Stats | undefined = await this.stats.read(
       sandbox,
       target.full,

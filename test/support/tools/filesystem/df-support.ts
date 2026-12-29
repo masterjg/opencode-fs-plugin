@@ -5,14 +5,23 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const BLOCKS = 1000;
+
 const BLOCK_SIZE = 1024;
+
 const FREE_BLOCKS = 500;
+
 const AVAILABLE_BLOCKS = 250;
+
 const FILES = 1000;
+
 const FREE_FILES = 250;
+
 const FS_TYPE = 61267;
+
 const MOUNTINFO = '1 0 8:1 / / rw - ext4 /dev/mock rw';
+
 const NO_BLOCKS = 0;
+
 const NO_FILES = 0;
 
 const STATS = {

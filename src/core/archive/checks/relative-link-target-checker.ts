@@ -3,6 +3,7 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FsError } from '@/core/errors/fs-error.js';
 
 const NULL_BYTE = '\0';
+
 const PARENT_SEGMENT = '..';
 
 /** Rejects empty, absolute, NUL-containing, or traversing symlink targets. */

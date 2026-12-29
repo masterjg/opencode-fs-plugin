@@ -78,9 +78,13 @@ export class OpencodePlugin implements Plugin.Plugin {
 
   private static createPlugin(): FsPlugin {
     const runtime = new SystemRuntime();
+
     const errors = new ErrnoErrorNormalizer();
+
     const jobs = new RuntimeJobManagerFactory({ errors, runtime });
+
     const builder = new TypeBoxSchemaBuilder();
+
     const rootResolver = new ProjectSandboxRootResolver();
     return new FsPlugin(
       rootResolver,
@@ -124,6 +128,7 @@ export class OpencodePlugin implements Plugin.Plugin {
 
   private static setupContext(context: Ro<HostSetupContext>): SetupContext {
     const agent: AgentInfoSource | undefined = context.agent;
+
     const session: SessionInfoSource | undefined = context.session;
     return {
       ...typeof agent === 'undefined' ? {} : { agent },

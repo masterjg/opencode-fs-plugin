@@ -21,6 +21,7 @@ it('writes content, appends, and supports path aliases', async (): Promise<void>
   await textToolSupport.withContext(async (fixture, ctx, permission): Promise<void> => {
     await fixture.write('a.txt', 'old');
     const tool = new TeeTool();
+
     const appended = await textToolSupport.run(tool, ctx, {
       append: true,
       content: 'new',
@@ -49,6 +50,7 @@ it('writes content, appends, and supports path aliases', async (): Promise<void>
 it('passes stdin through without files and rejects missing data', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx, permission): Promise<void> => {
     const tool = new TeeTool();
+
     const piped = await textToolSupport.run(
       tool,
       ctx,

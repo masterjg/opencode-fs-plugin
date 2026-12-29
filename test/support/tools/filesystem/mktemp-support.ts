@@ -52,11 +52,14 @@ const withMktempFixture = async (
       base.runtime,
       options.runtimeOverrides,
     );
+
     const tmpdir: string = options.tmpdir ?? base.root;
+
     const runtime: Ro<Runtime> = makeRuntime(fsRuntime, {
       ...typeof options.randomBytes === 'undefined' ? {} : { randomBytes: options.randomBytes },
       tmpdir,
     });
+
     const { ctx, permission } = runContextSupport.fixtureWithRuntime(base, runtime);
     await run({
       ctx,

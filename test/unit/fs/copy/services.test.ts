@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { copySeedSupport } from '@support/fs/copy-seed-support.js';
 import { copySupport } from '@support/fs/copy-support.js';
 
 const PASSED_THROUGH_RESULT = 1;
@@ -17,8 +18,8 @@ it('creates missing parent directories and maps non-directory parents', async ()
 
 it('rejects preserving metadata for missing or symlinked destinations', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
-    const file: string = await fixture.write('file', 'x');
-    const stats = await fixture.runtime.fs.stat(file);
+    const { file, stats } = await copySeedSupport.fileWithStats(fixture, true);
+
     const link: string = await fixture.symlink('dest-link', file);
     await expect(fixture.preserver.preserve(link, stats))
       .rejects.toMatchObject({ code: 'invalid' });
@@ -40,6 +41,7 @@ it('runs immediate limiter tasks and propagates failures', async (): Promise<voi
 it('preserves metadata without an explicit limiter', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
     const file: string = await fixture.write('meta.txt', 'meta');
+
     const stats = await fixture.runtime.fs.stat(file);
     await fixture.preserver.preserve(file, stats);
     expect((await fixture.runtime.fs.lstat(file)).mode).toBe(stats.mode);

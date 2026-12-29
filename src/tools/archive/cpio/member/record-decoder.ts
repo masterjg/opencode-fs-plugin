@@ -15,7 +15,9 @@ import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const MAGIC = '070701';
+
 const TRAILER = 'TRAILER!!!';
+
 const TRAILING_PADDING_BYTE = 0;
 
 /** Decodes cpio member headers, trailers, and payload records. */
@@ -52,6 +54,7 @@ export class RecordDecoder {
       legacyNamePadding,
       preferred,
     );
+
     const end: number = header.span.dataStart + header.size + header.span.dataPadding;
     if (header.name === this.trailer) {
       return this.trailerMember(
@@ -102,8 +105,11 @@ export class RecordDecoder {
       offset,
       preferred,
     );
+
     const size: number = record.fields[CpioHeaderLayout.fileSizeFieldIndex];
+
     const nameSize: number = record.fields[CpioHeaderLayout.nameSizeFieldIndex];
+
     const parts: CpioHeaderParts = this.parts.read(
       data,
       offset,

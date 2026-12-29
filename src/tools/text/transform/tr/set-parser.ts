@@ -2,18 +2,31 @@ import { FsError } from '@/core/errors/fs-error.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BYTE_COUNT = 256;
+
 const CHARACTER_CLASS_DELIMITER_LENGTH = 2;
+
 const DIGIT_END = 57;
+
 const DIGIT_START = 48;
+
 const ESCAPE_SEQUENCE_LENGTH = 2;
+
 const LOWER_END = 122;
+
 const LOWER_START = 97;
+
 const RANGE_END_OFFSET = 2;
+
 const RANGE_SEQUENCE_LENGTH = 3;
+
 const SINGLE_CHARACTER_LENGTH = 1;
+
 const SPACE_END = 32;
+
 const SPACE_START = 9;
+
 const UPPER_END = 90;
+
 const UPPER_START = 65;
 
 interface ExpandedElement {
@@ -73,11 +86,13 @@ export class SetParser {
       space: [this.spaceStart, this.spaceEnd],
       upper: [this.upperStart, this.upperEnd],
     };
+
     const range: [number, number] | undefined = ranges[name];
     if (typeof range === 'undefined') {
       throw new FsError(`Unknown character class: ${name}`, 'invalid');
     }
     const [start, end] = range;
+
     const output: string[] = [];
     for (let code: number = start; code <= end; code += SequenceIndexes.next) {
       if (name === 'alpha' && code > this.upperEnd && code < this.lowerStart) {
@@ -122,6 +137,7 @@ export class SetParser {
     }
     if (value[index + SequenceIndexes.next] === '-' && typeof value[index + RANGE_END_OFFSET] !== 'undefined') {
       const start: number = Number(value.codePointAt(index));
+
       const end: number = Number(value.codePointAt(index + RANGE_END_OFFSET));
       return { chars: this.expandRange(start, end), consumed: RANGE_SEQUENCE_LENGTH };
     }

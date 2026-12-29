@@ -9,9 +9,13 @@ import { TailTool } from '@/tools/text/read/tail-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 const EMPTY_FILE_SIZE = 0;
+
 const FOUR_BYTES = 4;
+
 const SHRINK_BYTE_COUNT = 3;
+
 const SINGLE_LINE_COUNT = 1;
+
 const TRAILING_BYTE_COUNT = 2;
 
 it('follows existing files until the deadline', async (): Promise<void> => {
@@ -58,6 +62,7 @@ it('resets the offset when the file shrinks', async (): Promise<void> => {
 
 it('stops when the abort signal fires during a poll', async (): Promise<void> => {
   const controller = new AbortController();
+
   const outcome = await tailFollowSupport.run({
     bytes: TRAILING_BYTE_COUNT,
     fsOverrides: tailFollowSupport.abortOnStat(controller, EMPTY_FILE_SIZE),
@@ -72,19 +77,23 @@ it('honors follow headers and early aborts', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     await fixture.write('log.txt', 'abc');
     const resolved = await fixture.sandbox.resolveFollow('log.txt');
+
     const target = {
       full: resolved.full,
       requested: 'log.txt',
       target: resolved,
     };
+
     const controller = new AbortController();
     controller.abort();
     const follower = new TailFollower(new TailBufferSlicer());
+
     const ctx = runContextSupport.create({
       runtime: fixture.runtime,
       sandbox: fixture.sandbox,
       signal: controller.signal,
     });
+
     const verbose = await follower.output(ctx, target, {
       count: SINGLE_LINE_COUNT,
       input: { verbose: true },

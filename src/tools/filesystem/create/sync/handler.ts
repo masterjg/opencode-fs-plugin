@@ -10,6 +10,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_PATHS: readonly string[] = ['.'];
+
 const OPEN_READ = 'r';
 
 /** Handler implementing the `sync` tool. */

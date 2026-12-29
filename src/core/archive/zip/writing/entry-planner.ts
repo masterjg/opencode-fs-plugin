@@ -21,8 +21,11 @@ import type { OverwriteOptions as ZipOverwriteOptions } from '@/core/archive/zip
 import { OverwritePolicy as ZipOverwritePolicy } from '@/core/archive/zip/writing/overwrite-policy.js';
 
 const DIRECTORY: ArchiveEntryKind = 'directory';
+
 const EXTERNAL_ATTRIBUTE_MODE_SHIFT: number = 16;
+
 const NO_UNIX_MODE: number = 0;
+
 const SYMLINK: ArchiveEntryKind = 'symlink';
 
 interface ZipPlanContext {
@@ -65,6 +68,7 @@ export class EntryPlanner {
     root: string,
   ): Promise<PlannedZipEntry[]> {
     const planned: PlannedZipEntry[] = [];
+
     const state: Ro<ZipPlanContext> = {
       ctx,
       input,
@@ -131,6 +135,7 @@ export class EntryPlanner {
       return NO_VALUE;
     }
     const kind: ArchiveEntryKind = this.entryKind(entry);
+
     const target: ResolvedTarget = await this.targets.plan(
       plan.ctx,
       plan.root,

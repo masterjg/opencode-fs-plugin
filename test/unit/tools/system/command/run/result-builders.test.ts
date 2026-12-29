@@ -72,6 +72,7 @@ it('builds disabled metadata without a network reason', (): void => {
 
 it('builds proxied metadata with a fallback reason', (): void => {
   const target = outcome();
+
   const metadata = new BuildCommandMetadata().build(report({
     attempt: {
       mode: 'proxy',
@@ -92,11 +93,14 @@ it('builds direct bodies with optional sandbox hints', (): void => {
     commandFixtures.outcome(),
     false,
   );
+
   const output = commandFixtures.outcome({
     stderr: Buffer.from('err'),
     stdout: Buffer.from('out'),
   });
+
   const builder = new BuildCommandBody(new BlockedHint());
+
   const plain = builder.build(
     metadata,
     'disabled',

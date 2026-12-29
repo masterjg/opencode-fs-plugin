@@ -1,6 +1,7 @@
 import type { RuleRow } from './rule-data.js';
 
 const TS_CHECK_OPTION = 'ts-check';
+
 const TS_EXPECT_ERROR_OPTION = 'ts-expect-error';
 
 /** Maximum parameters accepted by one function. */

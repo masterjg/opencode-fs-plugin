@@ -21,11 +21,13 @@ export class Handler implements ToolHandler<DdInput> {
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const copier: CopyDdBlocks = new CopyDdBlocks();
+
     const run: DdRun = await copier.run(
       ctx,
       input,
       io,
     );
+
     const records: number = Math.ceil(run.copied / run.block);
     return this.buildResult(
       run,

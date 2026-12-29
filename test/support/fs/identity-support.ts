@@ -11,7 +11,9 @@ interface IdFiles {
 
 const seedIdFiles = async function seedIdFiles(runtime: Ro<TestRuntime>): Promise<IdFiles> {
   const root: string = await runtime.createTempRoot('fs-ids-');
+
   const user: string = path.join(root, 'passwd');
+
   const group: string = path.join(root, 'group');
   await runtime.fs.writeFile(user, 'root:x:0:0:root:/root:/bin/sh\nuser:x:1000:1000::/home/user:/bin/sh\nbad\n');
   await runtime.fs.writeFile(group, 'root:x:0:\nusers:x:1000:\n');
@@ -20,6 +22,7 @@ const seedIdFiles = async function seedIdFiles(runtime: Ro<TestRuntime>): Promis
 
 const seedMissingFiles = async function seedMissingFiles(runtime: Ro<TestRuntime>): Promise<IdFiles> {
   const root: string = await runtime.createTempRoot('fs-ids-missing-');
+
   const missing: string = path.join(root, 'missing');
   return { group: missing, user: missing };
 };

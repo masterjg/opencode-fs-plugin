@@ -6,9 +6,13 @@ import { hashSupport } from '@support/tools/filesystem/hash-support.js';
 import { HashTool } from '@/tools/filesystem/inspect/hash-tool.js';
 
 const HELLO_SHA256 = '2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824';
+
 const HELLO_MD5 = '5d41402abc4b2a76b9719d911017c592';
+
 const WORLD_MD5 = '7d793037a0760186574b0282f2f435e7';
+
 const HELLO_SHA1 = 'aaf4c61ddcc5e8a2dabede0f3b482cd9aea9434d';
+
 const EMPTY_SHA512 = 'cf83e1357eefb8bdf1542850d66d8007d620e4050b5715dc83f4a921d36ce9ce'
   + '47d0d13c5d85f2b0ff8318d2877eec2f63b931bd47417a81a538327af927da3e';
 
@@ -61,6 +65,7 @@ it('prefers files over a path alias when both are given', async (): Promise<void
     await workspace.write('alpha.txt', 'hello');
     await workspace.write('bravo.txt', 'world');
     const tool = new HashTool();
+
     const result = await hashSupport.invoke(tool, workspace, {
       files: ['alpha.txt'],
       path: 'bravo.txt',

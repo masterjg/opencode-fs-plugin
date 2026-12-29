@@ -4,9 +4,13 @@ import { FoldTool } from '@/tools/text/transform/fold-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 const SINGLE_LINE_COUNT = 1;
+
 const WIDTH_FOUR = 4;
+
 const WIDTH_TEN = 10;
+
 const WIDTH_THREE = 3;
+
 const WRAPPED_LINE_COUNT = 2;
 
 it('exposes fold tool metadata and schema', (): void => {
@@ -39,6 +43,7 @@ it('wraps fold lines with fixed widths', (): void => {
 
 it('wraps fold lines at spaces', (): void => {
   const wrapper = new FoldLineWrapper();
+
   const spaces = wrapper.wrap(
     'ab cd ef',
     WIDTH_FOUR,

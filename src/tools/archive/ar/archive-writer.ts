@@ -20,7 +20,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
 const ALIGNED_REMAINDER = 0;
+
 const MAGIC = '!<arch>\n';
+
 const PADDING_BYTE = '\n';
 
 /** Creates Unix ar archives with GNU short names, modes, and mtimes. */
@@ -92,6 +94,7 @@ export class ArchiveWriter {
 
   private async memberFor(ctx: Ro<RunContext>, requested: string): Promise<ArchiveMember> {
     const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+
     const boundary: string = this.nodePath.dirname(target.full);
     await ctx.permission.assert([{ boundary, target }]);
     const stats: Stats = await ctx.sandbox.stat(target.full, requested);

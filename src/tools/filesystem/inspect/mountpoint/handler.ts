@@ -38,6 +38,7 @@ export class Handler implements ToolHandler<MountpointInput> {
   /** Executes one mountpoint request and reports mount status. */
   public async execute(ctx: Ro<RunContext>, input: Ro<MountpointInput>): Promise<ToolResult> {
     const targets: InputTarget[] = await this.resolver.resolve(ctx, input.paths);
+
     const checked: MountpointStatus[] = await ctx.tasks.map({
       items: targets,
       mapper: async (target: Ro<InputTarget>): Promise<MountpointStatus> => ({
@@ -46,8 +47,11 @@ export class Handler implements ToolHandler<MountpointInput> {
       }),
       signal: ctx.signal,
     });
+
     const allMounted: boolean = checked.every((item: Ro<MountpointStatus>): boolean => item.mounted);
+
     const lines: string[] = input.quiet ?? false ? [] : Handler.lines(checked);
+
     const text: string = lines.length > CollectionSizes.empty ? `${lines.join('\n')}\n` : '';
     return this.results.text(
       text,

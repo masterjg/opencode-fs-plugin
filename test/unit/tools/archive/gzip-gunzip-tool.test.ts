@@ -7,6 +7,7 @@ import { runContextSupport } from '@support/tool/run-context-support.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 
 const STORE_COMPRESSION_LEVEL = 0;
+
 const NO_OUTPUT_BYTES = 0;
 
 it('compresses files with keep and force', async (): Promise<void> => {
@@ -92,6 +93,7 @@ it('transforms stdin and rejects missing inputs', async (): Promise<void> => {
     const compressed = await fixture.invoke(new GzipTool(), {}, {
       stdin: chunkStream([Buffer.from('hello')]),
     });
+
     const decompressed = await fixture.invoke(new GunzipTool(), {}, {
       stdin: chunkStream([compressed.stdout]),
     });
@@ -112,10 +114,12 @@ it('ignores unlink failures after compressing', async (): Promise<void> => {
         throw new Error('unlink failed');
       },
     });
+
     const ctx = runContextSupport.create({
       runtime,
       sandbox: fixture.sandbox,
     });
+
     const result = await new GzipTool().run(
       ctx,
       { paths: ['keep.txt'] },

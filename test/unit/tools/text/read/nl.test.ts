@@ -4,8 +4,11 @@ import { NlTool } from '@/tools/text/read/nl-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 const THREE_LINES = 3;
+
 const TWO_LINES = 2;
+
 const ONE_LINE = 1;
+
 const DEFAULT_LINE = '     1\ta\n       \n     2\tb';
 
 it('exposes nl tool metadata and schema', (): void => {

@@ -6,19 +6,25 @@ import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const WAIT_TIMEOUT_MS = TimeUnits.millisecondsPerSecond;
+
 const SHORT_WAIT_TIMEOUT_MS = 10;
+
 const RUNNING_TTL_MS = 20;
+
 const RUNNING_JOB_LIMIT = CollectionSizes.single;
+
 const RETENTION_CAPACITY = 2;
 
 it('starts jobs, persists status, and completes with results', async (): Promise<void> => {
   await jobSupport.withManager({ ttlMs: TimeUnits.millisecondsPerMinute }, async (fixture): Promise<void> => {
     const gate = jobSupport.hold();
+
     const job = await fixture.manager.start('cp', async () => await gate.promise);
     expect(job.state).toBe('running');
     expect(fixture.manager.status(job.id).state).toBe('running');
     expect(fixture.manager.list()).toHaveLength(CollectionSizes.single);
     const statusPath: string = path.join(fixture.dir, `${job.id}.json`);
+
     const raw: string = await fixture.runtime.fs.readFile(statusPath, 'utf8');
     expect(raw).toContain('"state":"running"');
     gate.release(jobSupport.ok);
@@ -35,6 +41,7 @@ it('starts jobs, persists status, and completes with results', async (): Promise
 it('records failures without persisting error detail', async (): Promise<void> => {
   await jobSupport.withManager({}, async (fixture): Promise<void> => {
     const job = await fixture.manager.start('grep', jobSupport.failing('boom'));
+
     const waited = await fixture.manager.wait(job.id, WAIT_TIMEOUT_MS);
     expect(waited).toMatchObject({
       status: {
@@ -77,6 +84,7 @@ it('aborts jobs exceeding their running TTL', async (): Promise<void> => {
       'cp',
       async (signal): Promise<RenderedResult> => await jobSupport.abortOnSignal(signal, 'ttl'),
     );
+
     const waited = await fixture.manager.wait(job.id, WAIT_TIMEOUT_MS);
     expect(waited.status).toMatchObject({
       error: 'ttl',
@@ -88,7 +96,9 @@ it('aborts jobs exceeding their running TTL', async (): Promise<void> => {
 it('times out waits and completes after a later wait', async (): Promise<void> => {
   await jobSupport.withManager({}, async (fixture): Promise<void> => {
     const gate = jobSupport.hold();
+
     const job = await fixture.manager.start('tar', async () => await gate.promise);
+
     const before = await fixture.manager.wait(job.id, SHORT_WAIT_TIMEOUT_MS);
     expect(before.timedOut).toBe(true);
     expect(before.status.state).toBe('running');
@@ -132,6 +142,7 @@ it('filters by owner and rejects unknown jobs', async (): Promise<void> => {
 it('enforces the running limit and recovers after completion', async (): Promise<void> => {
   await jobSupport.withManager({ limit: RUNNING_JOB_LIMIT }, async (fixture): Promise<void> => {
     const gate = jobSupport.hold();
+
     const first = await fixture.manager.start('cp', async () => await gate.promise);
     await expect(fixture.manager.start('cp', jobSupport.immediate()))
       .rejects.toMatchObject({ code: 'busy' });
@@ -148,7 +159,9 @@ it('evicts oldest finished jobs at retention capacity', async (): Promise<void> 
     ttlMs: TimeUnits.millisecondsPerMinute,
   }, async (fixture): Promise<void> => {
     const first = await jobSupport.settle(fixture.manager, 'cp');
+
     const second = await jobSupport.settle(fixture.manager, 'stat');
+
     const third = await fixture.manager.start('rm', jobSupport.immediate());
     await fixture.manager.wait(third.id, WAIT_TIMEOUT_MS);
     expect((): unknown => fixture.manager.status(first.status.id)).toThrow();
@@ -161,6 +174,7 @@ it('evicts oldest finished jobs at retention capacity', async (): Promise<void> 
 it('rejects admission when retention is full of running jobs', async (): Promise<void> => {
   await jobSupport.withManager({ retainedLimit: CollectionSizes.single }, async (fixture): Promise<void> => {
     const gate = jobSupport.hold();
+
     const running = await fixture.manager.start('cp', async () => await gate.promise);
     await expect(fixture.manager.start('stat', jobSupport.immediate()))
       .rejects.toMatchObject({ code: 'busy' });

@@ -3,6 +3,7 @@ import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-
 import { TarHeaderDefaults } from '@/tools/archive/tar/tar-header-defaults.js';
 
 const DEFAULT_ENTRY_MODE = 0o644;
+
 const NO_OWNER_ID = 0;
 
 /** Creates default tar headers for inline or stdin-created archive entries. */

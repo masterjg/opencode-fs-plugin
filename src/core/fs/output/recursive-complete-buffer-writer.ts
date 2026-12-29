@@ -45,6 +45,7 @@ export class RecursiveCompleteBufferWriter {
       position,
       offset,
     );
+
     const nextOffset: number = offset + written;
     if (nextOffset < data.length) {
       await this.writeStep(

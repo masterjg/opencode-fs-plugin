@@ -4,7 +4,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const ABSOLUTE_PREFIX = '/';
+
 const WRITE_KIND = 'write';
+
 const TRAILING_STARS: RegExp = /\/\*+$/u;
 
 /** Discovers deduplicated external write violation paths outside the sandbox. */
@@ -28,6 +30,7 @@ export class DiscoverExternalPaths {
 
   public discover(ctx: Ro<RunContext>, outcome: Ro<ExecOutcome>): string[] {
     const root: string = ctx.sandbox.root;
+
     const discovered: Set<string> = new Set<string>();
     for (const target of DiscoverExternalPaths.collectTargets(outcome)) {
       const resolved: string = path.resolve(target).replace(TRAILING_STARS, '');

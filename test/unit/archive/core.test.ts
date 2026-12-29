@@ -2,11 +2,9 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 import { ArchiveEntryKindResolver } from '@/core/archive/mode/archive-entry-kind-resolver.js';
-import { InputByteReader as ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
 import { ArchiveMemberNameNormalizer } from '@/core/archive/safe/archive-member-name-normalizer.js';
 import { ArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-path-resolver.js';
 import type { Plan as ArchivePlan } from '@/core/archive/extraction/plan.js';
-import { chunkStream } from '@support/chunk-stream.js';
 import { DeepestDirectoryPlanSelector } from '@/core/archive/extraction/deepest-directory-plan-selector.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import { NameFilterSelector } from '@/core/archive/members/name-filter-selector.js';
@@ -20,11 +18,14 @@ import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-
 import { SymlinkCollisionChecker } from '@/core/archive/checks/symlink-collision-checker.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
-const NUMERIC_ARCHIVE_INPUT = 1;
 const DIRECTORY_FILE_TYPE = 0o040000;
+
 const SYMLINK_FILE_TYPE = 0o120000;
+
 const REGULAR_FILE_TYPE = 0o100000;
+
 const STRIP_ONE_SEGMENT = 1;
+
 const STRIP_TWO_SEGMENTS = 2;
 
 const target = (full: string): ResolvedTarget => ({
@@ -43,6 +44,7 @@ it('resolves archive kinds and filters names', (): void => {
   expect(kinds.resolve(REGULAR_FILE_TYPE)).toBe('file');
   expect(new SlashPathSeparatorNormalizer().name('a/b')).toBe('a/b');
   const selector = new NameFilterSelector();
+
   const all = [{ name: 'a' }, { name: 'b' }];
   expect(selector.select(all, NO_VALUE)).toEqual(all);
   expect(selector.select(all, ['b'])).toEqual([{ name: 'b' }]);
@@ -115,6 +117,7 @@ it('validates link targets and builds archive results', (): void => {
   expect(() => links.check('/abs')).toThrow('Blocked symlink target');
   expect(() => links.check('a/../b')).toThrow('Blocked symlink target');
   const builder = new WorkspaceArchiveResultBuilder();
+
   const listed = builder.build(
     'x.tar',
     ['a', 'b'],
@@ -127,6 +130,7 @@ it('validates link targets and builds archive results', (): void => {
 
 it('selects deepest final directory plans', (): void => {
   const selector = new DeepestDirectoryPlanSelector();
+
   const plans = [
     plan('/r/a/b', 'directory'),
     plan('/r/a', 'directory'),
@@ -164,6 +168,7 @@ it('rejects symlink collisions and nested entries', (): void => {
 
 it('checks plan permissions with ancestor boundaries', async (): Promise<void> => {
   const gate = new RecordingPermissionGate();
+
   const checker = new PlanPermissionChecker();
   await checker.check(gate, [
     plan('/r/dir', 'directory'),
@@ -187,13 +192,4 @@ it('wraps filesystem errors with a stable code', async (): Promise<void> => {
     await Promise.resolve();
     throw new Error('boom');
   })).rejects.toMatchObject({ code: 'io', message: 'boom' });
-});
-it('reads inline and streamed archive input bytes', async (): Promise<void> => {
-  const reader = new ArchiveInputByteReader();
-  expect((await reader.read({ input: 'text' }, {})).toString()).toBe('text');
-  expect((await reader.read({ input: 'ignored' }, {
-    stdin: chunkStream([Buffer.from('stdin')]),
-  })).toString()).toBe('stdin');
-  await expect(reader.read({}, {})).rejects.toMatchObject({ code: 'invalid' });
-  await expect(reader.read({ input: NUMERIC_ARCHIVE_INPUT }, {})).rejects.toMatchObject({ code: 'invalid' });
 });

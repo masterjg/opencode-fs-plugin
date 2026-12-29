@@ -13,6 +13,7 @@ const EXPECTED_READ_TARGET_COUNT = 2;
 it('resolves read targets in order and asserts permission entries', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     const permission = new RecordingPermissionGate();
+
     const ctx = runContextSupport.create({
       permission,
       runtime: fixture.runtime,
@@ -21,6 +22,7 @@ it('resolves read targets in order and asserts permission entries', async (): Pr
     await fixture.write('first.txt', '1');
     await fixture.write('second.txt', '2');
     const resolver = new PermissionCheckingReadTargetResolver();
+
     const targets = await resolver.resolve(ctx, ['first.txt', 'second.txt']);
     expect(targets.map((target): string => target.requested)).toEqual([
       'first.txt',
@@ -47,10 +49,12 @@ it('skips permission assertions when there are no read targets', async (): Promi
       runtime: fixture.runtime,
       sandbox: fixture.sandbox,
     });
+
     const targets = await new PermissionCheckingReadTargetResolver().resolve(
       fixtureContext.ctx,
       [],
     );
+
     const { permission } = fixtureContext;
     expect(targets).toEqual([]);
     expect(permission.requests).toEqual([]);

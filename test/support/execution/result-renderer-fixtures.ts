@@ -1,6 +1,7 @@
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 
 const renderer = new BinaryAwareResultRenderer();
+
 const BINARY: Buffer = Buffer.from('010002', 'hex');
 
 /** Shared result renderer fixtures. */

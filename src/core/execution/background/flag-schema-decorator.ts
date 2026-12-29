@@ -29,10 +29,12 @@ export class FlagSchemaDecorator implements BackgroundSchemaDecorator {
     const background: TSchema = this.builder.optional(
       this.builder.boolean({ description: BACKGROUND_DESCRIPTION }),
     );
+
     const control: TSchema = this.builder.object(
       { background },
       { additionalProperties: false },
     );
+
     const options: SchemaOptions = { additionalProperties: false };
     return this.composite(
       [this.copier.copy(schema), control],

@@ -24,10 +24,10 @@ export class Handler extends TextToolHandler<TacInput> implements ToolHandler<Ta
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const collected: CollectedTextInput = await this.collect(ctx, { input, io });
-    const rows: string[] = await this.mapper.map(
+
+    return this.results.build(this.reverser.reverse(await this.mapper.map(
       this.inputs.stream.lines(this.inputs.stream.singleChunk(collected.data)),
       (line: Ro<TextLine>): string => line.text,
-    );
-    return this.results.build(this.reverser.reverse(rows));
+    )));
   }
 }

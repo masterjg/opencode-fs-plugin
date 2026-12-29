@@ -3,6 +3,7 @@ import { CORE_RULES } from './eslint/rules-core.js';
 import { fileURLToPath } from 'node:url';
 import { IMPORT_RULES } from './eslint/rules-imports.js';
 import js from '@eslint/js';
+import { SPACING_RULES } from './eslint/rules-spacing.js';
 import stylistic from '@stylistic/eslint-plugin';
 import { STYLISTIC_RULES } from './eslint/rules-stylistic.js';
 import tseslint from 'typescript-eslint';
@@ -37,6 +38,7 @@ export default defineConfig([
     rules: Object.fromEntries([
       ...CORE_RULES,
       ...IMPORT_RULES,
+      ...SPACING_RULES,
       ...TYPESCRIPT_RULES,
       ...STYLISTIC_RULES,
     ]),

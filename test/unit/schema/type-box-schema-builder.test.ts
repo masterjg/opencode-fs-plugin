@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 
 const MIN_STRING_LENGTH = 1;
+
 const INTEGER_MINIMUM = 0;
 
 it('builds primitive and literal schema nodes with options', (): void => {

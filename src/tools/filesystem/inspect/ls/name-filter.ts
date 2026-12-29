@@ -6,8 +6,11 @@ import type { Ro } from '@/core/readonly/ro.js';
 type NameMatcher = picomatch.Matcher;
 
 const ABSENT_MATCH = false;
+
 const DOT = '.';
+
 const DOT_DOT = '..';
+
 const MATCH_OPTIONS: { readonly dot: boolean } = { dot: true };
 
 /** Filters directory entry names using ls visibility, hide, and ignore rules. */
@@ -23,7 +26,9 @@ export class NameFilter {
   /** Returns visible names after dot visibility and pattern filtering. */
   public filter(names: readonly string[], options: Ro<LsOptions>): string[] {
     const visible: string[] = this.visibleNames(names, options);
+
     const hidden: readonly NameMatcher[] | undefined = this.matchers(options.hide);
+
     const ignored: readonly NameMatcher[] | undefined = this.matchers(options.ignore);
     return visible.filter(
       (name: string): boolean => !this.matches(hidden, name) && !this.matches(ignored, name),

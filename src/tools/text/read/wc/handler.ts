@@ -63,11 +63,13 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
     io,
   ): Promise<ToolResult> => {
     const targets: InputTarget[] = await this.inputs.resolver.resolve(ctx, input.paths ?? []);
+
     const measured: WcNamedCounts[] = await this.measure(
       ctx,
       targets,
       io,
     );
+
     const total: WcCounts = this.sum(measured);
     if (measured.length > CollectionSizes.single) {
       measured.push({
@@ -76,6 +78,7 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
       });
     }
     const defaults: boolean = !this.checker.anyTrue(input, COUNT_FLAGS);
+
     const rows: string[] = measured.map(
       (result: Ro<WcNamedCounts>): string => this.format(
         result,
@@ -83,6 +86,7 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
         defaults,
       ),
     );
+
     const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(rows, { total });
   };

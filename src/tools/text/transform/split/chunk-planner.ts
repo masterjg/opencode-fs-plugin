@@ -9,8 +9,11 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Options as SplitOptions } from '@/tools/text/transform/split/options.js';
 
 const ALPHABET_LENGTH = 26;
+
 const ASCII_LOWER_A = 97;
+
 const EMPTY_CHUNK_SIZE = 0;
+
 const NEWLINE = '\n';
 
 /** Splits buffers into byte or line chunks and derives output names. */

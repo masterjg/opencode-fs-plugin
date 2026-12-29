@@ -7,12 +7,15 @@ import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-r
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const DISORDER_LINE_NUMBER = 2;
+
 const SORTED_LINE_COUNT = 2;
+
 const UNIQUE_CASE_LINE_COUNT = 2;
+
+const tool = new SortTool();
 
 it('sorts stdin and NUL-separated records', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new SortTool();
     const sorted = await textToolSupport.run(
       tool,
       ctx,
@@ -34,7 +37,6 @@ it('sorts stdin and NUL-separated records', async (): Promise<void> => {
 it('sorts files by keys and reverses stdin', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('f.txt', 'c 2\na 10\nb 1\n');
-    const tool = new SortTool();
     const keyed = await textToolSupport.run(
       tool,
       ctx,
@@ -59,7 +61,6 @@ it('sorts files by keys and reverses stdin', async (): Promise<void> => {
 
 it('deduplicates normalized equal keys when unique is enabled', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new SortTool();
     const nonPrinting = await textToolSupport.run(
       tool,
       ctx,
@@ -74,6 +75,7 @@ it('deduplicates normalized equal keys when unique is enabled', async (): Promis
       { ignoreCase: true, unique: true },
       textToolSupport.stdin('Foo\nfoo\nBar\n'),
     );
+
     const lines = textToolSupport.text(cased).trimEnd()
       .split('\n');
     expect(lines).toHaveLength(UNIQUE_CASE_LINE_COUNT);
@@ -82,7 +84,6 @@ it('deduplicates normalized equal keys when unique is enabled', async (): Promis
 
 it('checks sortedness with check and quiet modes', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new SortTool();
     const disorder = await textToolSupport.run(
       tool,
       ctx,

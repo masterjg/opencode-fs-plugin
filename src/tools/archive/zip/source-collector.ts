@@ -17,27 +17,43 @@ export class SourceCollector {
     ctx: Ro<RunContext>,
     requestedPaths: Ro<readonly string[]>,
   ): Promise<SourceMember[]> {
-    const members: SourceMember[] = [];
+    const collected: SourceMember[] = [];
+
     const walker: ConcurrentArchiveMemberWalker = new ConcurrentArchiveMemberWalker(ctx.runtime);
-    await ctx.tasks.eachSequential(requestedPaths, async (requested: string): Promise<void> => {
-      this.abort.check(ctx.signal);
-      const resolved: ArchiveRequest = await this.requests.resolve(ctx, requested);
-      const base: string = path.basename(path.resolve(requested));
-      const member: SourceMember = {
-        full: resolved.target.full,
-        name: base,
-        stats: resolved.stats,
-      };
-      members.push(member);
-      if (!resolved.stats.isDirectory()) {
-        return;
-      }
-      const children: SourceMember[] = await walker.walk(resolved.target.full, base, {
-        concurrency: ctx.concurrency,
-        signal: ctx.signal,
-      });
-      members.push(...children);
+
+    const visit = async (requested: string): Promise<void> => {
+      collected.push(...await this.collectRequest(
+        ctx,
+        requested,
+        walker,
+      ));
+    };
+    await ctx.tasks.eachSequential(requestedPaths, visit);
+    return collected;
+  }
+
+  private async collectRequest(
+    ctx: Ro<RunContext>,
+    requested: string,
+    walker: Ro<ConcurrentArchiveMemberWalker>,
+  ): Promise<SourceMember[]> {
+    this.abort.check(ctx.signal);
+    const resolved: ArchiveRequest = await this.requests.resolve(ctx, requested);
+
+    const base: string = path.basename(path.resolve(requested));
+
+    const member: SourceMember = {
+      full: resolved.target.full,
+      name: base,
+      stats: resolved.stats,
+    };
+    if (!resolved.stats.isDirectory()) {
+      return [member];
+    }
+    const children: SourceMember[] = await walker.walk(resolved.target.full, base, {
+      concurrency: ctx.concurrency,
+      signal: ctx.signal,
     });
-    return members;
+    return [member, ...children];
   }
 }

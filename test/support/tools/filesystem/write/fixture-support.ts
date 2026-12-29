@@ -18,16 +18,10 @@ import { TestRuntime } from '@support/test-runtime.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import type { Fixture as WriteFixture } from '@support/tools/filesystem/write/fixture.js';
+import type { WriteFixtureOptions } from '@support/tools/filesystem/write/write-fixture-options.js';
 import { toolBinder as writeToolBinder } from '@support/tools/filesystem/write/tool-binder.js';
 
 const PERMISSION_MASK = 4096;
-
-interface WriteFixtureOptions {
-  readonly concurrency?: number;
-  readonly env?: (root: string) => Readonly<Record<string, string | undefined>>;
-  readonly runtimeOverrides?: Readonly<Record<string, unknown>>;
-  readonly sandboxOverrides?: Readonly<Record<string, unknown>>;
-}
 
 type BaseFixture = SandboxFixture;
 
@@ -41,10 +35,13 @@ const makeContext = (
   options: Ro<WriteFixtureOptions>,
 ): Pick<WriteFixture, 'ctx' | 'permission' | 'runtime' | 'sandbox'> => {
   const runtime: Ro<Runtime> = runtimeOverrideSupport.withOverrides(base.runtime, options.runtimeOverrides);
+
   const sandbox: Ro<Sandbox> = typeof options.sandboxOverrides === 'undefined'
     ? base.sandbox
     : sandboxOverrideSupport.override(base.sandbox, options.sandboxOverrides);
+
   const permission: RecordingPermissionGate = new RecordingPermissionGate();
+
   const ctx: RunContext = runContextSupport.create({
     ...typeof options.concurrency === 'undefined' ? {} : { concurrency: options.concurrency },
     permission,
@@ -114,6 +111,7 @@ const withEnvFixture = async (
   options: Ro<WriteFixtureOptions>,
 ): Promise<void> => {
   const temp: string = await fs.mkdtemp(path.join(os.tmpdir(), 'fs-write-env-'));
+
   const root: string = path.join(temp, 'root');
   await fs.mkdir(root);
   const runtime = new TestRuntime(options.env?.(root) ?? {});
@@ -138,6 +136,7 @@ const withEnvFixture = async (
 };
 
 const seedAlpha = async (fixture: Ro<WriteFixture>): Promise<string> => await fixture.write('alpha.txt', 'alpha');
+
 const rejects = async <I>(
   tool: Ro<ToolSpec<I>>,
   fixture: Ro<WriteFixture>,

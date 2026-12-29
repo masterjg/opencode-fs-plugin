@@ -10,6 +10,8 @@ import { statViewSupport } from '@support/fs/stat-view-support.js';
 
 const MATCHED_FILE_PAIR_COUNT = 2;
 
+const tool = new GrepTool();
+
 it('walks directories recursively with include and exclude globs', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('dir/a.txt', 'hit\n');
@@ -24,6 +26,7 @@ it('walks directories recursively with include and exclude globs', async (): Pro
       pattern: 'hit',
       recursive: true,
     });
+
     const text: string = grepSupport.text(result);
     expect(text).toContain('a.txt:hit');
     expect(text).toContain('c.txt:hit');
@@ -47,7 +50,6 @@ it('rejects directory targets without recursive mode', async (): Promise<void> =
 it('filters explicit files and handles empty glob lists', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('dir/b.log', 'hit\n');
-    const tool = new GrepTool();
     const skipped = await grepSupport.invoke(tool, fixture, {
       include: ['*.txt'],
       path: 'dir/b.log',
@@ -69,7 +71,6 @@ it('filters explicit files and handles empty glob lists', async (): Promise<void
 
 it('suppresses and reports missing paths by noMessages', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
-    const tool = new GrepTool();
     const suppressed = await grepSupport.invoke(tool, fixture, {
       noMessages: true,
       path: 'missing.txt',
@@ -101,7 +102,6 @@ it('reports missing metadata entries as not-found', async (): Promise<void> => {
 it('hides and surfaces file read failures by noMessages', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('dir/a.txt', 'hit\n');
-    const tool = new GrepTool();
     const hidden = await grepSupport.invoke(tool, fixture, {
       noMessages: true,
       path: 'dir',
@@ -137,7 +137,6 @@ it('authorizes every resolved file target', async (): Promise<void> => {
 it('reports binary matches and binary non-matches', async (): Promise<void> => {
   await grepSupport.withGrepFixture(async (fixture): Promise<void> => {
     await fixture.write('bin.dat', '\u0000hit');
-    const tool = new GrepTool();
     const matched = await grepSupport.invoke(tool, fixture, {
       path: 'bin.dat',
       pattern: 'hit',

@@ -5,6 +5,7 @@ const DISABLED_HINT: string = [
   'Networking is disabled in this sandbox. Approve the denied external path in',
   "the permission prompt and retry; proxied networking needs procage's egress proxy support on this host.",
 ].join(' ');
+
 const PROXY_HINT: string = [
   'The sandbox denied a path or refused a network flow. Approve the denied path,',
   'or the refused resource in fs_command_network, and retry.',

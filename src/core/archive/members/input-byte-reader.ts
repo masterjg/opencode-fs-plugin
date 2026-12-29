@@ -6,6 +6,7 @@ import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const REQUIRED_MESSAGE = 'create requires paths, input, or stdin.';
+
 const STRING_MESSAGE = 'input must be a string.';
 
 /** Reads archive input bytes from inline text or stdin with validation. */

@@ -1,6 +1,8 @@
 
 const TARGET_ACTION = 'external_directory';
+
 const REGEX_FLAGS = 'su';
+
 const REGEX_SPECIALS: RegExp = /[.*+?^${}()|[\]\\]/gu;
 
 /** Wildcard action matcher for external-directory permission rules. */

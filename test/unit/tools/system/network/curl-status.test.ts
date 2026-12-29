@@ -4,11 +4,17 @@ import { curlSystemSupport } from '@support/tools/system/network/curl-system-sup
 import { CurlTool } from '@/tools/system/curl-tool.js';
 
 const URL_TEXT = 'http://example.test/text';
+
 const URL_ROOT = 'http://example.test/root';
+
 const HTTP_FOUND = 302;
+
 const NOT_FOUND = 404;
+
 const BIG_REPEAT = 5000;
+
 const BIG_BODY = 'x'.repeat(BIG_REPEAT);
+
 const NOT_FOUND_TEXT = 'Not Found';
 
 it('reports empty and short failure status bodies with a bounded snippet', async (): Promise<void> => {
@@ -18,6 +24,7 @@ it('reports empty and short failure status bodies with a bounded snippet', async
   ];
   await curlSystemSupport.withFetch(responses, async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
+
     const emptyFailure = await call.error({ url: URL_TEXT });
     expect(emptyFailure).toMatchObject({ code: 'io', message: `HTTP 404 Not Found for ${URL_TEXT}` });
     const bodyFailure = await call.error({ url: URL_TEXT });
@@ -32,6 +39,7 @@ it('bounds very large failure snippets', async (): Promise<void> => {
   });
   await curlSystemSupport.withFetch([response], async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
+
     const failure = await call.error({ url: URL_TEXT });
     expect(failure.message).toMatch(/x{100}/u);
     expect(failure.code).toBe('io');
@@ -40,7 +48,9 @@ it('bounds very large failure snippets', async (): Promise<void> => {
 
 it('honors failOnError, manual redirects, and redirect failure statuses', async (): Promise<void> => {
   const ignoredBody = curlFetchSupport.text('nope\n', { status: NOT_FOUND, statusText: NOT_FOUND_TEXT });
+
   const manualRedirect = curlFetchSupport.redirect('/next');
+
   const redirectFailure = new Response(null, { status: HTTP_FOUND, statusText: 'Found' });
   await curlSystemSupport.withFetch([
     ignoredBody,
@@ -48,6 +58,7 @@ it('honors failOnError, manual redirects, and redirect failure statuses', async 
     redirectFailure,
   ], async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
+
     const ignored = await call.invoke({ failOnError: false, url: URL_TEXT });
     expect(curlSystemSupport.text(ignored)).toBe('nope\n');
     expect(ignored.metadata).toMatchObject({ status: NOT_FOUND });

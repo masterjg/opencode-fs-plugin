@@ -1,9 +1,13 @@
 import { NumberRadices } from '@/core/number-radices.js';
 
 const ALIGNMENT = 4;
+
 const BLANK_FIELD_VALUE = 0;
+
 const CPIO_FIELD_DIGITS = 8;
+
 const CPIO_FIELDS = 13;
+
 const PAD = '0';
 
 const field = (value: number): string => value.toString(NumberRadices.hexadecimal)

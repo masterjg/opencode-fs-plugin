@@ -6,9 +6,10 @@ import { SedTool } from '@/tools/text/transform/sed-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
+const tool = new SedTool();
+
 it('transforms stdin scripts and quiet mode', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new SedTool();
     const scripted = await textToolSupport.run(
       tool,
       ctx,
@@ -29,7 +30,6 @@ it('transforms stdin scripts and quiet mode', async (): Promise<void> => {
 
 it('transforms stdin expressions and extended regexps', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new SedTool();
     const single = await textToolSupport.run(
       tool,
       ctx,
@@ -57,7 +57,6 @@ it('transforms stdin expressions and extended regexps', async (): Promise<void> 
 it('transforms file paths and edits files in place', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('f.txt', 'a\n');
-    const tool = new SedTool();
     const streamed = await textToolSupport.run(tool, ctx, {
       paths: ['f.txt'],
       script: 's/a/b/g',
@@ -76,7 +75,6 @@ it('transforms file paths and edits files in place', async (): Promise<void> => 
 
 it('rejects missing scripts and in-place paths', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new SedTool();
     await textToolSupport.rejects(
       tool,
       ctx,
@@ -102,7 +100,9 @@ it('tolerates chmod failure during in-place rewrites', async (): Promise<void> =
     const runtime = runtimeOverrideSupport.overrideRuntime(fixture.runtime, {
       chmod: async (): Promise<void> => await Promise.reject(new Error('chmod failed')),
     });
+
     const faultCtx = textToolSupport.contextFor(runtime, fixture.sandbox);
+
     const result = await textToolSupport.run(new SedTool(), faultCtx, {
       inPlace: true,
       paths: ['f.txt'],

@@ -51,12 +51,7 @@ export class WriteSplitChunks {
     chunks: readonly Buf[],
     names: readonly string[],
   ): Promise<void> {
-    const writer: OutputWriter = this.factory.create(ctx.runtime);
-    const targets: ResolvedTarget[] = await WriteSplitChunks.resolveTargets(
-      ctx,
-      writer,
-      names,
-    );
+    const { targets, writer } = await this.openOutputs(ctx, names);
     await ctx.permission.assert(WriteSplitChunks.entries(writer, targets));
     const requests: SplitWriteRequest[] = WriteSplitChunks.requests(chunks, targets);
     await ctx.tasks.map({
@@ -68,6 +63,20 @@ export class WriteSplitChunks {
       ),
       signal: ctx.signal,
     });
+  }
+
+  private async openOutputs(
+    ctx: Ro<RunContext>,
+    names: readonly string[],
+  ): Promise<{ readonly targets: ResolvedTarget[]; readonly writer: OutputWriter }> {
+    const writer: OutputWriter = this.factory.create(ctx.runtime);
+
+    const targets: ResolvedTarget[] = await WriteSplitChunks.resolveTargets(
+      ctx,
+      writer,
+      names,
+    );
+    return { targets, writer };
   }
 
   private async writeOne(

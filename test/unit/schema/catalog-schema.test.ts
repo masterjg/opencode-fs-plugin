@@ -4,6 +4,7 @@ import { Schema as CatalogSchema } from '@/core/schema/catalog/schema.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 
 const SCHEMA_MINIMUM = 0;
+
 const SAMPLE_LITERAL_VALUE = 3;
 
 const builder = new TypeBoxSchemaBuilder();

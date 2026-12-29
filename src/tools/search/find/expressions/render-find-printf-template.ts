@@ -7,6 +7,7 @@ import { TimeUnits } from '@/core/time-units.js';
 import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const ESCAPE_SEQUENCE_LENGTH = 2;
+
 const TIME_DIRECTIVE_TERMINATOR_OFFSET = 2;
 
 type PrintfTimeField = 'A' | 'C' | 'T';

@@ -33,6 +33,7 @@ export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<Te
       throw new FsError('tee needs files, content, or stdin.', 'invalid');
     }
     const data: Buf = await this.dataFor(input, io);
+
     const append: boolean = input.append ?? false;
     await this.outputs.run(
       ctx,

@@ -29,11 +29,13 @@ export abstract class RuntimePathOperator extends RuntimeService {
     const target: ResolvedTarget = noDereference
       ? await ctx.sandbox.resolveForCreate(requested)
       : await ctx.sandbox.resolveForWrite(requested);
+
     const stats: Stats | undefined = await new NotFoundTolerantStatsReader().read(
       ctx.sandbox,
       target.full,
       target.requested,
     );
+
     const kind: 'directory' | 'file' = stats?.isDirectory() ?? false ? 'directory' : 'file';
     await ctx.permission.assert([{
       boundary: ctx.sandbox.boundaryFor(target.full, kind),

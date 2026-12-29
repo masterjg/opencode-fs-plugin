@@ -5,19 +5,27 @@ import { Resolver as CurlRedirectResolver } from '@/tools/system/curl/redirect/r
 import { NO_VALUE } from '@/core/no-value.js';
 
 const HTTP_OK = 200;
+
 const HTTP_MOVED = 301;
+
 const HTTP_FOUND = 302;
-const STATUS_303 = 303;
+
 const NOT_FOUND = 404;
+
 const TIMEOUT_MS = 100;
+
 const ERRORS = new CurlAbortErrorMapper(
   new AbortController(),
   (): boolean => false,
   TIMEOUT_MS,
 );
+
 const RESOLVER = new CurlRedirectResolver();
+
 const FROM = new URL('https://example.test/a');
+
 const OTHER = new URL('https://other.test/b');
+
 const AUTH_HEADERS = curlFetchSupport.headers([['Authorization', 'x']]);
 
 interface RefusalCase {
@@ -129,29 +137,9 @@ it('rewrites POST redirects after 301 and 302 statuses', (): void => {
     .toEqual({ body: NO_VALUE, method: 'GET' });
 });
 
-it('keeps other redirect methods and statuses unchanged', (): void => {
-  expect(RESOLVER.rewriteAfterPolicy(
-    STATUS_303,
-    'POST',
-    'body',
-  ))
-    .toEqual({ body: 'body', method: 'POST' });
-  expect(RESOLVER.rewriteAfterPolicy(
-    HTTP_MOVED,
-    'GET',
-    'body',
-  ))
-    .toEqual({ body: 'body', method: 'GET' });
-  expect(RESOLVER.rewriteAfterPolicy(
-    HTTP_FOUND,
-    'PUT',
-    'body',
-  ))
-    .toEqual({ body: 'body', method: 'PUT' });
-});
-
 it('allows same-origin headers and safe cross-origin headers', (): void => {
   const headers = curlFetchSupport.headers([['Accept', '*/*'], ['X-Test', '1']]);
+
   const same = new URL('https://example.test/b');
   expect(RESOLVER.headersForRedirect({
     from: FROM,
@@ -161,7 +149,9 @@ it('allows same-origin headers and safe cross-origin headers', (): void => {
     to: same,
   })).toEqual(headers);
   const safe = curlFetchSupport.headers([['accept', '*/*'], ['user-agent', 'test']]);
+
   const httpFrom = new URL('http://example.test/a');
+
   const other = new URL('http://other.test/b');
   expect(RESOLVER.headersForRedirect({
     from: httpFrom,

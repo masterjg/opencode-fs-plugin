@@ -4,7 +4,9 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const EMPTY = '';
+
 const FORMAT_PATTERN: RegExp = /\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu;
+
 const PERCENT = '%';
 
 /** Renders printf-style stat format strings with escapes and percent tokens. */
@@ -38,6 +40,7 @@ export class FormatParser {
     values: Ro<ReadonlyMap<string, string>>,
   ): string {
     const groups: Record<string, string> = this.groups.match(match);
+
     const escaped: string = this.groups.text(
       groups,
       'escaped',

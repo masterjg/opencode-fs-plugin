@@ -17,6 +17,7 @@ export class Encoder {
 
   public encode(data: Buf, wrap: number): ToolResult {
     const encoded: string = data.toString('base64');
+
     const body: string = this.wrapper.wrap(encoded, wrap);
     return this.results.text(body, {
       bytes: data.length,

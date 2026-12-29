@@ -20,7 +20,9 @@ const seedReaderFiles = async function seedReaderFiles(
   readonly second: string;
 }> {
   const root: string = await runtime.createTempRoot('fs-reader-');
+
   const first: string = path.join(root, 'first.txt');
+
   const second: string = path.join(root, 'second.txt');
   await runtime.fs.writeFile(first, 'one');
   await runtime.fs.writeFile(second, 'two');

@@ -4,8 +4,11 @@ import { TruncateTool } from '@/tools/filesystem/modify/truncate-tool.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const TWO_BYTES = 2;
+
 const THREE_BYTES = 3;
+
 const FIVE_BYTES = 5;
+
 const NINE_BYTES = 9;
 
 it('truncates absolute sizes and reports changed paths', async (): Promise<void> => {

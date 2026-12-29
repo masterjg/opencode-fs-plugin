@@ -5,6 +5,7 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SystemRuntime } from '@/core/runtime/system-runtime.js';
 
 const TIMEOUT_DELAY_MS = 10;
+
 const CALLBACK_FIRED = 1;
 
 const measureTimeout = async function measureTimeout(runtime: Ro<SystemRuntime>): Promise<number> {
@@ -17,6 +18,7 @@ const withSystemRuntimeFile = async function withSystemRuntimeFile(
   run: (systemRuntime: Ro<SystemRuntime>, file: string) => Promise<void>,
 ): Promise<void> {
   const runtime = new SystemRuntime();
+
   const root: string = await fs.mkdtemp(path.join(os.tmpdir(), 'fs-system-runtime-'));
   try {
     const file: string = path.join(root, 'sample.txt');

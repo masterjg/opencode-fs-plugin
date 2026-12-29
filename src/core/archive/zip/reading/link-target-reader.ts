@@ -25,6 +25,7 @@ export class LinkTargetReader {
 
   public async read(file: Ro<yauzl.ZipFile>, entry: Ro<yauzl.Entry>): Promise<string> {
     const stream: AsyncIterable<Buffer> = await this.opener.open(file, entry);
+
     const linkname: string = (await this.reader.collect(stream)).toString('utf8');
     this.guard.check(linkname);
     return linkname;

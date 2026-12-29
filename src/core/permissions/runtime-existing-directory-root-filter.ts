@@ -7,6 +7,7 @@ import type { Stats } from 'node:fs';
 export class RuntimeExistingDirectoryRootFilter extends RuntimeService {
   public async filter(roots: readonly string[], concurrency: number): Promise<readonly string[]> {
     const controller = new BoundedConcurrencyController(concurrency);
+
     const checks: readonly (readonly [string, boolean])[] = await controller.map({
       items: roots,
       mapper: async (root: string): Promise<readonly [string, boolean]> => await this.check(root),
@@ -19,6 +20,7 @@ export class RuntimeExistingDirectoryRootFilter extends RuntimeService {
   private async check(root: string): Promise<readonly [string, boolean]> {
     try {
       const real: string = await this.runtime.fs.realpath(root);
+
       const stats: Stats = await this.runtime.fs.stat(real);
       return [root, real === root && stats.isDirectory()];
     } catch {

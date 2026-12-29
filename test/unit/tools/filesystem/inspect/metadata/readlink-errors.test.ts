@@ -4,6 +4,7 @@ import { ReadlinkTool } from '@/tools/filesystem/inspect/readlink-tool.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const SYMLINK_STATS = { isSymbolicLink: (): boolean => true };
+
 const lstatSymlink = async (): Promise<typeof SYMLINK_STATS> => {
   await Promise.resolve();
   return SYMLINK_STATS;

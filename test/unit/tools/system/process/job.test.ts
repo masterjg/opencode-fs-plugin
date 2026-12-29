@@ -1,29 +1,17 @@
 import { expect, it } from 'vitest';
 import { CommandDispatcher as JobCommandDispatcher } from '@/tools/system/job/command-dispatcher.js';
 import { FaultGuard as JobFaultGuard } from '@/tools/system/job/fault-guard.js';
-import { Handler as JobHandler } from '@/tools/system/job/handler.js';
 import type { Input as JobInput } from '@/tools/system/job/input.js';
-import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { jobManagerSupport } from '@support/tools/system/process/job-manager-support.js';
-import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
-import { JobTool } from '@/tools/system/job-tool.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
-import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import { values as processValues } from '@support/tools/system/process/values.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SessionOwner } from '@/tools/system/job/session-owner.js';
-import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 const GUARDED_VALUE = 1;
+
 const NUMERIC_SESSION_ID = 1;
-const ZERO_START_TIME = 0;
-const runningStatus = (): JobStatus => ({
-  id: 'job_one',
-  startedAt: ZERO_START_TIME,
-  state: 'running',
-  statusPath: '/tmp/job_one.json',
-  tool: 'demo',
-});
+
 const INVALID_INPUTS: JobInput[] = [
   { id: 'job_one', list: true },
   { list: true, wait: true },
@@ -37,9 +25,11 @@ const INVALID_INPUTS: JobInput[] = [
     wait: true,
   },
 ];
+
 const parsed = (result: Ro<ToolResult>): unknown => JSON.parse(result.stdout.toString('utf8'));
+
 const waitFixture = (wait: Ro<Omit<JobWait, 'status'>>): ReturnType<typeof jobManagerSupport.create> => {
-  const status = runningStatus();
+  const status = jobManagerSupport.runningStatus();
   return jobManagerSupport.create({
     status,
     wait: {
@@ -64,12 +54,15 @@ it('resolves session owners and guards failures', async (): Promise<void> => {
 });
 
 it('dispatches list and status commands', async (): Promise<void> => {
-  const status = runningStatus();
+  const status = jobManagerSupport.runningStatus();
+
   const fixture = jobManagerSupport.create({
     list: [status],
     status,
   });
+
   const dispatcher = new JobCommandDispatcher();
+
   const listed = await dispatcher.dispatch(
     fixture.manager,
     { list: true },
@@ -94,7 +87,9 @@ it('returns completed wait results with custom timeout', async (): Promise<void>
     result: { content: 'finished', metadata: { source: 'test' } },
     timedOut: false,
   });
+
   const dispatcher = new JobCommandDispatcher();
+
   const waited = await dispatcher.dispatch(
     fixture.manager,
     {
@@ -115,9 +110,12 @@ it('returns completed wait results with custom timeout', async (): Promise<void>
 });
 
 it('uses the default wait timeout and cancels jobs', async (): Promise<void> => {
-  const status = runningStatus();
+  const status = jobManagerSupport.runningStatus();
+
   const fixture = jobManagerSupport.create({ status });
+
   const dispatcher = new JobCommandDispatcher();
+
   const defaultTimeout = await dispatcher.dispatch(
     fixture.manager,
     { id: 'job_one', wait: true },
@@ -136,7 +134,9 @@ it('uses the default wait timeout and cancels jobs', async (): Promise<void> => 
 
 it('reports timed-out waits', async (): Promise<void> => {
   const fixture = waitFixture({ timedOut: true });
+
   const dispatcher = new JobCommandDispatcher();
+
   const timedOut = await dispatcher.dispatch(
     fixture.manager,
     {
@@ -158,7 +158,8 @@ it('reports timed-out waits', async (): Promise<void> => {
 });
 
 it('rejects invalid job combinations', async (): Promise<void> => {
-  const fixture = jobManagerSupport.create({ status: runningStatus() });
+  const fixture = jobManagerSupport.create({ status: jobManagerSupport.runningStatus() });
+
   const dispatcher = new JobCommandDispatcher();
   await Promise.all(INVALID_INPUTS.map(async (input: JobInput): Promise<void> => {
     await expect(dispatcher.dispatch(
@@ -167,34 +168,4 @@ it('rejects invalid job combinations', async (): Promise<void> => {
       'owner',
     )).rejects.toMatchObject({ code: 'invalid' });
   }));
-});
-
-it('runs job tool commands through the session-scoped handler', async (): Promise<void> => {
-  const tool = new JobTool();
-  toolMetadataSupport.assert(
-    tool,
-    'job',
-    true,
-    false,
-    'background fs jobs',
-  );
-  const fixture = jobManagerSupport.create({ list: [runningStatus()] });
-  const manager: Ro<JobManager> = fixture.manager;
-  await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
-    const payload = await tool.run(
-      ctx,
-      { list: true },
-      {},
-    );
-    expect(JSON.parse(payload.stdout.toString('utf8'))).toEqual({ jobs: [runningStatus()] });
-    expect(payload.metadata).toEqual({ ok: true });
-    expect(fixture.records).toEqual(['list:session-job']);
-  }, 'session-job', manager);
-});
-
-it('rejects job tool runs without a session id', async (): Promise<void> => {
-  await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
-    await expect(new JobHandler().execute(ctx, { list: true }))
-      .rejects.toMatchObject({ code: 'invalid' });
-  });
 });

@@ -6,7 +6,9 @@ import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const DEFAULT_DELIMITER = '\t';
+
 const FIELD_POSITION_STEP = 1;
+
 const FIRST_FIELD_POSITION = 1;
 
 /** Selects cut fields, code points, or bytes from decoded input lines. */
@@ -58,6 +60,7 @@ export class LineSelector {
       return [];
     }
     const fields: string[] = text.split(delimiter);
+
     const selected: string[] = this.select(
       fields,
       ranges,

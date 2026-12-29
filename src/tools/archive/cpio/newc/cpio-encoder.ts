@@ -9,11 +9,17 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const ABSENT_CHECKSUM = 0;
+
 const ABSENT_DEVICE_NUMBER = 0;
+
 const ABSENT_INODE = 0;
+
 const FIRST_MEMBER_INODE = 1;
+
 const PADDING_FILL_BYTE = 0;
+
 const REGULAR_FILE_LINK_COUNT = 1;
+
 const TRAILER_NAME = 'TRAILER!!!\0';
 
 /** Encodes cpio members and a trailer into a GNU-padded newc archive. */
@@ -55,6 +61,7 @@ export class CpioEncoder {
 
   private memberChunks(entry: Ro<ArchiveMember>, inode: number): Buffer[] {
     const name: Buffer = Buffer.from(`${entry.name}\0`, 'utf8');
+
     const head: number[] = [
       inode,
       entry.mode,

@@ -6,10 +6,16 @@ import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-r
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const HEAD_RECORD_COUNT = 2;
+
 const PAIR_RECORD_COUNT = 2;
+
 const PIPED_RECORD_COUNT = 2;
+
 const SINGLE_RECORD_COUNT = 1;
+
 const SINGLE_RECORD_HEAD_COUNT = 1;
+
+const tool = new ShufTool();
 
 it('splits and shuffles delimited records with optional head limits', (): void => {
   const shuffler = new ShuffleShufLines();
@@ -30,13 +36,13 @@ it('splits and shuffles delimited records with optional head limits', (): void =
 
 it('shuffles stdin and NUL records', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new ShufTool();
     const piped = await textToolSupport.run(
       tool,
       ctx,
       {},
       textToolSupport.stdin('a\nb\n'),
     );
+
     const rows = textToolSupport.text(piped).trimEnd()
       .split('\n');
     expect(rows.sort()).toEqual(['a', 'b']);
@@ -54,7 +60,6 @@ it('shuffles stdin and NUL records', async (): Promise<void> => {
 
 it('shuffles empty input and exposes tool metadata', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
-    const tool = new ShufTool();
     const empty = await textToolSupport.run(
       tool,
       ctx,

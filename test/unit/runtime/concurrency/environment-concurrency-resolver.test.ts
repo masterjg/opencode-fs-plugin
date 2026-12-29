@@ -6,12 +6,14 @@ import { NO_VALUE } from '@/core/no-value.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const CONFIGURED_CONCURRENCY = 10;
+
 const INVALID_ZERO_CONCURRENCY = 0;
 
 it('resolves automatic and explicit concurrency limits', async (): Promise<void> => {
   await withTestRuntime(async (fallback): Promise<void> => {
     await withTestRuntime((configured): void => {
       const resolver = new EnvironmentConcurrencyResolver(fallback);
+
       const explicit = new EnvironmentConcurrencyResolver(configured);
       expect(resolver.auto()).toBe(concurrencySupport.defaultConcurrencyLimit());
       expect(explicit.auto()).toBe(CONFIGURED_CONCURRENCY);

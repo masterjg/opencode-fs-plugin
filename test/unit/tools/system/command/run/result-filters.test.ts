@@ -8,6 +8,7 @@ import { IsSandboxBlocked } from '@/tools/system/command/surface/is-sandbox-bloc
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const KEPT_VIOLATION_COUNT = 2;
+
 const NONZERO_EXIT_CODE = 2;
 
 it('keeps network and absolute violation targets', (): void => {

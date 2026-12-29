@@ -9,17 +9,25 @@ import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-comple
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ABC_BYTE_COUNT = 3;
+
 const DE_BYTE_COUNT = 2;
+
 const FIRST_PARTIAL_WRITE_BYTES = 2;
+
 const MODE_600 = 0o600;
+
 const PERMISSION_BITS_MODULUS = 0o1000;
+
 const SECOND_PARTIAL_WRITE_BYTES = 3;
+
 const CHUNK_SIZES: readonly number[] = [FIRST_PARTIAL_WRITE_BYTES, SECOND_PARTIAL_WRITE_BYTES];
+
 const EXPECTED_OFFSETS: readonly number[] = [
   SequenceIndexes.first,
   FIRST_PARTIAL_WRITE_BYTES,
   FIRST_PARTIAL_WRITE_BYTES + SECOND_PARTIAL_WRITE_BYTES,
 ];
+
 const SINGLE_CHUNK_SIZES: readonly number[] = [FIRST_PARTIAL_WRITE_BYTES];
 
 it('bounds, opens, and writes buffers with final modes', async (): Promise<void> => {
@@ -82,6 +90,7 @@ it('checks aborts before opening and rejects raw stream failures', async (): Pro
 it('caches output target resolvers per sandbox', async (): Promise<void> => {
   await outputWriterSupport.withOutputWriter(async (fixture): Promise<void> => {
     const first = await fixture.writer.resolve(fixture.sandbox, 'first.txt');
+
     const second = await fixture.writer.resolve(fixture.sandbox, 'second.txt');
     expect(first.full).toBe(path.join(fixture.root, 'first.txt'));
     expect(second.full).toBe(path.join(fixture.root, 'second.txt'));
@@ -92,6 +101,7 @@ it('recurses across partial chunk writes and skips empty buffers', async (): Pro
   await outputWriterSupport.withOutputWriter(async (fixture): Promise<void> => {
     await outputWriterSupport.withOpenHandle(fixture, 'probe', async (handle): Promise<void> => {
       const recorded = outputWriterSupport.recordingChunkWriter(CHUNK_SIZES);
+
       const complete = new RecursiveCompleteBufferWriter({
         chunks: recorded.writer,
         signalChecker: fixture.signalChecker,
@@ -99,6 +109,7 @@ it('recurses across partial chunk writes and skips empty buffers', async (): Pro
       await complete.write(handle, Buffer.from('abcdef'));
       expect(recorded.offsets).toEqual(EXPECTED_OFFSETS);
       const empty = outputWriterSupport.recordingChunkWriter(SINGLE_CHUNK_SIZES);
+
       const emptyComplete = new RecursiveCompleteBufferWriter({
         chunks: empty.writer,
         signalChecker: fixture.signalChecker,
@@ -151,6 +162,7 @@ it('supports positional chunks', async (): Promise<void> => {
         NO_VALUE,
         SequenceIndexes.first,
       );
+
       const second: number = await fixture.chunks.write(
         handle,
         Buffer.from('de'),

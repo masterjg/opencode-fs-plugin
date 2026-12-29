@@ -30,7 +30,9 @@ export class ShuffleShufLines {
       index += SequenceIndexes.previous
     ) {
       const swap: number = crypto.randomInt(index + SequenceIndexes.next);
+
       const current: string = String(shuffled[index]);
+
       const other: string = String(shuffled[swap]);
       shuffled[index] = other;
       shuffled[swap] = current;

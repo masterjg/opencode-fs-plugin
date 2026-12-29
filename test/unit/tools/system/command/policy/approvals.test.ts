@@ -63,9 +63,11 @@ it('finds existing non-root ancestors for denied paths', async (): Promise<void>
       root,
       runtime,
     } = fixture;
+
     const file: string = path.join(root, 'file');
     await runtime.fs.writeFile(file, 'x');
     const boundary = new ExistingBoundary();
+
     const found = await boundary.resolve(ctx, file);
     expect(found?.full).toBe(await runtime.fs.realpath(file));
     const missing = await boundary.resolve(ctx, path.join(
@@ -88,6 +90,7 @@ it('stops ancestor search at the filesystem root', async (): Promise<void> => {
         throw new Error('missing');
       },
     });
+
     const boundary = new ExistingBoundary();
     expect(await boundary.resolve({ ...ctx, sandbox: overridden }, '/missing/path')).toBeUndefined();
   });
@@ -96,6 +99,7 @@ it('stops ancestor search at the filesystem root', async (): Promise<void> => {
 it('approves directory and file boundaries while skipping failures', async (): Promise<void> => {
   await contextFixture.withContext(async (parts): Promise<void> => {
     const dir: string = path.join(parts.root, 'dir');
+
     const file: string = path.join(parts.root, 'file');
     await parts.runtime.fs.mkdir(dir);
     await parts.runtime.fs.writeFile(file, 'x');
@@ -104,7 +108,9 @@ it('approves directory and file boundaries while skipping failures', async (): P
       file,
       path.join(parts.root, 'absent'),
     );
+
     const network = commandFixtures.approvals();
+
     const approved = await new ApproveDeniedPaths(boundaries).approve(parts.ctx, network, [
       'dir',
       'file',
@@ -133,6 +139,7 @@ it('skips boundaries that are already approved', async (): Promise<void> => {
       file,
       '',
     );
+
     const existing = commandFixtures.approvals([{ full: await runtime.fs.realpath(root) }]);
     expect(await new ApproveDeniedPaths(boundaries).approve(
       ctx,
@@ -147,6 +154,7 @@ it('filters approved external write paths', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     await Promise.resolve();
     const network = commandFixtures.approvals([{ full: '/a' }]);
+
     const outcome = commandFixtures.outcome({
       violations: [
         commandFixtures.violation({ target: '/a' }),

@@ -5,7 +5,9 @@ import type { Input as IdInput } from '@/tools/system/id/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const GROUP_ONLY = 'group';
+
 const NEWLINE = '\n';
+
 const USER_ONLY = 'user';
 
 /** Formats identity states into GNU `id`-compatible output. */

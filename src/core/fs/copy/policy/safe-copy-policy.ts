@@ -7,7 +7,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { SkipRequest } from '@/core/fs/copy/policy/skip-request.js';
 
 const DEFAULT_DEREFERENCE: boolean = true;
+
 const DEFAULT_DISABLED: boolean = false;
+
 const SYMLINK_REFUSAL: string = 'Refusing to write through symbolic link:';
 
 /** Copy policy enforcing symlink, identity, no-clobber, and update rules. */

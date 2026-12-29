@@ -41,7 +41,9 @@ export class MatchGrepLine {
       return NO_VALUE;
     }
     const maxCount: number | undefined = line.options.maxCount;
+
     const shown: number = Math.min(state.count, maxCount ?? state.count);
+
     const prefix: string = line.options.showName ? `${line.name}${this.separator}` : '';
     return `${prefix}${String(shown)}`;
   }
@@ -49,10 +51,12 @@ export class MatchGrepLine {
   /** Emits the matched row and its before/after context window. */
   private emitContext(index: number, line: Ro<GrepLine>, state: Ro<GrepRun>): GrepRun {
     const start: number = Math.max(this.firstRowIndex, index - line.options.before);
+
     const end: number = Math.min(
       line.rows.length + SequenceIndexes.previous,
       index + line.options.after,
     );
+
     const lines: string[] = [...state.lines];
     let lastPrinted: number = state.lastPrinted;
     for (let current: number = start; current <= end; current += SequenceIndexes.next) {
@@ -101,6 +105,7 @@ export class MatchGrepLine {
   /** Appends count and unmatched summary lines before returning state. */
   private finishSearch(line: Ro<GrepLine>, state: Ro<GrepRun>): GrepRun {
     const lines: string[] = [...state.lines];
+
     const counted: string | undefined = this.countLine(line, state);
     if (typeof counted !== 'undefined') {
       lines.push(counted);

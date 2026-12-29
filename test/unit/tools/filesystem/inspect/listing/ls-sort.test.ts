@@ -5,9 +5,13 @@ import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const OLD_TIME = new Date('2020-01-01T00:00:00Z');
+
 const NEW_TIME = new Date('2024-01-01T00:00:00Z');
+
 const TEN_CHARS = '0123456789';
+
 const FIXTURE_ENTRY_COUNT = 3;
+
 const VERSION_ENTRY_COUNT = 4;
 
 /** Splits ls output into lines. */
@@ -21,6 +25,7 @@ it('sorts by name, reverse order, directory grouping, and unsorted mode', async 
     await fixture.write('beta', 'b');
     await fixture.mkdir('zdir');
     const tool = new LsTool();
+
     const named = await fixture.run(tool, { paths: ['.'], sortBy: 'name' });
     expect(orderOf(lsSupport.text(named)).at(SequenceIndexes.first)).toBe('adir');
     const reversed = await fixture.run(tool, {
@@ -45,6 +50,7 @@ it('sorts by entry size and modification time', async (): Promise<void> => {
     await fixture.utimes('old', OLD_TIME);
     await fixture.utimes('new', NEW_TIME);
     const tool = new LsTool();
+
     const sized = orderOf(lsSupport.text(await fixture.run(tool, { paths: ['.'], sortBy: 'size' })));
     expect(sized.indexOf('small')).toBeLessThan(sized.indexOf('big'));
     const timed = orderOf(lsSupport.text(await fixture.run(tool, { paths: ['.'], sortBy: 'time' })));
@@ -58,6 +64,7 @@ it('sorts by extension including ties and unsorted keys', async (): Promise<void
     await fixture.write('ext/b.txt', 'b');
     await fixture.write('ext/c.log', 'c');
     const tool = new LsTool();
+
     const sorted = await fixture.run(tool, {
       extensionSort: true,
       paths: ['ext'],
@@ -88,11 +95,13 @@ it('sorts naturally with version order', async (): Promise<void> => {
     await fixture.write('ver/v1.2', 'c');
     await fixture.write('ver/v1.10', 'd');
     const tool = new LsTool();
+
     const input: LsInput = {
       paths: ['ver'],
       sortBy: 'none',
       versionSort: true,
     };
+
     const lines = orderOf(lsSupport.text(await fixture.run(tool, input)));
     expect(lines.at(SequenceIndexes.first)).toBe('a');
     expect(lines.indexOf('v1.2')).toBeLessThan(lines.indexOf('v1.10'));

@@ -16,9 +16,11 @@ const gapApi = (gapErrorClass: unknown): unknown => ({ capabilityGapError: gapEr
 
 const notError = (): object => ({ gaps: [] });
 
+const detector = new ProxyGapReason();
+
+const api = gapApi(GapError);
+
 it('rejects invalid capability gap inputs', (): void => {
-  const detector = new ProxyGapReason();
-  const api = gapApi(GapError);
   expect(detector.reason(new GapError(), null)).toBeUndefined();
   expect(detector.reason(new GapError(), 'bad')).toBeUndefined();
   expect(detector.reason(new GapError(), {})).toBeUndefined();
@@ -30,8 +32,6 @@ it('rejects invalid capability gap inputs', (): void => {
 });
 
 it('requires a net-proxy construct entry', (): void => {
-  const detector = new ProxyGapReason();
-  const api = gapApi(GapError);
   expect(detector.reason(new GapError('x', []), api)).toBeUndefined();
   expect(detector.reason(new GapError('x', [
     null,
@@ -42,8 +42,6 @@ it('requires a net-proxy construct entry', (): void => {
 });
 
 it('returns trimmed proxy gap messages with a fallback', (): void => {
-  const detector = new ProxyGapReason();
-  const api = gapApi(GapError);
   expect(detector.reason(new GapError('  gap message  '), api)).toBe('gap message');
   expect(detector.reason(new GapError('   '), api)).toBe(
     "procage's egress proxy is unavailable on this host",

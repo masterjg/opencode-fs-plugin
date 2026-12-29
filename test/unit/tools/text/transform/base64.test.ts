@@ -3,12 +3,15 @@ import { LineWrapper as Base64LineWrapper } from '@/tools/text/transform/base64/
 import { Base64Tool } from '@/tools/text/transform/base64-tool.js';
 
 const DISABLED_WRAP_WIDTH = 0;
+
 const EXPECTED_BYTE_COUNT = 5;
+
 const WRAP_WIDTH = 4;
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
+const tool = new Base64Tool();
+
 it('exposes base64 tool metadata and schema', (): void => {
-  const tool = new Base64Tool();
   expect(tool.name).toBe('base64');
   expect(tool.mutates).toBe(false);
   expect(tool.pipeable).toBe('source');
@@ -25,7 +28,6 @@ it('wraps base64 text at custom and zero widths', (): void => {
 it('encodes base64 files and stdin with wrapping modes', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     await fixture.write('hello.txt', 'hello');
-    const tool = new Base64Tool();
     const fileResult = await textToolSupport.invoke(tool, fixture, {
       paths: ['hello.txt'],
     });
@@ -44,7 +46,6 @@ it('encodes base64 files and stdin with wrapping modes', async (): Promise<void>
 
 it('decodes base64 stdin with and without ignored garbage', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    const tool = new Base64Tool();
     const cleaned = await textToolSupport.invoke(tool, fixture, { decode: true }, {
       stdin: textToolSupport.stdin(fixture, 'aGVs bG8=\n'),
     });
@@ -62,7 +63,6 @@ it('decodes base64 stdin with and without ignored garbage', async (): Promise<vo
 
 it('rejects invalid base64 input lengths and alphabets', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    const tool = new Base64Tool();
     await expect(textToolSupport.invoke(tool, fixture, { decode: true }, {
       stdin: textToolSupport.stdin(fixture, 'A'),
     })).rejects.toMatchObject({ code: 'invalid' });

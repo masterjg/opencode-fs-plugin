@@ -10,12 +10,19 @@ import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-hea
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const MEMBER_FILE_MODE = 0o644;
+
 const LONG_NAME = 'this-name-is-way-too-long-for-ar.txt';
+
 const CORRUPT_HEADER_BYTES = 60;
+
 const DEFAULT_GID = 0;
+
 const DEFAULT_MTIME = 0;
+
 const DEFAULT_UID = 0;
+
 const ARCHIVE_MEMBER_COUNT = 4;
+
 const CORRUPT_HEADER = 'x'.repeat(CORRUPT_HEADER_BYTES);
 
 const createLibrary = async (fixture: ArchiveFixture): Promise<ToolResult> => {
@@ -44,6 +51,7 @@ const truncatedArchive = (): Buffer => {
     name: 'trunc.txt',
     uid: DEFAULT_UID,
   };
+
   const header = new ShortNameArHeaderFormatter().format(member);
   return Buffer.concat([
     Buffer.from('!<arch>\n', 'ascii'),

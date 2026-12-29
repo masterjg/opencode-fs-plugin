@@ -30,6 +30,7 @@ export class NodeCredentialReader implements CredentialReader {
 
   public read(): ProcessCredentials {
     const uid: number | undefined = this.getUid();
+
     const gid: number | undefined = this.getGid();
     if (typeof uid !== 'undefined' && typeof gid !== 'undefined') {
       return { gid, uid };

@@ -6,16 +6,19 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CpioTool } from '@/tools/archive/cpio-tool.js';
 
 const ARCHIVE_MEMBER_COUNT = 4;
+
 const TRAILING_DATA_BYTE = 1;
 
 it('creates and lists cpio trees', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await archiveToolSupport.seedInputs(fixture, false);
     const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+
     const input = archiveToolSupport.createInput('out.cpio', {
       paths: ['a.txt', 'dir'],
       verbose: true,
     });
+
     const created = await cpio.invoke(input);
     expect(fixture.text(created)).toContain('a.txt');
     expect(created.metadata).toMatchObject({ archive: 'out.cpio', members: ARCHIVE_MEMBER_COUNT });
@@ -43,6 +46,7 @@ it('filters cpio list members', async (): Promise<void> => {
 it('extracts cpio trees with links', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const archiveInput = archiveToolSupport.createInput('out.cpio', { paths: ['a.txt', 'dir'] });
+
     const cpio = archiveToolSupport.bind(fixture, new CpioTool());
     await archiveToolSupport.seedInputs(fixture, false);
     await cpio.invoke(archiveInput);
@@ -75,6 +79,7 @@ it('creates cpio archives relative to a base directory', async (): Promise<void>
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('base/inner.txt', 'inner\n');
     const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+
     const based = await cpio.invoke({
       archive: 'base.cpio',
       directory: 'base',
@@ -89,6 +94,7 @@ it('resolves relative cpio sources inside the base directory', async (): Promise
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('tree/inner.txt', 'inner\n');
     const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+
     const created = await cpio.invoke({
       archive: 'relative.cpio',
       directory: 'tree',
@@ -105,6 +111,7 @@ it('resolves relative cpio sources inside the base directory', async (): Promise
 it('creates cpio archives from inline input', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const cpio = archiveToolSupport.bind(fixture, new CpioTool());
+
     const stream = await cpio.invoke(archiveToolSupport.createInput('stream.cpio', {
       input: 'hello',
       member: 'hello.txt',

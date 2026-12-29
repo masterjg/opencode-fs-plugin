@@ -9,9 +9,13 @@ import { contextSupport as processContextSupport } from '@support/tools/system/p
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const CATALOG = new PipeToolRegistry([pipeFixtureSupport.plainTool]);
+
 const HANDLER = new PipeHandler(CATALOG);
+
 const PLAIN_INPUT_BYTE_COUNT = 3;
+
 const PLAIN_OUTPUT_BYTE_COUNT = 4;
+
 const WRITE_REQUEST_COUNT = 2;
 
 it('exposes pipe tool metadata and runs an empty stage list', async (): Promise<void> => {
@@ -37,6 +41,7 @@ it('exposes pipe tool metadata and runs an empty stage list', async (): Promise<
 it('writes final pipe output through the sandbox', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx, permission }): Promise<void> => {
     const target = await ctx.sandbox.resolveForWrite('out.txt');
+
     const result = await HANDLER.execute(ctx, {
       input: 'abc',
       output: 'out.txt',
@@ -58,7 +63,6 @@ it('writes final pipe output through the sandbox', async (): Promise<void> => {
 
 it('appends final pipe output and propagates permission checks', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx, permission }): Promise<void> => {
-    const target = await ctx.sandbox.resolveForWrite('out.txt');
     await HANDLER.execute(ctx, {
       output: 'out.txt',
       stages: [{ tool: 'plain' }],
@@ -69,6 +73,7 @@ it('appends final pipe output and propagates permission checks', async (): Promi
       stages: [{ tool: 'plain' }],
     });
     expect(second.metadata).toMatchObject({ output: 'out.txt' });
+    const target = await ctx.sandbox.resolveForWrite('out.txt');
     expect(await ctx.runtime.fs.readFile(target.full, 'utf8')).toBe('lastlast');
     expect(permission.requests).toHaveLength(WRITE_REQUEST_COUNT);
   });
@@ -77,6 +82,7 @@ it('appends final pipe output and propagates permission checks', async (): Promi
 it('runs default registry tools through a pipe', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
     const handler = new PipeHandler();
+
     const result = await handler.execute(ctx, {
       input: 'abc\n',
       stages: [{ tool: 'rev' }],

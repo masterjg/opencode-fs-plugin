@@ -59,6 +59,7 @@ it('does not follow final links for existing targets but follows for follow targ
     sandbox,
   }): Promise<void> => {
     const linkPath: string = await link('filelink', outsideFile);
+
     const existing = await sandbox.resolveExisting('filelink');
     expect(existing.full).toBe(linkPath);
     expect(existing.outside).toBe(false);

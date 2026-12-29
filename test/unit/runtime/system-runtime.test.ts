@@ -4,8 +4,11 @@ import { NO_VALUE } from '@/core/no-value.js';
 import { systemRuntimeSupport } from '@support/runtime/system-runtime-support.js';
 
 const UNIX_EPOCH_MS = 0;
+
 const RANDOM_BYTE_COUNT = 1;
+
 const TIMEOUT_RESULT = 1;
+
 const TIMEOUT_DELAY_MS = 10;
 
 it('delegates platform operations to Node APIs', async (): Promise<void> => {

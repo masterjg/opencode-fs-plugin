@@ -4,6 +4,7 @@ import type {
 } from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
 const ROOT_PATH = '/';
+
 const GLOB_SUFFIX: RegExp = /[?*][\s\S]*$/u;
 
 /** Resolves overlapping roots and resource patterns for rule invalidation. */
@@ -35,6 +36,7 @@ export class RootOverlapResolver {
 
   public globOverlaps(pattern: string, resource: string): boolean {
     const extracted: string | undefined = this.extractor.extract(resource);
+
     const compared: string = typeof extracted === 'undefined' ? resource : extracted;
     return RootOverlapResolver.prefixOverlap(
       RootOverlapResolver.literalPrefix(pattern),

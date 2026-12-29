@@ -79,6 +79,7 @@ export class ModeClauseApplier {
     umask: number,
   ): number {
     const whoMask: number = this.dependencies.whoMasks.mask(parts.who, umask);
+
     const bits: number = this.dependencies.permissionBits.resolve({
       current: result,
       isDirectory,

@@ -7,16 +7,27 @@ import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
 
 const DEFAULT_TIMESTAMP_MS = 0;
+
 const EMPTY_FILE_BYTES = 0;
+
 const MODE_FILE = 0o100644;
+
 const BLKSIZE = 4096;
+
 const DEFAULT_DATE = new Date('2024-01-02T03:04:05.000Z');
+
 const NO_BLOCKS = 0;
+
 const NO_DEVICE_ID = 0;
+
 const NO_GROUP_ID = 0;
+
 const NO_INODE = 0;
+
 const NO_SPECIAL_DEVICE_ID = 0;
+
 const NO_USER_ID = 0;
+
 const SINGLE_LINK_COUNT = 1;
 
 const DEFAULTS: StatFileStats = {

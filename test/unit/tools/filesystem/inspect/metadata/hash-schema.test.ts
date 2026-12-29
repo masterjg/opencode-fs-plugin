@@ -4,6 +4,7 @@ import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 
 it('validates optional hash input through the schema parser', (): void => {
   const schema = new HashSchema();
+
   const parser = new TypeBoxSchemaParser();
   expect(schema.build()).toBe(schema.schema);
   expect(parser.parse(

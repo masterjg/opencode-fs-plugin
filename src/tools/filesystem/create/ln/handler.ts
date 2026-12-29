@@ -28,13 +28,17 @@ export class Handler implements ToolHandler<LnInput> {
       throw new FsError('ln needs sources: [...]', 'invalid');
     }
     const destTarget = await ctx.sandbox.resolveForCreate(input.destination);
+
     const resolver: LinkPathResolver = new LinkPathResolver(ctx.runtime);
+
     const destIsDirectory: boolean = await resolver.isDirectory(destTarget.full);
     if (sourcePaths.length > CollectionSizes.single && !destIsDirectory) {
       throw new FsError('Multiple sources require an existing directory destination.', 'not-directory');
     }
     const joinInto: boolean = destIsDirectory || sourcePaths.length > CollectionSizes.single;
+
     const creator: LinkInstaller = new LinkInstaller(ctx.runtime, resolver);
+
     const created: string[] = await creator.createAll({
       ctx,
       destFull: destTarget.full,

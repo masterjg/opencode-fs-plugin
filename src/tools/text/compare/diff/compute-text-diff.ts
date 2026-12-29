@@ -7,9 +7,13 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const EMPTY_LABEL = '';
+
 const HORIZONTAL_WHITESPACE: RegExp = /[^\S\n]+/gu;
+
 const LINE_WHITESPACE: RegExp = /\s+/gu;
+
 const NEWLINE = '\n';
+
 const NUL_BYTE = 0;
 
 type LineComparator = (left: string, right: string) => boolean;
@@ -91,6 +95,7 @@ export class ComputeTextDiff {
   /** Builds patch options with an optional line comparator. */
   private patchOptions(unified: number, input?: Ro<DiffInput>): CreatePatchOptionsNonabortable {
     const base: CreatePatchOptionsNonabortable = { context: unified };
+
     const comparator: LineComparator | undefined = this.comparator(input);
     if (typeof comparator === 'undefined') {
       return base;

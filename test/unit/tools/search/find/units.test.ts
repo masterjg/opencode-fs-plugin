@@ -7,23 +7,41 @@ import { SignedNumberMatcher } from '@/tools/search/find/expressions/signed-numb
 import { statViewSupport } from '@support/fs/stat-view-support.js';
 
 const TMPFS_MAGIC = 0x01021994;
+
 const UNKNOWN_MAGIC = 0x1234;
+
 const FRACTIONAL_SIZE_QUANTITY = 2.5;
+
 const FAKE_AVAILABLE_BLOCKS = 0;
+
 const FAKE_FREE_BLOCKS = 0;
+
 const FAKE_TOTAL_BLOCKS = 0;
+
 const FAKE_BLOCK_SIZE = 0;
+
 const FAKE_FREE_INODES = 0;
+
 const FAKE_TOTAL_INODES = 0;
+
 const FAKE_FRAGMENT_SIZE = 0;
+
 const POSITIVE_SIGN = 1;
+
 const NEGATIVE_SIGN = -1;
+
 const EXACT_SIGN = 0;
+
 const LOWER_ACTUAL_VALUE = 0;
+
 const MATCHING_ACTUAL_VALUE = 1;
+
 const HIGHER_ACTUAL_VALUE = 2;
+
 const EXPECTED_COMPARISON_VALUE = 1;
+
 const INODE_OFFSET = 1;
+
 const FAKE_STATS_FS = {
   bavail: FAKE_AVAILABLE_BLOCKS,
   bfree: FAKE_FREE_BLOCKS,
@@ -162,9 +180,9 @@ it('returns unknown for failing statfs reads', async (): Promise<void> => {
 });
 
 it('evaluates same-file predicates', async (): Promise<void> => {
-  await findSupport.withFixture(async (fixture): Promise<void> => {
-    const stats = await findSupport.alphaStats(fixture);
+  await findSupport.withAlphaStats((stats): void => {
     const expressions = new EvalFindExpression();
+
     const base = {};
     expect(expressions.ownerMatches(stats, base)).toBe(true);
     expect(expressions.ownerMatches(stats, {

@@ -8,15 +8,25 @@ import type { Stats } from 'node:fs';
 import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_MATCH_DEPTH = 1;
+
 const FALLBACK_GROUP_ID = 0;
+
 const FALLBACK_USER_ID = 0;
+
 const FILE_MODE = 0o644;
+
 const PASSWD_USER = 'tester';
+
 const PASSWD_GROUP = 'testers';
+
 const STAT_BLOCKS_PER_KIBIBYTE = 2;
+
 const USER_ID = process.getuid?.() ?? FALLBACK_USER_ID;
+
 const GROUP_ID = process.getgid?.() ?? FALLBACK_GROUP_ID;
+
 const PASSWD_TEXT = `${PASSWD_USER}:x:${String(USER_ID)}:${String(GROUP_ID)}::/home/tester:/bin/sh\n`;
+
 const GROUP_TEXT = `${PASSWD_GROUP}:x:${String(GROUP_ID)}:\n`;
 
 interface PrintfContext {
@@ -61,6 +71,7 @@ const timeValues = (stats: Ro<Stats>): string => {
     stats.ctime,
     stats.mtime,
   ].map((date: Ro<Date>): string => date.toISOString());
+
   const epochs: string[] = [
     stats.atimeMs,
     stats.ctimeMs,
@@ -133,6 +144,7 @@ const prepareLink = async (fixture: Fixture): Promise<Prepared> => {
   await fixture.write('alpha.txt', 'alpha');
   await fixture.link('link', 'alpha.txt');
   const full: string = findSupport.path(fixture, 'link');
+
   const stats: Stats = await fixture.lstat('link');
   return { full, stats };
 };

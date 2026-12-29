@@ -9,8 +9,11 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { UniqueSuffixMaker } from '@/tools/filesystem/create/mktemp/unique-suffix-maker.js';
 
 const MAX_UNIQUE_ATTEMPTS = 20;
+
 const PRIVATE_DIRECTORY_MODE = 0o700;
+
 const PRIVATE_FILE_MODE = 0o600;
+
 const WRITE_EXCLUSIVE = 'wx';
 
 /** Creates unique temporary files or directories, retrying on collisions. */

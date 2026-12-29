@@ -5,11 +5,17 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const MINIMUM_TAIL_FIELDS = 22;
+
 const PAGE_SIZE = 4096;
+
 const PPID_INDEX = 1;
+
 const RSS_INDEX = 21;
+
 const START_TIME_INDEX = 19;
+
 const TAIL_FIELD_OFFSET = 2;
+
 const THREADS_INDEX = 17;
 
 /** Parses one /proc/[pid]/stat row and optional command line. */
@@ -35,11 +41,13 @@ export class StatLineParser {
     uid: number,
   ): ProcessInfo | undefined {
     const open: number = text.indexOf('(');
+
     const close: number = text.lastIndexOf(')');
     if (open === SequenceIndexes.notFound || close < open) {
       return NO_VALUE;
     }
     const comm: string = text.slice(open + SequenceIndexes.next, close);
+
     const tail: string[] = text.slice(close + TAIL_FIELD_OFFSET).trim()
       .split(/\s+/u);
     if (tail.length < MINIMUM_TAIL_FIELDS) {

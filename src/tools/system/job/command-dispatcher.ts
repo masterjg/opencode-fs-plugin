@@ -80,6 +80,7 @@ export class CommandDispatcher {
       call.input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       call.owner,
     );
+
     const result: RenderedResult | undefined = waited.result;
     if (typeof result === 'undefined') {
       return this.statusResult(
