@@ -6,7 +6,7 @@ import type { State as IdentityState } from './identity/state.js';
 import { NodeCredentialReader } from './node-credential-reader.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import type { ProcessCredentials } from './process-credentials.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 

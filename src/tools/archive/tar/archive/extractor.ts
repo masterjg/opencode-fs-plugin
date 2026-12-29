@@ -1,12 +1,12 @@
 import type * as tar from 'tar-stream';
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { NormalizingArchiveDirectoryMaker } from '@/core/archive/extraction/normalizing-archive-directory-maker.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import {
   ArchiveExtractionPipeline as SafeArchiveExtractionPipeline,

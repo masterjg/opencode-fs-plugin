@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 it('builds text, json, and binary results with optional metadata and exit codes', (): void => {

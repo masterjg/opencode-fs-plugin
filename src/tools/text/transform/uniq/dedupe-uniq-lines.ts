@@ -1,7 +1,7 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TextColumnWidths } from '../../shared/text-column-widths.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { Input as UniqInput } from './input.js';

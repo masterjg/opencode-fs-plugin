@@ -2,8 +2,8 @@ import type { Input as CurlInput } from './input.js';
 import type { Method as CurlMethod } from './method.js';
 import type { Request as CurlRequest } from './request.js';
 
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const BODY_FIELD = 'body';
 const CONTENT_TYPE = 'content-type';

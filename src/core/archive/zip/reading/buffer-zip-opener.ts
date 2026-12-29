@@ -1,7 +1,7 @@
 import * as yauzl from 'yauzl';
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { NormalizingService as ErrorNormalizingService } from '@/core/support/errors/normalizing-service.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { NormalizingService as ErrorNormalizingService } from '@/core/errors/normalizing-service.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 import type { Contents as ZipContents } from './contents.js';
 

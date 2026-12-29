@@ -10,7 +10,7 @@ import { JobTool } from '@/tools/system/job-tool.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
 import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import { values as processValues } from '@support/tools/system/process/values.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SessionOwner } from '@/tools/system/job/session-owner.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

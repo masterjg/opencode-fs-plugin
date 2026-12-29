@@ -1,6 +1,6 @@
 import type { WriteOptions as OutputWriteOptions } from './write-options.js';
 import type { ResolvedTarget } from '../../sandbox/targets/resolved-target.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Sandbox } from '../../sandbox/lifecycle/sandbox.js';
 
 /** Resolves and writes output files without following a final symlink. */

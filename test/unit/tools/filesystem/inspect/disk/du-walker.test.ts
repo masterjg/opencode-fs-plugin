@@ -4,7 +4,7 @@ import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
 import { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';

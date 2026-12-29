@@ -1,6 +1,6 @@
 import type { BoundTool } from '@support/tool/bound-tool.js';
 import { expect } from 'vitest';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';

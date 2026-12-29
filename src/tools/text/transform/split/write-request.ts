@@ -1,4 +1,4 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 
 /** One resolved split chunk write request. */

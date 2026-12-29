@@ -3,9 +3,9 @@ import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
 import { RecordingCounts } from '@support/recording-counts.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const SECOND_RENAME_ATTEMPT = 2;
 

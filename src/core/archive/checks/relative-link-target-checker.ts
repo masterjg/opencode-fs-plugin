@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { FsError } from '@/core/errors/fs-error.js';
 
 const NULL_BYTE = '\0';
 const PARENT_SEGMENT = '..';

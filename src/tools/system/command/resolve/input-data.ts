@@ -2,8 +2,8 @@ import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream
 import type { Input as CommandInput } from '../surface/input.js';
 import type { InputDataResolver } from '../surface/input-data-resolver.js';
 import type { IO } from '@/core/contracts/io.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Resolves child stdin from pipeline stdin or the explicit input string. */
 export class InputData implements InputDataResolver {

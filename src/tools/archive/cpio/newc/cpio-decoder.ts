@@ -1,11 +1,11 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { Archive as CpioArchive } from '../archive/archive.js';
 import type { DecodedMember as CpioDecodedMember } from '../decoded-member.js';
 import { RecordDecoder as CpioMemberRecordDecoder } from '../member/record-decoder.js';
 import type { Radix as CpioRadix } from '../records/radix.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 /** Decodes newc cpio archives with strict and legacy name-padding fallback. */
 export class CpioDecoder {

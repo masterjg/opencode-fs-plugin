@@ -5,7 +5,7 @@ import {
 } from '@sinclair/typebox';
 import type { SchemaDecorator as BackgroundSchemaDecorator } from './schema-decorator.js';
 import { MutableSchemaParameterCopier } from '../../schema/mutable-schema-parameter-copier.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { TypeBoxSchemaBuilder } from '../../schema/type-box-schema-builder.js';
 
 const BACKGROUND_DESCRIPTION: string = [

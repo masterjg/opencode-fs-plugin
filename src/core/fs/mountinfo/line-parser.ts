@@ -1,6 +1,6 @@
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NumberRadices } from '@/core/number-radices.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const CAPTURE_GROUP_INDEX = 1;
 const ESCAPED_OCTAL_PATTERN: RegExp = /\\(?<octal>[0-7]{3})/gu;

@@ -1,11 +1,11 @@
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { FindTime as MatchFindTime } from '@/tools/search/find/match/find-time.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { ParseFindReference } from '@/tools/search/find/expressions/parse-find-reference.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 

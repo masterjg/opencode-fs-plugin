@@ -1,5 +1,5 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const LEADING_SPACES = /^ +/u;
 const SPACE = ' ';

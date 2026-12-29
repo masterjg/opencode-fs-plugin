@@ -1,11 +1,11 @@
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
-import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import { NotFoundTolerantStatsReader } from '@/core/fs/paths/metadata/not-found-tolerant-stats-reader.js';
 
 import type { PreparedPath } from './prepared-path.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileTargetCreator } from '@/core/fs/paths/operations/runtime-file-target-creator.js';

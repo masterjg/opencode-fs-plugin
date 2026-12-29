@@ -1,5 +1,5 @@
 import { FactoryResultBuilder } from './factory-result-builder.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Builds joined text results with a line count. */

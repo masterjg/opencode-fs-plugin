@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FsPluginHarness } from '@support/plugin/fs-plugin-harness.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const withPlugin = async (
   run: (harness: Ro<FsPluginHarness>) => Promise<void>,

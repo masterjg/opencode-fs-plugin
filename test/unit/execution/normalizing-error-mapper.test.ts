@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
 
 it('maps unknown failures through the injected normalizer', (): void => {

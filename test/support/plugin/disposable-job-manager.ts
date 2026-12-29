@@ -1,9 +1,9 @@
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { RecordingCounts } from '@support/recording-counts.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Job manager double recording disposal and optionally failing on it. */
 export class DisposableJobManager implements JobManager {

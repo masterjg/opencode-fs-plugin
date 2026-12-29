@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { support as jobSupport } from '@support/jobs/support.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const WAIT_TIMEOUT_MS = TimeUnits.millisecondsPerSecond;
 const CLEANUP_TTL_MS = 20;

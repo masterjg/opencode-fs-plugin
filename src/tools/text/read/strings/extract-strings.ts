@@ -1,5 +1,5 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 
 const NEWLINE = '\n';
 

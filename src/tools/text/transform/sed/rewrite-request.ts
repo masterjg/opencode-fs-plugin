@@ -1,5 +1,5 @@
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Substitution as SedSubstitution } from './substitution.js';
 

@@ -1,8 +1,8 @@
 import type { Input as CagedInput } from '../caged/input.js';
 import type { Options as CageOptions } from './options.js';
 import type { Relaxation } from '../guards/relaxation.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const ROOT_PATH = '/';
 const RELAXATIONS: readonly Relaxation[] = ['signals-same-user', 'no-unix-sockets'];

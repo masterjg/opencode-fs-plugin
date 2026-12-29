@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ExtractStrings } from '@/tools/text/read/strings/extract-strings.js';
 import { StringsTool } from '@/tools/text/read/strings-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';

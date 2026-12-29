@@ -3,7 +3,7 @@ import type { Cage as CagedCage } from '../caged/cage.js';
 import type { Child as CagedChild } from '../caged/child.js';
 import type { Violation as CommandViolation } from '../guards/violation.js';
 import type { SpawnOptions as ProcageSpawnOptions } from './spawn-options.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { SpawnOutcome } from '../execution/spawn-outcome.js';
 
 /** Adapts the procage Cage surface to the command tool's minimal contracts. */

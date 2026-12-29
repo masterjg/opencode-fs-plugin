@@ -1,7 +1,7 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CompareSortValues } from './compare-sort-values.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { OpenedTextInput } from '@/core/text/opened-text-input.js';
 import { ParseSortKey } from './parse-sort-key.js';
@@ -9,7 +9,7 @@ import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
 import { Comparator as SortComparator } from './comparator.js';

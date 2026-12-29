@@ -6,7 +6,7 @@ import {
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
 import { support as jobSupport } from '@support/jobs/support.js';
 import { schema } from '@support/schema.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 import type { TSchema } from '@sinclair/typebox';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';

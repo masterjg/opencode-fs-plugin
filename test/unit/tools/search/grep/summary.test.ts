@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { Input as GrepInput } from '@/tools/search/grep/input.js';
 import { grepSupport } from '@support/tools/search/grep-support.js';
 import { GrepTool } from '@/tools/search/grep-tool.js';
 import { resultCaseSupport } from '@support/tool/result-case-support.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const PAIRED_FILE_COUNT = 2;
 const TWO_MATCH_LIMIT = 2;

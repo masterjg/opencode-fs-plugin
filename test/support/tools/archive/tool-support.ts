@@ -1,7 +1,7 @@
 import type { Fixture as ArchiveFixture } from './fixture.js';
 import type { BoundTool } from '@support/tool/bound-tool.js';
 import { expect } from 'vitest';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import { ZipTool } from '@/tools/archive/zip-tool.js';

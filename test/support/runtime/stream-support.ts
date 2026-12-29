@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { TestRuntime } from '../test-runtime.js';
 
 const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new ErrnoErrorNormalizer());

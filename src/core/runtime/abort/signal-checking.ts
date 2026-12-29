@@ -1,4 +1,4 @@
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Rejects aborted operation signals before filesystem work starts. */
 export interface SignalChecking {

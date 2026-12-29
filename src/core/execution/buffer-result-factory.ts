@@ -1,6 +1,6 @@
-import type { Buf } from '../support/readonly/buf.js';
+import type { Buf } from '../readonly/buf.js';
 
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 import type { ExitCode as ToolExitCode } from '../contracts/tool/exit-code.js';
 import type { Result as ToolResult } from '../contracts/tool/result.js';
 

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { BufferSlicer as TailBufferSlicer } from '@/tools/text/read/tail/buffer-slicer.js';
 import { Follower as TailFollower } from '@/tools/text/read/tail/follower.js';

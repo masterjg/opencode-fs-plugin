@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const EXPECTED_READ_TARGET_COUNT = 2;
 

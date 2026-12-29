@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { CollectingTextInputReader } from '@/core/text/collecting-text-input-reader.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { StreamTextInputReader as LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';

@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
-import { FsError } from '../../support/errors/fs-error.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import { FsError } from '../../errors/fs-error.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 
 const PRIVATE_DIRECTORY_MODE = 0o700;

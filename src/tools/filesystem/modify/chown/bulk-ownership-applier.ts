@@ -2,7 +2,7 @@ import type { Entry as ChownEntry } from './entry.js';
 import type { FileOwnerChanger } from './file-owner-changer.js';
 import type { OwnershipApplication } from './ownership-application.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Bounded-parallel ownership applier delegating each entry change. */
 export class BulkOwnershipApplier {

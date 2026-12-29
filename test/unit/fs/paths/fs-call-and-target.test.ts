@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { fileMetadataSupport } from '@support/fs/file-metadata-support.js';
 import { RuntimeFileTargetCreator } from '@/core/fs/paths/operations/runtime-file-target-creator.js';

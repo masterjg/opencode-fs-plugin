@@ -3,15 +3,15 @@ import { NameClassifier as LsNameClassifier } from '../name-classifier.js';
 import type { Options as LsOptions } from '../options.js';
 import { OwnerFormatter as LsOwnerFormatter } from '../owner-formatter.js';
 import { TimeFormatter as LsTimeFormatter } from '../time-formatter.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const LINK_COUNT_WIDTH = 2;
 const SIZE_COLUMN_WIDTH = 8;

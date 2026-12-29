@@ -1,7 +1,7 @@
 import * as path from 'node:path';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
 import type { Job as MvJob } from './job.js';
@@ -9,7 +9,7 @@ import type { Plan as MvPlan } from './plan.js';
 import type { Source as MvSource } from './source.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 

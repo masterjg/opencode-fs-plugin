@@ -1,10 +1,10 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ParseSortKey } from './parse-sort-key.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Input as SortInput } from './input.js';
 import type { KeySpec as SortKeySpec } from './key-spec.js';
 import type { OrderServices as SortOrderServices } from './order-services.js';

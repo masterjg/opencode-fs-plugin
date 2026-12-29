@@ -1,6 +1,6 @@
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { DdData as CopyDdData } from './dd-data.js';
 import type { Budget as DdCopyBudget } from './budget.js';
 import type { Result as DdCopyResult } from './result.js';
@@ -9,13 +9,13 @@ import type { Paths as DdPaths } from '../paths.js';
 import type { Run as DdRun } from '../run.js';
 import type { RunState as DdRunState } from '../run-state.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { Writer as OutputWriter } from '@/core/fs/output/writer.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { ParseDdCount } from '../parse-dd-count.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
 

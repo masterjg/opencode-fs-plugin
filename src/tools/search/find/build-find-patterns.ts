@@ -1,9 +1,9 @@
 import type { Input as FindInput } from './input.js';
 
 import type { Patterns as FindPatterns } from './patterns.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import picomatch from 'picomatch';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 interface GlobOptions {
   readonly bash?: boolean;

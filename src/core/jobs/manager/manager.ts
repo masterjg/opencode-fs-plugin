@@ -1,7 +1,7 @@
 import type { Status as JobStatus } from '../persistence/status.js';
 import type { Wait as JobWait } from '../waiting/wait.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Owns background job lifecycle, status persistence, and result retention. */
 export interface Manager {

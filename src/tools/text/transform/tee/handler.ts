@@ -1,10 +1,10 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Input as TeeInput } from './input.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';

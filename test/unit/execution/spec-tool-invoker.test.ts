@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { invocationSupport } from '@support/execution/invocation-support.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const INVALID_INPUT_VALUE = 1;
 const JOB_WAIT_TIMEOUT_MS = TimeUnits.millisecondsPerSecond;

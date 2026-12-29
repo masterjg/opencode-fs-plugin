@@ -13,12 +13,12 @@ import { BodyReader as CurlResponseBodyReader } from './body-reader.js';
 import type { Metadata as CurlResponseMetadata } from './metadata.js';
 import { ResultFormatter as CurlResultFormatter } from '../result-formatter.js';
 
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { pipeFixtureSupport } from '@support/tools/system/process/pipe-fixture-support.js';
 import { ToolResolver as PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
 import { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
 import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-stages-runner.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

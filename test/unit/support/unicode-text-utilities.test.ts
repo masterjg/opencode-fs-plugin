@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const text = new UnicodeTextUtilities(new NamedRegexGroups());
 const CODE_POINT_COUNT = 2;

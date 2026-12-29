@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FileTool } from '@/tools/filesystem/inspect/file-tool.js';
 import { fileTypeDetectorFixtures } from '@support/fs/file-type-detector-fixtures.js';
 import { MagicFileMatcher } from '@/tools/filesystem/inspect/file/magic-file-matcher.js';

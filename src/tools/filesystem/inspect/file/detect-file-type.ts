@@ -1,16 +1,16 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
-import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { FileType } from '@/core/fs/file-type.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import { MagicFileMatcher } from './magic-file-matcher.js';
 import { MagicFileTypeDetector } from '@/core/fs/magic-file-type-detector.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TarFileMatcher } from './tar-file-matcher.js';
 
 const OPEN_READ = 'r';

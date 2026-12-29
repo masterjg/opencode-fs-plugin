@@ -1,13 +1,13 @@
 import * as path from 'node:path';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Input as MktempInput } from './input.js';
 import { PathCreator as MktempPathCreator } from './path-creator.js';
 import type { PathRequest as MktempPathRequest } from './path-request.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

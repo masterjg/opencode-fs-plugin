@@ -1,8 +1,8 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import type { Normalizer as ErrorNormalizer } from '../../../support/errors/normalizer.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import type { Normalizer as ErrorNormalizer } from '../../../errors/normalizer.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import type { LinkJob } from '../entries/link-job.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
 

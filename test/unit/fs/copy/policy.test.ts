@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { copySupport } from '@support/fs/copy-support.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { RecordingCounts } from '@support/recording-counts.js';
 
 const ALTERNATE_DEVICE_OFFSET = 1;

@@ -5,7 +5,7 @@ import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js'
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';

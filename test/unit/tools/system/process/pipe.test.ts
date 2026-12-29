@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { pipeFixtureSupport } from '@support/tools/system/process/pipe-fixture-support.js';
 import { Handler as PipeHandler } from '@/tools/system/pipe/handler.js';
 import { PipeTool } from '@/tools/system/pipe-tool.js';

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 const URL_TEXT = 'http://example.test/text';
 const TEXT = 'hello world\n';

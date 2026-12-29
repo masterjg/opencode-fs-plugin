@@ -1,7 +1,7 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { NodeGzipDecompressor } from '@/core/archive/gzip/node-gzip-decompressor.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 
 /** Gunzip transform mode stripping a suffix and decompressing gzip data. */

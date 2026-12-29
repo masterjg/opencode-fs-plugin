@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 it('exposes ls metadata and schema', (): void => {
   const tool: LsTool = new LsTool();

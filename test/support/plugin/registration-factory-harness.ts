@@ -9,11 +9,11 @@ import type { AssertInput as PermissionAssertInput } from '@/core/permissions/as
 import type { ProjectRootLocator } from '@/core/sandbox/workspace/project-root-locator.js';
 import { RecordingPermissionAssert } from '@support/permissions/recording-permission-assert.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeRegistrationContextFactory } from '@/plugin/runtime-registration-context-factory.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 
 const RESOLVED_CONCURRENCY = 2;

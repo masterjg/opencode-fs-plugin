@@ -1,7 +1,7 @@
 import type { FileHandle } from 'node:fs/promises';
 
 import type { FsCallRunner } from './fs-call-runner.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { Sandbox } from '../../../sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';

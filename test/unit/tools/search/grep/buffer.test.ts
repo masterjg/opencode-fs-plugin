@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildGrepOptions } from '@/tools/search/grep/build-grep-options.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { RenderGrepMatch } from '@/tools/search/grep/criteria/render-grep-match.js';
 import { SearchGrepBuffer } from '@/tools/search/grep/search-grep-buffer.js';
 

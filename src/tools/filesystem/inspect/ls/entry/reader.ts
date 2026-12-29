@@ -1,14 +1,14 @@
 import * as path from 'node:path';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { Entry as LsEntry } from './entry.js';
 import { Sorter as LsEntrySorter } from './sorter.js';
 import { NameFilter as LsNameFilter } from '../name-filter.js';
 import type { Options as LsOptions } from '../options.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';

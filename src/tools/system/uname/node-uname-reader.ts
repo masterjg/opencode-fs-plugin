@@ -1,5 +1,5 @@
 import * as os from 'node:os';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Info as UnameInfo } from './info.js';
 import type { Reader as UnameReader } from './reader.js';
 

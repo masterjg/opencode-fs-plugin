@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import type { Input as LsInput } from '@/tools/filesystem/inspect/ls/input.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const OLD_TIME = new Date('2020-01-01T00:00:00Z');
 const NEW_TIME = new Date('2024-01-01T00:00:00Z');

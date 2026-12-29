@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { identitySupport } from '@support/fs/identity-support.js';
 
 const KNOWN_ID = 1000;

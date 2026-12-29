@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Fixture as ArchiveFixture } from './fixture.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';

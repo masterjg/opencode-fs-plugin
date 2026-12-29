@@ -1,8 +1,8 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 import type { Counts as WcCounts } from './counts.js';
 
 const NEWLINE = '\n';

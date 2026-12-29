@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { dfSupport } from '@support/tools/filesystem/df-support.js';
 import { errorSupport } from '@support/error-support.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { resultCaseSupport } from '@support/tool/result-case-support.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const MATCHING_PATH_COUNT = 2;
 

@@ -1,6 +1,6 @@
 
 import type { LineWrapper as Base64LineWrapper } from './line-wrapper.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

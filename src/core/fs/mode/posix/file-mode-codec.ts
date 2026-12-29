@@ -1,14 +1,14 @@
 import type { FileModeCodec as BaseFileModeCodec } from '../file-mode-codec.js';
 import { FileModeMasks } from '../file-mode-masks.js';
-import { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
-import { NamedRegexGroups } from '../../../support/regex/named-regex-groups.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { IntegerBitwiseOperations } from '../../../integer-bitwise-operations.js';
+import { NamedRegexGroups } from '../../../regex/named-regex-groups.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import { PermissionBits } from './permission-bits.js';
 import { ModeClauseApplier as PosixModeClauseApplier } from './mode-clause-applier.js';
 import { ModeParser as PosixModeParser } from './mode-parser.js';
 import { PermissionBitsResolver as PosixPermissionBitsResolver } from './permission-bits-resolver.js';
 import { WhoMaskResolver as PosixWhoMaskResolver } from './who-mask-resolver.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 

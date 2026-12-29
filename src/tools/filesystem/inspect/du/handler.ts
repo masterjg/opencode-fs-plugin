@@ -1,5 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
@@ -9,15 +9,15 @@ import { OptionResolver as DuOptionResolver } from '@/tools/filesystem/inspect/d
 import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
 import { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { RootDuMeasurer } from '@/tools/filesystem/inspect/du/root-du-measurer.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

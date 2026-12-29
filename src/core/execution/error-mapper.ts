@@ -1,4 +1,4 @@
-import type { CodedError } from '../support/errors/coded-error.js';
+import type { CodedError } from '../errors/coded-error.js';
 
 /** Maps unknown host or library failures into typed coded errors. */
 export interface ErrorMapper<TError extends CodedError = CodedError> {

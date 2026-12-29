@@ -1,9 +1,9 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Parser as EnvFileParser } from './parser.js';
-import { FsError } from '../../support/errors/fs-error.js';
-import { NO_VALUE } from '../../support/no-value.js';
-import type { Ro } from '../../support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { FsError } from '../../errors/fs-error.js';
+import { NO_VALUE } from '../../no-value.js';
+import type { Ro } from '../../readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { ShellEnvNameValidator } from '../env-vars/shell-env-name-validator.js';
 import type { ValidatedCommandEnvVarsResolver } from '../env-vars/validated-command-env-vars-resolver.js';
 

@@ -4,7 +4,7 @@ import type { Metadata as BaseCommandMetadata } from '../surface/metadata.js';
 import type { Report as CommandReport } from '../execution/report.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
 import type { Mode as NetworkMode } from '../network/mode.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const PROXY_MODE: NetworkMode = 'proxy';
 

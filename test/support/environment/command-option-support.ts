@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { DeduplicatedEnvFileSourceResolver } from '@/core/environment/deduplicated-env-file-source-resolver.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from './runtime-override-support.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';

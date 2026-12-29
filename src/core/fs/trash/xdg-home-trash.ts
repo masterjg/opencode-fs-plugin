@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Batch as TrashBatch } from './batch.js';
 import type { Paths as TrashPaths } from './paths.js';
 

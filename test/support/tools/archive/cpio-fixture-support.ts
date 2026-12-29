@@ -1,4 +1,4 @@
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 
 const ALIGNMENT = 4;
 const BLANK_FIELD_VALUE = 0;

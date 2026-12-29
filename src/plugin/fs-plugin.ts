@@ -2,7 +2,7 @@ import type { Disposable } from '@/core/contracts/disposable.js';
 import type { PluginEntrypoint } from './plugin-entrypoint.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
 import type { RegistrationContextFactory } from './registration-context-factory.js';
-import type { Ro } from '../core/support/readonly/ro.js';
+import type { Ro } from '../core/readonly/ro.js';
 import type { Sandbox } from '../core/sandbox/lifecycle/sandbox.js';
 import type { Factory as SandboxFactory } from '../core/sandbox/lifecycle/factory.js';
 import type { SandboxRootResolver } from './sandbox-root-resolver.js';

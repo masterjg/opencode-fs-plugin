@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
 import type { MaterializedEntry } from './materialized-entry.js';
 import { ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter } from '../mode/applying-archive-file-writer.js';
 import { NormalizingArchiveDirectoryMaker } from './normalizing-archive-directory-maker.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const DIRECTORY = 'directory';

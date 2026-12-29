@@ -6,9 +6,9 @@ import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-suppo
 import { PermissionFailure as CurlPermissionFailure } from '@/tools/system/curl/transfer/permission-failure.js';
 import { RequestBuilder as CurlRequestBuilder } from '@/tools/system/curl/request-builder.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 const DATA = Buffer.from('hello world\n');
 const SHA256 = crypto.createHash('sha256').update(DATA)

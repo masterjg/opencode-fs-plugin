@@ -1,10 +1,10 @@
 import type { Limiter as CopyLimiter } from '../policy/limiter.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
-import { FsError } from '../../../support/errors/fs-error.js';
-import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
+import { FsError } from '../../../errors/fs-error.js';
+import type { IntegerBitwiseOperations } from '../../../integer-bitwise-operations.js';
 import type { NumericStatConverter } from '../../paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { Stats } from 'node:fs';
 

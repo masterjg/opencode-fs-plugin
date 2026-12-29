@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { Schema as FindSchema } from '@/tools/search/find/schema.js';
 import { findSupport } from '@support/tools/search/find-support.js';

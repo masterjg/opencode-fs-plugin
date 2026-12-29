@@ -3,7 +3,7 @@ import type { BackgroundResult } from '../background-result.js';
 import type { Manager as JobManager } from '../../jobs/manager/manager.js';
 import type { Status as JobStatus } from '../../jobs/persistence/status.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 const JSON_INDENT_SPACES = 2;
 

@@ -1,6 +1,6 @@
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 /** Formats byte counts as kibibytes or human-readable units. */
 export class SizeFormatter {

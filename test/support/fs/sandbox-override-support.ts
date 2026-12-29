@@ -1,4 +1,4 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 
 const override = (

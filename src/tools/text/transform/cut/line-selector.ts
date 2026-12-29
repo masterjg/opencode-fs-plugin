@@ -1,9 +1,9 @@
 import type { Input as CutInput } from './input.js';
 import type { Mode as CutMode } from './mode.js';
 import type { Range as CutRange } from './range.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
-import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const DEFAULT_DELIMITER = '\t';
 const FIELD_POSITION_STEP = 1;

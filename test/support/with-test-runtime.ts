@@ -1,4 +1,4 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { TestRuntime } from '@support/test-runtime.js';
 
 /** Runs a callback with a fresh isolated test runtime and disposes it afterward. */

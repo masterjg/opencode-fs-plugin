@@ -1,6 +1,6 @@
-import type { Buf } from '../../support/readonly/buf.js';
+import type { Buf } from '../../readonly/buf.js';
 import type { FileHandle } from 'node:fs/promises';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Writes one contiguous buffer segment to an open file handle. */
 export interface ChunkWriter {

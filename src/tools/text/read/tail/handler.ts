@@ -1,11 +1,11 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';
 import { Follower as TailFollower } from './follower.js';

@@ -1,6 +1,6 @@
 import type { Disposable } from '@/core/contracts/disposable.js';
 import type { RegistrationContext } from '../../core/contracts/registration-context.js';
-import type { Ro } from '../../core/support/readonly/ro.js';
+import type { Ro } from '../../core/readonly/ro.js';
 import type { SetupContext } from '../setup-context.js';
 
 /** Registers the full tool catalog through the host transform boundary. */

@@ -6,7 +6,7 @@ import type { Usage as DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
 import type { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 

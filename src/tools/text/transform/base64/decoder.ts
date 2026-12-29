@@ -1,6 +1,6 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/u;

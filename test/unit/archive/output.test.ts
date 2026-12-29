@@ -6,7 +6,7 @@ import type { MaterializedEntry } from '@/core/archive/extraction/materialized-e
 import {
   ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter,
 } from '@/core/archive/mode/applying-archive-file-writer.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';

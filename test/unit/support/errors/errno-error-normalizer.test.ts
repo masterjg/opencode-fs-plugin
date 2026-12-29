@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 const NUMERIC_VALUE = 1;
 

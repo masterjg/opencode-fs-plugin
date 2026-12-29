@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ShuffleShufLines } from '@/tools/text/transform/shuf/shuffle-shuf-lines.js';
 import { ShufTool } from '@/tools/text/transform/shuf-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';

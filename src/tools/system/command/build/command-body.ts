@@ -4,7 +4,7 @@ import type { BlockedHint } from '../guards/blocked-hint.js';
 import type { Metadata as CommandMetadata } from '../surface/metadata.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
 import type { Mode as NetworkMode } from '../network/mode.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Builds the direct-call JSON body and optional sandbox hint. */
 export class CommandBody {

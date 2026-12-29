@@ -4,13 +4,13 @@ import type { Input as CagedInput } from '@/tools/system/command/caged/input.js'
 import { commandFixtures } from './command-fixtures.js';
 import { contextFixture } from './context-fixture.js';
 import { CreateAbortWatch } from '@/tools/system/command/guards/create-abort-watch.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import { FilterViolations } from '@/tools/system/command/guards/filter-violations.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 import { procageFixtures } from './procage-fixtures.js';
 import type { SpawnOptions as ProcageSpawnOptions } from '@/tools/system/command/procage/spawn-options.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { Caged as RunCaged } from '@/tools/system/command/run/caged.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
 

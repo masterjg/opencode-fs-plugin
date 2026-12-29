@@ -1,10 +1,10 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
@@ -15,7 +15,7 @@ import type { Input as TrInput } from './input.js';
 import { SetParser as TrSetParser } from './set-parser.js';
 
 import { TextTranslator as TrTextTranslator } from './text-translator.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 /** Executes tr calls by translating or deleting characters per line. */
 export class Handler extends TextToolHandler<TrInput> implements ToolHandler<TrInput> {

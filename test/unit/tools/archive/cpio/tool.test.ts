@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CpioTool } from '@/tools/archive/cpio-tool.js';
 
 const ARCHIVE_MEMBER_COUNT = 4;

@@ -1,7 +1,7 @@
 import type * as tar from 'tar-stream';
 
-import type { Buf } from '@/core/support/readonly/buf.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { EntryIterator as TarEntryIterator } from './entry-iterator.js';
 

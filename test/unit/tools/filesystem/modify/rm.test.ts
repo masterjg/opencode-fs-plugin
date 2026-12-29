@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { RmTool } from '@/tools/filesystem/modify/rm-tool.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 

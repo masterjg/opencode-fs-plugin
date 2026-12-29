@@ -1,8 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { NodeUnameReader } from './node-uname-reader.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Info as UnameInfo } from './info.js';

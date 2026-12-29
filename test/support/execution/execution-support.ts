@@ -6,8 +6,8 @@ import {
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { InvokerFixture } from './invoker-fixture.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
@@ -17,7 +17,7 @@ import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/f
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingInvocationLog } from '@support/execution/recording-invocation-log.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { JobManagerFactory as RuntimeJobManagerFactory } from '@/core/jobs/runtime/job-manager-factory.js';

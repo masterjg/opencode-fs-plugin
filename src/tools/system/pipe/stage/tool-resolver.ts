@@ -1,9 +1,9 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { FsErrorCode } from '@/core/support/errors/fs-error-code.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
 import type { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const UNSUPPORTED: FsErrorCode = 'unsupported';
 

@@ -1,4 +1,4 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Registry as JobRegistry } from '../persistence/registry.js';
 
 /** Counts running jobs in a job record map. */

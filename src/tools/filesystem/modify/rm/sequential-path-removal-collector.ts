@@ -1,5 +1,5 @@
 import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Collects removed paths and warnings across sequential removals. */

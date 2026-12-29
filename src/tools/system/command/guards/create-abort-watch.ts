@@ -1,7 +1,7 @@
 import type { Watch as AbortWatch } from '../../../../core/runtime/abort/watch.js';
 import type { IsAborted } from './is-aborted.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Creates an abort watch that records abort state and notifies once. */

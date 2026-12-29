@@ -1,11 +1,11 @@
 import * as path from 'node:path';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { PathRequest as MktempPathRequest } from './path-request.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { UniqueSuffixMaker } from './unique-suffix-maker.js';
 
 const MAX_UNIQUE_ATTEMPTS = 20;

@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { Policy as BuildPolicy } from '@/tools/system/command/build/policy.js';
 import { OptionsFor as CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
 

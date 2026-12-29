@@ -2,13 +2,13 @@ import type { ApprovedPath } from './approved-path.js';
 import type { Approver as AttemptApprover } from '../attempt/approver.js';
 import type { Executor as AttemptExecutor } from '../attempt/executor.js';
 import type { Input as CagedInput } from '../caged/input.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { DeniedPathApprover } from './denied-path-approver.js';
 import type { Approvals as NetworkApprovals } from '../network/approvals.js';
 import type { Attempt as NetworkAttempt } from '../network/attempt.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { UnapprovedPathFinder } from './unapproved-path-finder.js';
 
 const MAXIMUM_APPROVAL_ROUNDS = 12;

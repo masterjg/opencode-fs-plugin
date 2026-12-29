@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { DiffTool } from '@/tools/text/compare/diff-tool.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 

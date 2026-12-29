@@ -1,10 +1,10 @@
 import { expect, it } from 'vitest';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { Handler as KillHandler } from '@/tools/system/kill/handler.js';
 import { SignalResolver as KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
 import { TargetValidator as KillTargetValidator } from '@/tools/system/kill/target-validator.js';
 import { KillTool } from '@/tools/system/kill-tool.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
 import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import { values as processValues } from '@support/tools/system/process/values.js';

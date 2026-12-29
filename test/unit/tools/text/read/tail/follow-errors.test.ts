@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';

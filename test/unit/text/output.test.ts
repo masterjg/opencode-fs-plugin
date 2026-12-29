@@ -4,8 +4,8 @@ import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectingTextLineMapper } from '@/core/text/collecting-text-line-mapper.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 

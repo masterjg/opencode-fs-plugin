@@ -1,10 +1,10 @@
-import { ByteUnits } from '@/core/support/byte-units.js';
+import { ByteUnits } from '@/core/byte-units.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { Options as LsOptions } from './options.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
-import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const BLOCK_BYTES = 512;
 const BLOCKS_PER_KIBIBYTE = ByteUnits.bytesPerKibibyte / BLOCK_BYTES;

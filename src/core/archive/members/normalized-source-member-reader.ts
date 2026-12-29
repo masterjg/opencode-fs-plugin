@@ -1,7 +1,7 @@
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from './runtime-archive-file-reader.js';
 import { SlashPathSeparatorNormalizer } from './slash-path-separator-normalizer.js';

@@ -1,7 +1,7 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DedupeUniqLines } from './dedupe-uniq-lines.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { IO } from '@/core/contracts/io.js';
 import { StreamTextInputReader as LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
@@ -11,7 +11,7 @@ import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';

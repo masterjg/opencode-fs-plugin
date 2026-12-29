@@ -1,8 +1,8 @@
-import { ByteUnits } from '@/core/support/byte-units.js';
+import { ByteUnits } from '@/core/byte-units.js';
 import type { Limits as JobLimits } from './limits.js';
 import type { Options as JobManagerOptions } from '../manager/options.js';
-import type { Ro } from '../../support/readonly/ro.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import type { Ro } from '../../readonly/ro.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_CONCURRENT_JOB_LIMIT: number = 8;
 const DEFAULT_MAX_RESULT_BYTES: number = ByteUnits.bytesPerMebibyte;

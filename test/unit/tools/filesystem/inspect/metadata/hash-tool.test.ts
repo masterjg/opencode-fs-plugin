@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { Stream as HashStream } from '@/tools/filesystem/inspect/hash/stream.js';
 import { hashSupport } from '@support/tools/filesystem/hash-support.js';
 import { HashTool } from '@/tools/filesystem/inspect/hash-tool.js';

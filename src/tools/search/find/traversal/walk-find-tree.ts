@@ -1,9 +1,9 @@
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
-import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { Input as FindInput } from '../input.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';

@@ -1,12 +1,12 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { Line as GrepLine } from './line.js';
 import type { Match as GrepMatch } from './criteria/match.js';
 import type { Options as GrepOptions } from './options.js';
 import type { Run as GrepRun } from './run.js';
 import { MatchGrepLine } from './criteria/match-grep-line.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const NUL_BYTE = 0;
 

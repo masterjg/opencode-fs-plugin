@@ -2,11 +2,11 @@ import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-
 import type { Parser as EnvFileParser } from './parser.js';
 import type { Source as EnvFileSource } from './source.js';
 import type { TextReader as EnvFileTextReader } from './text-reader.js';
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
-import { FsError } from '../../support/errors/fs-error.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import { FsError } from '../../errors/fs-error.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 
 const OPEN_FLAGS: number = fsConstants.O_RDONLY

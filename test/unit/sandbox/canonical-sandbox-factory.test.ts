@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 
 it('creates a canonical sandbox for an existing root', async (): Promise<void> => {

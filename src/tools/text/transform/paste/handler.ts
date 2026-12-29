@@ -1,19 +1,19 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinPasteLines } from './join-paste-lines.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import type { Input as PasteInput } from './input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const DEFAULT_DELIMITER = '\t';
 

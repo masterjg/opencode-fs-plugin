@@ -1,9 +1,9 @@
 import type { Document as CatalogDocument } from './document.js';
 import type { NodeData as CatalogNodeData } from './node-data.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { TSchema } from '@sinclair/typebox';
 import type { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 

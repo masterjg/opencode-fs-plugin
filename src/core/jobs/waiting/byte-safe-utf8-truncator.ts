@@ -1,4 +1,4 @@
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const CONTINUATION_BYTE_MAX: number = 0xc0;
 const CONTINUATION_BYTE_MIN: number = 0x80;

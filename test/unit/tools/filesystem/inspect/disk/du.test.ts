@@ -1,13 +1,13 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { DuTool } from '@/tools/filesystem/inspect/du-tool.js';
 import { errorSupport } from '@support/error-support.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const BLOCK_BYTES = 512;

@@ -3,7 +3,7 @@ import type { Request as ArchiveRequest } from '@/core/archive/shared/request.js
 
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxArchiveRequestResolver } from '@/core/archive/extraction/sandbox-archive-request-resolver.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';

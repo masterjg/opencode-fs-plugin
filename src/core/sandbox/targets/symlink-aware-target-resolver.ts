@@ -1,16 +1,16 @@
 import * as path from 'node:path';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { ErrorMappingMetadataReader } from './error-mapping-metadata-reader.js';
 import type { ExistingAncestor } from './existing-ancestor.js';
-import { FsError } from '../../support/errors/fs-error.js';
+import { FsError } from '../../errors/fs-error.js';
 import type { LexicalSandboxPathOperations } from './lexical-sandbox-path-operations.js';
-import { NO_VALUE } from '../../support/no-value.js';
+import { NO_VALUE } from '../../no-value.js';
 import type { RealpathExistingAncestorResolver } from './realpath-existing-ancestor-resolver.js';
 import type { ResolvedTarget } from './resolved-target.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Context as SandboxContext } from '../lifecycle/context.js';
 import type { ResolveOptions as SandboxResolveOptions } from '../workspace/resolve-options.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 import type { WriteState } from '../lifecycle/write-state.js';
 

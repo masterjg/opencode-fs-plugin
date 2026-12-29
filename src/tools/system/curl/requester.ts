@@ -4,8 +4,8 @@ import type { StatusChecker as CurlHttpStatusChecker } from './http/status-check
 import type { PerformSetup as CurlPerformSetup } from './transfer/perform-setup.js';
 import type { Follower as CurlRedirectFollower } from './redirect/follower.js';
 import type { Deliverer as CurlResponseDeliverer } from './response/deliverer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

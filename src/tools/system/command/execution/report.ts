@@ -1,7 +1,7 @@
 import type { IO } from '@/core/contracts/io.js';
 import type { Approvals as NetworkApprovals } from '../network/approvals.js';
 import type { Attempt as NetworkAttempt } from '../network/attempt.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Final attempt, invocation identity, and approval state used for reporting. */
 export interface Report {

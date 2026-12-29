@@ -1,6 +1,6 @@
 import type { Input as DuInput } from '@/tools/filesystem/inspect/du/input.js';
 import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 interface DuDefaults {
   readonly all: boolean;

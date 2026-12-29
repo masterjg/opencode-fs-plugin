@@ -1,5 +1,5 @@
 import type * as FsPromises from 'node:fs/promises';
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 
 /** Platform boundary for filesystem, environment, network, clock, and randomness access. */
 export interface Runtime {

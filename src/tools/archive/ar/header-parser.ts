@@ -1,8 +1,8 @@
 import type { Header as ArHeader } from './header.js';
 import { ArHeaderLayout } from './ar-header-layout.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NumberRadices } from '@/core/number-radices.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const HEADER_END = '`\n';
 const MTIME_START = ArHeaderLayout.nameWidth;

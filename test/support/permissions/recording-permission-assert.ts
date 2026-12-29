@@ -1,6 +1,6 @@
 import type { Assert as PermissionAssert } from '@/core/permissions/assert.js';
 import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Permission assert double recording host permission requests. */
 export class RecordingPermissionAssert implements PermissionAssert {

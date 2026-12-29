@@ -1,6 +1,6 @@
-import { NO_VALUE } from '@/core/support/no-value.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import { NumberRadices } from '@/core/number-radices.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const BUN_FFI_MODULE = 'bun:ffi';
 const LIBC_LIBRARIES: readonly string[] = ['libc.so.6', 'libc.so'];

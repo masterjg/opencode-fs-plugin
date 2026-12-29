@@ -1,4 +1,4 @@
-import { FsError } from '../../support/errors/fs-error.js';
+import { FsError } from '../../errors/fs-error.js';
 
 /** Enforces a fixed limit on concurrently running background jobs. */
 export class LimitJobAdmissionPolicy {

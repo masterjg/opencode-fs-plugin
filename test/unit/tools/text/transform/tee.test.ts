@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TeeTool } from '@/tools/text/transform/tee-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';

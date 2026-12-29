@@ -6,7 +6,7 @@ import type { Input as RmInput } from './input.js';
 
 import { PathResolver as RmPathResolver } from './path-resolver.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequentialPathRemovalCollector } from './sequential-path-removal-collector.js';
 import { SingleRmRemover } from './single-rm-remover.js';

@@ -1,6 +1,6 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { FsError } from '../core/support/errors/fs-error.js';
-import type { Ro } from '../core/support/readonly/ro.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { FsError } from '../core/errors/fs-error.js';
+import type { Ro } from '../core/readonly/ro.js';
 import type { RootContext } from './root-context.js';
 import type { SandboxRootResolver } from './sandbox-root-resolver.js';
 

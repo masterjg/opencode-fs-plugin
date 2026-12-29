@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FormatOdDump } from '@/tools/text/read/od/format-od-dump.js';
 import { OdTool } from '@/tools/text/read/od-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';

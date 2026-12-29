@@ -1,10 +1,10 @@
 
 import type { Input as CommandInput } from './input.js';
 
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { IsSafeExecName } from './is-safe-exec-name.js';
 import type { PreparedCagedCommand } from '../execution/prepared-caged-command.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
 

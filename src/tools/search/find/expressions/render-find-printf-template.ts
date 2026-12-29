@@ -1,10 +1,10 @@
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { PrintfValues } from './printf-values.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
-import { TimeUnits } from '@/core/support/time-units.js';
-import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { TimeUnits } from '@/core/time-units.js';
+import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const ESCAPE_SEQUENCE_LENGTH = 2;
 const TIME_DIRECTIVE_TERMINATOR_OFFSET = 2;

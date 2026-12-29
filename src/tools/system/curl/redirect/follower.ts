@@ -1,13 +1,13 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Job as CurlHttpJob } from '../http/job.js';
 import type { Result as CurlHttpResult } from '../http/result.js';
 import { PermissionFailure as CurlPermissionFailure } from '../transfer/permission-failure.js';
 import type { Resolver as CurlRedirectResolver } from './resolver.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const GET_METHOD = 'GET';
 const HTTP_SEE_OTHER = 303;

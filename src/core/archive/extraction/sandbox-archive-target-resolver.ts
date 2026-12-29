@@ -1,10 +1,10 @@
 import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
 
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { NotFoundTolerantStatsReader } from '@/core/fs/paths/metadata/not-found-tolerant-stats-reader.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 
 import type { Stats } from 'node:fs';

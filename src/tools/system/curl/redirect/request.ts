@@ -1,4 +1,4 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Inputs for applying cross-origin redirect header policy. */
 export interface Request {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { grepSupport } from '@support/tools/search/grep-support.js';
 import { GrepTool } from '@/tools/search/grep-tool.js';
 

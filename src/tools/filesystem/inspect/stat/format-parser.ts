@@ -1,7 +1,7 @@
-import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
-import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import type { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
+import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const EMPTY = '';
 const FORMAT_PATTERN: RegExp = /\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu;

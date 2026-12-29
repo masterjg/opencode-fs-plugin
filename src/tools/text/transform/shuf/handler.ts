@@ -1,8 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Delimiter as ShufDelimiter } from './delimiter.js';
 import { ShuffleShufLines } from './shuffle-shuf-lines.js';

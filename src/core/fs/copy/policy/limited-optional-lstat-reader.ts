@@ -1,7 +1,7 @@
 import type { Limiter as CopyLimiter } from './limiter.js';
 import type { FileMetadataReader } from '../../paths/metadata/file-metadata-reader.js';
 
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Stats } from 'node:fs';
 
 /** Optional lstat reader that runs each lookup through a copy limiter. */

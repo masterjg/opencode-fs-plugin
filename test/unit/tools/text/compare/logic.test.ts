@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { ComputeTextDiff } from '@/tools/text/compare/diff/compute-text-diff.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { FormatDiff } from '@/tools/text/compare/diff/format-diff.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 
 const BINARY_NUL_BYTE = 0;

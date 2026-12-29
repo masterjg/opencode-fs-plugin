@@ -1,6 +1,6 @@
 
 import { NodeGzipDecompressor } from '@/core/archive/gzip/node-gzip-decompressor.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
 

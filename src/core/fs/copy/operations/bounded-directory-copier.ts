@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../../../runtime/concurrency/bounded-concurrency-controller.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { DestinationServices as CopyDestinationServices } from '../policy/destination-services.js';
 import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
-import { FsError } from '../../../support/errors/fs-error.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import { FsError } from '../../../errors/fs-error.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
 import type { Stats } from 'node:fs';
 

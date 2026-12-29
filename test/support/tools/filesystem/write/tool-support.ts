@@ -1,4 +1,4 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 type Arguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;

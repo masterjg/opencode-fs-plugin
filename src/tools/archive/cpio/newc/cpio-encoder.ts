@@ -1,12 +1,12 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
 import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import { FourByteCpioPadding } from '../records/four-byte-cpio-padding.js';
 import { CpioHeaderEncoder as NewcCpioHeaderEncoder } from './cpio-header-encoder.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const ABSENT_CHECKSUM = 0;
 const ABSENT_DEVICE_NUMBER = 0;

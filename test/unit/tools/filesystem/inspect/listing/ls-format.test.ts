@@ -4,11 +4,11 @@ import { NameClassifier as LsNameClassifier } from '@/tools/filesystem/inspect/l
 import { OwnerFormatter as LsOwnerFormatter } from '@/tools/filesystem/inspect/ls/owner-formatter.js';
 import { TimeFormatter as LsTimeFormatter } from '@/tools/filesystem/inspect/ls/time-formatter.js';
 import type { ModeStatView } from '@/core/fs/paths/metadata/mode-stat-view.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const REGULAR_FILE_MODE = 0o100644;
 const EXECUTABLE_FILE_MODE = 0o100755;

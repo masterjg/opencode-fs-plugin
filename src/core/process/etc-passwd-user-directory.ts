@@ -1,5 +1,5 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 const PASSWD_PATH = '/etc/passwd';

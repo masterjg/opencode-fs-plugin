@@ -1,7 +1,7 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const SANDBOX_ERRORS: RegExp = /EACCES|EPERM|EROFS|Permission denied|Read-only file system/iu;
 

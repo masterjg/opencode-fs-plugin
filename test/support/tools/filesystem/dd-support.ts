@@ -1,6 +1,6 @@
 import type { Input as DdInput } from '@/tools/filesystem/create/dd/input.js';
 import { DdTool } from '@/tools/filesystem/create/dd-tool.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

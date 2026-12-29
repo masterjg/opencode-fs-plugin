@@ -1,11 +1,11 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { FormatHash } from './format-hash.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Algorithm as HashAlgorithm } from './algorithm.js';
 import { File as HashFile } from './file.js';
 import type { Input as HashInput } from './input.js';
@@ -16,7 +16,7 @@ import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

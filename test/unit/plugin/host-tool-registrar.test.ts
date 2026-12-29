@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { executionSupport } from '@support/execution/execution-support.js';
 import { ToolRegistrar as HostToolRegistrar } from '@/plugin/host/tool-registrar.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
@@ -8,9 +8,9 @@ import { SchemaDecorator as RecordingSchemaDecorator } from '@support/plugin/rec
 import { ToolEditor as RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
 import { ToolInvoker as RecordingToolInvoker } from '@support/plugin/recording/tool-invoker.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { schema } from '@support/schema.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 import type { TSchema } from '@sinclair/typebox';
 

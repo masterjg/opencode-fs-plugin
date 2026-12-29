@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { statSupport } from '@support/tools/filesystem/stat-support.js';
 import { StatTool } from '@/tools/filesystem/inspect/stat-tool.js';
 

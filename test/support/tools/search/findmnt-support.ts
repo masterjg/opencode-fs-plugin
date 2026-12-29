@@ -1,7 +1,7 @@
 import type { Input as FindmntInput } from '@/tools/search/findmnt/input.js';
 import { FindmntTool } from '@/tools/search/findmnt-tool.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 

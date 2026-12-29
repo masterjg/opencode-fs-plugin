@@ -1,5 +1,5 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { DecodedMember as CpioDecodedMember } from '../decoded-member.js';
 import type { FieldRecord as CpioFieldRecord } from '../records/field-record.js';
 import { FieldRecordParser as CpioFieldRecordParser } from '../records/field-record-parser.js';
@@ -9,10 +9,10 @@ import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import { PartReader as CpioHeaderPartReader } from '../header/part-reader.js';
 import type { Parts as CpioHeaderParts } from '../header/parts.js';
 import type { Radix as CpioRadix } from '../records/radix.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const MAGIC = '070701';
 const TRAILER = 'TRAILER!!!';

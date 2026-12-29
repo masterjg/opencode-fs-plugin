@@ -1,7 +1,7 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Budget as DdCopyBudget } from './copy/budget.js';
 import type { Input as DdInput } from './input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Calculates dd byte budgets from parsed block counts. */
 export class ParseDdCount {

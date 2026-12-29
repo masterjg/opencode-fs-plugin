@@ -1,5 +1,5 @@
 import type { FileHandle } from 'node:fs/promises';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Reads validated UTF-8 text from an opened env-file handle. */
 export interface TextReader {

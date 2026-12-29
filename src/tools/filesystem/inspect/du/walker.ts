@@ -1,9 +1,9 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Usage as DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
 import type { WalkRequest as DuWalkRequest } from '@/tools/filesystem/inspect/du/walk-request.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';

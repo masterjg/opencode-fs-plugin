@@ -1,14 +1,14 @@
 import { Buffer } from 'node:buffer';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { Accumulator as CurlBodyAccumulator } from '../body/accumulator.js';
 import type { Digests as CurlBodyDigests } from '../body/digests.js';
 import type { ReadRequest as CurlBodyReadRequest } from '../body/read-request.js';
 import type { CollectedBody as CurlCollectedBody } from '../collected-body.js';
 import type { DigestingStream as CurlDigestingStream } from '../transfer/digesting-stream.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Collects or streams response chunks with hashing and byte limits. */
 export class BodyReader {

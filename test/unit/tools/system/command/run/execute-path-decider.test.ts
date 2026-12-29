@@ -7,9 +7,9 @@ import type { Result as CommandResult } from '@/tools/system/command/execution/r
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { ExecuteCommand } from '@/tools/system/command/execution/execute-command.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const decidePath = async (): Promise<boolean> => await Promise.resolve(true);
 

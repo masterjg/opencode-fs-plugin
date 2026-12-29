@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandOptionSupport } from '@support/environment/command-option-support.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ABSOLUTE_ENV_FILE_INDEX = 2;
 const COMMAND_PATH_CONCURRENCY = 2;

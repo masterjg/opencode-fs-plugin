@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { treeWalkerSupport } from '@support/fs/tree-walker-support.js';
 

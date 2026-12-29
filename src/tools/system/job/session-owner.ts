@@ -1,5 +1,5 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { FsError } from '@/core/errors/fs-error.js';
 
 /** Resolves and validates the host session id from a run context. */
 export class SessionOwner {

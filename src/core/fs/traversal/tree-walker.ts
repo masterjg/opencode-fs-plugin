@@ -1,4 +1,4 @@
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { WalkEntry } from './walk-entry.js';
 import type { WalkOptions } from './walk-options.js';
 

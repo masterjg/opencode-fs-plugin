@@ -10,7 +10,7 @@ import { chunkStream } from '@support/chunk-stream.js';
 import { DeepestDirectoryPlanSelector } from '@/core/archive/extraction/deepest-directory-plan-selector.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import { NameFilterSelector } from '@/core/archive/members/name-filter-selector.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { PlanPermissionChecker } from '@/core/archive/checks/plan-permission-checker.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import { RelativeArchiveSourceNamer } from '@/core/archive/members/relative-archive-source-namer.js';

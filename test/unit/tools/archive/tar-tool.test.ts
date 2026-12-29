@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { ExcludeFilter as TarExcludeFilter } from '@/tools/archive/tar/exclude-filter.js';
 import { TarTool } from '@/tools/archive/tar-tool.js';
 

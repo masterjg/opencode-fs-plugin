@@ -6,7 +6,7 @@ import type { Reader as IdentityReader } from '@/tools/system/id/identity/reader
 import type { State as IdentityState } from '@/tools/system/id/identity/state.js';
 import { Handler as IdHandler } from '@/tools/system/id/handler.js';
 import { IdTool } from '@/tools/system/id-tool.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { NodeCredentialReader } from '@/tools/system/id/node-credential-reader.js';
 import type { ProcessCredentials } from '@/tools/system/id/process-credentials.js';
 import { SystemIdentityReader } from '@/tools/system/id/system-identity-reader.js';

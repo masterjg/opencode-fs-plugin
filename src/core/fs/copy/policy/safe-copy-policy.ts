@@ -1,9 +1,9 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import type { Options as CopyOptions } from './options.js';
-import { FsError } from '../../../support/errors/fs-error.js';
+import { FsError } from '../../../errors/fs-error.js';
 import type { LimitedOptionalLstatReader } from './limited-optional-lstat-reader.js';
 import type { NumericStatConverter } from '../../paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { SkipRequest } from './skip-request.js';
 
 const DEFAULT_DEREFERENCE: boolean = true;

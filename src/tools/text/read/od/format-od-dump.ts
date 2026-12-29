@@ -1,6 +1,6 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { NumberRadices } from '@/core/number-radices.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BYTES_PER_HEX_GROUP = 2;
 const DOT = '.';

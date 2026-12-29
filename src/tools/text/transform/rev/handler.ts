@@ -2,17 +2,17 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 
 import type { Input as RevInput } from './input.js';
 import { LineReverser as RevLineReverser } from './line-reverser.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 /** Executes rev calls by reversing every decoded input line. */
 export class Handler extends TextToolHandler<RevInput> implements ToolHandler<RevInput> {

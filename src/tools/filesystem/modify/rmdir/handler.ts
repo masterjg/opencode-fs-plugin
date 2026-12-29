@@ -4,7 +4,7 @@ import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.
 import { DirectoryRemover as RmdirDirectoryRemover } from './directory-remover.js';
 import type { Input as RmdirInput } from './input.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequentialPathRemovalCollector } from '@/tools/filesystem/modify/rm/sequential-path-removal-collector.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

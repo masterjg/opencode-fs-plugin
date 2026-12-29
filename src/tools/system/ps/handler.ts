@@ -1,10 +1,10 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { JsonFormatting } from '@/tools/system/shared/json-formatting.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import { ProcessLister as ProcProcessLister } from '@/core/process/proc/process-lister.js';
 import { ProcessReader as ProcProcessReader } from '@/core/process/proc/process-reader.js';
@@ -13,9 +13,9 @@ import { EntrySorter as PsEntrySorter } from '@/tools/system/ps/entry-sorter.js'
 import type { Input as PsInput } from '@/tools/system/ps/input.js';
 import type { Row as PsRow } from '@/tools/system/ps/row.js';
 import { RowFormatter as PsRowFormatter } from '@/tools/system/ps/row-formatter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

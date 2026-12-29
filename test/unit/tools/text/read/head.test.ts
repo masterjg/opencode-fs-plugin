@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { RangeSelector as HeadRangeSelector } from '@/tools/text/read/head/range-selector.js';
 import { HeadTool } from '@/tools/text/read/head-tool.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';

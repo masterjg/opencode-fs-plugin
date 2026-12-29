@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { Schema as CatalogSchema } from '@/core/schema/catalog/schema.js';
 import { Tool as CatalogTool } from '@/core/schema/catalog/tool.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';

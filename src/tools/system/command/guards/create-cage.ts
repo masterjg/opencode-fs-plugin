@@ -3,16 +3,16 @@ import type { Cage as CagedCage } from '../caged/cage.js';
 import type { Plan as CagedPlan } from '../caged/plan.js';
 import type { Factory as CageFactory } from '../cage/factory.js';
 import type { OptionsFor as CageOptionsFor } from '../cage/options-for.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ApiSource as ProcageApiSource } from '../procage/api-source.js';
 import type { Policy as ProcagePolicy } from '../procage/policy/policy.js';
 import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
 import type { GapDetector as ProxyGapDetector } from '../proxy/gap-detector.js';
 import { UnsupportedError as ProxyUnsupportedError } from '../proxy/unsupported-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Builds a procage cage, falling back with a typed error when proxying is unsupported. */
 export class CreateCage implements CageFactory {

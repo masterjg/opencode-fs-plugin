@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import { MountPointDetector } from '@/core/fs/mount-point-detector.js';
 import type { Input as MountpointInput } from '@/tools/filesystem/inspect/mountpoint/input.js';
@@ -10,7 +10,7 @@ import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

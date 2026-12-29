@@ -1,10 +1,10 @@
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FsError } from './errors/fs-error.js';
 import type { NamedRegexGroups } from './regex/named-regex-groups.js';
 import { NamedRegexMatcher } from './regex/named-regex-matcher.js';
 import type { Ro } from './readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BACKSLASH = '\\';
 const EMPTY_LIST: readonly string[] = [];

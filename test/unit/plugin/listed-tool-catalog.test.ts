@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ListedToolCatalog } from '@support/plugin/listed-tool-catalog.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { schema } from '@support/schema.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { TSchema } from '@sinclair/typebox';
 
 const SAMPLE_PARAM = 1;

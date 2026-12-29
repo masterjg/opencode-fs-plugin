@@ -1,4 +1,4 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Options as TailFollowOptions } from './options.js';
 import type { Range as TailRange } from '../range.js';

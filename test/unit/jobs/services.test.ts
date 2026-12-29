@@ -2,9 +2,9 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { BoundedJobResultBounder } from '@/core/jobs/capacity/bounded-job-result-bounder.js';
 import { ByteSafeUtf8Truncator } from '@/core/jobs/waiting/byte-safe-utf8-truncator.js';
-import { ByteUnits } from '@/core/support/byte-units.js';
+import { ByteUnits } from '@/core/byte-units.js';
 import { CleanupErrorTolerator } from '@/core/jobs/waiting/cleanup-error-tolerator.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConfiguredJobLimitsResolver } from '@/core/jobs/capacity/configured-job-limits-resolver.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { support as jobSupport } from '@support/jobs/support.js';
@@ -13,7 +13,7 @@ import { JobDirectoryResolver as RuntimeJobDirectoryResolver } from '@/core/jobs
 import { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/persistence/symlink-safe-job-directory-preparer.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_JOB_LIMIT = 8;
 const DEFAULT_RETAINED_LIMIT = 64;

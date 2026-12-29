@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ReadlinkTool } from '@/tools/filesystem/inspect/readlink-tool.js';
 import { readToolSupport } from '@support/tools/filesystem/read-tool-support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('exposes readlink tool metadata and schema', (): void => {

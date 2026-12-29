@@ -1,4 +1,4 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Input as TailInput } from './input.js';
 
 /** Resolved tail count and options used to select or follow output. */

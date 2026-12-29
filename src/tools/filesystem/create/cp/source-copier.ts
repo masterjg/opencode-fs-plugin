@@ -1,5 +1,5 @@
 import type { Options as CopyOptions } from '@/core/fs/copy/policy/options.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { TreeCopier } from '@/core/fs/copy/operations/tree-copier.js';
 import { TreeCopyAssembler } from '@/core/fs/copy/operations/tree-copy-assembler.js';

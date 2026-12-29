@@ -1,11 +1,11 @@
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 
 import type { Input as FindInput } from '../input.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SafeFindTargetResolver } from './safe-find-target-resolver.js';

@@ -1,6 +1,6 @@
 
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Reads archive files through the runtime with normalized errors. */

@@ -1,12 +1,12 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Input as HeadInput } from './input.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { RangeDefaults } from '../../shared/range-defaults.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 /** Selects head bytes or leading lines from streaming input. */
 export class RangeSelector {

@@ -1,5 +1,5 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 const ROOT = '/';
 const STAR = '*';

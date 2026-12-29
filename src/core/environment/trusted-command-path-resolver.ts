@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import type { Normalizer as ErrorNormalizer } from '../support/errors/normalizer.js';
-import { FsError } from '../support/errors/fs-error.js';
-import type { Ro } from '../support/readonly/ro.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import type { Normalizer as ErrorNormalizer } from '../errors/normalizer.js';
+import { FsError } from '../errors/fs-error.js';
+import type { Ro } from '../readonly/ro.js';
 import type { Runtime } from '../runtime/runtime.js';
 import type { Stats } from 'node:fs';
 import type { StrictOptionEntryParser } from './strict-option-entry-parser.js';

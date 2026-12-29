@@ -3,11 +3,11 @@ import type { Member as ArchiveInlineMember } from './member.js';
 import { InputByteReader as ArchiveInputByteReader } from '../members/input-byte-reader.js';
 
 import { PathPermissionGranter as ArchivePathPermissionGranter } from '../checks/path-permission-granter.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 
 import type { MemberRequest as InlineMemberRequest } from './member-request.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveMemberPathResolver as SafeArchiveMemberPathResolver } from '../safe/archive-member-path-resolver.js';
 

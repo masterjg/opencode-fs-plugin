@@ -2,15 +2,15 @@ import type { ApprovedPath } from '@/tools/system/command/approval/approved-path
 import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
 import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
 import type { Rule as ProcagePolicyRule } from '@/tools/system/command/procage/policy/rule.js';
 import type { ResolvedExecutable } from '@/tools/system/command/execution/resolved-executable.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
 
 type PartialRo<T> = Ro<Partial<T>>;

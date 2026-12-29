@@ -1,7 +1,7 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Checksum as CurlChecksum } from '../checksum/checksum.js';
 import { BodyHasher as CurlChecksumBodyHasher } from '../checksum/body-hasher.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Accumulates response body bytes alongside the incremental checksum hasher. */
 export class Accumulator {

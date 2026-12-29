@@ -1,7 +1,7 @@
-import type { Buf } from '../../support/readonly/buf.js';
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Buf } from '../../readonly/buf.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../runtime.js';
 
 /** Async file writer backed by the injected runtime filesystem. */

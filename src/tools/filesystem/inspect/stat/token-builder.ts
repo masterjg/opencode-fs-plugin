@@ -1,14 +1,14 @@
 import { BirthTimeMarkers } from './birth-time-markers.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
-import type { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
+import type { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import type { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { FileStats as StatFileStats } from './file-stats.js';
 import type { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import type { View as StatView } from './view.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const DEVICE_NODE_BASE = 256;
 type Token = readonly [string, string];

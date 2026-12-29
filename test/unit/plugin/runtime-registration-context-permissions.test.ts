@@ -7,7 +7,7 @@ import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import { Values as RecordingValues } from '@support/plugin/recording/values.js';
 import { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';

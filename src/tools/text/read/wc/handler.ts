@@ -1,14 +1,14 @@
 import { AnyTrueFlagChecker } from '@/core/text/any-true-flag-checker.js';
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CountWc } from './count-wc.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { TextColumnWidths } from '../../shared/text-column-widths.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 
 const bitwise = new IntegerBitwiseOperations();
 const ALTERNATING_BITS = 0b1010;

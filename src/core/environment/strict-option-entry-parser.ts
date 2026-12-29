@@ -1,5 +1,5 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { FsError } from '../support/errors/fs-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { FsError } from '../errors/fs-error.js';
 
 const NUL_BYTE = '\0';
 

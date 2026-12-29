@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
 import { Order as SortOrder } from '@/tools/text/transform/sort/order.js';

@@ -5,7 +5,7 @@ import type { Input as CommandInput } from '../surface/input.js';
 import type { Preparer as CommandPreparer } from './preparer.js';
 
 import { DecidePath } from '../approval/decide-path.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { IsAborted } from '../guards/is-aborted.js';
 import { Approvals as NetworkApprovals } from '../network/approvals.js';
 
@@ -17,7 +17,7 @@ import type { ResolvedExecutable } from './resolved-executable.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { Executable as ResolveExecutable } from '../resolve/executable.js';
 import { WorkingDirectory as ResolveWorkingDirectory } from '../resolve/working-directory.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import {
   BasedExternalDirectoryPolicy as RuleBasedExternalDirectoryPolicy,
 } from '@/core/permissions/rule/based-external-directory-policy.js';

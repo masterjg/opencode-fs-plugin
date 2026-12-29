@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { TestRuntime } from '../test-runtime.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import { withTestRuntime } from '../with-test-runtime.js';

@@ -1,10 +1,10 @@
 import { CanonicalSandboxFactory } from '@/core/sandbox/lifecycle/canonical-sandbox-factory.js';
 import type { CommandContextOptions } from '@support/tool/command-context-options.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';

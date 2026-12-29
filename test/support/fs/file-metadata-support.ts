@@ -1,8 +1,8 @@
 import * as path from 'node:path';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { readToolSupport } from '@support/tools/filesystem/read-tool-support.js';
 import { RecordingPermissionGate } from './recording-permission-gate.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import type { Fixture as SandboxFixture } from '@support/sandbox/fixture.js';

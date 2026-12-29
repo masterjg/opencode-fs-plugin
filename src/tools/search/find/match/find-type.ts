@@ -6,7 +6,7 @@ import type { MatchType as FindMatchType } from '../match-type.js';
 import type { Patterns as FindPatterns } from '../patterns.js';
 
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
 const DEFAULT_TYPE_CHAR = 'f';

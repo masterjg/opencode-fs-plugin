@@ -1,5 +1,5 @@
 import * as os from 'node:os';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Metrics as UptimeMetrics } from './metrics.js';
 import type { Reader as UptimeReader } from './reader.js';
 

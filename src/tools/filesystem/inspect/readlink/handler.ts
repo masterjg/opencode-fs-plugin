@@ -3,7 +3,7 @@ import type { Input as ReadlinkInput } from './input.js';
 import type { Mode as ReadlinkMode } from './mode.js';
 import { Resolver as ReadlinkResolver } from './resolver.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

@@ -4,9 +4,9 @@ import { Formatter as CatLineFormatter } from '@/tools/text/read/cat/line/format
 import { Numberer as CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
 import { Renderer as CatLineRenderer } from '@/tools/text/read/cat/line/renderer.js';
 import { CatTool } from '@/tools/text/read/cat-tool.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 const REQUESTED_PATH_COUNT = 2;

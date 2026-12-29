@@ -5,7 +5,7 @@ import type { Runner as CagedRunner } from '../caged/runner.js';
 import type { Attempt as NetworkAttempt } from '../network/attempt.js';
 import type { DeciderFactory as NetworkDeciderFactory } from '../network/decider-factory.js';
 import { UnsupportedError as ProxyUnsupportedError } from '../proxy/unsupported-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Executes one proxied attempt and falls back to networking off on proxy gaps. */

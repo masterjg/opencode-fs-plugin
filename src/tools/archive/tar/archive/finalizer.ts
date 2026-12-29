@@ -1,9 +1,9 @@
 import type * as tar from 'tar-stream';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { GzipDefaults } from '@/tools/archive/gzip/gzip-defaults.js';
 import { NodeGzipCompressor } from '@/core/archive/gzip/node-gzip-compressor.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 import type { Plan as TarArchivePlan } from './plan.js';

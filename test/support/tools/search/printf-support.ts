@@ -2,10 +2,10 @@ import { BuildFindPatterns } from '@/tools/search/find/build-find-patterns.js';
 import type { MatchView as FindMatchView } from '@/tools/search/find/match-view.js';
 import { findSupport } from './find-support.js';
 import { FormatFindPrintf } from '@/tools/search/find/expressions/format-find-printf.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Stats } from 'node:fs';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_MATCH_DEPTH = 1;
 const FALLBACK_GROUP_ID = 0;

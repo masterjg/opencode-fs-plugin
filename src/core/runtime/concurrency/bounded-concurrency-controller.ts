@@ -1,10 +1,10 @@
 import { BoundedLimiter } from './bounded-limiter.js';
 import type { Controller as ConcurrencyController } from './controller.js';
-import { FsError } from '../../support/errors/fs-error.js';
+import { FsError } from '../../errors/fs-error.js';
 import type { Limiter } from './limiter.js';
 import type { ParallelMapRequest } from './parallel-map-request.js';
-import type { Ro } from '../../support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '../../readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 /** Bounded controller for parallel maps, limiters, and sequential iteration. */
 export class BoundedConcurrencyController implements ConcurrencyController {

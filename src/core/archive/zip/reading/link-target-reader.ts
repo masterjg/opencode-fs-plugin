@@ -1,9 +1,9 @@
 import type * as yauzl from 'yauzl';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 
 import { RelativeLinkTargetChecker } from '@/core/archive/checks/relative-link-target-checker.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 import { ValidateZipEntryOpener } from './validate-zip-entry-opener.js';
 

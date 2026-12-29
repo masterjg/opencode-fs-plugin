@@ -1,12 +1,12 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { PipelineState } from '@/tools/system/pipe/pipeline-state.js';
 import { Executor as PipeStageExecutor } from '@/tools/system/pipe/stage/executor.js';
 import type { Input as PipeStageInput } from '@/tools/system/pipe/stage/input.js';
 import type { Outcome as PipeStageOutcome } from '@/tools/system/pipe/stage/outcome.js';
 import type { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 /** Runs all pipe stages in order, accumulating summaries. */
 export class SequentialPipeStagesRunner {

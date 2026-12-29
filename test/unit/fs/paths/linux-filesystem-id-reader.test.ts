@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { LinuxFilesystemIdReader } from '@/core/fs/paths/metadata/linux-filesystem-id-reader.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const FSID_HIGH = 0xa47c23e9;
 const FSID_HIGH_WORD_OFFSET = 0;

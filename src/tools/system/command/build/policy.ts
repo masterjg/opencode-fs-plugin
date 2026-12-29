@@ -4,13 +4,13 @@ import { ExternalRoots as AddExternalRoots } from '../add/external-roots.js';
 import { Rule as AddRule } from '../add/rule.js';
 import { Rules as AddRules } from '../add/rules.js';
 import type { Input as CagedInput } from '../caged/input.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import { HardDenyClasses } from '../guards/hard-deny-classes.js';
 import { IsPolicyDocument } from '../guards/is-policy-document.js';
 
 import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
 import type { RootsAdding as ProcagePolicyRootsAdding } from '../procage/policy/roots-adding.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Builds the procage policy document for one command input. */
 export class Policy {

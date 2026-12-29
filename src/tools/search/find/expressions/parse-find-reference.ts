@@ -4,12 +4,12 @@ import type { Input as FindInput } from '../input.js';
 import type { NewerXy as FindNewerXY } from './newer-xy.js';
 import type { Patterns as FindPatterns } from '../patterns.js';
 import type { TimeLetter as FindTimeLetter } from './time-letter.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { FindTime as MatchFindTime } from '../match/find-time.js';
-import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import type { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 

@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import type { CheckFindEntry } from './check-find-entry.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Entry as FindEntry } from '../entry.js';
 import type { Input as FindInput } from '../input.js';
 import type { Options as FindOptions } from '../options.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RootMatchRequest } from './root-match-request.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';

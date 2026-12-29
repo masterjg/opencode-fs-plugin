@@ -1,7 +1,7 @@
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
-import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 /** Reverses Unicode code points of each line and restores its newline. */
 export class LineReverser {

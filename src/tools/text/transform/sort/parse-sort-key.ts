@@ -1,7 +1,7 @@
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NamedRegexMatcher } from '@/core/support/regex/named-regex-matcher.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { NamedRegexMatcher } from '@/core/regex/named-regex-matcher.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 import type { KeySpec as SortKeySpec } from './key-spec.js';
 

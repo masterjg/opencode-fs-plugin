@@ -1,8 +1,8 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { MatchOptions as PgrepMatchOptions } from '@/tools/system/pgrep/match-options.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 /** Matches and orders processes for pgrep. */
 export class ProcessMatcher {

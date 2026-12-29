@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { EvalFindExpression } from '@/tools/search/find/expressions/eval-find-expression.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindTime as MatchFindTime } from '@/tools/search/find/match/find-time.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 
 const DAY_MS = 86_400_000;

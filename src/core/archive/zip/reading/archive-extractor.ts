@@ -3,7 +3,7 @@ import { PlannedExtractionRunner } from '@/core/archive/extraction/planned-extra
 
 import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 

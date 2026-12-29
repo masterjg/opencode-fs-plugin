@@ -7,7 +7,7 @@ import {
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
 
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

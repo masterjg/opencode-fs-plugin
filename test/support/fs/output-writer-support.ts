@@ -1,20 +1,20 @@
 import * as path from 'node:path';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { BufferOrStreamDataWriter } from '@/core/fs/output/buffer-or-stream-data-writer.js';
 import type { ChunkWriter } from '@/core/fs/output/chunk-writer.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-import { NodeBufferGuard } from '@/core/support/readonly/node-buffer-guard.js';
+import { NodeBufferGuard } from '@/core/readonly/node-buffer-guard.js';
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-opener.js';
 import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
 import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
 import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
 

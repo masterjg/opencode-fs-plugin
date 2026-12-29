@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Destination as CpDestination } from '../destination.js';
 import type { Entry as CpEntry } from '../entry.js';
 import type { Flags as CpFlags } from '../flags.js';
@@ -8,7 +8,7 @@ import type { Plan as CpPlan } from './plan.js';
 import type { Source as CpSource } from '../source.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const DEFAULT_DEREFERENCE: boolean = true;

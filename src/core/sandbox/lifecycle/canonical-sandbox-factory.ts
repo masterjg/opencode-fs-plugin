@@ -1,8 +1,8 @@
 import * as path from 'node:path';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
-import { FsError } from '../../support/errors/fs-error.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
+import { FsError } from '../../errors/fs-error.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Sandbox } from './sandbox.js';

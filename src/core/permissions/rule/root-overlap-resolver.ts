@@ -1,4 +1,4 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { RootPatternExtractor as WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
 
 const ROOT_PATH = '/';

@@ -3,7 +3,7 @@ import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-valu
 import type { Entry as LsEntry } from './entry.js';
 import type { Options as LsOptions } from '../options.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const EQUAL_ORDER = 0;
 

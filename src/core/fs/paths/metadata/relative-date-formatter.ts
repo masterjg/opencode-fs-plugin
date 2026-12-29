@@ -1,5 +1,5 @@
-import type { Ro } from '../../../support/readonly/ro.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import type { Ro } from '../../../readonly/ro.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const DATE_PART_WIDTH: number = 2;
 const HALF_YEAR_DAYS: number = 183;

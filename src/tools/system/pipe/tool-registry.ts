@@ -18,7 +18,7 @@ import { OdTool } from '@/tools/text/read/od-tool.js';
 import { PasteTool } from '@/tools/text/transform/paste-tool.js';
 
 import { RevTool } from '@/tools/text/transform/rev-tool.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SchemaRefreshingToolCopier } from '@/core/schema/schema-refreshing-tool-copier.js';
 import { SedTool } from '@/tools/text/transform/sed-tool.js';
 import { ShufTool } from '@/tools/text/transform/shuf-tool.js';

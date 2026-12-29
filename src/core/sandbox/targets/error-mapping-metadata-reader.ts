@@ -1,6 +1,6 @@
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
-import { FsError } from '../../support/errors/fs-error.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
+import { FsError } from '../../errors/fs-error.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Metadata reader mapping missing and access failures. */
 export class ErrorMappingMetadataReader {

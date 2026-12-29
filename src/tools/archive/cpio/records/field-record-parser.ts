@@ -1,14 +1,14 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { FieldRecord as CpioFieldRecord } from './field-record.js';
 import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
 import type { Fields as CpioHeaderFields } from '../header/fields.js';
 import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
 import type { Radix as CpioRadix } from './radix.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { NumberCpioFieldParser } from './number-cpio-field-parser.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 
 const CHECK_FIELD_INDEX = 12;
 const DEVICE_MAJOR_FIELD_INDEX = 7;

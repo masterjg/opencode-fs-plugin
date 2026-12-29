@@ -1,6 +1,6 @@
 import type { JobRecord } from './job-record.js';
 import type { Status as JobStatus } from './status.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Builds public job status snapshots while omitting internal fields. */
 export class RecordSnapshotter {

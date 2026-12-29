@@ -1,5 +1,5 @@
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import type { Roots as SandboxRoots } from '../workspace/roots.js';
 

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NO_VALUE } from '../../support/no-value.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NO_VALUE } from '../../no-value.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ROOT = '/';
 const STAR = '*';

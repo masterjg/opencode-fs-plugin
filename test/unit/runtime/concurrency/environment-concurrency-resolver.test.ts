@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { concurrencySupport } from '@support/runtime/concurrency-support.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const CONFIGURED_CONCURRENCY = 10;

@@ -1,5 +1,5 @@
 import type { RenderedResult } from '../contracts/rendered-result.js';
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 
 /** Request to run a validated tool invocation as a background job. */
 export interface BackgroundRequest {

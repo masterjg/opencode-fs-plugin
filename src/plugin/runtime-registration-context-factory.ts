@@ -14,7 +14,7 @@ import type { Sources as PermissionRuleSources } from '../core/permissions/rule/
 import type { ProjectRootLocator } from '../core/sandbox/workspace/project-root-locator.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
 import type { RegistrationContextFactory } from './registration-context-factory.js';
-import type { Ro } from '../core/support/readonly/ro.js';
+import type { Ro } from '../core/readonly/ro.js';
 import type { Runtime } from '../core/runtime/runtime.js';
 import type { Sandbox } from '../core/sandbox/lifecycle/sandbox.js';
 import type { SessionInfoSource } from '../core/permissions/session-info-source.js';

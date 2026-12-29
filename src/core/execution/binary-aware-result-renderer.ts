@@ -1,10 +1,10 @@
-import type { Buf } from '../support/readonly/buf.js';
-import type { CodedError } from '../support/errors/coded-error.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import type { Buf } from '../readonly/buf.js';
+import type { CodedError } from '../errors/coded-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { RenderedResult } from '../contracts/rendered-result.js';
-import type { Ro } from '../support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '../readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { ExitCode as ToolExitCode } from '../contracts/tool/exit-code.js';
 import type { Result as ToolResult } from '../contracts/tool/result.js';
 

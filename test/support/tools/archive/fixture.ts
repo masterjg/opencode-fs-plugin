@@ -1,5 +1,5 @@
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import type { Fixture as WriteFixture } from '@support/tools/filesystem/write/fixture.js';

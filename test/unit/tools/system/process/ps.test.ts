@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { scenarioSupport as processScenarioSupport } from '@support/tools/system/process/scenario-support.js';
 import { values as processValues } from '@support/tools/system/process/values.js';
 import { fixtureSupport as procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
@@ -9,7 +9,7 @@ import { Handler as PsHandler } from '@/tools/system/ps/handler.js';
 import type { Row as PsRow } from '@/tools/system/ps/row.js';
 import { RowFormatter as PsRowFormatter } from '@/tools/system/ps/row-formatter.js';
 import { PsTool } from '@/tools/system/ps-tool.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const PROCESS_LIMIT = 1;

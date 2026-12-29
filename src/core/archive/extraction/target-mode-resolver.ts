@@ -1,7 +1,7 @@
 import type { InputRequest as ArchiveInputRequest } from '../members/input-request.js';
 
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const CREATE_MODE = 'create';

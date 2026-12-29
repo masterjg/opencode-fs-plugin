@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
 

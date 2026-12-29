@@ -8,7 +8,7 @@ import { contextFixture } from '@support/tools/system/command/context-fixture.js
 import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { UnapprovedPathFinder } from '@/tools/system/command/approval/unapproved-path-finder.js';
 

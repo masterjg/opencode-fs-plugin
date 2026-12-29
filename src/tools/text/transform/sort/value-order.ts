@@ -1,7 +1,7 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { CompareSortValues } from './compare-sort-values.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Comparator as SortComparator } from './comparator.js';
 import type { CompareRequest as SortCompareRequest } from './compare-request.js';
 import type { Input as SortInput } from './input.js';

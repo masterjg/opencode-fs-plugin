@@ -2,7 +2,7 @@ import type { Digests as CurlBodyDigests } from './body/digests.js';
 import type { Method as CurlMethod } from './method.js';
 import type { Metadata as CurlResponseMetadata } from './response/metadata.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const BYTES_FIELD = 'bytes';
 const HEADERS_FIELD = 'headers';

@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import { OpencodePlugin } from '@/plugin/opencode-plugin.js';
 import type { Assert as PermissionAssert } from '@/core/permissions/assert.js';
 import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
 import type { PluginEntrypoint } from '@/plugin/plugin-entrypoint.js';
 import { ToolEditor as RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 import type { EditorHost as ToolEditorHost } from '@/plugin/tool/editor-host.js';
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';

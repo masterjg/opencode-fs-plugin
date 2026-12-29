@@ -6,7 +6,7 @@ import type { Plan as ArchivePlan } from '../extraction/plan.js';
 
 import { PlannedExtractionRunner } from '../extraction/planned-extraction-runner.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveMemberNameNormalizer as SafeArchiveMemberNameNormalizer } from './archive-member-name-normalizer.js';
 import { ArchiveTargetPlanner as SafeArchiveTargetPlanner } from './archive-target-planner.js';

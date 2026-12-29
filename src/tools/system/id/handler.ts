@@ -4,7 +4,7 @@ import type { Reader as IdentityReader } from './identity/reader.js';
 import type { State as IdentityState } from './identity/state.js';
 import { TextFormatter as IdentityTextFormatter } from './identity/text-formatter.js';
 import type { Input as IdInput } from './input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SystemIdentityReader } from './system-identity-reader.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

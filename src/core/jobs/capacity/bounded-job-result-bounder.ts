@@ -1,6 +1,6 @@
 import type { ByteSafeUtf8Truncator } from '../waiting/byte-safe-utf8-truncator.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import { TRUNCATION_MARKER } from '../waiting/truncation-marker.js';
 
 const MINIMUM_RESULT_BYTE_LIMIT: number = 0;

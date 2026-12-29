@@ -1,5 +1,5 @@
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
-import type { Ro } from '../core/support/readonly/ro.js';
+import type { Ro } from '../core/readonly/ro.js';
 import type { Sandbox } from '../core/sandbox/lifecycle/sandbox.js';
 import type { SetupContext } from './setup-context.js';
 

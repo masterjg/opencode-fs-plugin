@@ -1,10 +1,10 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Request as CurlRedirectRequest } from './request.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { RedirectStatusRange } from '@/tools/system/shared/redirect-status-range.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const GET_METHOD = 'GET';
 const HEAD_METHOD = 'HEAD';

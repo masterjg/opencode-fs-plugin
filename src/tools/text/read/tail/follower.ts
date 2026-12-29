@@ -1,10 +1,10 @@
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Stats } from 'node:fs';
 import type { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';

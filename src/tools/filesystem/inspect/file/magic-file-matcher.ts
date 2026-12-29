@@ -1,6 +1,6 @@
 import { DetectedFileTypeMatcher } from './detected-file-type-matcher.js';
 import type { FileType } from '@/core/fs/file-type.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const NON_MAGIC_MIMES: readonly string[] = [
   'application/octet-stream',

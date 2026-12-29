@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import { BoundedEnvFileBytesReader } from '@/core/environment/env-file/bounded-env-file-bytes-reader.js';
 import { BoundedEnvFileTextReader } from '@/core/environment/env-file/bounded-env-file-text-reader.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { Parser as EnvFileParser } from '@/core/environment/env-file/parser.js';
 import type { TextReader as EnvFileTextReader } from '@/core/environment/env-file/text-reader.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeEnvFileLoader } from '@/core/environment/env-file/runtime-env-file-loader.js';
 import { runtimeOverrideSupport } from './runtime-override-support.js';

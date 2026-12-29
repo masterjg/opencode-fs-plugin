@@ -1,10 +1,10 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import type { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { StatsFs } from 'node:fs';
 
 const PERCENT_RATIO_SCALE = 100;

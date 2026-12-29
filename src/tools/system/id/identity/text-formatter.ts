@@ -2,7 +2,7 @@
 import type { Group as IdentityGroup } from './group.js';
 import type { State as IdentityState } from './state.js';
 import type { Input as IdInput } from '../input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const GROUP_ONLY = 'group';
 const NEWLINE = '\n';

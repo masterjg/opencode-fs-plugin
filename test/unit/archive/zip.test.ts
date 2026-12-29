@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
 import { zipEntryFixtureSupport } from '@support/tools/archive/zip-entry-fixture-support.js';
 

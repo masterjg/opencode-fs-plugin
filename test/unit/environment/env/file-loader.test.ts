@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { envFileLoaderSupport } from '@support/environment/env-file-loader-support.js';
 import { MAX_ENV_FILE_BYTES } from '@/core/environment/env-file/max-env-file-bytes.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const EXCESS_ENV_FILE_BYTES = 1;
 const LOAD_CONCURRENCY = 2;

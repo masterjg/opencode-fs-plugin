@@ -1,5 +1,5 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 import type { OverwriteOptions as ZipOverwriteOptions } from './overwrite-options.js';

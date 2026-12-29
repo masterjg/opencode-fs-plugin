@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { EvalFindExpression } from '@/tools/search/find/expressions/eval-find-expression.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { SignedNumberMatcher } from '@/tools/search/find/expressions/signed-number-matcher.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
 

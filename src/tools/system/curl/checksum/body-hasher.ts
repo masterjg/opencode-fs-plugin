@@ -1,11 +1,11 @@
 import * as crypto from 'node:crypto';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 
 import type { Digests as CurlBodyDigests } from '../body/digests.js';
 import type { Checksum as CurlChecksum } from './checksum.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Incremental SHA-256 plus optional checksum hasher for response bodies. */
 export class BodyHasher {

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
-import { NodeBufferGuard } from '@/core/support/readonly/node-buffer-guard.js';
+import { NodeBufferGuard } from '@/core/readonly/node-buffer-guard.js';
 
 const bufferGuard = new NodeBufferGuard();
 

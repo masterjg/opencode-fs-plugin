@@ -1,6 +1,6 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Substitution as SedSubstitution } from './substitution.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BACKSLASH = '\\';
 const CASE_FLAG = 'i';

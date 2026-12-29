@@ -1,7 +1,7 @@
 import type { Input as GunzipInput } from './input.js';
 import { Transform as GunzipTransform } from './transform.js';
 import { StyleHandler as GzipStyleHandler } from '@/core/archive/gzip/style-handler.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 

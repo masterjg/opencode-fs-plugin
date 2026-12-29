@@ -1,11 +1,11 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Result as CurlHttpResult } from './result.js';
 import type { Input as CurlInput } from '../input.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 import { RedirectStatusRange } from '@/tools/system/shared/redirect-status-range.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const SNIPPET_BYTES = 4096;
 

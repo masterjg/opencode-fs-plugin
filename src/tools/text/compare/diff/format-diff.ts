@@ -1,7 +1,7 @@
 import type { BigIntStats, Stats } from 'node:fs';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DIRECTORY_KIND = 'directory';

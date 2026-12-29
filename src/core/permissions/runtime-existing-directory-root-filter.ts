@@ -1,6 +1,6 @@
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 
 /** Filters roots by realpath identity and directory metadata. */

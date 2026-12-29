@@ -2,7 +2,7 @@ import * as fs from 'node:fs/promises';
 import * as path from 'node:path';
 import { expect } from 'vitest';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Input as TrashInput } from '@/tools/filesystem/modify/trash/input.js';

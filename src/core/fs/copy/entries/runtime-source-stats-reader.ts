@@ -1,7 +1,7 @@
 import type { Limiter as CopyLimiter } from '../policy/limiter.js';
 import type { Options as CopyOptions } from '../policy/options.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { Stats } from 'node:fs';
 

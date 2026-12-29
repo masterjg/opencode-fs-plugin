@@ -2,14 +2,14 @@ import type * as yauzl from 'yauzl';
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 import { EntryDefaults } from '@/core/archive/zip/entry-defaults.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import {
   ArchiveEntryKindResolver as ModeArchiveEntryKindResolver,
 } from '@/core/archive/mode/archive-entry-kind-resolver.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { PlannedZipEntry } from './planned-zip-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import {
   ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,

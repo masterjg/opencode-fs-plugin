@@ -1,9 +1,9 @@
 import type { MountInfo } from './mount-info.js';
 import { LineParser as MountInfoLineParser } from './line-parser.js';
 import { ProcMountInfoReader } from './proc-mount-info-reader.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const EMPTY = '';
 const NEWLINE = '\n';

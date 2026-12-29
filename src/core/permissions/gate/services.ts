@@ -1,7 +1,7 @@
 import type { Assert as PermissionAssert } from '../assert.js';
 import type { Reader as PermissionRulesReader } from '../rule/reader.js';
 import type { ProjectRootLocator } from '../../sandbox/workspace/project-root-locator.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Collaborators shared by host-backed permission gate instances. */
 export class Services {

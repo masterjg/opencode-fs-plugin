@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { AbortErrorMapper as CurlAbortErrorMapper } from '@/tools/system/curl/transfer/abort-error-mapper.js';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { Resolver as CurlRedirectResolver } from '@/tools/system/curl/redirect/resolver.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 const HTTP_OK = 200;
 const HTTP_MOVED = 301;

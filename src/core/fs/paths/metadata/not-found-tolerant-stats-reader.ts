@@ -1,7 +1,7 @@
-import { FsError } from '../../../support/errors/fs-error.js';
-import type { FsErrorCode } from '../../../support/errors/fs-error-code.js';
-import { NO_VALUE } from '../../../support/no-value.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import { FsError } from '../../../errors/fs-error.js';
+import type { FsErrorCode } from '../../../errors/fs-error-code.js';
+import { NO_VALUE } from '../../../no-value.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Sandbox } from '../../../sandbox/lifecycle/sandbox.js';
 
 import type { Stats } from 'node:fs';

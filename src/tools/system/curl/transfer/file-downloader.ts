@@ -4,12 +4,12 @@ import type { DigestingStream as CurlDigestingStream } from './digesting-stream.
 import type { Downloaded as CurlDownloaded } from './downloaded.js';
 import type { DownloadRequest as CurlDownloadRequest } from './download-request.js';
 import { BodyReader as CurlResponseBodyReader } from '../response/body-reader.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 

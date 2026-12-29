@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { BufferSlicer as TailBufferSlicer } from '@/tools/text/read/tail/buffer-slicer.js';
 import { RangeSelector as TailRangeSelector } from '@/tools/text/read/tail/range-selector.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';

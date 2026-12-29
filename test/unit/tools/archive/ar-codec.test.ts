@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { HeaderParser as ArHeaderParser } from '@/tools/archive/ar/header-parser.js';
 import { MemberDecoder as ArMemberDecoder } from '@/tools/archive/ar/member-decoder.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-header-formatter.js';
 
 const DEFAULT_FILE_MODE = 0o644;

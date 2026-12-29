@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { Handler as PgrepHandler } from '@/tools/system/pgrep/handler.js';
 import { PgrepTool } from '@/tools/system/pgrep-tool.js';
 import { scenarioSupport as processScenarioSupport } from '@support/tools/system/process/scenario-support.js';

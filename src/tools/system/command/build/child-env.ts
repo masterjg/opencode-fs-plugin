@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Plan as CagedPlan } from '../caged/plan.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Builds the minimal explicit child environment without inheriting host variables. */
 export class ChildEnv {

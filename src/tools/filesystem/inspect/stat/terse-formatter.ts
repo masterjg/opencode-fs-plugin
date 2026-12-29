@@ -1,8 +1,8 @@
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { View as StatView } from './view.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 /** Formats stat output as one terse space-separated line. */
 export class TerseFormatter {

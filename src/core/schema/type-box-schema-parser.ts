@@ -1,8 +1,8 @@
-import { FsError } from '../support/errors/fs-error.js';
+import { FsError } from '../errors/fs-error.js';
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 import type { SchemaParser } from '../contracts/schema-parser.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { TSchema } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';
 import type { ValueError } from '@sinclair/typebox/errors';

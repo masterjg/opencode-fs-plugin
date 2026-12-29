@@ -13,7 +13,7 @@ import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checke
 import type { IO } from '@/core/contracts/io.js';
 import { CpioDecoder as NewcCpioDecoder } from './newc/cpio-decoder.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

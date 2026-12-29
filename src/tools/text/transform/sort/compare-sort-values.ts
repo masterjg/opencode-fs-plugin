@@ -1,7 +1,7 @@
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Input as SortInput } from './input.js';
 import type { KeySpec as SortKeySpec } from './key-spec.js';
 

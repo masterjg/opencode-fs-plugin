@@ -1,5 +1,5 @@
 
-import { NO_VALUE } from '../../support/no-value.js';
+import { NO_VALUE } from '../../no-value.js';
 
 const IGNORED_ERROR: undefined = NO_VALUE;
 

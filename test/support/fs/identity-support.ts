@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { TestRuntime } from '../test-runtime.js';
 import { withTestRuntime } from '../with-test-runtime.js';
 

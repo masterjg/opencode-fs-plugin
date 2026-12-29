@@ -1,7 +1,7 @@
 import type * as tar from 'tar-stream';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { NormalizedSourceMemberReader } from '@/core/archive/members/normalized-source-member-reader.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Stats } from 'node:fs';

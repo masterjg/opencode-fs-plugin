@@ -1,13 +1,13 @@
 import type { SignalChecking as AbortSignalChecking } from '../../../runtime/abort/signal-checking.js';
 import type { BoundedDirectoryCopier } from './bounded-directory-copier.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
 import type { Limiter as CopyLimiter } from '../policy/limiter.js';
 import type { Options as CopyOptions } from '../policy/options.js';
 import type { FileJob } from '../entries/file-job.js';
 import type { GuardedFileCopier } from '../entries/guarded-file-copier.js';
 import type { LinkJob } from '../entries/link-job.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { RuntimeSourceStatsReader } from '../entries/runtime-source-stats-reader.js';
 import type { SafeCopyPolicy } from '../policy/safe-copy-policy.js';
 import type { SkipRequest } from '../policy/skip-request.js';

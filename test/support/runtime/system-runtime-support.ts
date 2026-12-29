@@ -1,7 +1,7 @@
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SystemRuntime } from '@/core/runtime/system-runtime.js';
 
 const TIMEOUT_DELAY_MS = 10;

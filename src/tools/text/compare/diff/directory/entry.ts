@@ -1,7 +1,7 @@
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
 import type { Entry as DiffEntry } from '../entry.js';
 import type { Input as DiffInput } from '../input.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -9,7 +9,7 @@ import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js'
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import type { PathPair } from '@/core/contracts/path-pair.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const ONLY_PREFIX = 'Only in ';

@@ -1,5 +1,5 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import { FormatOdDump } from './format-od-dump.js';

@@ -7,7 +7,7 @@ import { Schema as CommandSchema } from '@/tools/system/command/surface/schema.j
 import { CommandTool } from '@/tools/system/command-tool.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';

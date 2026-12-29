@@ -1,6 +1,6 @@
 import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NumberRadices } from '@/core/number-radices.js';
 
 const MAXIMUM_CPIO_FIELD_VALUE = 0xffffffff;
 const MINIMUM_CPIO_FIELD_VALUE = 0;

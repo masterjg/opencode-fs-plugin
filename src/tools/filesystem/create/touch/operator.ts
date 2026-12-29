@@ -1,4 +1,4 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
 import type { Stats } from 'node:fs';

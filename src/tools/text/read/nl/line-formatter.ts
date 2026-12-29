@@ -1,6 +1,6 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Input as NlInput } from './input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { TextColumnWidths } from '../../shared/text-column-widths.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 

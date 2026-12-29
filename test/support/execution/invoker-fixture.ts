@@ -1,6 +1,6 @@
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import type { Context as PermissionContext } from '@/core/permissions/context.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { SpecToolInvoker } from '@/core/execution/spec-tool-invoker.js';

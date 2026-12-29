@@ -1,8 +1,8 @@
 import type { ClauseBits } from '../clause-bits.js';
-import { FsError } from '../../../support/errors/fs-error.js';
-import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
+import { FsError } from '../../../errors/fs-error.js';
+import type { IntegerBitwiseOperations } from '../../../integer-bitwise-operations.js';
 import { PermissionBits } from './permission-bits.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 
 const PERMISSION_BITS: ReadonlyMap<string, number> = new Map<string, number>([
   ['r', PermissionBits.read],

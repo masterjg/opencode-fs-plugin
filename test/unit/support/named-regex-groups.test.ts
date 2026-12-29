@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 
 const regexGroups = new NamedRegexGroups();
 

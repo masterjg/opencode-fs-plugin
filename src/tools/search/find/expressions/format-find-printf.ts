@@ -2,21 +2,21 @@ import * as path from 'node:path';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import type { MatchView as FindMatchView } from '../match-view.js';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import { FindType as MatchFindType } from '../match/find-type.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { PrintfValues } from './printf-values.js';
 import { RenderFindPrintfTemplate } from './render-find-printf-template.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
 import type { Stats } from 'node:fs';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const BLOCKS_PER_KIBIBYTE = 2;
 

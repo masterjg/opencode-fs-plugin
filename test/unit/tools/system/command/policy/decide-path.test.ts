@@ -1,14 +1,14 @@
 import * as path from 'node:path';
 import type * as Procage from 'procage';
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 
 const REQUEST_RUN_NUMBER = 1;

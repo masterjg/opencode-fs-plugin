@@ -1,7 +1,7 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import type { Invoker as BaseToolInvoker } from '@/core/contracts/tool/invoker.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
 
 interface InvocationRecord {

@@ -1,12 +1,12 @@
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
+import { TimeUnits } from '@/core/time-units.js';
 import type { Input as TouchInput } from './input.js';
 import type { Times as TouchTimes } from './times.js';
 

@@ -6,7 +6,7 @@ import { LineWrapper as FoldLineWrapper } from './line-wrapper.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import type { TextInput as LineTextInput } from '@/core/text/line/text-input.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';

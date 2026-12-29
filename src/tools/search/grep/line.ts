@@ -1,7 +1,7 @@
 import type { LineRequest as GrepLineRequest } from './line-request.js';
 import type { Options as GrepOptions } from './options.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const CONTEXT_SEPARATOR = '-';
 const MATCH_SEPARATOR = ':';

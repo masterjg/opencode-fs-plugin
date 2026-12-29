@@ -1,4 +1,4 @@
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 
 const FS_EXT4 = 0xef53;
 const FS_XFS = 0x58465342;

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
 import { NodeUnameReader } from '@/tools/system/uname/node-uname-reader.js';
 import { NodeUptimeReader } from '@/tools/system/uptime/node-uptime-reader.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 import { Handler as UnameHandler } from '@/tools/system/uname/handler.js';
 import type { Info as UnameInfo } from '@/tools/system/uname/info.js';
 import type { Reader as UnameReader } from '@/tools/system/uname/reader.js';

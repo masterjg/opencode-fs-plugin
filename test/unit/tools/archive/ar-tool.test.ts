@@ -5,7 +5,7 @@ import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
 import { ArTool } from '@/tools/archive/ar-tool.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-header-formatter.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

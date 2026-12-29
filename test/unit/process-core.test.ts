@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { values as processValues } from '@support/tools/system/process/values.js';
 import { fixtureSupport as procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
 import { ProcessLister as ProcProcessLister } from '@/core/process/proc/process-lister.js';

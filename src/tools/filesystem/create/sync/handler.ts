@@ -1,8 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Input as SyncInput } from './input.js';

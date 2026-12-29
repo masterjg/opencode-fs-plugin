@@ -3,7 +3,7 @@ import type { Context as PermissionContext } from '@/core/permissions/context.js
 import { fixtures as permissionGateFixtures } from './fixtures.js';
 import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 import type { Reader as PermissionRulesReader } from '@/core/permissions/rule/reader.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const internalScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withInternalGate(
   'fs_cp',

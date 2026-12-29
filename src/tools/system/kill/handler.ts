@@ -6,7 +6,7 @@ import { TargetValidator as KillTargetValidator } from '@/tools/system/kill/targ
 import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
 import type { ResolvedSignal } from '@/core/process/resolved-signal.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

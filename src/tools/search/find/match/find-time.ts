@@ -1,9 +1,9 @@
 import type { Input as FindInput } from '../input.js';
 import type { Patterns as FindPatterns } from '../patterns.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
 import type { Stats } from 'node:fs';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 type TimeFieldKey = 'atimeMs' | 'birthtimeMs' | 'ctimeMs' | 'mtimeMs';
 

@@ -1,6 +1,6 @@
 import type { ColumnSpec as PsColumnSpec } from '@/tools/system/ps/column-spec.js';
 import type { Row as PsRow } from '@/tools/system/ps/row.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const ALIGN_LEFT = 'left';
 const ALIGN_RIGHT = 'right';

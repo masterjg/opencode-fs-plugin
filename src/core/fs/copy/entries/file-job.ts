@@ -1,5 +1,5 @@
 import type { Run as CopyRun } from '../operations/run.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Stats } from 'node:fs';
 
 /** One regular-file copy job with source metadata. */

@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { readdir, readFile } from 'node:fs/promises';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Dirent } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ROOT: string = fileURLToPath(new URL('../..', import.meta.url));
 const SOURCE_ROOTS: readonly string[] = ['src', 'test/support'];

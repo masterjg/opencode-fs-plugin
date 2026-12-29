@@ -3,15 +3,15 @@ import { BlockedHint } from '@/tools/system/command/guards/blocked-hint.js';
 import { CommandBody as BuildCommandBody } from '@/tools/system/command/build/command-body.js';
 import { CommandMetadata as BuildCommandMetadata } from '@/tools/system/command/build/command-metadata.js';
 import { CommandResult as BuildCommandResult } from '@/tools/system/command/build/command-result.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import type { Report as CommandReport } from '@/tools/system/command/execution/report.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { IO } from '@/core/contracts/io.js';
 import { IsSandboxBlocked } from '@/tools/system/command/surface/is-sandbox-blocked.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 interface ReportParts {
   readonly attempt?: NetworkAttempt;

@@ -1,4 +1,4 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 
 /** Destination and byte transformation policy for gzip-style tools. */
 export interface Mode {

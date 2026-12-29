@@ -1,4 +1,4 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 
 import { NodeGzipCompressor } from '@/core/archive/gzip/node-gzip-compressor.js';
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';

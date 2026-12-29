@@ -1,6 +1,6 @@
 import { expect } from 'vitest';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 interface ToolMetadataSource {
   readonly description: string;

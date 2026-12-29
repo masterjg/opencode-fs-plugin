@@ -3,7 +3,7 @@ import type { Entry as FindEntry } from './entry.js';
 import type { MatchView as FindMatchView } from './match-view.js';
 import type { Options as FindOptions } from './options.js';
 import type { FormatFindPrintf } from './expressions/format-find-printf.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Renders matched entries as requested paths or `-printf` strings. */

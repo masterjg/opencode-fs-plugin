@@ -1,5 +1,5 @@
 import type { Row as PsRow } from '@/tools/system/ps/row.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Column definition used to render ps table cells. */
 export interface ColumnSpec {

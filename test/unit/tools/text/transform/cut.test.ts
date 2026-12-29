@@ -2,9 +2,9 @@ import { expect, it } from 'vitest';
 import { LineSelector as CutLineSelector } from '@/tools/text/transform/cut/line-selector.js';
 import { RangeParser as CutRangeParser } from '@/tools/text/transform/cut/range-parser.js';
 import { CutTool } from '@/tools/text/transform/cut-tool.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const BEFORE_FIRST_FIELD = 0;
 const EXPECTED_SINGLE_LINE_COUNT = 1;

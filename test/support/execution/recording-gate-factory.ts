@@ -1,7 +1,7 @@
 import type { Context as PermissionContext } from '@/core/permissions/context.js';
 import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/factory.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Permission gate factory recording request identity and action. */
 export class RecordingGateFactory implements PermissionGateFactory {

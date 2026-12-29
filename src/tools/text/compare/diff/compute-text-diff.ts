@@ -1,10 +1,10 @@
 import { type CreatePatchOptionsNonabortable, createTwoFilesPatch } from 'diff';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { Input as DiffInput } from './input.js';
 import type { PatchRequest as DiffPatchRequest } from './patch-request.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const EMPTY_LABEL = '';
 const HORIZONTAL_WHITESPACE: RegExp = /[^\S\n]+/gu;

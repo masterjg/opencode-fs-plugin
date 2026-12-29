@@ -1,5 +1,5 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { GapDetector as ProxyGapDetector } from './gap-detector.js';
 
 const DEFAULT_REASON = "procage's egress proxy is unavailable on this host";

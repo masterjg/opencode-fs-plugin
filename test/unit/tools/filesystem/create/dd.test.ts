@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { DdData as CopyDdData } from '@/tools/filesystem/create/dd/copy/dd-data.js';
 import { ddSupport } from '@support/tools/filesystem/dd-support.js';
 import { DdTool } from '@/tools/filesystem/create/dd-tool.js';

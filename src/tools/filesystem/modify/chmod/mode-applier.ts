@@ -1,12 +1,12 @@
 import type { Input as ChmodInput } from './input.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';

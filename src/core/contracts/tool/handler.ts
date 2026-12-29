@@ -1,5 +1,5 @@
 import type { IO } from '../io.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { RunContext } from '../run-context.js';
 import type { Result as ToolResult } from './result.js';
 

@@ -1,8 +1,8 @@
-import type { Buf } from '../support/readonly/buf.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import type { Buf } from '../readonly/buf.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { FileType } from './file-type.js';
-import { NO_VALUE } from '../support/no-value.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { NO_VALUE } from '../no-value.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 interface MagicSignature {
   readonly signature: Buffer;

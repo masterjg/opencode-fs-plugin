@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { ApproveDeniedPaths } from '@/tools/system/command/approval/approve-denied-paths.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-external-paths.js';
@@ -9,9 +9,9 @@ import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.
 import { ExistingBoundary } from '@/tools/system/command/surface/existing-boundary.js';
 import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/existing-boundary-resolving.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 import { UnapprovedPaths } from '@/tools/system/command/approval/unapproved-paths.js';

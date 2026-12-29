@@ -6,7 +6,7 @@ import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checke
 
 import { RelativeLinkTargetChecker } from '../checks/relative-link-target-checker.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxArchiveTargetResolver } from '../extraction/sandbox-archive-target-resolver.js';
 

@@ -2,7 +2,7 @@ import type { Schema as CatalogSchema } from './schema.js';
 import type { IO } from '@/core/contracts/io.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

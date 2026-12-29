@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { constants as fsConstants, type Stats } from 'node:fs';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { ResolvedExecutable } from './resolved-executable.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 /** Probes executable directories until a regular executable file is found. */
 export class ProbeExecutable extends RuntimeService {

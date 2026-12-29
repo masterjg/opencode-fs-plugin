@@ -7,13 +7,13 @@ import type { Plan as CagedPlan } from '../caged/plan.js';
 import type { Runner as CagedRunner } from '../caged/runner.js';
 import type { Factory as CageFactory } from '../cage/factory.js';
 import type { CreateAbortWatch } from '../guards/create-abort-watch.js';
-import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { FilterViolations } from '../guards/filter-violations.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Mode as NetworkMode } from '../network/mode.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SpawnOutcome } from '../execution/spawn-outcome.js';
 

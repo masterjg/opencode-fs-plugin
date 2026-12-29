@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ByteUnits } from '@/core/support/byte-units.js';
+import { ByteUnits } from '@/core/byte-units.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
 

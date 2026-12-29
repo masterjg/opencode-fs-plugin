@@ -1,5 +1,5 @@
 import { RecordingCounts } from '@support/recording-counts.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import type { Input as TailInput } from '@/tools/text/read/tail/input.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';

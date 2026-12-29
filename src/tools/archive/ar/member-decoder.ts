@@ -2,10 +2,10 @@ import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type { Header as ArHeader } from './header.js';
 import { ArHeaderLayout } from './ar-header-layout.js';
 import { HeaderParser as ArHeaderParser } from './header-parser.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const MAGIC = '!<arch>\n';
 const SLASH = '/';

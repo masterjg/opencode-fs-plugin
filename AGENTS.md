@@ -66,11 +66,12 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 ## Layout
 
 - `src/core/contracts/` — shared interfaces and value types.
-- `src/core/support/` — small services: errors, shared semantic constant
-  containers (`SequenceIndexes`, `CollectionSizes`, `ExitCodes`,
-  `NumberRadices`, `ByteUnits`, `TimeUnits`), readonly helpers, bitwise,
-  regex, text, absent. Domain constants live in container classes or local
-  constants named for their meaning, never generic numeric names.
+- `src/core/` root — shared semantic constant containers
+  (`SequenceIndexes`, `CollectionSizes`, `ExitCodes`, `NumberRadices`,
+  `ByteUnits`, `TimeUnits`) and small primitives (bitwise operations,
+  Unicode text utilities, absent sentinel), alongside `errors/`, `readonly/`,
+  and `regex/`. Domain constants live in container classes or local constants
+  named for their meaning, never generic numeric names.
 - `src/core/runtime/` — system runtime, async scope, streams, concurrency.
 - `src/core/fs/` — filesystem services grouped by mode, paths, copy, output,
   traversal, mountinfo, trash, identity, and path tools.

@@ -1,9 +1,9 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { FsErrorCode } from '@/core/support/errors/fs-error-code.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const NOT_FOUND: FsErrorCode = 'not-found';

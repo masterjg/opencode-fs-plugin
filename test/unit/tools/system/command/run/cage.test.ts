@@ -12,7 +12,7 @@ import type { Module as ProcageModule } from '@/tools/system/command/procage/mod
 import type { GapDetector as ProxyGapDetector } from '@/tools/system/command/proxy/gap-detector.js';
 import { GapReason as ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
 import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const MODULE_IMPORT_INCREMENT = 1;
 const NO_MODULE_IMPORTS = 0;

@@ -1,9 +1,9 @@
 import type { Column as CommColumn } from './column.js';
 import type { Options as CommOptions } from './options.js';
 import type { Rows as CommRows } from './rows.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const COMMON_COLUMN: CommColumn = 3;
 const DEFAULT_DELIMITER = '\t';

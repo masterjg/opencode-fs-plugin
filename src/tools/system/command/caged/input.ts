@@ -1,5 +1,5 @@
 import type { ApprovedPath } from '../approval/approved-path.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { Decider as NetworkDecider } from '../network/decider.js';
 import type { PathDecider } from '../approval/path-decider.js';
 import type { ResolvedExecutable } from '../execution/resolved-executable.js';

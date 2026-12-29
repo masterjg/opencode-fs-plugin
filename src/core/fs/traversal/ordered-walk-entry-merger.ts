@@ -1,5 +1,5 @@
-import type { Ro } from '../../support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '../../readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { WalkEntry } from './walk-entry.js';
 
 /** Ordered merger for resolved entries and recursive subtrees. */

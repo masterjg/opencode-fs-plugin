@@ -1,6 +1,6 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Range as TailRange } from './range.js';
 
 const NEWLINE = '\n';

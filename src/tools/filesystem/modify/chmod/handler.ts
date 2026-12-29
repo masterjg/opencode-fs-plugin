@@ -5,8 +5,8 @@ import { ModeApplier as ChmodModeApplier } from './mode-applier.js';
 import { ModeResolver as ChmodModeResolver } from './mode-resolver.js';
 
 import type { Target as ChmodTarget } from './target.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

@@ -1,7 +1,7 @@
 import type { Options as LsOptions } from './options.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import picomatch from 'picomatch';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 type NameMatcher = picomatch.Matcher;
 

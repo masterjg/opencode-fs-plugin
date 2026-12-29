@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { copySupport } from '@support/fs/copy-support.js';
 import { RecordingCounts } from '@support/recording-counts.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const EPOCH_DATE_MS = 0;
 const EXPECTED_COPIED_ENTRIES = 4;

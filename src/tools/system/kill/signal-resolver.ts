@@ -1,4 +1,4 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { ResolvedSignal } from '@/core/process/resolved-signal.js';
 import { SignalCatalog } from '@/core/process/signal-catalog.js';
 

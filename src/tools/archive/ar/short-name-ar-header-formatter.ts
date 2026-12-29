@@ -1,7 +1,7 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { ArHeaderLayout } from './ar-header-layout.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { NumberRadices } from '@/core/number-radices.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const SPACE = ' ';
 const HEADER_END = '`\n';

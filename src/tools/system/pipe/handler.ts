@@ -1,7 +1,7 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 import type { Input as PipeInput } from '@/tools/system/pipe/input.js';
 import type { PipelineState } from '@/tools/system/pipe/pipeline-state.js';
@@ -9,7 +9,7 @@ import { OutputWriter as PipeOutputWriter } from '@/tools/system/pipe/output-wri
 
 import { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-stages-runner.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

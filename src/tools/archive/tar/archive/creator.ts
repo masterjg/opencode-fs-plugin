@@ -1,9 +1,9 @@
 import * as tar from 'tar-stream';
 import type { Member as ArchiveInlineMember } from '@/core/archive/inline/member.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ArchiveMemberReader as InlineArchiveMemberReader } from '@/core/archive/inline/archive-member-reader.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';

@@ -11,7 +11,7 @@ import { Requester as CurlRequester } from './requester.js';
 
 import { Deliverer as CurlResponseDeliverer } from './response/deliverer.js';
 import type { FsErrorMapper } from '../../../core/execution/fs-error-mapper.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

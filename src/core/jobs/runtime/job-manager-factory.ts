@@ -6,7 +6,7 @@ import { ByteSafeUtf8Truncator } from '../waiting/byte-safe-utf8-truncator.js';
 import { CleanupErrorTolerator } from '../waiting/cleanup-error-tolerator.js';
 import { ConfiguredJobLimitsResolver } from '../capacity/configured-job-limits-resolver.js';
 import { ErrorMappingFsCallRunner } from '../../fs/paths/operations/error-mapping-fs-call-runner.js';
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
 import type { Limits as JobLimits } from '../capacity/limits.js';
 import type { Manager as JobManager } from '../manager/manager.js';
 import type { Options as JobManagerOptions } from '../manager/options.js';
@@ -16,7 +16,7 @@ import { WaitResultBuilder as JobWaitResultBuilder } from '../waiting/wait-resul
 import { LimitJobAdmissionPolicy } from '../capacity/limit-job-admission-policy.js';
 import { PersistentJobManager } from '../persistence/persistent-job-manager.js';
 import { RetainedJobCapacityPolicy } from '../capacity/retained-job-capacity-policy.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import { RunningJobCounter } from '../capacity/running-job-counter.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { JobCompletionWaiter as RuntimeJobCompletionWaiter } from './job-completion-waiter.js';

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 const PARENT_SEGMENT = '..';
 const EMPTY = '';

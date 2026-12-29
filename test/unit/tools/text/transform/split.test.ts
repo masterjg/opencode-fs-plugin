@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import type { Buf } from '@/core/support/readonly/buf.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { ChunkPlanner as SplitChunkPlanner } from '@/tools/text/transform/split/chunk-planner.js';
 import { SplitTool } from '@/tools/text/transform/split-tool.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';

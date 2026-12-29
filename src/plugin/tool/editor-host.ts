@@ -1,5 +1,5 @@
 import type { Disposable } from '@/core/contracts/disposable.js';
-import type { Ro } from '../../core/support/readonly/ro.js';
+import type { Ro } from '../../core/readonly/ro.js';
 import type { EditorWriter as ToolEditorWriter } from './editor-writer.js';
 
 /** Host callback surface used to register tools during plugin setup. */

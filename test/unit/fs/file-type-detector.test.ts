@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ByteUnits } from '@/core/support/byte-units.js';
+import { ByteUnits } from '@/core/byte-units.js';
 import { fileTypeDetectorFixtures } from '@support/fs/file-type-detector-fixtures.js';
 
 const EMPTY_INPUT_BYTES = 0;

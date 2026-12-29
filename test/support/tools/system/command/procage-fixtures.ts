@@ -7,7 +7,7 @@ import type { Module as ProcageModule } from '@/tools/system/command/procage/mod
 import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/policy/policy.js';
 import type { SpawnOptions as ProcageSpawnOptions } from '@/tools/system/command/procage/spawn-options.js';
 import { RecordingCounts } from '@support/recording-counts.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
 
 interface FakeRunParts {

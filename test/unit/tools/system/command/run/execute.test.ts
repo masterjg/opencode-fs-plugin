@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import type { Sequence as AttemptSequence } from '@/tools/system/command/attempt/sequence.js';
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import type { Preparer as CommandPreparer } from '@/tools/system/command/execution/preparer.js';
@@ -13,9 +13,9 @@ import { ExecuteCommand } from '@/tools/system/command/execution/execute-command
 import type { InputDataResolver } from '@/tools/system/command/surface/input-data-resolver.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 

@@ -1,7 +1,7 @@
 import * as crypto from 'node:crypto';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Delimiter as ShufDelimiter } from './delimiter.js';
 
 /** Splits shuf records and shuffles them using random swaps. */

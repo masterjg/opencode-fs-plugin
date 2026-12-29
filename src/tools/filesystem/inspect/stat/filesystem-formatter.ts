@@ -1,16 +1,16 @@
 import type { BigIntStatsFs, StatsFs } from 'node:fs';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { FormatParser as StatFormatParser } from './format-parser.js';
 import type { Input as StatInput } from './input.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const NAMELEN = '255';
 

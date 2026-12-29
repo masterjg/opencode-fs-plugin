@@ -1,5 +1,5 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SchemaRefreshingToolCopier } from '@/core/schema/schema-refreshing-tool-copier.js';
 import type { Catalog as ToolCatalog } from '@/core/contracts/tool/catalog.js';
 

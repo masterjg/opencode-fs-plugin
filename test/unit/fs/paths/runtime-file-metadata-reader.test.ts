@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { fileMetadataSupport } from '@support/fs/file-metadata-support.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { NotFoundTolerantStatsReader } from '@/core/fs/paths/metadata/not-found-tolerant-stats-reader.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 
 it('reads existence, optional lstat, and maps lookup failures', async (): Promise<void> => {

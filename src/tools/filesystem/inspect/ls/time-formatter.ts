@@ -1,7 +1,7 @@
 import type { Options as LsOptions } from './options.js';
 import { RelativeDateFormatter } from '@/core/fs/paths/metadata/relative-date-formatter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ISO_DATE_LENGTH = 10;
 const ISO_MINUTE_LENGTH = 16;

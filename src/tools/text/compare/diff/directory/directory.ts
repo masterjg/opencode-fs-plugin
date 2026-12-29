@@ -6,9 +6,9 @@ import type { Entry as DiffEntry } from '../entry.js';
 import type { Input as DiffInput } from '../input.js';
 import type { Targets as DiffTargets } from '../targets.js';
 import type { FormatDiff } from '../format-diff.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { PathPair } from '@/core/contracts/path-pair.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

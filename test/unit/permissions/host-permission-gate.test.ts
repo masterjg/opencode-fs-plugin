@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { support as permissionGateSupport } from '@support/permissions/gate/support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 it('asserts host permission gate scenarios', async (): Promise<void> => {
   const outcomes = await permissionGateSupport.runAll();

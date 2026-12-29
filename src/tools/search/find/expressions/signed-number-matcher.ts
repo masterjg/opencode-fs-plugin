@@ -1,5 +1,5 @@
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { SignedExpression } from './signed-expression.js';
 
 const EXACT_SIGN = 0;

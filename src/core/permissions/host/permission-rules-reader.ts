@@ -1,11 +1,11 @@
 import type { Reader as BasePermissionRulesReader } from '../rule/reader.js';
-import { NO_VALUE } from '../../support/no-value.js';
+import { NO_VALUE } from '../../no-value.js';
 import type { Context as PermissionContext } from '../context.js';
 import type { Rule as PermissionRule } from '../rule/rule.js';
 import type { Rules as PermissionRules } from '../rule/rules.js';
 import type { Sources as PermissionRuleSources } from '../rule/sources.js';
-import type { Ro } from '../../support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Ro } from '../../readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 type InfoRecord = Record<string, unknown>;
 

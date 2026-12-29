@@ -1,8 +1,8 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { Options as RmOptions } from './options.js';
 
 import type { Target as RmTarget } from './target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed rm unlink, recursive rm, and rmdir strategy. */

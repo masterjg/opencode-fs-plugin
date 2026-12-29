@@ -1,4 +1,4 @@
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import type { Ro } from './readonly/ro.js';
 
 const ACCUMULATOR_START = 0;

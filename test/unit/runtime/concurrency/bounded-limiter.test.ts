@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BoundedLimiter } from '@/core/runtime/concurrency/bounded-limiter.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 const SERIAL_CONCURRENCY_LIMIT = 1;
 const FIRST_TASK_VALUE = 1;

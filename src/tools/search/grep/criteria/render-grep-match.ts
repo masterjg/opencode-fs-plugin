@@ -1,6 +1,6 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Renders aggregated grep lines into a newline-terminated tool result. */

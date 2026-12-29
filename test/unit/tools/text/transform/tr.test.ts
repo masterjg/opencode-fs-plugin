@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import { SetParser as TrSetParser } from '@/tools/text/transform/tr/set-parser.js';
 import { TextTranslator as TrTextTranslator } from '@/tools/text/transform/tr/text-translator.js';
 import { TrTool } from '@/tools/text/transform/tr-tool.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const COMPLEMENT_LENGTH = 254;
 

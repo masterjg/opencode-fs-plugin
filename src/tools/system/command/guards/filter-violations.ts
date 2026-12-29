@@ -1,5 +1,5 @@
 import type { Violation as CommandViolation } from './violation.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const ABSOLUTE_PREFIX = '/';
 const NETWORK_OPERATION = 'network-outbound';

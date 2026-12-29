@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
 import { ErrorMappingMetadataReader } from '../targets/error-mapping-metadata-reader.js';
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
-import { FsError } from '../../support/errors/fs-error.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
+import { FsError } from '../../errors/fs-error.js';
 import { LexicalSandboxPathOperations } from '../targets/lexical-sandbox-path-operations.js';
 import { RealpathExistingAncestorResolver } from '../targets/realpath-existing-ancestor-resolver.js';
 import type { ResolvedTarget } from '../targets/resolved-target.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import type { Sandbox } from './sandbox.js';
 import type { Context as SandboxContext } from './context.js';

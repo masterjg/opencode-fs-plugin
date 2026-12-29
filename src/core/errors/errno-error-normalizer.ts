@@ -1,4 +1,4 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from './code-property.js';
 import type { Normalizer as ErrorNormalizer } from './normalizer.js';
 import { FsError } from './fs-error.js';

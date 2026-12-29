@@ -1,6 +1,6 @@
 import type { Radix as CpioRadix } from './radix.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NumberRadices } from '@/core/number-radices.js';
 
 const HEX_FIELD: RegExp = /^[0-9a-fA-F]{8}$/u;
 const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;

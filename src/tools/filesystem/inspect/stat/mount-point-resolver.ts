@@ -1,6 +1,6 @@
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import { Resolver as MountInfoResolver } from '@/core/fs/mountinfo/resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
 const ROOT = '/';

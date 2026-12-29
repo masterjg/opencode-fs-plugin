@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { BoundedLimiter } from '@/core/runtime/concurrency/bounded-limiter.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
 import type { ParallelMapRequest } from '@/core/runtime/concurrency/parallel-map-request.js';
 

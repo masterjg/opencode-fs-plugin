@@ -3,11 +3,11 @@ import type { Plan as ArchivePlan } from './plan.js';
 import { PlanPermissionChecker as ArchivePlanPermissionChecker } from '../checks/plan-permission-checker.js';
 import { DeepestDirectoryPlanSelector } from './deepest-directory-plan-selector.js';
 import { DirectoryHandleModeChanger } from '@/core/fs/mode/directory-handle-mode-changer.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Run as ExtractionRun } from './run.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SymlinkCollisionChecker } from '../checks/symlink-collision-checker.js';
 

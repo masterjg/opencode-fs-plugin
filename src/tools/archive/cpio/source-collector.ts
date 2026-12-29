@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type { Request as ArchiveRequest } from '@/core/archive/shared/request.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
 import type { Input as CpioInput } from './input.js';
 import { Factory as CpioMemberFactory } from './member/factory.js';
@@ -9,7 +9,7 @@ import type { SourceEntry as CpioSourceEntry } from './source-entry.js';
 import type { IO } from '@/core/contracts/io.js';
 import { RelativeArchiveSourceNamer } from '@/core/archive/members/relative-archive-source-namer.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxArchiveRequestResolver } from '@/core/archive/extraction/sandbox-archive-request-resolver.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';

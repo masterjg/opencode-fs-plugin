@@ -1,13 +1,13 @@
 import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
 import type { BufferOrStreamDataWriter } from './buffer-or-stream-data-writer.js';
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
-import { FsError } from '../../support/errors/fs-error.js';
+import { FsError } from '../../errors/fs-error.js';
 import type { WriteOptions as OutputWriteOptions } from './write-options.js';
 import type { Writer as OutputWriter } from './writer.js';
 import type { ParentDirectoryBoundaryResolver } from './parent-directory-boundary-resolver.js';
 import type { ResolvedTarget } from '../../sandbox/targets/resolved-target.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { RuntimeOutputFileOpener } from './runtime-output-file-opener.js';
 import type { Sandbox } from '../../sandbox/lifecycle/sandbox.js';
 import { SandboxOutputTargetResolver } from './sandbox-output-target-resolver.js';

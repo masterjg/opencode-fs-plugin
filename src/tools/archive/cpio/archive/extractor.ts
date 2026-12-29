@@ -10,9 +10,9 @@ import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-sy
 import {
   ArchiveEntryKindResolver as ModeArchiveEntryKindResolver,
 } from '@/core/archive/mode/archive-entry-kind-resolver.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import {
   ArchiveExtractionPipeline as SafeArchiveExtractionPipeline,

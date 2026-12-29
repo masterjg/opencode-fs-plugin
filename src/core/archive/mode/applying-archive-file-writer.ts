@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '../safe/archive-output-writer.js';
 

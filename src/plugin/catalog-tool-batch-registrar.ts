@@ -3,7 +3,7 @@ import { ToolRegistrar as HostToolRegistrar } from './host/tool-registrar.js';
 import type { InvocationServices } from '../core/execution/invocation-services.js';
 import { JobBackgroundRunner } from '../core/execution/background/job-background-runner.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
-import type { Ro } from '../core/support/readonly/ro.js';
+import type { Ro } from '../core/readonly/ro.js';
 import type { SetupContext } from './setup-context.js';
 import { SpecToolInvoker } from '../core/execution/spec-tool-invoker.js';
 import type { BatchRegistrar as ToolBatchRegistrar } from './tool/batch-registrar.js';

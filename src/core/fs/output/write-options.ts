@@ -1,4 +1,4 @@
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Options controlling safe output-file creation and writing. */
 export interface WriteOptions {

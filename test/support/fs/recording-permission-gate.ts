@@ -2,7 +2,7 @@ import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 import { RecordingCounts } from '@support/recording-counts.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Permission gate double recording assertion entries and calls. */
 export class RecordingPermissionGate implements PermissionGate {

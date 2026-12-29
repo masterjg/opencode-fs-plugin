@@ -1,4 +1,4 @@
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 
 /** Request for one bounded parallel map operation. */
 export interface ParallelMapRequest<T, R> {

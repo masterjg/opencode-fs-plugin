@@ -2,9 +2,9 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { RowFormatter as DfRowFormatter } from '@/tools/filesystem/inspect/df/row-formatter.js';
 import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
@@ -13,7 +13,7 @@ import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { StatsFs } from 'node:fs';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

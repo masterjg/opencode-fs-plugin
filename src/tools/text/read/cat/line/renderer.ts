@@ -1,9 +1,9 @@
 import type { Input as CatInput } from '../input.js';
 import type { Formatter as CatLineFormatter } from './formatter.js';
 import type { Numberer as CatLineNumberer } from './numberer.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 
 const NEWLINE = '\n';

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FieldRecordParser as CpioFieldRecordParser } from '@/tools/archive/cpio/records/field-record-parser.js';
 import { cpioFixtureSupport } from '@support/tools/archive/cpio-fixture-support.js';
 import { HexFieldFormatter as CpioHexFieldFormatter } from '@/tools/archive/cpio/records/hex-field-formatter.js';
@@ -8,8 +8,8 @@ import { CpioDecoder as NewcCpioDecoder } from '@/tools/archive/cpio/newc/cpio-d
 import { CpioEncoder as NewcCpioEncoder } from '@/tools/archive/cpio/newc/cpio-encoder.js';
 import { CpioHeaderEncoder as NewcCpioHeaderEncoder } from '@/tools/archive/cpio/newc/cpio-header-encoder.js';
 import { NumberCpioFieldParser } from '@/tools/archive/cpio/records/number-cpio-field-parser.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { NumberRadices } from '@/core/number-radices.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const LARGEST_SINGLE_HEX_DIGIT = 15;
 const FRACTIONAL_FORMAT_VALUE = 1.5;

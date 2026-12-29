@@ -1,5 +1,5 @@
 import type { JobRecord } from './job-record.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Encapsulated collection of tracked background jobs. */
 export class Registry {

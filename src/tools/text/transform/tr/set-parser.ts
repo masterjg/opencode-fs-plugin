@@ -1,5 +1,5 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BYTE_COUNT = 256;
 const CHARACTER_CLASS_DELIMITER_LENGTH = 2;

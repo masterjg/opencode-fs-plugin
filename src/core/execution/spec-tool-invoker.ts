@@ -1,14 +1,14 @@
 import type { AnyTool } from '../contracts/any-tool.js';
 import type { BackgroundRequest } from './background-request.js';
 import type { BackgroundResult } from './background-result.js';
-import type { CodedError } from '../support/errors/coded-error.js';
+import type { CodedError } from '../errors/coded-error.js';
 import type { InvocationServices } from './invocation-services.js';
 import type { JobBackgroundRunner } from './background/job-background-runner.js';
 import type { Context as PermissionContext } from '../permissions/context.js';
 import type { Gate as PermissionGate } from '../permissions/gate/gate.js';
 import type { RegistrationContext } from '../contracts/registration-context.js';
 import type { RenderedResult } from '../contracts/rendered-result.js';
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 import type { RunContext } from '../contracts/run-context.js';
 import type { ExecutionContext as ToolExecutionContext } from '../contracts/tool/execution-context.js';
 import type { Invoker as ToolInvoker } from '../contracts/tool/invoker.js';

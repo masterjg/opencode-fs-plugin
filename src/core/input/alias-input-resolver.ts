@@ -1,10 +1,10 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { ExpressionsInput } from './expressions-input.js';
 import type { FilesInput } from './files-input.js';
-import { FsError } from '../support/errors/fs-error.js';
-import { NO_VALUE } from '../support/no-value.js';
+import { FsError } from '../errors/fs-error.js';
+import { NO_VALUE } from '../no-value.js';
 import type { PathInput } from './path-input.js';
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 import type { SourcesInput } from './sources-input.js';
 
 /** Resolves singular and plural input aliases with Linux-style validation. */

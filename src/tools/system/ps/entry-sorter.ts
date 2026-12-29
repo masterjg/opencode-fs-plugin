@@ -1,7 +1,7 @@
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import type { Input as PsInput } from '@/tools/system/ps/input.js';
 
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const SORT_RSS = 'rss';
 const SORT_START = 'start';

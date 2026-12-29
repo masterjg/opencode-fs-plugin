@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
-import { NumberRadices } from '@/core/support/number-radices.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import { NumberRadices } from '@/core/number-radices.js';
 import { outputWriterSupport } from '@support/fs/output-writer-support.js';
 import { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ABC_BYTE_COUNT = 3;
 const DE_BYTE_COUNT = 2;

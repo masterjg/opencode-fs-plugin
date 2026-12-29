@@ -1,6 +1,6 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { JsonFormatting } from '@/tools/system/shared/json-formatting.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Job result builder producing pretty-printed JSON or raw text results. */

@@ -1,19 +1,19 @@
 import { InputByteReader as ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
 import type { Input as CpioInput } from '../input.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import {
   ArchiveMemberNameNormalizer as SafeArchiveMemberNameNormalizer,
 } from '@/core/archive/safe/archive-member-name-normalizer.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import type { Stats } from 'node:fs';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_MEMBER = 'stdin';
 const STDIN_MODE = 0o100644;

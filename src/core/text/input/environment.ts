@@ -1,6 +1,6 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { CollectingTextInputReader } from '../collecting-text-input-reader.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { StreamTextInputReader as LineStreamTextInputReader } from '../line/stream-text-input-reader.js';
 import {
   PermissionCheckingReadTargetResolver,

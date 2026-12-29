@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
+import { FsError } from '@/core/errors/fs-error.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import { resultRendererFixtures } from '@support/execution/result-renderer-fixtures.js';
 

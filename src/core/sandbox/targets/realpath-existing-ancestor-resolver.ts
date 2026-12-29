@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { ExistingAncestor } from './existing-ancestor.js';
 
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Context as SandboxContext } from '../lifecycle/context.js';
 
 /** Existing-ancestor resolver using realpath over the injected sandbox runtime. */

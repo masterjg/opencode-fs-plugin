@@ -1,6 +1,6 @@
 import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
 import type { Status as JobStatus } from './status.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import type { SymlinkSafeJobDirectoryPreparer } from './symlink-safe-job-directory-preparer.js';
 

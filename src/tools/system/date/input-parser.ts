@@ -1,5 +1,5 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
-import { TimeUnits } from '@/core/support/time-units.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { TimeUnits } from '@/core/time-units.js';
 
 const EPOCH_PREFIX_LENGTH = 1;
 

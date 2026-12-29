@@ -10,7 +10,7 @@ import { CatalogToolBatchRegistrar } from './catalog-tool-batch-registrar.js';
 import { DeduplicatedEnvFileSourceResolver } from '../core/environment/deduplicated-env-file-source-resolver.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import { EnvironmentConcurrencyResolver } from '../core/runtime/concurrency/environment-concurrency-resolver.js';
-import { ErrnoErrorNormalizer } from '../core/support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '../core/errors/errno-error-normalizer.js';
 import { FsPlugin } from './fs-plugin.js';
 import { NormalizingErrorMapper } from '../core/execution/normalizing-error-mapper.js';
 import type { OptionsContext } from './options-context.js';
@@ -19,7 +19,7 @@ import type { AssertInput as PermissionAssertInput } from '../core/permissions/a
 import type { Plugin } from '@opencode/plugin';
 import type { PluginEntrypoint } from './plugin-entrypoint.js';
 import { ProjectSandboxRootResolver } from './project-sandbox-root-resolver.js';
-import type { Ro } from '../core/support/readonly/ro.js';
+import type { Ro } from '../core/readonly/ro.js';
 import { JobManagerFactory as RuntimeJobManagerFactory } from '../core/jobs/runtime/job-manager-factory.js';
 import { RuntimeRegistrationContextFactory } from './runtime-registration-context-factory.js';
 import type { SessionInfoSource } from '../core/permissions/session-info-source.js';

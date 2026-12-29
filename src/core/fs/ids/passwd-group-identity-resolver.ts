@@ -1,7 +1,7 @@
 import type { FileIdentityResolver } from './file-identity-resolver.js';
-import { FsError } from '../../support/errors/fs-error.js';
-import { NO_VALUE } from '../../support/no-value.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import { FsError } from '../../errors/fs-error.js';
+import { NO_VALUE } from '../../no-value.js';
+import type { Ro } from '../../readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 

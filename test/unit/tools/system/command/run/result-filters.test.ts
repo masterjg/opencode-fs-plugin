@@ -2,10 +2,10 @@ import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-external-paths.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import { FilterViolations } from '@/tools/system/command/guards/filter-violations.js';
 import { IsSandboxBlocked } from '@/tools/system/command/surface/is-sandbox-blocked.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const KEPT_VIOLATION_COUNT = 2;
 const NONZERO_EXIT_CODE = 2;

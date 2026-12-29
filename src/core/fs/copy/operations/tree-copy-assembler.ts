@@ -1,15 +1,15 @@
 import { BoundedDirectoryCopier } from './bounded-directory-copier.js';
-import { ErrnoErrorNormalizer } from '../../../support/errors/errno-error-normalizer.js';
+import { ErrnoErrorNormalizer } from '../../../errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '../../paths/operations/error-mapping-fs-call-runner.js';
 import { FsAbortSignalChecker } from '../../traversal/fs-abort-signal-checker.js';
 import { GuardedFileCopier } from '../entries/guarded-file-copier.js';
 import { ImmediateLimiter } from '../policy/immediate-limiter.js';
-import { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
+import { IntegerBitwiseOperations } from '../../../integer-bitwise-operations.js';
 import { LimitedOptionalLstatReader } from '../policy/limited-optional-lstat-reader.js';
 import { ModeTimeMetadataPreserver } from '../entries/mode-time-metadata-preserver.js';
 import { NumericStatConverter } from '../../paths/metadata/numeric-stat-converter.js';
 import { RecursiveTreeCopier } from './recursive-tree-copier.js';
-import type { Ro } from '../../../support/readonly/ro.js';
+import type { Ro } from '../../../readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '../../paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';

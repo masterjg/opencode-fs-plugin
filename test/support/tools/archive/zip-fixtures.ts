@@ -1,4 +1,4 @@
-import type { Buf } from '@/core/support/readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 
 const CENTRAL_FLAG = 8;
 const CLEARED_FLAG_BYTE = 0;

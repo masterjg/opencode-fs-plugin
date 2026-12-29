@@ -1,6 +1,6 @@
 import * as os from 'node:os';
 import { expect, it } from 'vitest';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { systemRuntimeSupport } from '@support/runtime/system-runtime-support.js';
 
 const UNIX_EPOCH_MS = 0;

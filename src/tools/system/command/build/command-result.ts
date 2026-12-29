@@ -7,10 +7,10 @@ import type { Metadata as CommandMetadata } from '../surface/metadata.js';
 import type { Report as CommandReport } from '../execution/report.js';
 import type { ResultBuilder as CommandResultBuilder } from '../execution/result-builder.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
-import { ExitCodes } from '@/core/support/exit-codes.js';
+import { ExitCodes } from '@/core/exit-codes.js';
 import type { IsSandboxBlocked } from '../surface/is-sandbox-blocked.js';
 import { JsonFormatting } from '@/tools/system/shared/json-formatting.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 
 /** Builds direct JSON or raw-stdout pipe results for a command report. */

@@ -1,7 +1,7 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
 import { RangeDefaults } from '../../shared/range-defaults.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Input as TailInput } from './input.js';
 import type { Range as TailRange } from './range.js';
 

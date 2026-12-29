@@ -1,7 +1,7 @@
 import type { AnyTool } from '../../core/contracts/any-tool.js';
 import type { SchemaDecorator as BackgroundSchemaDecorator } from '../../core/execution/background/schema-decorator.js';
 import type { RenderedResult } from '../../core/contracts/rendered-result.js';
-import type { Ro } from '../../core/support/readonly/ro.js';
+import type { Ro } from '../../core/readonly/ro.js';
 import type { EditorWriter as ToolEditorWriter } from '../tool/editor-writer.js';
 import type { ExecutionContext as ToolExecutionContext } from '../../core/contracts/tool/execution-context.js';
 import type { Invoker as ToolInvoker } from '../../core/contracts/tool/invoker.js';

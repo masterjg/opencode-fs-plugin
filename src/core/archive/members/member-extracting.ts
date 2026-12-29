@@ -1,5 +1,5 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Extracts selected archive members into a destination directory. */

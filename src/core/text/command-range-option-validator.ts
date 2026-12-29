@@ -1,4 +1,4 @@
-import { FsError } from '@/core/support/errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 
 /** Validates mutually exclusive range options with a command-specific message. */
 export class CommandRangeOptionValidator {

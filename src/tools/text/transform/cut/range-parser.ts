@@ -1,8 +1,8 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Range as CutRange } from './range.js';
-import { FsError } from '@/core/support/errors/fs-error.js';
-import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const MINIMUM_FIELD_POSITION = 1;
 const RANGE_PATTERN = /^(?<start>\d+)(?:-(?<end>\d*))?$/u;

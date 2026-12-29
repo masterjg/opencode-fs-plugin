@@ -1,7 +1,7 @@
 import type { AnyTool } from '../contracts/any-tool.js';
 import type { IO } from '../contracts/io.js';
 import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 import type { RunContext } from '../contracts/run-context.js';
 import type { Result as ToolResult } from '../contracts/tool/result.js';
 

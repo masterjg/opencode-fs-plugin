@@ -6,10 +6,10 @@ import { defaults as permissionGateDefaults } from './defaults.js';
 import { Services as PermissionGateServices } from '@/core/permissions/gate/services.js';
 import type { Reader as PermissionRulesReader } from '@/core/permissions/rule/reader.js';
 import { RecordingPermissionAssert } from '../recording-permission-assert.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { VcsMarkerProjectRootLocator } from '@/core/sandbox/workspace/vcs-marker-project-root-locator.js';
 

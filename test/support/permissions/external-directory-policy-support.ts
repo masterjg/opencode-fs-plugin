@@ -5,7 +5,7 @@ import { externalDirectoryPolicyCaseTable } from './external-directory-policy-ca
 import { GlobPatternTranslator } from '@/core/permissions/wildcard/glob-pattern-translator.js';
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { RootOverlapResolver } from '@/core/permissions/rule/root-overlap-resolver.js';
 import { RootPatternExtractor } from '@/core/permissions/wildcard/root-pattern-extractor.js';
 import { RuntimeExistingDirectoryRootFilter } from '@/core/permissions/runtime-existing-directory-root-filter.js';

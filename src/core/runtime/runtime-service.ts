@@ -1,4 +1,4 @@
-import type { Ro } from '../support/readonly/ro.js';
+import type { Ro } from '../readonly/ro.js';
 import type { Runtime } from './runtime.js';
 
 /** Base class for services that carry one injected runtime. */

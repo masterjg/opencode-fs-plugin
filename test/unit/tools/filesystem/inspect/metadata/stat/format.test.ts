@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
-import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
+import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import {
@@ -18,8 +18,8 @@ import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-stri
 import { MountPointResolver as StatMountPointResolver } from '@/tools/filesystem/inspect/stat/mount-point-resolver.js';
 import { statSupport } from '@support/tools/filesystem/stat-support.js';
 import { TokenBuilder as StatTokenBuilder } from '@/tools/filesystem/inspect/stat/token-builder.js';
-import { TimeUnits } from '@/core/support/time-units.js';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { TimeUnits } from '@/core/time-units.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const BIRTH_DATE = new Date('2024-01-02T03:04:05.000Z');

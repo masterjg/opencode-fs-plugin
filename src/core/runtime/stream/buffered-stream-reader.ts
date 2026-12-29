@@ -1,9 +1,9 @@
-import { CollectionSizes } from '@/core/support/collection-sizes.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import { createReadStream } from 'node:fs';
-import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
-import { FsError } from '../../support/errors/fs-error.js';
-import type { Ro } from '../../support/readonly/ro.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
+import { FsError } from '../../errors/fs-error.js';
+import type { Ro } from '../../readonly/ro.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { TextLineChunk } from './text-line-chunk.js';
 
 const LINE_FEED_CODE_POINT = 10;

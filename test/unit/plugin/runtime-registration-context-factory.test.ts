@@ -1,14 +1,14 @@
 import { expect, it } from 'vitest';
 import { PermissionGateFactory as HostPermissionGateFactory } from '@/core/permissions/host/permission-gate-factory.js';
-import { NO_VALUE } from '@/core/support/no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 import { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 
 const REGISTRATION_CONCURRENCY = 2;

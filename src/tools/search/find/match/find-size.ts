@@ -1,9 +1,9 @@
-import { ByteUnits } from '@/core/support/byte-units.js';
-import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import { ByteUnits } from '@/core/byte-units.js';
+import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
 import type { Stats } from 'node:fs';
-import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
+import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const SIZE_PATTERN: RegExp = /^(?<number>\d+(?:\.\d+)?)(?<unit>[cwbkMGTPE]?)$/u;
 const BYTES_PER_BYTE_UNIT = 1;

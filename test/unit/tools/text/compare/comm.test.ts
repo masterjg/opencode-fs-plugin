@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CommTool } from '@/tools/text/compare/comm-tool.js';
 import { CompareCommLines } from '@/tools/text/compare/comm/compare-comm-lines.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 

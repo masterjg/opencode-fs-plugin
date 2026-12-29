@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { mktempSupport } from '@support/tools/filesystem/mktemp-support.js';
-import { SequenceIndexes } from '@/core/support/sequence-indexes.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const FIRST_BYTES = Buffer.from('aabb', 'hex');
 const SECOND_BYTES = Buffer.from('ccdd', 'hex');

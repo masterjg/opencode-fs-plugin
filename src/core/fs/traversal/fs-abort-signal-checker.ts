@@ -1,6 +1,6 @@
 import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
-import { FsError } from '../../support/errors/fs-error.js';
-import type { Ro } from '../../support/readonly/ro.js';
+import { FsError } from '../../errors/fs-error.js';
+import type { Ro } from '../../readonly/ro.js';
 
 const INTERRUPTED_MESSAGE = 'Operation interrupted.';
 

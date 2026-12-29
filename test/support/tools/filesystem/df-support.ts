@@ -1,6 +1,6 @@
 import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { DfTool } from '@/tools/filesystem/inspect/df-tool.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 

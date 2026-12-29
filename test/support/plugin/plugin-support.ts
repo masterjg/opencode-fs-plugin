@@ -8,7 +8,7 @@ import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-param
 import type { Assert as PermissionAssert } from '@/core/permissions/assert.js';
 import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/factory.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
-import type { Ro } from '@/core/support/readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
