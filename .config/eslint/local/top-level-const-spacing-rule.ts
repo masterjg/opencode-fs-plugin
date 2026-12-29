@@ -3,17 +3,17 @@ import type {
   Rule,
   SourceCode,
 } from 'eslint';
+import { createProgramRule } from './program-rule.js';
 import type { Ro } from '../../../src/core/readonly/ro.js';
+import { SequenceIndexes } from '../../../src/core/sequence-indexes.js';
 
-const COLUMN_START = 0;
+const COLUMN_START = SequenceIndexes.first;
 
-const LINE_NUMBER_OFFSET = 1;
+const LINE_NUMBER_OFFSET = SequenceIndexes.next;
 
 const NEWLINE = '\n';
 
 type ProgramBody = AST.Program['body'][number];
-
-type NodeListener = (node: Ro<Rule.Node>) => void;
 
 /** Checks whether a top-level statement declares constants. */
 const isConstStatement = (statement: Ro<ProgramBody>): boolean => {
@@ -97,34 +97,15 @@ const checkProgram = (
   }
 };
 
-/** Creates a listener that checks top-level statements on program entry. */
-const createProgramListener = (
-  context: Ro<Rule.RuleContext>,
-): NodeListener => (node: Ro<Rule.Node>): void => {
-  if (node.type === 'Program') {
-    checkProgram(context, node);
-  }
-};
-
 /** Requires one empty line between adjacent top-level const statements. */
-export const topLevelConstSpacingRule: Rule.RuleModule = {
-  /** Creates a listener that checks top-level program statements. */
-  create(context: Ro<Rule.RuleContext>): Rule.RuleListener {
-    const entries: readonly (readonly [string, NodeListener])[] = [
-      ['Program', createProgramListener(context)],
-    ];
-    return Object.fromEntries(entries);
-  },
-
-  meta: {
-    docs: {
-      description: 'Require an empty line between adjacent top-level const statements.',
-    },
+export const topLevelConstSpacingRule: Rule.RuleModule = createProgramRule(
+  {
+    description: 'Require an empty line between adjacent top-level const statements.',
     fixable: 'whitespace',
     messages: {
       expected: 'Expected one empty line between top-level const statements.',
     },
-    schema: [],
     type: 'layout',
   },
-};
+  checkProgram,
+);

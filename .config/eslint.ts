@@ -1,5 +1,6 @@
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
 import { CORE_RULES } from './eslint/rules-core.js';
+import { EXPORT_RULES } from './eslint/rules-exports.js';
 import { fileURLToPath } from 'node:url';
 import { IMPORT_RULES } from './eslint/rules-imports.js';
 import js from '@eslint/js';
@@ -44,5 +45,14 @@ export default defineConfig([
       ...TYPESCRIPT_RULES,
       ...STYLISTIC_RULES,
     ]),
+  },
+  {
+    files: [
+      'src/**/*.ts',
+      'test/support/**/*.ts',
+    ],
+    ignores: ['src/index.ts'],
+    plugins: { local: LOCAL_PLUGIN },
+    rules: Object.fromEntries(EXPORT_RULES),
   },
 ]);
