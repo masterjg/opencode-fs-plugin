@@ -1,4 +1,6 @@
 import * as fs from 'node:fs/promises';
+import * as os from 'node:os';
+import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { RmdirTool } from '@/tools/rmdir-tool.js';
@@ -61,7 +63,7 @@ it('refuses files and symlinks', async (): Promise<void> => {
   });
 });
 
-it('stops parent removal at non-empty or out-of-sandbox parents', async (): Promise<void> => {
+it('stops parent removal at non-empty parents', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('parent/child');
     await fixture.write('parent/sibling.txt', 'x');
@@ -72,17 +74,27 @@ it('stops parent removal at non-empty or out-of-sandbox parents', async (): Prom
     });
     expect(stopped.metadata).toEqual({ removed: ['parent/child'] });
     expect(writeFixtureSupport.text(stopped)).toContain("rmdir: removing directory, 'parent/child'");
-    await fixture.mkdir('outside/child');
-    const skipped = await writeFixtureSupport.invoke(new RmdirTool(), fixture, {
-      parents: true,
-      paths: ['outside/child'],
-    });
-    expect(skipped.metadata).toEqual({ removed: ['outside/child'] });
-  }, {
-    sandboxOverrides: {
-      isWithin: (candidate: string): boolean => candidate.includes('outside/child'),
-    },
   });
+});
+
+it('removes empty parent chains beyond the sandbox root', async (): Promise<void> => {
+  const outside: string = await fs.mkdtemp(path.join(os.tmpdir(), 'rmdir-outside-'));
+  try {
+    const leaf: string = path.join(outside, 'alpha/beta/gamma');
+    await fs.mkdir(leaf, { recursive: true });
+    await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+      await writeFixtureSupport.invoke(new RmdirTool(), fixture, {
+        parents: true,
+        paths: [leaf],
+      });
+    });
+    await expect(fs.stat(outside)).rejects.toThrow();
+  } finally {
+    await fs.rm(outside, {
+      force: true,
+      recursive: true,
+    });
+  }
 });
 
 it('maps rmdir failures', async (): Promise<void> => {

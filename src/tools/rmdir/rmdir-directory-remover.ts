@@ -9,6 +9,7 @@ import type { RmdirInput } from './rmdir-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
+import type { Sandbox } from '@/core/sandbox/sandbox.js';
 import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/zero.js';
 
@@ -27,6 +28,15 @@ export class RmdirDirectoryRemover extends RuntimeService {
     }
     if (!stats.isDirectory()) {
       throw new FsError(`"${requested}" is not a directory.`, 'not-directory');
+    }
+  }
+
+  private static canRemoveParent(sandbox: Ro<Sandbox>, current: string): boolean {
+    try {
+      sandbox.assertSafeToDelete(current);
+      return true;
+    } catch {
+      return false;
     }
   }
 
@@ -101,7 +111,7 @@ export class RmdirDirectoryRemover extends RuntimeService {
     current: string,
   ): Promise<RemovalOutcome> {
     const { sandbox } = ctx;
-    if (!sandbox.isWithin(current) || current === sandbox.root) {
+    if (!RmdirDirectoryRemover.canRemoveParent(sandbox, current)) {
       return EMPTY_OUTCOME;
     }
     const target: ResolvedTarget = await sandbox.resolveExisting(current);
