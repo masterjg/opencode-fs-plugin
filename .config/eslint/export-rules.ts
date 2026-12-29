@@ -1,4 +1,4 @@
-import type { RuleRow } from './rule-data.js';
+import type { RuleRow } from './rule-row.js';
 
 /** File export schema ESLint rule entries. */
 export const EXPORT_RULES: readonly RuleRow[] = [

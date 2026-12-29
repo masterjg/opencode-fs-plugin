@@ -1,4 +1,4 @@
-import type { RuleRow } from './rule-data.js';
+import type { RuleRow } from './rule-row.js';
 
 const TS_CHECK_OPTION = 'ts-check';
 

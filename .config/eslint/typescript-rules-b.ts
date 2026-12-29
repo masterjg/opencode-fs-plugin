@@ -1,4 +1,4 @@
-import type { RuleRow } from './rule-data.js';
+import type { RuleRow } from './rule-row.js';
 
 /** TypeScript ESLint rule entries. */
 export const TYPESCRIPT_RULES_B: readonly RuleRow[] = [

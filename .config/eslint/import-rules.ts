@@ -1,4 +1,4 @@
-import type { RuleRow } from './rule-data.js';
+import type { RuleRow } from './rule-row.js';
 
 /** Import-statement ESLint rule entries. */
 export const IMPORT_RULES: readonly RuleRow[] = [

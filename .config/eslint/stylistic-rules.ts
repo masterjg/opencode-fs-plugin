@@ -1,4 +1,4 @@
-import type { RuleRow } from './rule-data.js';
+import type { RuleRow } from './rule-row.js';
 
 const VARIABLE_DECLARATOR_OPTION = 'VariableDeclarator';
 

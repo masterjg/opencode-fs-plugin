@@ -1,15 +1,15 @@
 import { defineConfig, includeIgnoreFile } from 'eslint/config';
-import { CORE_RULES } from './eslint/rules-core.js';
-import { EXPORT_RULES } from './eslint/rules-exports.js';
+import { CORE_RULES } from './eslint/core-rules.js';
+import { EXPORT_RULES } from './eslint/export-rules.js';
 import { fileURLToPath } from 'node:url';
-import { IMPORT_RULES } from './eslint/rules-imports.js';
+import { IMPORT_RULES } from './eslint/import-rules.js';
 import js from '@eslint/js';
 import { LOCAL_PLUGIN } from './eslint/local/local-plugin.js';
-import { SPACING_RULES } from './eslint/rules-spacing.js';
+import { SPACING_RULES } from './eslint/spacing-rules.js';
 import stylistic from '@stylistic/eslint-plugin';
-import { STYLISTIC_RULES } from './eslint/rules-stylistic.js';
+import { STYLISTIC_RULES } from './eslint/stylistic-rules.js';
 import tseslint from 'typescript-eslint';
-import { TYPESCRIPT_RULES } from './eslint/rules-typescript.js';
+import { TYPESCRIPT_RULES } from './eslint/typescript-rules.js';
 
 /** ESLint configuration for the plugin. @public */
 export default defineConfig([
@@ -48,11 +48,15 @@ export default defineConfig([
   },
   {
     files: [
-      '.config/eslint/local/**/*.ts',
+      '.config/**/*.ts',
       'src/**/*.ts',
       'test/support/**/*.ts',
     ],
-    ignores: ['src/index.ts'],
+    ignores: [
+      '.config/eslint.ts',
+      '.config/vitest.ts',
+      'src/index.ts',
+    ],
     plugins: { local: LOCAL_PLUGIN },
     rules: Object.fromEntries(EXPORT_RULES),
   },

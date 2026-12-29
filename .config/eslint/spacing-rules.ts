@@ -1,4 +1,4 @@
-import type { RuleRow } from './rule-data.js';
+import type { RuleRow } from './rule-row.js';
 
 /** Statement-spacing ESLint rule entries. */
 export const SPACING_RULES: readonly RuleRow[] = [
