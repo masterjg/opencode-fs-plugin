@@ -926,7 +926,7 @@ run `npm audit` without `--omit=dev` for dev dependencies.
 | `code:dry` | jscpd clone gate: four lines / 20 tokens, comments and imports ignored, identifiers/literals/case normalized, whole-function similarity at 0.75; fails on any clone |
 | `code:lint` | ESLint with typescript-eslint, Unicorn, Node, TSDoc/JSDoc, complexity and formatting rules |
 | `code:security` | Production dependency audit at every severity: `npm audit --omit=dev` (uses `.npmrc` `audit-level=info`) |
-| `code:standards` | Folder-shape standards via `crowded-folders` using `.config/crowded-folders.json`; `crowded-folders-suppressions.json` records current debt so new problems and growth fail |
+| `code:standards` | Folder-shape standards via `crowded-folders` using `.config/crowded-folders.json` |
 | `code:test` | Vitest with the 100% statement, branch, function and line thresholds |
 | `code:types` | `tsc --noEmit` over the single strict project (source, tests, configs) |
 
@@ -938,10 +938,7 @@ registered tool through `plugin.setup` and `execute`, and the schema gate
 enforces field, boundary, field-pair, pairwise value, HTTPS, pipe, background
 and denial coverage. Property-based tests cover sandbox containment, parsers
 and archive round-trips.
-`code:dry` runs last and fails on any clone. `code:standards` fails on new
-crowded folders, new prefix groups, or growth past the recorded baseline; after
-refactoring a suppressed folder, run `npx crowded-folders --prune-suppressions`
-to lower or remove its entry.
+`code:dry` runs last and fails on any clone.
 
 `overrides` pins `glob` and `minimatch` to patched majors and moves the
 OpenTelemetry trace packages that `@opencode/util` pins from the deprecated

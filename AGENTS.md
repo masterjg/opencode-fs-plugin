@@ -107,12 +107,10 @@ npm run code:all
 
 `code:all` runs lint, typecheck, folder-shape standards, dead-code checks, pack
 dry-run, dependency audit, tests, and clone checks. `code:test` enforces 100%
-coverage. `code:standards` uses `crowded-folders` with
-`.config/crowded-folders.json`; `crowded-folders-suppressions.json` is the
-existing-debt baseline, so do not grow a suppressed folder or add a new crowded
-one, and prune suppressions when a folder shrinks. Every behavior change or
-bugfix needs focused regression tests and a final adversarial review of the
-diff. Report the exact commands and results.
+coverage. `code:standards` runs `crowded-folders` with
+`.config/crowded-folders.json`. Every behavior change or bugfix needs focused
+regression tests and a final adversarial review of the diff. Report the exact
+commands and results.
 
 ## Docs and commits
 
