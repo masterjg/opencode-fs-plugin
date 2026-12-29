@@ -74,21 +74,15 @@ export class StatTokenBuilder {
 
   /** Builds file metadata and identity token pairs. */
   private identityTokens(view: Ro<StatView>): Token[] {
-    const {
-      bitwise,
-      modeFormatter,
-      numbers,
-      typeNames,
-    } = this.services;
+    const { numbers } = this.services;
     return [
-      ['a', bitwise.and(numbers.toNumber(view.stats.mode), OCTAL_7777).toString(EIGHT)],
-      ['A', modeFormatter.format(view.stats)],
+      ...this.modeTokens(view),
       ['b', String(numbers.toNumber(view.stats.blocks))],
       ['B', String(numbers.toNumber(view.stats.blksize))],
       ['C', '?'],
       ['d', String(numbers.toNumber(view.stats.dev))],
-      ['F', typeNames.resolve(view.stats)],
-      ['f', numbers.toNumber(view.stats.mode).toString(SIXTEEN)],
+      ['D', numbers.toNumber(view.stats.dev).toString(SIXTEEN)],
+      ['F', this.services.typeNames.resolve(view.stats)],
       ['g', String(numbers.toNumber(view.stats.gid))],
       ['h', String(numbers.toNumber(view.stats.nlink))],
       ['i', String(numbers.toNumber(view.stats.ino))],
@@ -101,6 +95,20 @@ export class StatTokenBuilder {
       ['t', Math.floor(numbers.toNumber(view.stats.rdev) / BYTE_COUNT).toString(SIXTEEN)],
       ['T', (numbers.toNumber(view.stats.rdev) % BYTE_COUNT).toString(SIXTEEN)],
       ['u', String(numbers.toNumber(view.stats.uid))],
+    ];
+  }
+
+  /** Builds permission and mode token pairs. */
+  private modeTokens(view: Ro<StatView>): Token[] {
+    const {
+      bitwise,
+      modeFormatter,
+      numbers,
+    } = this.services;
+    return [
+      ['a', bitwise.and(numbers.toNumber(view.stats.mode), OCTAL_7777).toString(EIGHT)],
+      ['A', modeFormatter.format(view.stats)],
+      ['f', numbers.toNumber(view.stats.mode).toString(SIXTEEN)],
     ];
   }
 

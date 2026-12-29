@@ -46,17 +46,27 @@ it('creates a directory with a template prefix and suffix', async (): Promise<vo
   });
 });
 
-it('creates missing tmpdirs and asserts their wildcard resource', async (): Promise<void> => {
+it('uses an existing tmpdir and asserts its wildcard resource', async (): Promise<void> => {
   await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
+    await fixture.runtime.fs.mkdir(path.join(fixture.root, 'sub'), { recursive: true });
     const result = await mktempSupport.invoke(fixture, { tmpdir: 'sub' });
     const candidate: string = mktempSupport.text(result).trimEnd();
     const dir: string = path.join(fixture.root, 'sub');
     expect(path.dirname(candidate)).toBe(dir);
-    expect((await fixture.runtime.fs.lstat(dir)).isDirectory()).toBe(true);
     expect(fixture.permission.trusted).toEqual([]);
     const entry = fixture.permission.requests.at(ZERO)?.at(ZERO);
     expect(entry?.boundary).toBe(dir);
     expect(entry?.resource).toBe('sub/*');
+  });
+});
+
+it('fails when an explicit tmpdir does not exist', async (): Promise<void> => {
+  await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
+    await expect(mktempSupport.invoke(fixture, { tmpdir: 'missing' }))
+      .rejects.toMatchObject({ code: 'not-found' });
+    await expect(fixture.runtime.fs.access(path.join(fixture.root, 'missing')))
+      .rejects.toThrow();
+    expect(fixture.permission.trusted).toEqual([]);
   });
 });
 

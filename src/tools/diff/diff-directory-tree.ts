@@ -100,6 +100,24 @@ export class DiffDirectoryTree {
     });
   }
 
+  private async directoryPair(
+    ctx: Ro<RunContext>,
+    input: Ro<DiffInput>,
+    paths: Ro<PathPair>,
+  ): Promise<DiffEntry[]> {
+    if (!(input.recursive ?? false)) {
+      return [{
+        kind: 'common-directory',
+        text: `Common subdirectories: ${paths.left} and ${paths.right}\n`,
+      }];
+    }
+    return await this.collect(
+      ctx,
+      input,
+      paths,
+    );
+  }
+
   private async entryFor(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
@@ -107,7 +125,7 @@ export class DiffDirectoryTree {
     stats: Ro<PairStats>,
   ): Promise<DiffEntry[]> {
     if (stats.left.isDirectory() && stats.right.isDirectory()) {
-      return await this.collect(
+      return await this.directoryPair(
         ctx,
         input,
         paths,

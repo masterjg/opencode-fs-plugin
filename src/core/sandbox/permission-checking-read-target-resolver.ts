@@ -8,7 +8,14 @@ import { ZERO } from '../support/numbers/zero.js';
 
 /** Resolves read targets through the sandbox and asserts permission entries. */
 export class PermissionCheckingReadTargetResolver implements ReadTargetResolver {
+  private readonly follow: boolean;
+
   private readonly zero: number = ZERO;
+
+  /** Creates a resolver that can keep or follow final symlinks. */
+  public constructor(follow: boolean = true) {
+    this.follow = follow;
+  }
 
   public async resolve(
     ctx: Ro<RunContext>,
@@ -17,7 +24,9 @@ export class PermissionCheckingReadTargetResolver implements ReadTargetResolver 
     const targets: InputTarget[] = await ctx.tasks.map({
       items: paths,
       mapper: async (requested: string): Promise<InputTarget> => {
-        const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
+        const target: ResolvedTarget = this.follow
+          ? await ctx.sandbox.resolveFollow(requested)
+          : await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
         return {
           full: target.full,
           requested,

@@ -59,15 +59,10 @@ it('rejects after exhausting unique path attempts', async (): Promise<void> => {
   }, { randomBytes: (): Buffer => FIRST_BYTES });
 });
 
-it('maps non-collision creation and base mkdir failures', async (): Promise<void> => {
+it('maps non-collision creation failures', async (): Promise<void> => {
   await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
     await expect(mktempSupport.invoke(fixture, {})).rejects.toMatchObject({ code: 'access' });
   }, {
     runtimeOverrides: { open: errorSupport.failingFs('EACCES', 'open denied') },
-  });
-  await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
-    await expect(mktempSupport.invoke(fixture, {})).rejects.toMatchObject({ code: 'access' });
-  }, {
-    runtimeOverrides: { mkdir: errorSupport.failingFs('EACCES', 'mkdir denied') },
   });
 });

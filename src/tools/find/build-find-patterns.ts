@@ -21,10 +21,14 @@ export class BuildFindPatterns {
   public build(input: Ro<FindInput>): FindPatterns {
     return {
       fstype: input.fstype,
-      ilnameMatch: this.glob(input.ilname, { dot: true, nocase: true }),
+      ilnameMatch: this.glob(input.ilname, {
+        bash: true,
+        dot: true,
+        nocase: true,
+      }),
       inameMatch: this.glob(input.iname, { dot: true, nocase: true }),
       iregex: this.regex(input.iregex, 'iu'),
-      lnameMatch: this.glob(input.lname, { dot: true }),
+      lnameMatch: this.glob(input.lname, { bash: true, dot: true }),
       nameMatch: this.glob(input.name, { dot: true }),
       pathMatch: this.glob(input.pathPattern, { bash: true, dot: true }),
       regex: this.regex(input.regex, 'u'),

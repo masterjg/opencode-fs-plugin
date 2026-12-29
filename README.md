@@ -90,7 +90,11 @@ source/point from mountinfo (with requested-path/statfs fallbacks), `fs.stat -f`
 supports filesystem format tokens and type names, `fs.cp` follows symlinks by
 default unless `archive` is set, `fs.chmod -h` leaves symlinks unchanged,
 `fs.touch -t` validates calendar and clock ranges, and `fs.diff` keeps original
-line text and newline markers when ignoring case or whitespace.
+line text and newline markers when ignoring case or whitespace. Format strings
+are concatenated verbatim per target (`fs.stat`), `fs.find -lname`/`-ilname`
+wildcards cross `/`, `fs.du` follows symlink roots only with `follow`, `fs.sort
+unique` deduplicates by active comparison, `fs.mktemp` requires an existing
+`tmpdir`, and `fs.tr` requires `set2` unless deleting or squeezing.
 
 Canonical field names are listed above. Aliases are accepted only where noted:
 `path` for one `paths` element (`stat`, `ls`, `cat`, `find`, `tee`, `grep`,

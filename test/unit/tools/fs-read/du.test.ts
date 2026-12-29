@@ -105,6 +105,28 @@ it('reports file roots and counts hard links once', async (): Promise<void> => {
   });
 });
 
+it('does not traverse a symlink root unless follow is enabled', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    await fixture.mkdir('real');
+    await fixture.write('real/child.txt', 'child');
+    await fixture.link('linkdir', 'real');
+    const unlinked = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      all: true,
+      paths: ['linkdir'],
+    });
+    const lines = writeFixtureSupport.text(unlinked).trim()
+      .split('\n');
+    expect(lines).toHaveLength(ONE);
+    expect(lines.at(ZERO)?.endsWith('\tlinkdir')).toBe(true);
+    const followed = await writeFixtureSupport.invoke(new DuTool(), fixture, {
+      all: true,
+      follow: true,
+      paths: ['linkdir'],
+    });
+    expect(writeFixtureSupport.text(followed)).toContain('child.txt');
+  });
+});
+
 it('limits recursion depth and stays on one filesystem', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('tree/sub');

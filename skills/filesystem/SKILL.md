@@ -86,11 +86,11 @@ accepts `path` or `paths`, but not both.
 
 | Tool | Fields | Notes |
 |---|---|---|
-| `fs.stat` | `paths? str[]`, `path? str`, `follow? bool`, `format? str`, `terse? bool`, `filesystem? bool` | Runtime requires `paths` or `path` even though the schema marks both optional. `format` is printf-style (`%n %s %a %y`); `%s` is apparent bytes. |
+| `fs.stat` | `paths? str[]`, `path? str`, `follow? bool`, `format? str`, `terse? bool`, `filesystem? bool` | Runtime requires `paths` or `path` even though the schema marks both optional. `format` is printf-style (`%n %s %a %y`); `%s` is apparent bytes; multi-target formats concatenate verbatim. |
 | `fs.ls` | `paths? str[]` (default `["."]`), `path? str`, `all? bool`, `almostAll? bool`, `long? bool`, `human? bool`, `recursive? bool`, `directory? bool`, `inode? bool`, `classify? bool`, `size? bool`, `numericIds? bool`, `noGroup? bool`, `noOwner? bool`, `slash? bool`, `quote? bool`, `versionSort? bool`, `extensionSort? bool`, `fullTime? bool`, `timeStyle? enum(full-iso, long-iso, iso, locale)`, `hide? str[]`, `ignore? str[]`, `groupDirectoriesFirst? bool`, `sortBy? enum(name, size, time, none)`, `reverse? bool`, `onePerLine? bool` | `sortBy` default `name`; `hide`/`ignore` are name globs. |
 | `fs.file` | `paths str[]` (min 1), `mime? bool` | Content magic detection. |
 | `fs.find` | `paths? str[]` (default `["."]`), `path? str`, `name? str`, `iname? str`, `pathPattern? str`, `lname? str`, `ilname? str`, `regex? str`, `iregex? str`, `type? enum(f, d, l, p, s)`, `size? str` (`+10k`), `mtime? str` (`+7`), `mmin? str`, `maxDepth? int` (min 0), `minDepth? int` (min 0), `empty? bool`, `perm? str`, `uid? int`, `gid? int`, `user? str`, `group? str`, `links? str` (`+1`), `inum? int`, `samefile? str`, `fstype? str`, `newer? str`, `newerXY? str`, `printf? str`, `follow? bool`, `print0? bool`, `sort? bool` (default true), `action? enum(print, delete, trash)`, `recursive? bool` | `recursive: true` is legal only with `action: "delete"` and is needed to remove matched directories. `delete`/`trash` reject `printf`/`print0` and never remove the starting directory. `newerXY` is `XY:path`, e.g. `mm:/tmp/ref`. |
-| `fs.du` | `paths? str[]` (default `["."]`), `summarize? bool`, `all? bool`, `human? bool`, `total? bool`, `maxDepth? int` (min 0), `follow? bool`, `oneFileSystem? bool` | Reports allocated blocks; `fs.stat %s` gives apparent bytes. |
+| `fs.du` | `paths? str[]` (default `["."]`), `summarize? bool`, `all? bool`, `human? bool`, `total? bool`, `maxDepth? int` (min 0), `follow? bool`, `oneFileSystem? bool` | Reports allocated blocks; `fs.stat %s` gives apparent bytes. Symlink roots are not traversed unless `follow` is true. |
 | `fs.df` | `paths? str[]` (default `["."]`), `human? bool`, `inodes? bool`, `printType? bool`, `all? bool` | Source, type, and mount point come from mountinfo, with requested-path and statfs fallbacks. |
 | `fs.findmnt` | `paths? str[]`, `fsType? str`, `noHeader? bool` | Mounts containing the paths. |
 | `fs.mountpoint` | `paths str[]` (min 1), `quiet? bool` | Exit code 1 when a path is not a mount point. |
@@ -105,14 +105,14 @@ accepts `path` or `paths`, but not both.
 | `fs.mv` | `sources? str[]`, `source? str`, `destination str`, `force? bool`, `noClobber? bool`, `update? bool`, `verbose? bool` | Same source rule; multiple sources need an existing directory destination. |
 | `fs.ln` | `sources? str[]`, `source? str`, `destination str`, `symbolic? bool`, `force? bool`, `noDereference? bool`, `relative? bool`, `verbose? bool` | Hard link by default; `symbolic: true` for a symlink. |
 | `fs.mkdir` | `path? str`, `paths? str[]` (min 1), `parents? bool` (default false), `mode? str`, `verbose? bool` | Use `path` or `paths`, not both. An existing directory fails unless `parents: true` (then it is a no-op). |
-| `fs.mktemp` | `template? str` (default `tmp.XXXXXXXXXX`), `directory? bool`, `tmpdir? str`, `suffix? str` | The template must END with at least three `X`; `suffix` must be one path component. The created path is printed. |
+| `fs.mktemp` | `template? str` (default `tmp.XXXXXXXXXX`), `directory? bool`, `tmpdir? str`, `suffix? str` | The template must END with at least three `X`; `suffix` must be one path component; an explicit `tmpdir` must already exist. The created path is printed. |
 | `fs.rm` | `paths str[]` (min 1), `recursive? bool`, `force? bool`, `dir? bool`, `verbose? bool` | Permanent. Directory removal needs `recursive` (or `dir` for empty dirs). |
 | `fs.rmdir` | `paths str[]` (min 1), `parents? bool`, `ignoreNonEmpty? bool`, `verbose? bool` | Empty directories only. |
 | `fs.trash` | `paths str[]` (min 1), `force? bool` | XDG home trash; refuses cross-device moves. |
-| `fs.chmod` | `paths str[]` (min 1), `mode? str`, `reference? str`, `recursive? bool`, `noDereference? bool`, `verbose? bool`, `changes? bool`, `silent? bool` | `mode` or `reference` is required. `mode` is octal (`755`) or symbolic (`u=rwx,go=rx`); `noDereference` leaves symlinks unchanged. |
+| `fs.chmod` | `paths str[]` (min 1), `mode? str`, `reference? str`, `recursive? bool`, `noDereference? bool`, `verbose? bool`, `changes? bool`, `silent? bool` | `mode` or `reference` is required. `mode` is octal (`755`) or symbolic (`u=rwx,go=rx`); `noDereference` leaves symlinks unchanged; `silent` suppresses per-path errors. |
 | `fs.chown` | `paths str[]` (min 1), `user? str`, `uid? int` (min 0), `group? str`, `gid? int` (min 0), `recursive? bool`, `noDereference? bool` | `user`/`uid` are mutually exclusive, as are `group`/`gid`; at least one of user or group is required. |
 | `fs.touch` | `paths str[]` (min 1), `accessOnly? bool`, `modifyOnly? bool`, `noCreate? bool`, `date? str`, `timestamp? str`, `reference? str`, `noDereference? bool` | `date` is `Date.parse` text or `@epoch`; `timestamp` is GNU `[[CC]YY]MMDDhhmm[.ss]` with calendar/clock range checks; `reference` copies another file's times. |
-| `fs.truncate` | `paths str[]` (min 1), `size? str`, `reference? str`, `noCreate? bool`, `noDereference? bool` | `size` or `reference` is required. `size` accepts `10M` or a relative `+1K`/`-1K`. |
+| `fs.truncate` | `paths str[]` (min 1), `size? str`, `reference? str`, `noCreate? bool`, `noDereference? bool` | `size` or `reference` is required. `size` accepts `10M` or a relative `+1K`/`-1K`; `noDereference` leaves symlinks unchanged. |
 
 ### Read, transform, compare text
 
@@ -128,7 +128,7 @@ accepts `path` or `paths`, but not both.
 | `fs.cut` | `paths? str[]`, `fields? str` (`1,3-5`), `characters? str`, `bytes? str`, `delimiter? str` (default tab), `outputDelimiter? str`, `complement? bool`, `onlyDelimited? bool` | Use one of fields/characters/bytes. |
 | `fs.paste` | `paths? str[]`, `delimiters? str` (default tab), `serial? bool` | |
 | `fs.comm` | `left str`, `right str`, `suppress1? bool`, `suppress2? bool`, `suppress3? bool`, `outputDelimiter? str` (default tab) | Inputs must be sorted. |
-| `fs.tr` | `paths? str[]`, `set1 str`, `set2? str`, `delete? bool`, `squeeze? bool`, `complement? bool` | Ranges and character classes supported. |
+| `fs.tr` | `paths? str[]`, `set1 str`, `set2? str`, `delete? bool`, `squeeze? bool`, `complement? bool` | Ranges and character classes supported; `set2` is required unless deleting or squeezing. |
 | `fs.sed` | `script? str`, `expression? str`, `expressions? str[]`, `paths? str[]`, `path? str`, `inPlace? bool`, `extendedRegexp? bool`, `quiet? bool` | Requires `script`/`expression`/`expressions`. Only `s<delim>pattern<delim>replacement<delim>flags` with `g`, `i`, `p`. `inPlace` requires `paths`. |
 | `fs.sort` | `paths? str[]`, `numeric? bool`, `generalNumeric? bool`, `humanNumeric? bool`, `version? bool`, `reverse? bool`, `unique? bool`, `ignoreCase? bool`, `dictionary? bool`, `ignoreNonPrinting? bool`, `ignoreLeadingBlanks? bool`, `stable? bool`, `check? bool`, `checkQuiet? bool`, `zeroTerminated? bool`, `keys? str[]`, `field? int` (min 1), `separator? str` | `keys` use GNU `-k` syntax (`2,2n`); `field` is a 1-based single field. |
 | `fs.uniq` | `paths? str[]`, `count? bool`, `repeated? bool`, `uniqueOnly? bool`, `ignoreCase? bool`, `skipFields? int` (min 0), `skipChars? int` (min 0) | Compares adjacent lines; sort first for global uniqueness. |
@@ -141,7 +141,7 @@ accepts `path` or `paths`, but not both.
 | `fs.od` | `paths? str[]`, `offset? int` (min 0, default 0), `length? int` (min 1), `width? int` (1–64, default 16) | |
 | `fs.split` | `input? str`, `prefix? str` (default `x`), `lines? int` (min 1), `bytes? int` (min 1), `suffixLength? int` (1–16, default 2), `numeric? bool`, `additionalSuffix? str` | Exactly one of `lines` or `bytes`. Chunk capacity is checked before writing. |
 | `fs.dd` | `input? str`, `output? str`, `blockSize? int` (1–16777216, default 512), `count? int` (min 1), `skip? int` (min 0), `seek? int` (min 0), `status? bool` | Needs `input` or stdin; omit `output` to write stdout. No conversion flags. |
-| `fs.diff` | `left str`, `right str`, `unified? int` (min 0, default 3), `brief? bool`, `recursive? bool`, `ignoreWhitespace? bool`, `ignoreCase? bool`, `exclude? str[]` | Exit code 1 when files differ; that is a result, not a failure. Ignore options keep original lines and newline markers in output patches. |
+| `fs.diff` | `left str`, `right str`, `unified? int` (min 0, default 3), `brief? bool`, `recursive? bool`, `ignoreWhitespace? bool`, `ignoreCase? bool`, `exclude? str[]` | Exit code 1 when files differ; that is a result, not a failure. Ignore options keep original lines and newline markers in output patches. Non-recursive directory diffs compare top-level files and list common subdirectories. |
 
 ### Archives and hashing
 
@@ -765,7 +765,7 @@ await tools.fs.curl({
 - `fs.trash` uses the XDG home trash only and refuses cross-device moves.
   Files under `/tmp` are usually on another filesystem; use a project path or a
   same-filesystem holding directory instead.
-- `fs.mktemp` uses the OS temp directory unless `tmpdir` is supplied.
+- `fs.mktemp` uses the OS temp directory unless `tmpdir` is supplied; an explicit `tmpdir` must already exist.
 - `fs.mkdir` fails when the directory already exists unless `parents: true`,
   which makes an existing directory a no-op; check with `fs.stat` first when you
   need a hard answer.

@@ -46,16 +46,29 @@ it('expands printf tokens and symlink names', async (): Promise<void> => {
     expect(formatted).toContain('|?|');
     expect(formatted).toContain(`${fixture.sandbox.root}/alpha`);
     expect(formatted).toContain('%q');
-    const names = await fixture.run(tool, {
+  });
+});
+
+it('concatenates multi-path formats verbatim', async (): Promise<void> => {
+  await statSupport.withFixture(async (fixture): Promise<void> => {
+    await fixture.write('beta', 'hello');
+    await fixture.link('blink', 'beta');
+    const statTool = new StatTool();
+    const names = await fixture.run(statTool, {
       format: '%N',
-      paths: ['alpha', 'link'],
+      paths: ['beta', 'blink'],
     });
-    expect(statSupport.text(names)).toBe("'alpha'\n'link' -> 'alpha'");
-    const multiline = await fixture.run(tool, {
+    expect(statSupport.text(names)).toBe("'beta''blink' -> 'beta'");
+    const multiline = await fixture.run(statTool, {
       format: '%s\n',
-      paths: ['alpha', 'link'],
+      paths: ['beta', 'blink'],
     });
-    expect(statSupport.text(multiline)).toBe('5\n5\n');
+    expect(statSupport.text(multiline)).toBe('5\n4\n');
+    const compact = await fixture.run(statTool, {
+      format: '%s',
+      paths: ['beta', 'blink'],
+    });
+    expect(statSupport.text(compact)).toBe('54');
   });
 });
 

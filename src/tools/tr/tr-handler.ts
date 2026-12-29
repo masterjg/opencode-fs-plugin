@@ -1,5 +1,6 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
+import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
@@ -26,11 +27,22 @@ export class TrHandler extends TextToolHandler<TrInput> implements ToolHandler<T
     new UnicodeTextUtilities(new NamedRegexGroups()),
   );
 
+  private static assertMode(input: Ro<TrInput>): void {
+    if (
+      typeof input.set2 === 'undefined'
+      && !(input.delete ?? false)
+      && !(input.squeeze ?? false)
+    ) {
+      throw new FsError('tr requires set2 unless delete or squeeze is set.', 'invalid');
+    }
+  }
+
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<TrInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
+    TrHandler.assertMode(input);
     const source: readonly string[] = input.complement ?? false
       ? this.sets.complement(this.sets.expand(input.set1))
       : this.sets.expand(input.set1);

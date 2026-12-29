@@ -43,16 +43,47 @@ it('handles equal directories with explicit unified context', async (): Promise<
   });
 });
 
-it('handles non-recursive directories and directory mismatch', async (): Promise<void> => {
+it('reports top-level non-recursive differences and common subdirectories', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await textToolSupport.seedDiffTrees(fixture);
-    const tool = new DiffTool();
     const nonRecursive = await textToolSupport.run(
-      tool,
+      new DiffTool(),
       ctx,
       { left: 'left', right: 'right' },
     );
-    expect(textToolSupport.text(nonRecursive)).toBe('Common subdirectories: left and right\n');
+    const text = textToolSupport.text(nonRecursive);
+    expect(nonRecursive.exitCode).toBe(ONE);
+    expect(text).toContain(
+      `Common subdirectories: ${fixture.root}/left/nest and ${fixture.root}/right/nest\n`,
+    );
+    expect(text).toContain(`Only in ${fixture.root}/left: only.txt\n`);
+    expect(text).toContain(`Only in ${fixture.root}/right: rightonly.txt\n`);
+    expect(text).toContain(`--- ${fixture.root}/left/diff.txt`);
+    expect(text).not.toContain('nest/a.txt');
+  });
+});
+
+it('exits zero when non-recursive differences are only common subdirectories', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
+    await fixture.write('eqleft/sub/a.txt', 'a');
+    await fixture.write('eqright/sub/a.txt', 'a');
+    await fixture.write('eqleft/same.txt', 'same');
+    await fixture.write('eqright/same.txt', 'same');
+    const commonOnly = await textToolSupport.run(new DiffTool(), ctx, {
+      left: 'eqleft',
+      right: 'eqright',
+    });
+    expect(commonOnly.exitCode).toBe(ZERO);
+    expect(textToolSupport.text(commonOnly)).toBe(
+      `Common subdirectories: ${fixture.root}/eqleft/sub and ${fixture.root}/eqright/sub\n`,
+    );
+  });
+});
+
+it('reports directory/file mismatches and metadata', async (): Promise<void> => {
+  await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
+    await textToolSupport.seedDiffTrees(fixture);
+    const tool = new DiffTool();
     const mismatch = await textToolSupport.run(tool, ctx, {
       left: 'left',
       right: 'left/diff.txt',

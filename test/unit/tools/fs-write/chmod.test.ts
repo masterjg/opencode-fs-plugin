@@ -104,6 +104,18 @@ it('skips symlinks under no-dereference and requires mode or reference', async (
   });
 });
 
+it('suppresses missing-path failures with silent mode', async (): Promise<void> => {
+  await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
+    const result = await writeFixtureSupport.invoke(new ChmodTool(), fixture, {
+      mode: '600',
+      paths: ['missing.txt'],
+      silent: true,
+    });
+    expect(result.metadata).toEqual({ changed: [] });
+    expect(writeFixtureSupport.text(result)).toBe('');
+  });
+});
+
 it('maps chmod failures with and without silent mode', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');

@@ -29,6 +29,7 @@ const FREE_FILES = 6;
 const TOTAL_FILES = 8;
 const EXT4_MAGIC = 0xef53;
 const UNKNOWN_MAGIC = 0x1234;
+const DEVICE_NUMBER = 18;
 const MOUNTINFO = [
   '1 0 8:1 / / rw - ext4 /dev/sda1 rw',
   '3 2 8:3 / /mnt/data rw - ext4 /dev/sda3 rw',
@@ -84,6 +85,14 @@ it('builds stat tokens with a zero birth time and no link', async (): Promise<vo
     expect(plain.get('a')).toBe('644');
     expect(plain.get('A')).toBe('-rw-r--r--');
     expect(plain.get('t')).toBe('0');
+    const withDevice = builder.build(
+      statSupport.view('entry', statSupport.stats({ dev: DEVICE_NUMBER })),
+      'alice',
+      'staff',
+      '/mnt',
+    );
+    expect(withDevice.get('d')).toBe('18');
+    expect(withDevice.get('D')).toBe('12');
   });
 });
 

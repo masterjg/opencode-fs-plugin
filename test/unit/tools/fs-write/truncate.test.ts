@@ -86,6 +86,15 @@ it('truncates without dereference and rejects directory targets', async (): Prom
       size: '2',
     })).resolves.toMatchObject({ metadata: { changed: ['data.txt'] } });
     expect((await fixture.lstat('data.txt')).size).toBe(TWO_BYTES);
+    await fixture.write('link-target.txt', '0123456789');
+    await fixture.link('link.txt', 'link-target.txt');
+    const linked = await writeFixtureSupport.invoke(new TruncateTool(), fixture, {
+      noDereference: true,
+      paths: ['link.txt'],
+      size: '2',
+    });
+    expect(linked.metadata).toEqual({ changed: [] });
+    expect(await fixture.read('link-target.txt')).toBe('0123456789');
     await fixture.mkdir('dir');
     await writeFixtureSupport.bind(fixture, new TruncateTool()).rejects({
       paths: ['dir'],

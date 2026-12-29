@@ -391,19 +391,32 @@ These are not implemented:
 
 ## Format details
 
-- `stat` supports `%n %N %s %F %a %A %f %u %U %g %G %d %i %h %b %B %o %m %r
-  %x %X %y %Y %z %Z %w %W %t %T %C %L`, plus `\n`, `\t`, `\\` and `%%`.
+- `stat` supports `%n %N %s %F %a %A %f %u %U %g %G %d %D %i %h %b %B %o %m
+  %r %x %X %y %Y %z %Z %w %W %t %T %C %L`, plus `\n`, `\t`, `\\` and `%%`.
   `%C` returns `?` because Node does not expose the SELinux file context.
+  Format strings are emitted verbatim per target and concatenated; include
+  `\n` for line breaks.
 - `chmod` supports octal modes and symbolic `[ugoa]*[-+=][rwxXst]*` clauses.
   With `noDereference`, a symlink is left unchanged without error.
 - `stat -f` renders filesystem type names and supports the standard `-f`
-  tokens (`%n %i %l %t %T %b %f %a %s %S %c %d`). Formatted multi-path output
-  is joined without adding a blank line when a format already ends in `\n`.
+  tokens (`%n %i %l %t %T %b %f %a %s %S %c %d`).
 - `df -T` prints filesystem type names; mount source and mount point come from
   `/proc/self/mountinfo`, falling back to the requested path and statfs magic.
 - `diff` compares with `ignoreCase`/`ignoreWhitespace` line normalization while
-  still emitting the original line text and correct no-newline markers.
+  still emitting the original line text and correct no-newline markers. A
+  non-recursive directory diff compares top-level files, reports missing entries,
+  and prints `Common subdirectories` lines without marking those lines alone as
+  differences.
 - `touch -t` validates calendar days and clock ranges.
+- `find -lname`/`-ilname` globs match across `/` in symlink targets.
+- `du` does not traverse a symlink operand unless `follow` is set.
+- `sort` deduplicates `unique` rows by the active primary key and value-mode
+  comparison, not by exact byte equality.
+- `mktemp` requires an existing explicit `tmpdir`; it does not create the
+  directory.
+- `tr` requires `set2` unless `delete` or `squeeze` is active.
+- `chmod -f`/`silent` suppresses per-path errors, and `truncate --no-dereference`
+  leaves a symlink unchanged.
 - `find -size` accepts `c` (bytes), `w` (2-byte words), `b` (512-byte blocks),
   and binary `K`/`M`/`G`/... suffixes; `-mtime`/`-mmin` accept `+N` (older),
   `-N` (newer), and exact `N`. `newerXY` uses `XY:path`.

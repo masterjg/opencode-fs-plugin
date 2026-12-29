@@ -20,7 +20,7 @@
         "kind": "Boolean",
         "optional": true,
         "options": {
-          "description": "Do not follow a final symlink (`-o`)."
+          "description": "Do not follow a final symlink (`-o`); symlinks are left unchanged."
         }
       },
       "paths": {

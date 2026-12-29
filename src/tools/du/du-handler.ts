@@ -31,8 +31,6 @@ export class DuHandler implements ToolHandler<DuInput> {
 
   private readonly optionResolver: DuOptionResolver = new DuOptionResolver();
 
-  private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
-
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly zero: number = ZERO;
@@ -51,12 +49,14 @@ export class DuHandler implements ToolHandler<DuInput> {
     return new RootDuMeasurer(walker, numbers);
   }
 
-  /** Executes one du request and returns newline-terminated usage rows. */
-  public async execute(ctx: Ro<RunContext>, input: Ro<DuInput>): Promise<ToolResult> {
-    const options: DuOptions = this.optionResolver.resolve(input);
-    const targets: InputTarget[] = await this.resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
-    const measurer: RootDuMeasurer = DuHandler.measurer(ctx);
-    const measurements: DuMeasurement[] = await ctx.tasks.map({
+  /** Measures all resolved du roots in bounded parallel. */
+  private static async measureTargets(
+    ctx: Ro<RunContext>,
+    targets: readonly InputTarget[],
+    options: Ro<DuOptions>,
+    measurer: RootDuMeasurer,
+  ): Promise<DuMeasurement[]> {
+    return await ctx.tasks.map({
       items: targets,
       mapper: async (target: Ro<InputTarget>): Promise<DuMeasurement> => await measurer.measure(
         ctx,
@@ -65,6 +65,20 @@ export class DuHandler implements ToolHandler<DuInput> {
       ),
       signal: ctx.signal,
     });
+  }
+
+  /** Executes one du request and returns newline-terminated usage rows. */
+  public async execute(ctx: Ro<RunContext>, input: Ro<DuInput>): Promise<ToolResult> {
+    const options: DuOptions = this.optionResolver.resolve(input);
+    const resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver(options.follow);
+    const targets: InputTarget[] = await resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
+    const measurer: RootDuMeasurer = DuHandler.measurer(ctx);
+    const measurements: DuMeasurement[] = await DuHandler.measureTargets(
+      ctx,
+      targets,
+      options,
+      measurer,
+    );
     const rows: DuEntry[] = measurements.flatMap((item: Ro<DuMeasurement>): readonly DuEntry[] => item.rows);
     const grand: number = measurements.reduce(
       (sum: number, item: Ro<DuMeasurement>): number => sum + item.total,

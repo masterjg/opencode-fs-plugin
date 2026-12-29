@@ -54,18 +54,25 @@ export class ChmodHandler implements ToolHandler<ChmodInput> {
     requested: string,
     tools: Ro<ChmodTools>,
   ): Promise<string[]> {
-    const targets: ChmodTarget[] = await tools.resolver.targets(
-      ctx,
-      requested,
-      input,
-    );
-    await ChmodHandler.assertPermissions(ctx, targets);
-    return await ChmodHandler.applyTargets(
-      ctx,
-      input,
-      tools,
-      targets,
-    );
+    try {
+      const targets: ChmodTarget[] = await tools.resolver.targets(
+        ctx,
+        requested,
+        input,
+      );
+      await ChmodHandler.assertPermissions(ctx, targets);
+      return await ChmodHandler.applyTargets(
+        ctx,
+        input,
+        tools,
+        targets,
+      );
+    } catch (error: unknown) {
+      if (!(input.silent ?? false)) {
+        throw error;
+      }
+      return [];
+    }
   }
 
   private static report(changed: readonly string[], input: Ro<ChmodInput>): string {
@@ -83,16 +90,17 @@ export class ChmodHandler implements ToolHandler<ChmodInput> {
     const applier: ChmodModeApplier = new ChmodModeApplier(ctx.runtime);
     const referenceMode: number | undefined = await resolver.referenceMode(ctx, input);
     const changed: string[] = [];
+    const tools: Ro<ChmodTools> = {
+      applier,
+      referenceMode,
+      resolver,
+    };
     await ctx.tasks.eachSequential(input.paths, async (requested: string): Promise<void> => {
       changed.push(...await ChmodHandler.process(
         ctx,
         input,
         requested,
-        {
-          applier,
-          referenceMode,
-          resolver,
-        },
+        tools,
       ));
     });
     return this.results.text(ChmodHandler.report(changed, input), { changed });

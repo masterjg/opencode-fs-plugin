@@ -142,6 +142,18 @@ it('deletes tr stdin characters using a complemented set', async (): Promise<voi
   });
 });
 
+it('rejects tr with set1 only and no delete or squeeze mode', async (): Promise<void> => {
+  await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
+    await textToolSupport.rejects(
+      new TrTool(),
+      fixture,
+      { set1: 'x' },
+      'invalid',
+      { stdin: textToolSupport.stdin(fixture, 'xyz') },
+    );
+  });
+});
+
 it('rejects tr without files or stdin', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     await expect(textToolSupport.invoke(

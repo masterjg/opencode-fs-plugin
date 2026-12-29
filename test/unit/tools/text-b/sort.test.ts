@@ -53,6 +53,29 @@ it('sorts files by keys and reverses stdin', async (): Promise<void> => {
   });
 });
 
+it('deduplicates normalized equal keys when unique is enabled', async (): Promise<void> => {
+  await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
+    const tool = new SortTool();
+    const nonPrinting = await textToolSupport.run(
+      tool,
+      ctx,
+      { ignoreNonPrinting: true, unique: true },
+      textToolSupport.stdin('a\u0001b\nab\n'),
+    );
+    expect(textToolSupport.text(nonPrinting).trimEnd()
+      .split('\n')).toHaveLength(ONE);
+    const cased = await textToolSupport.run(
+      tool,
+      ctx,
+      { ignoreCase: true, unique: true },
+      textToolSupport.stdin('Foo\nfoo\nBar\n'),
+    );
+    const lines = textToolSupport.text(cased).trimEnd()
+      .split('\n');
+    expect(lines).toHaveLength(TWO);
+  });
+});
+
 it('checks sortedness with check and quiet modes', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new SortTool();

@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { MktempInput } from './mktemp-input.js';
 import { MktempPathCreator } from './mktemp-path-creator.js';
@@ -8,7 +7,6 @@ import type { MktempPathRequest } from './mktemp-path-request.js';
 import type { ResolvedTarget } from '@/core/sandbox/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { Runtime } from '@/core/runtime/runtime.js';
 import { THREE } from '@/core/support/numbers/three.js';
 import type { ToolHandler } from '@/core/contracts/tool-handler.js';
 import type { ToolResult } from '@/core/contracts/tool-result.js';
@@ -18,8 +16,6 @@ const DEFAULT_TEMPLATE = 'tmp.XXXXXXXXXX';
 
 /** Handler implementing the `mktemp` tool. */
 export class MktempHandler implements ToolHandler<MktempInput> {
-  private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
-
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private static assertComponent(value: string, label: string): void {
@@ -73,7 +69,6 @@ export class MktempHandler implements ToolHandler<MktempInput> {
       MktempHandler.assertComponent(input.suffix, 'suffix');
     }
     const dir: string = await MktempHandler.resolveBaseDir(ctx, input.tmpdir);
-    await this.ensureBaseDir(ctx.runtime, dir);
     const creator: MktempPathCreator = new MktempPathCreator(ctx.runtime);
     const directory: boolean = input.directory ?? false;
     const request: MktempPathRequest = {
@@ -88,13 +83,5 @@ export class MktempHandler implements ToolHandler<MktempInput> {
       directory,
       path: candidate,
     });
-  }
-
-  private async ensureBaseDir(runtime: Ro<Runtime>, dir: string): Promise<void> {
-    try {
-      await runtime.fs.mkdir(dir, { recursive: true });
-    } catch (error: unknown) {
-      throw this.errors.from(error);
-    }
   }
 }

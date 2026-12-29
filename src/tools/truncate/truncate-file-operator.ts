@@ -50,6 +50,9 @@ export class TruncateFileOperator extends RuntimePathOperator {
     if (typeof prepared.stats === 'undefined') {
       return false;
     }
+    if (noDereference && prepared.stats.isSymbolicLink()) {
+      return false;
+    }
     await this.truncate(
       prepared.target.full,
       this.desiredSize(

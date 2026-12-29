@@ -53,6 +53,25 @@ it('includes the starting directory itself unless excluded by minDepth', async (
   });
 });
 
+it('matches lname and ilname wildcards against slashed symlink targets', async (): Promise<void> => {
+  await findSupport.withSeededFixture(async (fixture): Promise<void> => {
+    await fixture.link('abs-link', findSupport.path(fixture, 'tree/a.txt'));
+    const base = { paths: ['abs-link'] };
+    expect(findSupport.lines(await findSupport.invoke(fixture, {
+      ...base,
+      lname: '*a.txt',
+    }))).toEqual(['abs-link']);
+    expect(findSupport.lines(await findSupport.invoke(fixture, {
+      ...base,
+      lname: '*/a.txt',
+    }))).toEqual(['abs-link']);
+    expect(findSupport.lines(await findSupport.invoke(fixture, {
+      ...base,
+      ilname: '*A.TXT',
+    }))).toEqual(['abs-link']);
+  });
+});
+
 it('matches path globs and full-path regexes', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const base = { paths: ['tree'] };
