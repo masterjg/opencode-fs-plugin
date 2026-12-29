@@ -7,7 +7,6 @@ import type { Input as CagedInput } from '@/tools/system/command/caged/input.js'
 import { FsError } from '@/core/errors/fs-error.js';
 import { HardDenyClasses } from '@/tools/system/command/guards/hard-deny-classes.js';
 import { IsPolicyDocument } from '@/tools/system/command/guards/is-policy-document.js';
-
 import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
 import type { RootsAdding as ProcagePolicyRootsAdding } from '@/tools/system/command/procage/policy/roots-adding.js';
 import type { Ro } from '@/core/readonly/ro.js';

@@ -1,12 +1,9 @@
 import { CommandDispatcher as JobCommandDispatcher } from '@/tools/system/job/command-dispatcher.js';
-
 import { FaultGuard as JobFaultGuard } from '@/tools/system/job/fault-guard.js';
 import type { Input as JobInput } from '@/tools/system/job/input.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SessionOwner } from '@/tools/system/job/session-owner.js';
-
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Runs job control requests with owner resolution and failure mapping. */

@@ -1,5 +1,4 @@
 import type { Ro } from '@/core/readonly/ro.js';
-
 import type { TSchema } from '@sinclair/typebox';
 
 /** Copies schema parameter arrays into fresh mutable schema objects. */

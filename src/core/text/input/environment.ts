@@ -6,7 +6,6 @@ import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
-
 import type { Collector as TextInputCollector } from '@/core/text/input/collector.js';
 import type { InputReader as TextLineInputReader } from '@/core/text/line/input-reader.js';
 

@@ -1,6 +1,5 @@
 import type { Rule as AddRule } from '@/tools/system/command/add/rule.js';
 import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Adds a list of targets as access rules through one rule writer. */

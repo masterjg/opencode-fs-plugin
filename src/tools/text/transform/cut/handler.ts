@@ -4,7 +4,6 @@ import { LineSelector as CutLineSelector } from '@/tools/text/transform/cut/line
 import type { Mode as CutMode } from '@/tools/text/transform/cut/mode.js';
 import type { Range as CutRange } from '@/tools/text/transform/cut/range.js';
 import { RangeParser as CutRangeParser } from '@/tools/text/transform/cut/range-parser.js';
-
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';

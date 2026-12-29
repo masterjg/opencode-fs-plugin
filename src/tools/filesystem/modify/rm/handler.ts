@@ -1,11 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
 import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.js';
 import { DirectoryRemover as RmDirectoryRemover } from '@/tools/filesystem/modify/rm/directory-remover.js';
 import type { Input as RmInput } from '@/tools/filesystem/modify/rm/input.js';
-
 import { PathResolver as RmPathResolver } from '@/tools/filesystem/modify/rm/path-resolver.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequentialPathRemovalCollector } from '@/tools/filesystem/modify/rm/sequential-path-removal-collector.js';

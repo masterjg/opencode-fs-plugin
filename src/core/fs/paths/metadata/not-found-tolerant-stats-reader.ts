@@ -3,7 +3,6 @@ import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-
 import type { Stats } from 'node:fs';
 
 const MISSING_CODE: FsErrorCode = 'not-found';

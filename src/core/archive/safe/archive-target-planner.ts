@@ -1,9 +1,7 @@
 import * as path from 'node:path';
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
-
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-
 import { RelativeLinkTargetChecker } from '@/core/archive/checks/relative-link-target-checker.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

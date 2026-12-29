@@ -1,5 +1,4 @@
 import type { Entry as FindEntry } from '@/tools/search/find/entry.js';
-
 import type { MatchView as FindMatchView } from '@/tools/search/find/match-view.js';
 import type { Options as FindOptions } from '@/tools/search/find/options.js';
 import type { FormatFindPrintf } from '@/tools/search/find/expressions/format-find-printf.js';

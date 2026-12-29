@@ -2,7 +2,6 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { Applier as ChownApplier } from '@/tools/filesystem/modify/chown/applier.js';
 import type { Input as ChownInput } from '@/tools/filesystem/modify/chown/input.js';
 import type { Outcome as ChownOutcome } from '@/tools/filesystem/modify/chown/outcome.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

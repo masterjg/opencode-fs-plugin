@@ -1,7 +1,6 @@
 import type { Entry as ChownEntry } from '@/tools/filesystem/modify/chown/entry.js';
 import type { FileOwnerChanger } from '@/tools/filesystem/modify/chown/file-owner-changer.js';
 import type { OwnershipApplication } from '@/tools/filesystem/modify/chown/ownership-application.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Bounded-parallel ownership applier delegating each entry change. */

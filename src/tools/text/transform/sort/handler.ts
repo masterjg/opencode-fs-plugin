@@ -8,7 +8,6 @@ import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
@@ -16,7 +15,6 @@ import { Comparator as SortComparator } from '@/tools/text/transform/sort/compar
 import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
 import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
 import { Order as SortOrder } from '@/tools/text/transform/sort/order.js';
-
 import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

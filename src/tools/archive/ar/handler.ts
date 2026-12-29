@@ -6,9 +6,7 @@ import type { MemberExtracting as ArchiveMemberExtracting } from '@/core/archive
 import { Handler as ArchiveModeHandler } from '@/core/archive/mode/handler.js';
 import type { Input as ArInput } from '@/tools/archive/ar/input.js';
 import { MemberDecoder as ArMemberDecoder } from '@/tools/archive/ar/member-decoder.js';
-
 import { MemberLister as ArMemberLister } from '@/tools/archive/ar/member-lister.js';
-
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

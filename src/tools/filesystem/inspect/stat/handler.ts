@@ -1,6 +1,5 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';

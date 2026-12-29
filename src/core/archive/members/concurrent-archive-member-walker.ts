@@ -1,5 +1,4 @@
 import * as path from 'node:path';
-
 import type { WalkOptions as ArchiveWalkOptions } from '@/core/archive/members/walk-options.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';

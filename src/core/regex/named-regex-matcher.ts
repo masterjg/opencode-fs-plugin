@@ -1,6 +1,5 @@
 import { FsError } from '@/core/errors/fs-error.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Executes a regex and normalizes missing or failed matches into FsError. */

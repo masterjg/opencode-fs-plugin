@@ -1,5 +1,4 @@
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
-
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type {
   MemberExtracting as ArchiveMemberExtracting,

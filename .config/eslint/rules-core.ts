@@ -166,10 +166,6 @@ export const CORE_RULES: readonly RuleRow[] = [
     ['error', { requireCatchParameter: true }],
   ],
   [
-    'sort-imports',
-    ['error', { ignoreCase: true }],
-  ],
-  [
     'sort-keys',
     [
       'error',

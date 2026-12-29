@@ -7,19 +7,16 @@ import type { IO } from '@/core/contracts/io.js';
 import { StreamTextInputReader as LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
 import type { TextInput as LineTextInput } from '@/core/text/line/text-input.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
-
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
 import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
 import type { InputReader as TextLineInputReader } from '@/core/text/line/input-reader.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-
 import type { Input as UniqInput } from '@/tools/text/transform/uniq/input.js';
 
 /** Executes uniq requests over decoded line inputs. */

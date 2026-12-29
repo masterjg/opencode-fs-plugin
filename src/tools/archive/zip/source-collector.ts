@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import type { Request as ArchiveRequest } from '@/core/archive/shared/request.js';
-
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Ro } from '@/core/readonly/ro.js';

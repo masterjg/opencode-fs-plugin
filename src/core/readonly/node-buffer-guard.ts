@@ -1,5 +1,4 @@
 import type { Buf } from '@/core/readonly/buf.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Buffer guard backed by Buffer.isBuffer. */

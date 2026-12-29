@@ -1,6 +1,5 @@
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
-
 import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
@@ -9,7 +8,6 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SafeFindTargetResolver } from '@/tools/search/find/traversal/safe-find-target-resolver.js';
-
 import type { Stats } from 'node:fs';
 
 const BOUNDARY_KIND = 'file';

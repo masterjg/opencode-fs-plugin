@@ -2,7 +2,6 @@ import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 

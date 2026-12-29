@@ -1,7 +1,6 @@
 import type { Digests as CurlBodyDigests } from '@/tools/system/curl/body/digests.js';
 import type { Method as CurlMethod } from '@/tools/system/curl/method.js';
 import type { Metadata as CurlResponseMetadata } from '@/tools/system/curl/response/metadata.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 
 const BYTES_FIELD = 'bytes';

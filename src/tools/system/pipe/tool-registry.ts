@@ -1,5 +1,4 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-
 import { Base64Tool } from '@/tools/text/transform/base64-tool.js';
 import { CatTool } from '@/tools/text/read/cat-tool.js';
 import { CommandTool } from '@/tools/system/command-tool.js';
@@ -16,7 +15,6 @@ import { HeadTool } from '@/tools/text/read/head-tool.js';
 import { NlTool } from '@/tools/text/read/nl-tool.js';
 import { OdTool } from '@/tools/text/read/od-tool.js';
 import { PasteTool } from '@/tools/text/transform/paste-tool.js';
-
 import { RevTool } from '@/tools/text/transform/rev-tool.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SchemaRefreshingToolCopier } from '@/core/schema/schema-refreshing-tool-copier.js';

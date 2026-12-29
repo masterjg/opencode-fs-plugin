@@ -1,10 +1,8 @@
 import type * as tar from 'tar-stream';
-
 import type { Buf } from '@/core/readonly/buf.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { EntryIterator as TarEntryIterator } from '@/tools/archive/tar/entry-iterator.js';
-
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 

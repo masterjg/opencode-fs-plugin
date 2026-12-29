@@ -11,9 +11,7 @@ import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Input as TrInput } from '@/tools/text/transform/tr/input.js';
-
 import { SetParser as TrSetParser } from '@/tools/text/transform/tr/set-parser.js';
-
 import { TextTranslator as TrTextTranslator } from '@/tools/text/transform/tr/text-translator.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 

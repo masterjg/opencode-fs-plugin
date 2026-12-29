@@ -1,5 +1,4 @@
 import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
-
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 
 const DIRECTORY_FILE_TYPE = 0o040000;

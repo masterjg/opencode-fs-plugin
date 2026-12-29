@@ -2,7 +2,6 @@ import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { Source as LinkSource } from '@/tools/filesystem/create/ln/link/source.js';
-
 import type { Input as LnInput } from '@/tools/filesystem/create/ln/input.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';

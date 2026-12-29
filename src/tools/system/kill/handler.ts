@@ -1,14 +1,11 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Input as KillInput } from '@/tools/system/kill/input.js';
 import { SignalResolver as KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
-
 import { TargetValidator as KillTargetValidator } from '@/tools/system/kill/target-validator.js';
 import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
 import type { ResolvedSignal } from '@/core/process/resolved-signal.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

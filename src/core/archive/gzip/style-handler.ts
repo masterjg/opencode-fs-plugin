@@ -1,6 +1,5 @@
 import type { TransformInput as GzipTransformInput } from '@/core/archive/gzip/transform-input.js';
 import { TransformRunner as GzipTransformRunner } from '@/core/archive/gzip/transform-runner.js';
-
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

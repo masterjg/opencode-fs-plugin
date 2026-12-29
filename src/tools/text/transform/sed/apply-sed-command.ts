@@ -1,5 +1,4 @@
 import type { Ro } from '@/core/readonly/ro.js';
-
 import type { Substitution as SedSubstitution } from '@/tools/text/transform/sed/substitution.js';
 
 const NEWLINE = '\n';

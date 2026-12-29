@@ -1,5 +1,4 @@
 import * as path from 'node:path';
-
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Resolves explicit or runtime-temporary background job directories. */

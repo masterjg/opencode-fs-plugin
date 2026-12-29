@@ -4,24 +4,18 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Input as CatInput } from '@/tools/text/read/cat/input.js';
 import { Formatter as CatLineFormatter } from '@/tools/text/read/cat/line/formatter.js';
-
 import { Numberer as CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
-
 import { Renderer as CatLineRenderer } from '@/tools/text/read/cat/line/renderer.js';
-
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
-
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import type { OpenedTextInput } from '@/core/text/opened-text-input.js';
-
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
 import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

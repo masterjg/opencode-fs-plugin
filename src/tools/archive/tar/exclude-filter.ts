@@ -1,6 +1,5 @@
 import * as path from 'node:path';
 import type { Ro } from '@/core/readonly/ro.js';
-
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Exclude-glob filter that prunes excluded directory subtrees. */

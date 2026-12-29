@@ -1,6 +1,5 @@
 
 import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
-
 import { FsError } from '@/core/errors/fs-error.js';
 import { IsSafeExecName } from '@/tools/system/command/surface/is-safe-exec-name.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';

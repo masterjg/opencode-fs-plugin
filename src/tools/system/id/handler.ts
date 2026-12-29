@@ -1,5 +1,4 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-
 import type { Reader as IdentityReader } from '@/tools/system/id/identity/reader.js';
 import type { State as IdentityState } from '@/tools/system/id/identity/state.js';
 import { TextFormatter as IdentityTextFormatter } from '@/tools/system/id/identity/text-formatter.js';

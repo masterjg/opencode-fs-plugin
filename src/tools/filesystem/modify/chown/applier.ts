@@ -2,7 +2,6 @@ import { BulkOwnershipApplier } from '@/tools/filesystem/modify/chown/bulk-owner
 import type { Entry as ChownEntry } from '@/tools/filesystem/modify/chown/entry.js';
 import type { Input as ChownInput } from '@/tools/filesystem/modify/chown/input.js';
 import type { Outcome as ChownOutcome } from '@/tools/filesystem/modify/chown/outcome.js';
-
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
@@ -12,7 +11,6 @@ import { FileOwnerChanger } from '@/tools/filesystem/modify/chown/file-owner-cha
 import { FsError } from '@/core/errors/fs-error.js';
 import type { OwnedTarget } from '@/tools/filesystem/modify/chown/owned-target.js';
 import type { Ownership } from '@/tools/filesystem/modify/chown/ownership.js';
-
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';

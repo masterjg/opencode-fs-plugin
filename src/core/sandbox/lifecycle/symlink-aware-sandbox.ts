@@ -10,9 +10,7 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Context as SandboxContext } from '@/core/sandbox/lifecycle/context.js';
-
 import type { ResolveOptions as SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
-
 import { SymlinkAwareTargetResolver } from '@/core/sandbox/targets/symlink-aware-target-resolver.js';
 
 const CRITICAL_PATHS: ReadonlySet<string> = new Set(

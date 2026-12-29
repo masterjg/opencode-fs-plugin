@@ -1,10 +1,8 @@
 import type * as yauzl from 'yauzl';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
-
 import { RelativeLinkTargetChecker } from '@/core/archive/checks/relative-link-target-checker.js';
 import type { Ro } from '@/core/readonly/ro.js';
-
 import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
 
 /** Reads ZIP symlink targets and rejects unsafe link destinations. */

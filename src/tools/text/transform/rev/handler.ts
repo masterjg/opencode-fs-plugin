@@ -3,7 +3,6 @@ import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
-
 import type { Input as RevInput } from '@/tools/text/transform/rev/input.js';
 import { LineReverser as RevLineReverser } from '@/tools/text/transform/rev/line-reverser.js';
 import type { Ro } from '@/core/readonly/ro.js';

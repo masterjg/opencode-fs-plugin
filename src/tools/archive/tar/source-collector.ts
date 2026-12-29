@@ -1,5 +1,4 @@
 import * as path from 'node:path';
-
 import type { WalkOptions as ArchiveWalkOptions } from '@/core/archive/members/walk-options.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -9,7 +8,6 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Stats } from 'node:fs';
 import { ExcludeFilter as TarExcludeFilter } from '@/tools/archive/tar/exclude-filter.js';
-
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 interface CollectionRequest {

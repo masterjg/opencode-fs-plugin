@@ -1,8 +1,6 @@
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NamedRegexMatcher } from '@/core/regex/named-regex-matcher.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
-
 import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
 
 const KEY_PATTERN: RegExp = new RegExp(

@@ -3,7 +3,6 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
-
 import type { Task as TransformTask } from '@/core/archive/gzip/transform/task.js';
 
 /** Resolves transform task sources and write destinations inside the sandbox. */

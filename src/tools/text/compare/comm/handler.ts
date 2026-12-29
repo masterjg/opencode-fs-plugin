@@ -1,7 +1,6 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Input as CommInput } from '@/tools/text/compare/comm/input.js';
-
 import type { Rows as CommRows } from '@/tools/text/compare/comm/rows.js';
 import { CompareCommLines } from '@/tools/text/compare/comm/compare-comm-lines.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
@@ -9,11 +8,9 @@ import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mappi
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
-
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';

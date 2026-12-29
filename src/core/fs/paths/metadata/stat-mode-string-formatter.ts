@@ -1,6 +1,5 @@
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
 import type { ModeStatView } from '@/core/fs/paths/metadata/mode-stat-view.js';
-
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/readonly/ro.js';
 

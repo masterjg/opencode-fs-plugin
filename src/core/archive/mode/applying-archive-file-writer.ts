@@ -1,5 +1,4 @@
 import * as path from 'node:path';
-
 import type { Buf } from '@/core/readonly/buf.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { Ro } from '@/core/readonly/ro.js';

@@ -1,5 +1,4 @@
 import type { Buf } from '@/core/readonly/buf.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

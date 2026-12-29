@@ -1,13 +1,11 @@
 import type { Buf } from '@/core/readonly/buf.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Writer as OutputWriter } from '@/core/fs/output/writer.js';
-
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
-
 import type { WriteRequest as SplitWriteRequest } from '@/tools/text/transform/split/write-request.js';
 
 const DEFAULT_SPLIT_FILE_MODE = 0o666;

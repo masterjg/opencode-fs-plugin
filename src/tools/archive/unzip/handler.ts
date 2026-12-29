@@ -1,11 +1,8 @@
 import { RootResolver as ArchiveExtractionRootResolver } from '@/core/archive/extraction/root-resolver.js';
-
 import {
   PathPermissionGranter as ArchivePathPermissionGranter,
 } from '@/core/archive/checks/path-permission-granter.js';
-
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
-
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -14,9 +11,7 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Input as UnzipInput } from '@/tools/archive/unzip/input.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
-
 import { ArchiveExtractor as ZipArchiveExtractor } from '@/core/archive/zip/reading/archive-extractor.js';
-
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
 import { MemberLister as ZipMemberLister } from '@/core/archive/zip/reading/member-lister.js';

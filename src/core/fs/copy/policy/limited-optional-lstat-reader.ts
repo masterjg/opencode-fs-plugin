@@ -1,6 +1,5 @@
 import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 

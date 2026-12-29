@@ -2,13 +2,10 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
-
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
 import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
-
 import { WriterFinisher as ZipWriterFinisher } from '@/core/archive/zip/writing/writer-finisher.js';
 
 /** Finishes ZIP output streams, writes them, and builds creation tool results. */

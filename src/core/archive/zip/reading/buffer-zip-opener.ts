@@ -2,7 +2,6 @@ import * as yauzl from 'yauzl';
 import type { Buf } from '@/core/readonly/buf.js';
 import { NormalizingService as ErrorNormalizingService } from '@/core/errors/normalizing-service.js';
 import type { Ro } from '@/core/readonly/ro.js';
-
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 
 /** Opens ZIP byte buffers with yauzl and normalizes archive failures. */

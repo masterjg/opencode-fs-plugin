@@ -1,5 +1,4 @@
 import type { Body as BaseCommandBody } from '@/tools/system/command/surface/body.js';
-
 import type { BlockedHint } from '@/tools/system/command/guards/blocked-hint.js';
 import type { Metadata as CommandMetadata } from '@/tools/system/command/surface/metadata.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';

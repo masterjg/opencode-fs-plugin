@@ -1,5 +1,4 @@
 import { FsError } from '@/core/errors/fs-error.js';
-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 
