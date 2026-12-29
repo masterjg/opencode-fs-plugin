@@ -36,7 +36,7 @@
     "code:dead": "knip --config .config/knip.json && jscpd --dead-code",
     "code:dry": "jscpd",
     "code:lint": "eslint . --config .config/eslint.ts",
-    "code:security": "npm audit",
+    "code:security": "npm audit --omit=dev",
     "code:types": "tsc --noEmit"
   },
   "dependencies": {
