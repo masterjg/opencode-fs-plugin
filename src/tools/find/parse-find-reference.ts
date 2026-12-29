@@ -115,7 +115,7 @@ export class ParseFindReference {
     try {
       return await this.resolveNamedId(value, kind);
     } catch (error: unknown) {
-      if (error instanceof FsError && error.code === 'invalid') {
+      if (FsError.is(error) && error.code === 'invalid') {
         return null;
       }
       throw error;

@@ -75,7 +75,7 @@ export class SafeOutputWriter implements OutputWriter {
   }
 
   private rethrow(error: unknown): never {
-    if (error instanceof FsError) {
+    if (FsError.is(error)) {
       throw error;
     }
     throw this.dependencies.errors.from(error);

@@ -48,7 +48,7 @@ export class TailHandler extends TextToolHandler<TailInput> implements ToolHandl
     try {
       target = await ctx.sandbox.resolveFollow(requested);
     } catch (error: unknown) {
-      if (!allowMissing || !(error instanceof FsError) || error.code !== 'not-found') {
+      if (!allowMissing || !FsError.is(error) || error.code !== 'not-found') {
         throw error;
       }
       target = await ctx.sandbox.resolveForCreate(requested);

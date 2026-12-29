@@ -79,7 +79,7 @@ export class RuntimeFileMetadataReader implements FileMetadataReader {
         ino: stats.ino,
       };
     } catch (error: unknown) {
-      if (error instanceof FsError && error.code === this.missingCode) {
+      if (FsError.is(error) && error.code === this.missingCode) {
         return NO_VALUE;
       }
       throw error;

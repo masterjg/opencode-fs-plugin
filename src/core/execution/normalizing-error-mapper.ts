@@ -11,7 +11,7 @@ export class NormalizingErrorMapper implements ErrorMapper {
   }
 
   public map(error: unknown): FsError {
-    if (error instanceof FsError) {
+    if (FsError.is(error)) {
       return error;
     }
     return this.errors.from(error);

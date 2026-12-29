@@ -41,7 +41,7 @@ export class DirectoryHandleModeChanger extends RuntimeService {
       }
       await this.runtime.fs.chmod(full, mode);
     } catch (error: unknown) {
-      if (error instanceof FsError) {
+      if (FsError.is(error)) {
         throw error;
       }
       throw this.errors.from(error);

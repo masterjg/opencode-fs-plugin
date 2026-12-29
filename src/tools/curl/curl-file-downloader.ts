@@ -49,7 +49,7 @@ export class CurlFileDownloader extends RuntimeService {
       return await this.writeDownload(request, temp);
     } catch (error: unknown) {
       await this.cleanup(temp);
-      if (error instanceof FsError) {
+      if (FsError.is(error)) {
         throw error;
       }
       throw this.errors.from(error);

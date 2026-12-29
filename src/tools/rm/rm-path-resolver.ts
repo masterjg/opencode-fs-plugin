@@ -20,7 +20,7 @@ export class RmPathResolver {
     try {
       return await ctx.sandbox.resolveExisting(requested);
     } catch (error: unknown) {
-      if (force && error instanceof FsError && error.code === this.missingCode) {
+      if (force && FsError.is(error) && error.code === this.missingCode) {
         return NO_VALUE;
       }
       throw error;

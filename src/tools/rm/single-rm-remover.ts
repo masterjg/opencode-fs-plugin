@@ -79,7 +79,7 @@ export class SingleRmRemover {
     if ((input.force ?? false) && this.errors.isMissing(error)) {
       return EMPTY_OUTCOME;
     }
-    if (error instanceof FsError) {
+    if (FsError.is(error)) {
       throw error;
     }
     throw this.errors.from(error);

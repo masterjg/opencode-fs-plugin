@@ -27,7 +27,7 @@ export class CurlAbortErrorMapper implements FsErrorMapper {
   }
 
   public map(error: unknown): FsError {
-    if (error instanceof FsError) {
+    if (FsError.is(error)) {
       return error;
     }
     if (this.controller.signal.aborted) {

@@ -86,7 +86,7 @@ export class TrustedCommandPathResolver {
   }
 
   private normalizeError(error: unknown): FsError {
-    return error instanceof FsError
+    return FsError.is(error)
       ? error
       : this.dependencies.errors.from(error, 'access');
   }

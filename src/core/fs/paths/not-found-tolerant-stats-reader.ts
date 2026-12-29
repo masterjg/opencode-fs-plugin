@@ -20,7 +20,7 @@ export class NotFoundTolerantStatsReader {
     try {
       return await sandbox.lstat(full, requested);
     } catch (error: unknown) {
-      if (!(error instanceof FsError) || error.code !== this.missingCode) {
+      if (!FsError.is(error) || error.code !== this.missingCode) {
         throw error;
       }
       return NO_VALUE;

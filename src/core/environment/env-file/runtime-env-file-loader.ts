@@ -66,7 +66,7 @@ export class RuntimeEnvFileLoader {
       const entries: Readonly<Record<string, string>> = await this.load(source.path, label);
       return { entries, ok: true };
     } catch (error: unknown) {
-      const mapped: FsError = error instanceof FsError
+      const mapped: FsError = FsError.is(error)
         ? error
         : this.dependencies.errors.from(error, 'access');
       return { error: mapped, ok: false };

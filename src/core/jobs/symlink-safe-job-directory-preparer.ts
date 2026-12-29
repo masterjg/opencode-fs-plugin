@@ -47,7 +47,7 @@ export class SymlinkSafeJobDirectoryPreparer {
         'access',
       );
     } catch (error: unknown) {
-      if (error instanceof FsError && error.code === 'not-found') {
+      if (FsError.is(error) && error.code === 'not-found') {
         return false;
       }
       throw error;
