@@ -32,6 +32,15 @@ export class RuleRootOverlapResolver {
     return rooted.startsWith(prefix) || prefix.startsWith(rooted);
   }
 
+  public globOverlaps(pattern: string, resource: string): boolean {
+    const extracted: string | undefined = this.extractor.extract(resource);
+    const compared: string = typeof extracted === 'undefined' ? resource : extracted;
+    return RuleRootOverlapResolver.prefixOverlap(
+      RuleRootOverlapResolver.literalPrefix(pattern),
+      RuleRootOverlapResolver.literalPrefix(compared),
+    );
+  }
+
   public overlaps(root: string, resource: string): boolean {
     const other: string | undefined = this.extractor.extract(resource);
     if (typeof other === 'undefined') {

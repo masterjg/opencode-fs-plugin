@@ -266,7 +266,7 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   them; stdout and stderr are returned normally. Treat every configured,
   file-derived, or per-call value as visible to that executable and its
   descendants.
-- The policy is procage 0.15's `agent_workspace` preset (policy format version
+- The policy is procage 0.17's `agent_workspace` preset (policy format version
   2): the project is read/write/exec. External paths are denied by default and
   there are no per-call grants.
 - Network egress uses procage's per-run HTTP/SOCKS proxy via
@@ -298,7 +298,7 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   and overwrites caller values; the plugin does not forward external proxy
   variables.
 - Egress supports IPv4 TCP (public and permitted local literals) and IPv6 TCP
-  through the proxy. Procage 0.15 does not support arbitrary non-DNS UDP/QUIC
+  through the proxy. Procage 0.17 does not support arbitrary non-DNS UDP/QUIC
   transparent egress on T1 (UDP fails at once so HTTP/3 falls back to TCP),
   IPv6 `AAAA` answers for transparent T1 egress, or TLS/QUIC SNI or ECH
   inspection. DNS over TCP or DoH to a resolver is an ordinary connection
@@ -317,21 +317,29 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   (`agent.get` with the session location and `session.get`). Concrete
   `external_directory` allow roots from `/path/*`, `/path/**`, or `*` become
   procage `read`, `write`, and `exec` subpath rules for existing canonical
-  directories; a later overlapping deny or ask rule invalidates an allow root.
-  Mid-path `*`/`?` globs, non-canonical or symlinked roots, non-directories, and
-  `ask` rules are not pre-granted; glob targets and a file-access decision
-  callback are tracked upstream in
-  [procage #4](https://github.com/hupe1980/procage/issues/4) and
-  [procage #5](https://github.com/hupe1980/procage/issues/5). An allow-all `*`
-  root adds `/` and accepts procage's `proc-other-processes` approximation on
-  Linux T1 so the broad permission does not fail spawn.
-- Denied paths ask `external_directory` on their containing directory (or the
-  nearest existing ancestor for a missing or redacted path) only when procage
-  reports a structured **write** violation (`file-write-*`). Read, exec,
-  network, and unknown operations never add a write rule; without a write
-  violation no path grant is inferred and access stays denied — pre-grant the
-  path or configure a rule. Child stdout/stderr is never parsed for paths.
-  Access handling is bounded to twelve attempts.
+  directories; mid-path wildcard allow rules become procage glob targets
+  (whole-component OpenCode `*` becomes procage `**`; `?` remains one
+  component byte). A later overlapping deny or ask rule invalidates an allow
+  target. Non-canonical or symlinked roots, non-directories, and `ask` rules
+  are not pre-granted. An allow-all `*` root adds `/` and accepts procage's
+  `proc-other-processes` approximation on Linux T1 so the broad permission does
+  not fail spawn.
+- When effective rules contain an `external_directory` ask rule, procage's
+  `decidePath` callback pauses each ungranted open until the plugin asserts
+  `external_directory` for the real path (directory boundaries use the
+  directory itself; file and creation boundaries use its parent). Only `allow`
+  or an approved prompt permits the open; rejections, timeouts, and errors deny
+  it. This covers opens only; execute, delete, rename, mkdir, and hard-link
+  writes still require policy rules, and `decidePath` requires Linux 5.14 with
+  child supervision.
+- Procage records file refusals (`fileViolations`). Denied paths ask
+  `external_directory` on their containing directory (or the nearest existing
+  ancestor for a missing or redacted path) only when procage reports a
+  structured **write** violation (`kind: "write"`; on Linux `operation` is the
+  syscall). Read, exec, network, and unknown operations never add a write rule;
+  without a write violation no path grant is inferred and access stays denied —
+  pre-grant the path or configure a rule. Child stdout/stderr is never parsed
+  for paths. Access handling is bounded to twelve attempts.
 - If a path or socket stays blocked after approval, the result reports
   `violations` plus a `hint`; stderr containing EACCES/EPERM/EROFS marks
   `sandboxBlocked`. Results carry `network`, `networkMode` (`"proxy"` or
@@ -347,7 +355,7 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   the sandbox decision. In `fs.pipe`, the stage returns raw stdout and composes as
   a source or filter.
 - A non-zero exit is a normal result, not a tool error.
-- `procage` 0.15 is lazy-loaded; if the host cannot load it, `fs.command` fails
+- `procage` 0.17 is lazy-loaded; if the host cannot load it, `fs.command` fails
   with `unsupported` while the other fs tools continue to work. Requires Linux
   x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires Node 22.22.2+).
   On Linux T2 the proxy requires `pidfd_getfd`; without it networking falls back

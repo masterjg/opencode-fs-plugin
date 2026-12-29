@@ -33,6 +33,18 @@ const expectedRules = [
     access: 'read',
     target: { subpath: '/ext' },
   },
+  {
+    access: 'read',
+    target: { glob: '/home/**/settings/**' },
+  },
+  {
+    access: 'write',
+    target: { glob: '/home/**/settings/**' },
+  },
+  {
+    access: 'exec',
+    target: { glob: '/home/**/settings/**' },
+  },
 ];
 
 it('rejects an invalid preset policy document', (): void => {
@@ -49,6 +61,7 @@ it('builds a policy with exec, command, write, and external roots', (): void => 
     commandPaths: ['/cmd'],
     cwd: '/work',
     executable: commandFixtures.executable({ path: '/tool/bin/cmd', real: '/real/bin/cmd' }),
+    externalGlobs: ['/home/**/settings/**'],
     externalRoots: ['/ext'],
     tempDir: '/tmp/temp',
   });
@@ -62,11 +75,32 @@ it('builds cage options without networking', (): void => {
   const plain = new CageOptionsFor().build(commandFixtures.cagedInput());
   expect(plain).toMatchObject({
     acceptSpawnSnapshot: true,
+    fileViolations: true,
     relax: ['signals-same-user', 'no-unix-sockets'],
     violations: true,
   });
   expect(plain.decide).toBeUndefined();
+  expect(plain.decidePath).toBeUndefined();
   expect(plain.allow).toBeUndefined();
+});
+
+it('builds cage options with a path decider and shared timeout', (): void => {
+  const decidePath = async (): Promise<boolean> => await Promise.resolve(true);
+  const pathOnly = new CageOptionsFor().build(commandFixtures.cagedInput({
+    pathDecider: decidePath,
+  }));
+  expect(pathOnly.decidePath).toBe(decidePath);
+  expect(pathOnly.decideTimeoutMs).toBe(DECIDE_TIMEOUT_MS);
+  expect(pathOnly.decide).toBeUndefined();
+  expect(pathOnly.decideLocal).toBeUndefined();
+  const network = async (): Promise<boolean> => await Promise.resolve(true);
+  const both = new CageOptionsFor().build(commandFixtures.cagedInput({
+    network,
+    pathDecider: decidePath,
+  }));
+  expect(both.decide).toBe(network);
+  expect(both.decidePath).toBe(decidePath);
+  expect(both.decideTimeoutMs).toBe(DECIDE_TIMEOUT_MS);
 });
 
 it('builds cage options with proxied networking and allow-all roots', (): void => {
@@ -76,6 +110,7 @@ it('builds cage options with proxied networking and allow-all roots', (): void =
     network: decide,
   }));
   expect(networked.allow).toEqual(['proc-other-processes']);
+  expect(networked.fileViolations).toBe(true);
   expect(networked.decide).toBe(decide);
   expect(networked.decideLocal).toBe(true);
   expect(networked.decideTimeoutMs).toBe(DECIDE_TIMEOUT_MS);

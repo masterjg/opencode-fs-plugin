@@ -5,7 +5,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 const ABSOLUTE_PREFIX = '/';
-const FILE_WRITE_PREFIX = 'file-write-';
+const WRITE_KIND = 'write';
 const TRAILING_STARS: RegExp = /\/\*+$/u;
 
 /** Discovers deduplicated external write violation paths outside the sandbox. */
@@ -15,7 +15,7 @@ export class DiscoverExternalPaths {
   private static collectTargets(outcome: Ro<ExecOutcome>): string[] {
     const found: Set<string> = new Set<string>();
     for (const violation of outcome.violations) {
-      if (!violation.operation.startsWith(FILE_WRITE_PREFIX)) {
+      if (violation.kind !== WRITE_KIND) {
         continue;
       }
       const target: string | null = violation.target;

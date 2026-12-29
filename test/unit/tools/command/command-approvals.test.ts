@@ -142,11 +142,11 @@ it('skips boundaries that are already approved', async (): Promise<void> => {
   });
 });
 
-it('filters approved paths and ignores non-write or internal violations', async (): Promise<void> => {
+it('filters approved external write paths', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     await Promise.resolve();
     const network = commandFixtures.approvals([{ full: '/a' }]);
-    const first = commandFixtures.outcome({
+    const outcome = commandFixtures.outcome({
       violations: [
         commandFixtures.violation({ target: '/a' }),
         commandFixtures.violation({ target: '/b' }),
@@ -155,12 +155,22 @@ it('filters approved paths and ignores non-write or internal violations', async 
     expect(findUnapproved(
       ctx,
       network,
-      first,
+      outcome,
     )).toEqual(['/b']);
     expect(network.approved).toEqual([{ full: '/a' }]);
-    const second = commandFixtures.outcome({
+  });
+});
+
+it('ignores non-write or internal violations', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    await Promise.resolve();
+    const outcome = commandFixtures.outcome({
       violations: [
-        commandFixtures.violation({ operation: 'net-connect', target: '/ignored' }),
+        commandFixtures.violation({
+          kind: 'read',
+          operation: 'net-connect',
+          target: '/ignored',
+        }),
         commandFixtures.violation({ target: path.join(ctx.sandbox.root, 'inside') }),
         commandFixtures.violation({ target: '/outside' }),
       ],
@@ -168,7 +178,7 @@ it('filters approved paths and ignores non-write or internal violations', async 
     expect(findUnapproved(
       ctx,
       commandFixtures.approvals(),
-      second,
+      outcome,
     )).toEqual(['/outside']);
   });
 });

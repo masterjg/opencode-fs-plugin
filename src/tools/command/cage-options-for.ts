@@ -21,14 +21,22 @@ export class CageOptionsFor {
 
   public build(input: Ro<CagedInput>): CageOptions {
     const relax: Relaxation[] = [...this.relax];
+    const { pathDecider } = input;
     const options: CageOptions = {
       acceptSpawnSnapshot: true,
+      fileViolations: true,
       ...input.externalRoots.includes(ROOT_PATH) ? { allow: [...this.allow] } : {},
       relax,
       violations: true,
+      ...typeof pathDecider === 'undefined' ? {} : { decidePath: pathDecider },
     };
     if (typeof input.network === 'undefined') {
-      return options;
+      return typeof pathDecider === 'undefined'
+        ? options
+        : {
+          ...options,
+          decideTimeoutMs: this.timeoutMs,
+        };
     }
     return {
       ...options,

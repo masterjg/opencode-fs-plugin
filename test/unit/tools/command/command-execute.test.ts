@@ -136,7 +136,6 @@ it('forwards base, network, and report data to collaborators', async (): Promise
     });
   });
 });
-
 it('honors explicit timeout and absent input data', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx, root }): Promise<void> => {
     const tempDir: string = path.join(root, 'temp');

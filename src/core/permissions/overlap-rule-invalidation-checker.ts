@@ -13,4 +13,8 @@ export class OverlapRuleInvalidationChecker {
   public invalidates(root: string, rule: Ro<PermissionRule>): boolean {
     return rule.effect !== 'allow' && this.overlapResolver.overlaps(root, rule.resource);
   }
+
+  public invalidatesGlob(pattern: string, rule: Ro<PermissionRule>): boolean {
+    return rule.effect !== 'allow' && this.overlapResolver.globOverlaps(pattern, rule.resource);
+  }
 }

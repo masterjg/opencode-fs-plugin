@@ -87,9 +87,11 @@ export class ExecuteCommand implements CommandExecutor {
       cwd: prepared.cwd,
       envVars: prepared.envVars,
       executable: prepared.executable,
+      externalGlobs: prepared.externalGlobs,
       externalRoots: prepared.externalRoots,
       fileEnvVars: prepared.fileEnvVars,
       input: inputData,
+      ...typeof prepared.pathDecider === 'undefined' ? {} : { pathDecider: prepared.pathDecider },
       tempDir: prepared.tempDir,
       timeoutMs: input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
     };

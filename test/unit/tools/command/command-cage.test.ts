@@ -68,6 +68,16 @@ it('wraps the real procage module policy surface', async (): Promise<void> => {
   expect(typeof cage.spawn).toBe('function');
 });
 
+it('accepts built external glob policies in real procage', async (): Promise<void> => {
+  const actual = await new LoadProcageApi().load();
+  const preset = actual.policy.preset('agent_workspace', { workspace: '/tmp' }).toJSON();
+  const doc = new BuildPolicy().build(
+    commandFixtures.cagedInput({ externalGlobs: ['/tmp/**/settings/**'] }),
+    preset,
+  );
+  expect(() => Policy.fromJSON(doc)).not.toThrow();
+});
+
 it('creates direct cages without a proxy', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const fake = procageFixtures.fakeProcage();

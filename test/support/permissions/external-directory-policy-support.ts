@@ -10,6 +10,7 @@ import { sandboxSupport } from '@support/sandbox/sandbox-support.js';
 import { SortedMinimalRootSelector } from '@/core/permissions/sorted-minimal-root-selector.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { WildcardExternalActionMatcher } from '@/core/permissions/wildcard-external-action-matcher.js';
+import { WildcardGlobPatternTranslator } from '@/core/permissions/wildcard-glob-pattern-translator.js';
 import { WildcardRootPatternExtractor } from '@/core/permissions/wildcard-root-pattern-extractor.js';
 
 type Effect = PermissionRule['effect'];
@@ -104,6 +105,7 @@ const makePolicy = (runtime: Ro<TestRuntime>): RuleBasedExternalDirectoryPolicy 
   return new RuleBasedExternalDirectoryPolicy({
     actionMatcher: new WildcardExternalActionMatcher(),
     existingRootFilter: new RuntimeExistingDirectoryRootFilter(runtime),
+    globTranslator: new WildcardGlobPatternTranslator(),
     invalidationChecker: new OverlapRuleInvalidationChecker(resolver),
     minimalRootSelector: new SortedMinimalRootSelector(),
     rootPatternExtractor: extractor,

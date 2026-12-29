@@ -57,12 +57,22 @@ const executable = (overrides: PartialRo<ResolvedExecutable> = {}): ResolvedExec
   ...overrides,
 });
 
-const allowGate: PermissionGate = {
-  assert: async (): Promise<void> => await Promise.resolve(),
-  assertExternal: async (): Promise<void> => await Promise.resolve(),
-  assertTrusted: async (): Promise<void> => await Promise.resolve(),
-  rules: async (): Promise<[]> => await Promise.resolve([]),
+/** Builds a permission gate with a custom external assertion. */
+const gate = function gate(assertExternal: PermissionGate['assertExternal']): PermissionGate {
+  return {
+    assert: async (): Promise<void> => await Promise.resolve(),
+    assertExternal,
+    assertTrusted: async (): Promise<void> => await Promise.resolve(),
+    rules: async (): Promise<[]> => await Promise.resolve([]),
+  };
 };
+
+const allowGate: PermissionGate = gate(async (): Promise<void> => await Promise.resolve());
+
+const rejectGate: PermissionGate = gate(async (): Promise<void> => {
+  await Promise.resolve();
+  throw new Error('denied');
+});
 
 const approvals = (entries: Ro<readonly ApprovedPath[]> = []): NetworkApprovals => new NetworkApprovals(
   allowGate,
@@ -76,6 +86,7 @@ const BASE_COMMAND = {
   cwd: '/',
   envVars: {},
   executable: executable(),
+  externalGlobs: [],
   externalRoots: [],
   fileEnvVars: {},
   tempDir: '/tmp/fs-exec-test',
@@ -118,6 +129,7 @@ export const commandFixtures = {
   outcome,
   policyDocument,
   prepared,
+  rejectGate,
   spawnOutcome,
   violation,
 };

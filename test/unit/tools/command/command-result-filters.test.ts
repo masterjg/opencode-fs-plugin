@@ -12,6 +12,11 @@ it('keeps network and absolute violation targets', (): void => {
   const kept = new FilterViolations().filter([
     commandFixtures.violation({ operation: 'network-outbound', target: null }),
     commandFixtures.violation({ target: '/abs/path' }),
+    commandFixtures.violation({
+      kind: 'read',
+      operation: 'openat',
+      target: '/sys/devices/system/cpu/online',
+    }),
     commandFixtures.violation({ target: 'relative' }),
   ]);
   expect(kept).toHaveLength(TWO);
@@ -53,7 +58,11 @@ it('skips non-write, relative, and in-sandbox violation targets', async (): Prom
     await Promise.resolve();
     const paths = new DiscoverExternalPaths().discover(ctx, commandFixtures.outcome({
       violations: [
-        commandFixtures.violation({ operation: 'read', target: '/outside/read' }),
+        commandFixtures.violation({
+          kind: 'read',
+          operation: 'read',
+          target: '/outside/read',
+        }),
         commandFixtures.violation({ target: null }),
         commandFixtures.violation({ target: 'relative' }),
         commandFixtures.violation({ target: root }),
@@ -73,9 +82,13 @@ it('normalizes and deduplicates external write targets', async (): Promise<void>
         violations: [
           commandFixtures.violation({ target: '/outside/*' }),
           commandFixtures.violation({ target: '/outside/**' }),
+          commandFixtures.violation({
+            operation: 'openat',
+            target: '/linux-write',
+          }),
         ],
       }),
     );
-    expect(found).toEqual(['/outside']);
+    expect(found).toEqual(['/outside', '/linux-write']);
   });
 });

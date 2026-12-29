@@ -14,7 +14,9 @@ export class AddRule {
   ): ProcagePolicyDocument {
     const subpath: string = this.pathApi.resolve(target);
     if (
-      doc.fs.some((rule: Ro<ProcagePolicyRule>): boolean => rule.access === access && rule.target.subpath === subpath)
+      doc.fs.some((rule: Ro<ProcagePolicyRule>): boolean => rule.access === access
+        && 'subpath' in rule.target
+        && rule.target.subpath === subpath)
     ) {
       return doc;
     }
@@ -25,6 +27,31 @@ export class AddRule {
         {
           access,
           target: { subpath },
+        },
+      ],
+    };
+  }
+
+  public addGlob(
+    doc: Ro<ProcagePolicyDocument>,
+    access: string,
+    glob: string,
+  ): ProcagePolicyDocument {
+    const normalized: string = this.pathApi.normalize(glob);
+    if (
+      doc.fs.some((rule: Ro<ProcagePolicyRule>): boolean => rule.access === access
+        && 'glob' in rule.target
+        && rule.target.glob === normalized)
+    ) {
+      return doc;
+    }
+    return {
+      ...doc,
+      fs: [
+        ...doc.fs,
+        {
+          access,
+          target: { glob: normalized },
         },
       ],
     };

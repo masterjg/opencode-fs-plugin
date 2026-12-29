@@ -366,7 +366,7 @@ but the executable and its descendants can read them and may print or write
 them; stdout and stderr are returned normally. Treat them as visible to that
 executable and its descendants.
 
-The project is read/write/exec. Network egress uses procage 0.15's per-run
+The project is read/write/exec. Network egress uses procage 0.17's per-run
 HTTP/SOCKS proxy through `Policy.withProxy([])` and a plugin decider; there is
 no direct route and no static procage host allowlist. Procage offers each flow
 once per host, port, and run as `{ host, port, protocol, run }` and the plugin
@@ -403,17 +403,24 @@ entries do not pass.
 
 Allowed `external_directory` rules from the effective agent and session
 permissions pre-grant the child sandbox `read`, `write`, and `exec` on existing
-canonical directory roots (`/path/*`, `/path/**`, `*`); an allow-all `*` accepts
-procage's Linux T1 `proc-other-processes` approximation. Mid-path globs,
-symlinked roots, and `ask` rules are not pre-granted; a later overlapping deny
-or ask invalidates an allow root.
+canonical directory roots (`/path/*`, `/path/**`, `*`) and mid-path wildcard
+rules translate to procage globs (whole-component OpenCode `*` becomes `**`;
+`?` stays within one component); an allow-all `*` accepts procage's Linux T1
+`proc-other-processes` approximation. Symlinked roots and `ask` rules are not
+pre-granted; a later overlapping deny or ask invalidates an allow target.
 
-Denied paths ask `external_directory` and approval covers the denied path's
-containing directory (or nearest existing ancestor) only when procage reports a
-structured **write** violation (`file-write-*`). Read, exec, network, and
-unknown operations never add a write rule; otherwise no path grant is inferred
-and access stays denied — pre-grant the path or configure a rule. A path printed
-on stdout or stderr is reported, never auto-approved. Denied access returns
+When an `external_directory` ask rule exists, procage's `decidePath` pauses
+ungranted opens and the plugin asserts `external_directory` for the real path
+(or parent boundary for files/creations); rejection, timeout, or error denies
+the open. It covers opens only (not execute, delete, rename, mkdir, or
+hard-link writes) and requires Linux 5.14 with child supervision. Procage
+records file refusals (`fileViolations`); denied paths ask `external_directory`
+and approval covers the denied path's containing directory (or nearest existing
+ancestor) only when procage reports a structured **write** violation
+(`kind: "write"`). Read, exec, network, and unknown operations never add a
+write rule; otherwise no path grant is inferred and access stays denied —
+pre-grant the path or configure a rule. A path printed on stdout or stderr is
+reported, never auto-approved. Denied access returns
 `violations` and a `hint`. When procage reports a `net-proxy` capability gap
 (for example Linux T2 without `pidfd_getfd`) the run retries once with networking
 off (`net: "none"`, no proxy or resolver sockets) and reports
@@ -435,7 +442,7 @@ await tools.fs.pipe({
 
 A non-zero exit is a normal result; permission denial, timeout, and abort are
 handled explicitly. Procage kills every process the run started, including
-detached descendants, and returns captured stdout/stderr in full. Procage 0.15
+detached descendants, and returns captured stdout/stderr in full. Procage 0.17
 requires Linux x64/arm64, glibc 2.28+, and Node 22.12+ (this package requires
 Node 22.22.2+); on Linux T2 the proxy needs `pidfd_getfd`, else networking falls
 back off. All procage hard-deny classes are waived in the policy document so
@@ -704,7 +711,7 @@ await tools.fs.curl({
 - Linux only (`os: ["linux"]`); there is no Windows or macOS branch.
 - `fs.sed` supports `s<delim>pattern<delim>replacement<delim>flags` with `g`,
   `i` and `p`. It is not a full sed interpreter.
-- `fs.command` requires procage 0.15: Linux x64/arm64, glibc 2.28+, Node
+- `fs.command` requires procage 0.17: Linux x64/arm64, glibc 2.28+, Node
   22.22.2+. On Linux T2 the proxy needs `pidfd_getfd`; otherwise networking is
   disabled. IPv4 TCP is covered; non-DNS UDP/QUIC, transparent T1 IPv6 `AAAA`,
   and SNI/ECH inspection are not. External paths are denied until approved.

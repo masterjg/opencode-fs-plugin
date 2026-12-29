@@ -26,4 +26,20 @@ export class AddRules {
     }
     return current;
   }
+
+  public addGlobs(
+    doc: Ro<ProcagePolicyDocument>,
+    access: string,
+    globs: readonly string[],
+  ): ProcagePolicyDocument {
+    let current: ProcagePolicyDocument = doc;
+    for (const glob of globs) {
+      current = this.rule.addGlob(
+        current,
+        access,
+        glob,
+      );
+    }
+    return current;
+  }
 }

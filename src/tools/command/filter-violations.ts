@@ -3,15 +3,18 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 
 const ABSOLUTE_PREFIX = '/';
 const NETWORK_OPERATION = 'network-outbound';
+const WRITE_KIND = 'write';
 const INET_TARGET: RegExp = /AF_INET|AF_INET6/u;
 
-/** Keeps path and network violations relevant to command reporting. */
+/** Keeps write path and network violations relevant to command reporting. */
 export class FilterViolations {
   private readonly absolutePrefix: string = ABSOLUTE_PREFIX;
 
   private readonly inetTarget: RegExp = INET_TARGET;
 
   private readonly networkOperation: string = NETWORK_OPERATION;
+
+  private readonly writeKind: string = WRITE_KIND;
 
   public filter(violations: Ro<readonly CommandViolation[]>): CommandViolation[] {
     return violations.filter((violation: Ro<CommandViolation>): boolean => this.keeps(violation));
@@ -21,9 +24,11 @@ export class FilterViolations {
     if (violation.operation === this.networkOperation) {
       return true;
     }
-    if (violation.target !== null && violation.target.startsWith(this.absolutePrefix)) {
+    if (this.inetTarget.test(violation.target ?? '')) {
       return true;
     }
-    return this.inetTarget.test(violation.target ?? '');
+    return violation.kind === this.writeKind
+      && violation.target !== null
+      && violation.target.startsWith(this.absolutePrefix);
   }
 }

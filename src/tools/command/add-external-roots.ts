@@ -26,4 +26,19 @@ export class AddExternalRoots extends RootsRuleAdder implements ProcagePolicyRoo
       doc,
     );
   }
+
+  /** Adds read, write, and exec glob rules for allowed external patterns. */
+  public addGlobs(
+    doc: Ro<ProcagePolicyDocument>,
+    globs: readonly string[],
+  ): ProcagePolicyDocument {
+    return this.modes.reduce(
+      (current: ProcagePolicyDocument, access: string): ProcagePolicyDocument => this.rules.addGlobs(
+        current,
+        access,
+        globs,
+      ),
+      doc,
+    );
+  }
 }

@@ -9,16 +9,14 @@ import { HardDenyClasses } from './hard-deny-classes.js';
 import { IsPolicyDocument } from './is-policy-document.js';
 
 import type { ProcagePolicyDocument } from './procage-policy-document.js';
-
 import type { ProcagePolicyRootsAdding } from './procage-policy-roots-adding.js';
-
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds the procage policy document for one command input. */
 export class BuildPolicy {
   private readonly commandRoots: Ro<ProcagePolicyRootsAdding>;
 
-  private readonly externalRoots: Ro<ProcagePolicyRootsAdding>;
+  private readonly externalRoots: AddExternalRoots;
 
   private readonly guard: IsPolicyDocument = new IsPolicyDocument();
 
@@ -62,7 +60,8 @@ export class BuildPolicy {
       'write',
       BuildPolicy.writeRoots(input),
     );
-    return this.externalRoots.add(doc, input.externalRoots);
+    const rooted: ProcagePolicyDocument = this.externalRoots.add(doc, input.externalRoots);
+    return this.externalRoots.addGlobs(rooted, input.externalGlobs);
   }
 
   private policyDocument(presetJson: unknown): ProcagePolicyDocument {
