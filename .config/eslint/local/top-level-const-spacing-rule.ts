@@ -3,7 +3,7 @@ import type {
   Rule,
   SourceCode,
 } from 'eslint';
-import type { Ro } from '../../src/core/readonly/ro.js';
+import type { Ro } from '../../../src/core/readonly/ro.js';
 
 const COLUMN_START = 0;
 

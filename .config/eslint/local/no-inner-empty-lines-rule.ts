@@ -1,6 +1,6 @@
 import type { Rule, SourceCode } from 'eslint';
-import type { Ro } from '../../src/core/readonly/ro.js';
-import { SequenceIndexes } from '../../src/core/sequence-indexes.js';
+import type { Ro } from '../../../src/core/readonly/ro.js';
+import { SequenceIndexes } from '../../../src/core/sequence-indexes.js';
 
 type FunctionNode = Extract<
   Rule.Node,
