@@ -409,11 +409,11 @@ rules translate to procage globs (whole-component OpenCode `*` becomes `**`;
 `proc-other-processes` approximation. Symlinked roots and `ask` rules are not
 pre-granted; a later overlapping deny or ask invalidates an allow target.
 
-When an `external_directory` ask rule exists, procage's `decidePath` pauses
-ungranted opens and the plugin asserts `external_directory` for the real path
-(or parent boundary for files/creations); rejection, timeout, or error denies
-the open. It covers opens only (not execute, delete, rename, mkdir, or
-hard-link writes) and requires Linux 5.14 with child supervision. Procage
+Procage's `decidePath` is always installed and pauses ungranted opens while the
+plugin asserts `external_directory` for the real path (or parent boundary for
+files/creations), letting OpenCode resolve allow/ask/deny; rejection, timeout,
+or error denies the open. It covers opens only (not execute, delete, rename,
+mkdir, or hard-link writes) and requires Linux 5.14 with child supervision. Procage
 records file refusals (`fileViolations`); denied paths ask `external_directory`
 and approval covers the denied path's containing directory (or nearest existing
 ancestor) only when procage reports a structured **write** violation
@@ -711,8 +711,8 @@ await tools.fs.curl({
 - Linux only (`os: ["linux"]`); there is no Windows or macOS branch.
 - `fs.sed` supports `s<delim>pattern<delim>replacement<delim>flags` with `g`,
   `i` and `p`. It is not a full sed interpreter.
-- `fs.command` requires procage 0.17: Linux x64/arm64, glibc 2.28+, Node
-  22.22.2+. On Linux T2 the proxy needs `pidfd_getfd`; otherwise networking is
+- `fs.command` requires procage 0.17: Linux x64/arm64, glibc 2.28+, Linux 5.14+
+  for `decidePath`, Node 22.22.2+. On Linux T2 the proxy needs `pidfd_getfd`; otherwise networking is
   disabled. IPv4 TCP is covered; non-DNS UDP/QUIC, transparent T1 IPv6 `AAAA`,
   and SNI/ECH inspection are not. External paths are denied until approved.
 - `fs.find` has no arbitrary `-exec`; use `action: "delete"`/`"trash"` for the

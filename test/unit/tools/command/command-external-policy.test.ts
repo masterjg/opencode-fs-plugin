@@ -60,20 +60,16 @@ it('derives external roots and glob rules from permissions', async (): Promise<v
     );
     expect(prepared.externalRoots).toEqual([await fixture.runtime.fs.realpath(work)]);
     expect(prepared.externalGlobs).toEqual([`${fixture.root}/**/cache/**`]);
-    expect(prepared.pathDecider).toBeUndefined();
+    expect(typeof prepared.pathDecider).toBe('function');
   }, { env: SYSTEM_PATH });
 });
 
-it('enables a path decider when an external ask rule exists', async (): Promise<void> => {
+it('installs a path decider without ask rules', async (): Promise<void> => {
   await contextFixture.withContext(async (fixture): Promise<void> => {
     const prepared = await prepareWithRules(
       fixture.ctx,
       fixture.runtime,
-      externalRules(
-        'ask',
-        ['ROOT/ask/**'],
-        fixture.root,
-      ),
+      [],
     );
     expect(typeof prepared.pathDecider).toBe('function');
   }, { env: SYSTEM_PATH });

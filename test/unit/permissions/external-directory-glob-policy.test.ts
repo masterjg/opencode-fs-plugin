@@ -67,26 +67,3 @@ it('deduplicates globs and drops later overlapping non-allow rules', async (): P
   });
 });
 
-it('detects external-directory ask rules for path decider enablement', async (): Promise<void> => {
-  await withGlobPolicy((policy, rule, root): void => {
-    expect(policy.hasAsk([
-      rule('ask', `${root}/ask/**`),
-    ])).toBe(true);
-    expect(policy.hasAsk([
-      rule(
-        'ask',
-        `${root}/ask/**`,
-        'external_*',
-      ),
-    ])).toBe(true);
-    expect(policy.hasAsk([
-      rule(
-        'ask',
-        `${root}/ask/**`,
-        'fs_command',
-      ),
-      rule('allow', `${root}/allow/**`),
-    ])).toBe(false);
-    expect(policy.hasAsk([])).toBe(false);
-  });
-});

@@ -6,6 +6,10 @@ toolkit under the `fs` namespace. It is a maintained fork of
 rewritten with async I/O, permission integration, a symlink-aware sandbox, and
 unit, end-to-end and coverage tests.
 
+This plugin supports Linux only (`os: ["linux"]`, x64/arm64, glibc 2.28+) and
+requires Linux 5.14 or newer with permission to supervise child processes for
+`fs.command`'s `decidePath` callback (for example `CAP_SYS_PTRACE` in Docker).
+
 ## Tools
 
 | Native command | Tool | Main options |
@@ -455,13 +459,13 @@ deny or ask rule overlapping an allow target invalidates that target. An
 allow-all `*` root adds `/` and accepts procage's `proc-other-processes`
 approximation on Linux T1 so the broad permission does not fail spawn.
 
-When effective permissions contain an `external_directory` `ask` rule,
-`fs.command` also installs procage's `decidePath` callback: each ungranted open
-pauses while the plugin asserts `external_directory` for the real path (or its
-containing directory for files and creations), and permits only
-`allow`/approved decisions; rejection, timeout, or error denies the open.
-`decidePath` covers opens only (not execute, delete, rename, mkdir, or
-hard-link writes) and requires Linux 5.14 with child supervision. A blocked
+`fs.command` always installs procage's `decidePath` callback: each ungranted
+open pauses while the plugin asserts `external_directory` for the real path (or
+its containing directory for files and creations), so OpenCode resolves the
+combined allow/ask/deny rules and permits only `allow`/approved decisions;
+rejection, timeout, or error denies the open. `decidePath` covers opens only
+(not execute, delete, rename, mkdir, or hard-link writes) and requires Linux
+5.14 with child supervision. A blocked
 path still asks `external_directory` for its containing directory (or the
 nearest existing ancestor), and the sandbox grants read/write there; procage
 records file refusals via `fileViolations`, so only structured **write**
@@ -518,8 +522,9 @@ await tools.fs.pipe({
 ```
 
 The command asserts `fs_command`, returns stdout/stderr in full, and treats a non-zero exit as
-a normal result. Procage 0.17 requires Linux x64/arm64, glibc 2.28+, and Node
-22.12+ (this package requires Node 22.22.2+). On Linux T2 the proxy requires
+a normal result. Procage 0.17 requires Linux x64/arm64, glibc 2.28+, Linux 5.14+
+for the `decidePath` callback, and Node 22.12+ (this package requires Node
+22.22.2+). On Linux T2 the proxy requires
 `pidfd_getfd` (for example Docker needs `CAP_SYS_PTRACE`); without it networking
 falls back off. On kernels before Landlock ABI 6, signal isolation relaxes to
 same-user. All procage hard-deny classes are waived in the policy document so

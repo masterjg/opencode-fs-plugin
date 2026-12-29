@@ -50,11 +50,6 @@ export class RuleBasedExternalDirectoryPolicy {
     );
   }
 
-  /** Reports whether any effective external-directory rule requests approval. */
-  public hasAsk(rules: Ro<readonly PermissionRule[]>): boolean {
-    return this.relevant(rules).some((rule: Ro<PermissionRule>): boolean => rule.effect === 'ask');
-  }
-
   /** Translates effective rules into existing canonical external directory roots. */
   public async roots(
     rules: Ro<readonly PermissionRule[]>,

@@ -1,7 +1,9 @@
 # Compatibility specification
 
-This fork targets Linux only (the package declares `os: ["linux"]`) and requires
-Node.js >=22.22.2. Tool names follow native commands; option
+This fork targets Linux only (the package declares `os: ["linux"]`, x64/arm64,
+glibc 2.28+) and requires Node.js >=22.22.2. `fs.command`'s procage path
+decider requires Linux 5.14+ with permission to supervise child processes.
+Tool names follow native commands; option
 fields follow the native long options. The model-facing tools are grouped under
 the `fs` namespace (`tools.fs.cp`, direct `fs_cp`).
 
@@ -324,14 +326,14 @@ Aliases are accepted only where noted: `path` for one `paths` element (`stat`,
   are not pre-granted. An allow-all `*` root adds `/` and accepts procage's
   `proc-other-processes` approximation on Linux T1 so the broad permission does
   not fail spawn.
-- When effective rules contain an `external_directory` ask rule, procage's
-  `decidePath` callback pauses each ungranted open until the plugin asserts
-  `external_directory` for the real path (directory boundaries use the
-  directory itself; file and creation boundaries use its parent). Only `allow`
-  or an approved prompt permits the open; rejections, timeouts, and errors deny
-  it. This covers opens only; execute, delete, rename, mkdir, and hard-link
-  writes still require policy rules, and `decidePath` requires Linux 5.14 with
-  child supervision.
+- Procage's `decidePath` callback is always installed and pauses each
+  ungranted open until the plugin asserts `external_directory` for the real
+  path (directory boundaries use the directory itself; file and creation
+  boundaries use its parent), letting OpenCode resolve combined allow/ask/deny
+  rules. Only `allow` or an approved prompt permits the open; rejections,
+  timeouts, and errors deny it. This covers opens only; execute, delete, rename,
+  mkdir, and hard-link writes still require policy rules, and `decidePath`
+  requires Linux 5.14 with child supervision.
 - Procage records file refusals (`fileViolations`). Denied paths ask
   `external_directory` on their containing directory (or the nearest existing
   ancestor for a missing or redacted path) only when procage reports a

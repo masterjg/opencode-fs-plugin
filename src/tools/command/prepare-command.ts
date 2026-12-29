@@ -8,7 +8,6 @@ import { DecidePath } from './decide-path.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { IsAborted } from './is-aborted.js';
 import { NetworkApprovals } from './network-approvals.js';
-import { NO_VALUE } from '@/core/support/absent/no-value.js';
 
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
 import type { PathDecider } from './path-decider.js';
@@ -82,7 +81,7 @@ export class PrepareCommand implements CommandPreparer {
       externalRoots: external.roots,
       fileEnvVars,
       network,
-      ...typeof external.pathDecider === 'undefined' ? {} : { pathDecider: external.pathDecider },
+      pathDecider: external.pathDecider,
       tempDir,
     };
   }
@@ -105,12 +104,10 @@ export class PrepareCommand implements CommandPreparer {
     const policy: RuleBasedExternalDirectoryPolicy = this.externalPolicy(ctx);
     const roots: readonly string[] = await policy.roots(rules, ctx.concurrency);
     const globs: readonly string[] = policy.globs(rules);
-    const pathDecider: PathDecider | undefined = policy.hasAsk(rules)
-      ? new DecidePath().create(ctx)
-      : NO_VALUE;
+    const pathDecider: PathDecider = new DecidePath().create(ctx);
     return {
       globs,
-      ...typeof pathDecider === 'undefined' ? {} : { pathDecider },
+      pathDecider,
       roots,
     };
   }
@@ -118,6 +115,6 @@ export class PrepareCommand implements CommandPreparer {
 
 interface ExternalRules {
   readonly globs: readonly string[];
-  readonly pathDecider?: PathDecider;
+  readonly pathDecider: PathDecider;
   readonly roots: readonly string[];
 }
