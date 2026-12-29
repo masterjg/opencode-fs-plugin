@@ -79,7 +79,7 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
   folder for tool-specific implementations; shared logic lives in `src/core/`.
 - `test/unit/` — mirrors `src/core/`; `test/support/` — shared fixtures and
   lifecycle helpers; `test/setup-runtime.ts` — global test setup.
-- `.config/` — ESLint, Vitest, jscpd, and knip configuration.
+- `.config/` — ESLint, Vitest, jscpd, knip, and crowded-folders configuration.
 - `skills/filesystem/SKILL.md` — shipped skill. Keep it byte-identical to
   `/var/home/marius/.config/opencode/skills/filesystem/SKILL.md`.
 
@@ -105,10 +105,14 @@ Run from the repository root before committing:
 npm run code:all
 ```
 
-`code:all` runs lint, typecheck, dead-code checks, pack dry-run, dependency
-audit, tests, and clone checks. `code:test` enforces 100% coverage. Every
-behavior change or bugfix needs focused regression tests and a final
-adversarial review of the diff. Report the exact commands and results.
+`code:all` runs lint, typecheck, folder-shape standards, dead-code checks, pack
+dry-run, dependency audit, tests, and clone checks. `code:test` enforces 100%
+coverage. `code:standards` uses `crowded-folders` with
+`.config/crowded-folders.json`; `crowded-folders-suppressions.json` is the
+existing-debt baseline, so do not grow a suppressed folder or add a new crowded
+one, and prune suppressions when a folder shrinks. Every behavior change or
+bugfix needs focused regression tests and a final adversarial review of the
+diff. Report the exact commands and results.
 
 ## Docs and commits
 

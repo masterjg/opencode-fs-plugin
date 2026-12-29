@@ -1,0 +1,6 @@
+{
+    "$schema": "https://unpkg.com/crowded-folders@2/schema.json",
+    "extends": [
+        "recommended"
+    ]
+}

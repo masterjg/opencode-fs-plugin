@@ -1,0 +1,149 @@
+{
+  "version": 1,
+  "suppressions": {
+    "src/core/archive": {
+      "max-files": {
+        "count": 44
+      },
+      "prefix-groups#safe": {
+        "count": 5
+      }
+    },
+    "src/core/archive/gzip": {
+      "prefix-groups#transform": {
+        "count": 4
+      }
+    },
+    "src/core/contracts": {
+      "prefix-groups#tool": {
+        "count": 7
+      }
+    },
+    "src/core/fs/copy": {
+      "max-files": {
+        "count": 23
+      }
+    },
+    "src/core/fs/mode": {
+      "prefix-groups#posix": {
+        "count": 5
+      }
+    },
+    "src/core/jobs": {
+      "max-files": {
+        "count": 30
+      },
+      "prefix-groups#runtime": {
+        "count": 4
+      }
+    },
+    "src/core/permissions": {
+      "max-files": {
+        "count": 27
+      }
+    },
+    "src/core/schema": {
+      "prefix-groups#catalog": {
+        "count": 4
+      }
+    },
+    "src/core/text": {
+      "max-files": {
+        "count": 21
+      }
+    },
+    "src/tools": {
+      "max-files": {
+        "count": 65
+      }
+    },
+    "src/tools/command": {
+      "max-files": {
+        "count": 87
+      },
+      "prefix-groups#add": {
+        "count": 4
+      },
+      "prefix-groups#build": {
+        "count": 5
+      },
+      "prefix-groups#caged": {
+        "count": 5
+      },
+      "prefix-groups#network": {
+        "count": 5
+      },
+      "prefix-groups#procage": {
+        "count": 8
+      }
+    },
+    "src/tools/cpio": {
+      "max-files": {
+        "count": 27
+      }
+    },
+    "src/tools/curl": {
+      "max-files": {
+        "count": 32
+      }
+    },
+    "src/tools/find": {
+      "max-files": {
+        "count": 32
+      },
+      "prefix-groups#match": {
+        "count": 4
+      }
+    },
+    "src/tools/id": {
+      "prefix-groups#identity": {
+        "count": 4
+      }
+    },
+    "src/tools/ln": {
+      "prefix-groups#link": {
+        "count": 4
+      }
+    },
+    "test/support/plugin": {
+      "prefix-groups#recording": {
+        "count": 4
+      }
+    },
+    "test/support/tools/process": {
+      "prefix-groups#proc": {
+        "count": 4
+      }
+    },
+    "test/unit/tools/command": {
+      "max-files": {
+        "count": 24
+      },
+      "prefix-groups#run": {
+        "count": 4
+      }
+    },
+    "test/unit/tools/fs-read": {
+      "max-files": {
+        "count": 39
+      },
+      "prefix-groups#find": {
+        "count": 10
+      },
+      "prefix-groups#grep": {
+        "count": 5
+      },
+      "prefix-groups#stat": {
+        "count": 4
+      }
+    },
+    "test/unit/tools/text-b": {
+      "prefix-groups#diff": {
+        "count": 4
+      },
+      "prefix-groups#sort": {
+        "count": 4
+      }
+    }
+  }
+}

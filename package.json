@@ -30,13 +30,14 @@
     "INSTALL.md"
   ],
   "scripts": {
-    "code:all": "npm run code:lint && npm run code:types && npm run code:dead && npm run code:build && npm run code:security && npm run code:test && npm run code:dry",
+    "code:all": "npm run code:lint && npm run code:types && npm run code:standards && npm run code:dead && npm run code:build && npm run code:security && npm run code:test && npm run code:dry",
     "code:build": "npm pack --dry-run",
     "code:test": "vitest run --coverage --config .config/vitest.ts",
     "code:dead": "knip --config .config/knip.json && jscpd --dead-code",
     "code:dry": "jscpd",
     "code:lint": "eslint . --config .config/eslint.ts",
     "code:security": "npm audit --omit=dev",
+    "code:standards": "crowded-folders --format auto",
     "code:types": "tsc --noEmit"
   },
   "dependencies": {
@@ -73,6 +74,7 @@
     "@types/yauzl": "^2.10.3",
     "@types/yazl": "^3.3.0",
     "@vitest/coverage-v8": "^5.1.0",
+    "crowded-folders": "^2.0.0",
     "eslint": "^10.16.0",
     "jiti": "^2.7.0",
     "jscpd": "^5.4.3",
