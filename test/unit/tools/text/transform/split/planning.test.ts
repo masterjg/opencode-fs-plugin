@@ -37,7 +37,6 @@ const linesOf = async function linesOf(
 
 it('plans byte chunks and line chunks', async (): Promise<void> => {
   const planner = new SplitChunkPlanner();
-
   const bytes = planner.bytes(Buffer.from('abcde'), CHUNK_BYTE_SIZE);
   expect(bytes.map((chunk: Buf): string => chunk.toString())).toEqual([
     'ab',
@@ -69,7 +68,6 @@ it('plans byte chunks and line chunks', async (): Promise<void> => {
 
 it('builds alphabetic and numeric chunk names', (): void => {
   const planner = new SplitChunkPlanner();
-
   const alphabetic = planner.names(TWO_CHUNK_COUNT, {
     additional: '--',
     numeric: false,

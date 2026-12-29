@@ -26,7 +26,6 @@ it('walks directories recursively with include and exclude globs', async (): Pro
       pattern: 'hit',
       recursive: true,
     });
-
     const text: string = grepSupport.text(result);
     expect(text).toContain('a.txt:hit');
     expect(text).toContain('c.txt:hit');

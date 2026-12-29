@@ -32,7 +32,6 @@ export class BodyHasher {
       : this.other.digest('hex');
     if (actual !== this.checksum.digest) {
       const expected: string = `${this.checksum.algorithm}:${this.checksum.digest}`;
-
       const actualText: string = `${this.checksum.algorithm}:${actual}`;
       throw new FsError(`Checksum mismatch: expected ${expected}, got ${actualText}.`, 'checksum');
     }

@@ -33,9 +33,7 @@ export class FormatOdDump {
     const lines: string[] = [];
     for (let position: number = SequenceIndexes.first; position < slice.length; position += width) {
       const row: Buffer = slice.subarray(position, position + width);
-
       const padWidth: number = width * HEX_COLUMN_WIDTH_PER_BYTE;
-
       const hex: string = this.hexGroups(row).padEnd(padWidth - HEX_COLUMN_TRAILING_TRIM, ' ');
       lines.push(
         `${(offset + position).toString(NumberRadices.hexadecimal).padStart(OFFSET_WIDTH, '0')}: `

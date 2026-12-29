@@ -21,7 +21,6 @@ export class ArchiveMemberNameNormalizer {
     const normalized: string = name
       .replaceAll(BACKSLASH, SLASH)
       .replace(LEADING_SLASHES, EMPTY);
-
     const parts: string[] = normalized
       .split(SLASH)
       .filter((part: string): boolean => part !== EMPTY && part !== CURRENT_SEGMENT);

@@ -25,21 +25,16 @@ export class Handler extends TextToolHandler<OdInput> implements ToolHandler<OdI
     io,
   ): Promise<ToolResult> => {
     const data: Buf = (await this.collect(ctx, { input, io })).data;
-
     const offset: number = input.offset ?? DEFAULT_OFFSET;
-
     const end: number = typeof input.length === 'undefined'
       ? data.length
       : Math.min(data.length, offset + input.length);
-
     const slice: Buffer = data.subarray(offset, end);
-
     const lines: string[] = this.dumper.format(
       slice,
       offset,
       input.width ?? DEFAULT_DUMP_WIDTH,
     );
-
     const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(lines, { bytes: slice.length });
   };

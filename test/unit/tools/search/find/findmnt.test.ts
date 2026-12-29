@@ -12,7 +12,6 @@ const PREFIX_MATCHED_MOUNT_COUNT = 3;
 it('lists parsed mounts with header and trusted permission', async (): Promise<void> => {
   await findmntSupport.withFixture(async (fixture): Promise<void> => {
     const result = await fixture.invoke({});
-
     const output = fixture.text(result);
     expect(output.startsWith('TARGET SOURCE FSTYPE OPTIONS\n')).toBe(true);
     expect(output).toContain('/mnt/with space /dev/sdb1 vfat rw\n');

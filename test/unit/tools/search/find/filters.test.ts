@@ -11,9 +11,7 @@ const BASE_INPUT = {
 it('matches uid, gid, user, and group predicates', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const stats = await fixture.lstat('tree/a.txt');
-
     const target = [findSupport.path(fixture, 'tree/a.txt')];
-
     const uid = await findSupport.invoke(fixture, { ...BASE_INPUT, uid: stats.uid });
     expect(findSupport.lines(uid)).toEqual(target);
     const wrongUid = await findSupport.invoke(fixture, {
@@ -38,9 +36,7 @@ it('matches uid, gid, user, and group predicates', async (): Promise<void> => {
 it('matches links, inode, and samefile predicates', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const target = [findSupport.path(fixture, 'tree/a.txt')];
-
     const stats = await fixture.lstat('tree/a.txt');
-
     const links = await findSupport.invoke(fixture, { ...BASE_INPUT, links: '+1' });
     expect(findSupport.lines(links)).toEqual(target);
     const exactLinks = await findSupport.invoke(fixture, { ...BASE_INPUT, links: '1' });

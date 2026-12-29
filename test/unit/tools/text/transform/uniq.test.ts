@@ -14,11 +14,8 @@ const SKIP_FIELD_COUNT = 1;
 
 it('deduplicates with counts, repeated, unique, and case-insensitive options', async (): Promise<void> => {
   const deduper = new DedupeUniqLines();
-
   const reader = textToolSupport.makeReader();
-
   const lines = reader.lines(reader.singleChunk(Buffer.from('a\na\nb\n')));
-
   const counted = await deduper.dedupe({ count: true }, lines);
   expect(counted).toEqual(['      2 a', '      1 b']);
   const repeated = await deduper.dedupe(
@@ -40,9 +37,7 @@ it('deduplicates with counts, repeated, unique, and case-insensitive options', a
 
 it('skips fields and characters with zero-value and nonzero variants', async (): Promise<void> => {
   const deduper = new DedupeUniqLines();
-
   const reader = textToolSupport.makeReader();
-
   const fields = await deduper.dedupe(
     { skipFields: SKIP_FIELD_COUNT },
     reader.lines(reader.singleChunk(Buffer.from('f a\nf a\nf b\n'))),
@@ -63,7 +58,6 @@ it('skips fields and characters with zero-value and nonzero variants', async ():
 it('executes uniq through stdin and files', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     const tool = new UniqTool();
-
     const piped = await textToolSupport.run(
       tool,
       ctx,

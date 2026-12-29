@@ -36,11 +36,8 @@ it('rejects non-object environment maps', (): void => {
 
 it('rejects invalid names, managed keys, and non-string or NUL values', (): void => {
   const invalidName: unknown = Object.fromEntries([['BAD-NAME', 'x']]);
-
   const managedPath: unknown = Object.fromEntries([['PATH', '/bin']]);
-
   const managedTmp: unknown = Object.fromEntries([['TMPDIR', '/tmp']]);
-
   const nulValue: unknown = { alpha: 'x\0y' };
   expect((): Readonly<Record<string, string>> => resolver.resolve(invalidName)).toThrow(
     /invalid environment variable name/u,

@@ -15,7 +15,6 @@ it('compares recursive directories with excludes and patches', async (): Promise
       recursive: true,
       right: 'right',
     });
-
     const text = textToolSupport.text(result);
     expect(result.exitCode).toBe(ExitCodes.failure);
     expect(result.metadata).toEqual({ differences: true });
@@ -53,7 +52,6 @@ it('reports top-level non-recursive differences and common subdirectories', asyn
       ctx,
       { left: 'left', right: 'right' },
     );
-
     const text = textToolSupport.text(nonRecursive);
     expect(nonRecursive.exitCode).toBe(ExitCodes.failure);
     expect(text).toContain(
@@ -87,7 +85,6 @@ it('reports directory/file mismatches and metadata', async (): Promise<void> => 
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await textToolSupport.seedDiffTrees(fixture);
     const tool = new DiffTool();
-
     const mismatch = await textToolSupport.run(tool, ctx, {
       left: 'left',
       right: 'left/diff.txt',

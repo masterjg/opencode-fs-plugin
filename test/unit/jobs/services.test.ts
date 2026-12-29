@@ -42,7 +42,6 @@ const ADMISSION_CAPACITY = 2;
 
 it('resolves default and configured job limits', (): void => {
   const resolver = new ConfiguredJobLimitsResolver();
-
   const defaults = resolver.resolve({});
   expect(defaults).toMatchObject({
     limit: DEFAULT_JOB_LIMIT,
@@ -52,7 +51,6 @@ it('resolves default and configured job limits', (): void => {
   });
   expect(defaults.now()).toBeTypeOf('number');
   const fixedNow = (): number => CONFIGURED_NOW_MS;
-
   const configured = {
     limit: CONFIGURED_JOB_LIMIT,
     maxResultBytes: CONFIGURED_MAX_RESULT_BYTES,
@@ -60,7 +58,6 @@ it('resolves default and configured job limits', (): void => {
     retainedLimit: CONFIGURED_RETAINED_LIMIT,
     ttlMs: CONFIGURED_TTL_MS,
   };
-
   const custom = resolver.resolve(configured);
   expect(custom).toEqual(configured);
 });
@@ -92,11 +89,9 @@ it('bounds text and base64 job results with truncation metadata', (): void => {
     maxResultBytes: RESULT_BYTE_LIMIT,
     truncator: new ByteSafeUtf8Truncator(),
   });
-
   const small = bounder.bound({ content: 'small', metadata: { ok: true } });
   expect(small).toEqual({ content: 'small', metadata: { ok: true } });
   const large = { content: 'x'.repeat(TRUNCATION_INPUT_BYTES), metadata: { ok: true } };
-
   const bounded = bounder.bound(large);
   expect(bounded.content.endsWith('\n[truncated]')).toBe(true);
   expect(bounded.metadata).toMatchObject({
@@ -172,9 +167,7 @@ it('maps job directory inspection failures to access errors', async (): Promise<
         throw jobSupport.codedError('EACCES', 'denied');
       },
     });
-
     const calls = new ErrorMappingFsCallRunner(fixture.errors);
-
     const preparer = new SymlinkSafeJobDirectoryPreparer({ calls, runtime });
     await expect(preparer.prepare(path.join(fixture.root, 'jobs')))
       .rejects.toMatchObject({ code: 'access' });

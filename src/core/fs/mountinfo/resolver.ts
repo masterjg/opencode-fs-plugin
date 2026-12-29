@@ -59,7 +59,6 @@ export class Resolver {
   /** Parses mountinfo rows while tolerating read failures. */
   private async readMounts(runtime: Ro<Runtime>): Promise<readonly MountInfo[]> {
     const text: string = await this.reader.read(runtime).catch((): string => EMPTY);
-
     const mounts: MountInfo[] = [];
     for (const line of text.split(NEWLINE)) {
       const fields: string[] = line.split(SPACE);

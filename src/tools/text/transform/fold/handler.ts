@@ -28,11 +28,8 @@ export class Handler extends TextToolHandler<FoldInput> implements ToolHandler<F
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const opened: LineTextInput = await this.readLines(ctx, { input, io });
-
     const width: number = input.width ?? DEFAULT_WIDTH;
-
     const spaces: boolean = input.spaces ?? false;
-
     const rows: string[] = await this.mapper.map(
       opened.stream,
       (line: Ro<TextLine>): readonly string[] => this.wrapper

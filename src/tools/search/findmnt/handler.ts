@@ -28,11 +28,8 @@ export class Handler implements ToolHandler<FindmntInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<FindmntInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const text: string = await this.reader.read(ctx.runtime);
-
     const rows: MountInfo[] = this.rowsFilter.filter(this.rowsOf(text), input);
-
     const lines: string[] = this.lines(rows, input.noHeader ?? false);
-
     const output: string = lines.length > CollectionSizes.empty ? `${lines.join('\n')}\n` : '';
     return this.results.text(
       output,

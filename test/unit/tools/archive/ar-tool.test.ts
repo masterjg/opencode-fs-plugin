@@ -51,7 +51,6 @@ const truncatedArchive = (): Buffer => {
     name: 'trunc.txt',
     uid: DEFAULT_UID,
   };
-
   const header = new ShortNameArHeaderFormatter().format(member);
   return Buffer.concat([
     Buffer.from('!<arch>\n', 'ascii'),

@@ -55,14 +55,11 @@ it('resolves session owners and guards failures', async (): Promise<void> => {
 
 it('dispatches list and status commands', async (): Promise<void> => {
   const status = jobManagerSupport.runningStatus();
-
   const fixture = jobManagerSupport.create({
     list: [status],
     status,
   });
-
   const dispatcher = new JobCommandDispatcher();
-
   const listed = await dispatcher.dispatch(
     fixture.manager,
     { list: true },
@@ -87,9 +84,7 @@ it('returns completed wait results with custom timeout', async (): Promise<void>
     result: { content: 'finished', metadata: { source: 'test' } },
     timedOut: false,
   });
-
   const dispatcher = new JobCommandDispatcher();
-
   const waited = await dispatcher.dispatch(
     fixture.manager,
     {
@@ -111,11 +106,8 @@ it('returns completed wait results with custom timeout', async (): Promise<void>
 
 it('uses the default wait timeout and cancels jobs', async (): Promise<void> => {
   const status = jobManagerSupport.runningStatus();
-
   const fixture = jobManagerSupport.create({ status });
-
   const dispatcher = new JobCommandDispatcher();
-
   const defaultTimeout = await dispatcher.dispatch(
     fixture.manager,
     { id: 'job_one', wait: true },
@@ -134,9 +126,7 @@ it('uses the default wait timeout and cancels jobs', async (): Promise<void> => 
 
 it('reports timed-out waits', async (): Promise<void> => {
   const fixture = waitFixture({ timedOut: true });
-
   const dispatcher = new JobCommandDispatcher();
-
   const timedOut = await dispatcher.dispatch(
     fixture.manager,
     {
@@ -159,7 +149,6 @@ it('reports timed-out waits', async (): Promise<void> => {
 
 it('rejects invalid job combinations', async (): Promise<void> => {
   const fixture = jobManagerSupport.create({ status: jobManagerSupport.runningStatus() });
-
   const dispatcher = new JobCommandDispatcher();
   await Promise.all(INVALID_INPUTS.map(async (input: JobInput): Promise<void> => {
     await expect(dispatcher.dispatch(

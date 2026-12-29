@@ -31,11 +31,8 @@ const createManagerFixture = (
     errors,
     runtime,
   });
-
   const calls = new ErrorMappingFsCallRunner(errors);
-
   const preparer = new SymlinkSafeJobDirectoryPreparer({ calls, runtime });
-
   const dir: string = options.dir ?? path.join(root, 'jobs');
   return {
     dir,
@@ -55,7 +52,6 @@ const withRuntimeFixture = async (
 ): Promise<void> => {
   await sandboxSupport.withRootRuntime('fs-jobs-', async (runtime, root): Promise<void> => {
     const errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
-
     const fixture: JobFixture = createManagerFixture(
       wrap(runtime),
       root,

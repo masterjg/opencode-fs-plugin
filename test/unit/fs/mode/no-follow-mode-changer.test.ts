@@ -31,7 +31,6 @@ it('falls back to lstat and chmod when opening is denied', async (): Promise<voi
     const dir: string = path.join(root, 'dir');
     await runtime.fs.mkdir(dir);
     const override = runtimeOverrideSupport.overrideRuntime(runtime, { open: deniedOpen });
-
     const changer = new DirectoryHandleModeChanger(override, new ErrnoErrorNormalizer());
     await changer.change(dir, OWNER_ONLY_DIRECTORY_MODE);
     expect((await runtime.fs.stat(dir)).mode % PERMISSION_BITS_MODULUS).toBe(OWNER_ONLY_DIRECTORY_MODE);
@@ -59,14 +58,12 @@ const ioFailure = async (): Promise<never> => {
 it('maps non-EACCES open and fallback chmod failures to io errors', async (): Promise<void> => {
   await modeChangerSupport.withChanger(async (runtime, root): Promise<void> => {
     const openFailure = runtimeOverrideSupport.overrideRuntime(runtime, { open: ioFailure });
-
     const changer = new DirectoryHandleModeChanger(openFailure, new ErrnoErrorNormalizer());
     await expect(changer.change(root, OWNER_ONLY_DIRECTORY_MODE)).rejects.toMatchObject({ code: 'io' });
     const chmodFailure = runtimeOverrideSupport.overrideRuntime(runtime, {
       chmod: ioFailure,
       open: deniedOpen,
     });
-
     const fallback = new DirectoryHandleModeChanger(chmodFailure, new ErrnoErrorNormalizer());
     await expect(fallback.change(root, OWNER_ONLY_DIRECTORY_MODE)).rejects.toMatchObject({ code: 'io' });
   });
@@ -81,7 +78,6 @@ it('maps fallback lstat failures through the error normalizer', async (): Promis
       },
       open: deniedOpen,
     });
-
     const missing = new DirectoryHandleModeChanger(lstatFailure, new ErrnoErrorNormalizer());
     await expect(missing.change(root, OWNER_ONLY_DIRECTORY_MODE)).rejects.toMatchObject({ code: 'not-found' });
   });

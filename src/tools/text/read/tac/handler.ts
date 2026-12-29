@@ -24,7 +24,6 @@ export class Handler extends TextToolHandler<TacInput> implements ToolHandler<Ta
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const collected: CollectedTextInput = await this.collect(ctx, { input, io });
-
     return this.results.build(this.reverser.reverse(await this.mapper.map(
       this.inputs.stream.lines(this.inputs.stream.singleChunk(collected.data)),
       (line: Ro<TextLine>): string => line.text,

@@ -123,16 +123,12 @@ export class FormatFindPrintf {
       root,
       stats,
     } = view;
-
     const link: string = await this.linkTarget(view);
-
     const relative: string = path.relative(root, full);
-
     const fstype: string = await this.types.filesystemType(
       full,
       stats.dev,
     );
-
     const sources: PrintfStatSources = {
       fstype,
       group: await this.identity.lookupGroup(stats.gid),

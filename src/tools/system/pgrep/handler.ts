@@ -42,14 +42,11 @@ export class Handler implements ToolHandler<PgrepInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<PgrepInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted([input.pattern]);
     const options: PgrepMatchOptions = await this.matchOptions(ctx, input);
-
     const lister = new ProcProcessLister(
       ctx.runtime,
       new ProcProcessReader(ctx.runtime, new ProcStatLineParser()),
     );
-
     const found: ProcessInfo[] = await lister.list(ctx.concurrency, ctx.signal);
-
     const matches: ProcessInfo[] = this.matcher.match(found, options);
     if (input.count ?? false) {
       return this.results.text(`${String(matches.length)}\n`, { matched: matches.length });
@@ -70,9 +67,7 @@ export class Handler implements ToolHandler<PgrepInput> {
   private async matchOptions(ctx: Ro<RunContext>, input: Ro<PgrepInput>): Promise<PgrepMatchOptions> {
     this.assertOrdering(input);
     const regex: RegExp = this.compiler.compile(input.pattern, input.ignoreCase ?? false ? 'i' : '');
-
     const users: EtcPasswdUserDirectory = new EtcPasswdUserDirectory(ctx.runtime);
-
     const uid: number | undefined = typeof input.user === 'undefined' ? NO_VALUE : await users.uidFor(input.user);
     return {
       full: input.full ?? false,

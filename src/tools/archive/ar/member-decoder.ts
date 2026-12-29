@@ -68,13 +68,9 @@ export class MemberDecoder {
     const headerText: string = data
       .subarray(offset, offset + ArHeaderLayout.headerLength)
       .toString('ascii');
-
     const header: ArHeader = this.headers.parse(headerText);
-
     const dataStart: number = offset + ArHeaderLayout.headerLength;
-
     const padding: number = header.size % ArHeaderLayout.paddingAlignment;
-
     const next: number = dataStart + header.size + padding;
     if (dataStart + header.size > data.length) {
       throw new FsError('Truncated ar member.', 'archive');

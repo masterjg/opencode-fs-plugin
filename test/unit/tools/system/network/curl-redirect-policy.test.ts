@@ -139,7 +139,6 @@ it('rewrites POST redirects after 301 and 302 statuses', (): void => {
 
 it('allows same-origin headers and safe cross-origin headers', (): void => {
   const headers = curlFetchSupport.headers([['Accept', '*/*'], ['X-Test', '1']]);
-
   const same = new URL('https://example.test/b');
   expect(RESOLVER.headersForRedirect({
     from: FROM,
@@ -149,9 +148,7 @@ it('allows same-origin headers and safe cross-origin headers', (): void => {
     to: same,
   })).toEqual(headers);
   const safe = curlFetchSupport.headers([['accept', '*/*'], ['user-agent', 'test']]);
-
   const httpFrom = new URL('http://example.test/a');
-
   const other = new URL('http://other.test/b');
   expect(RESOLVER.headersForRedirect({
     from: httpFrom,

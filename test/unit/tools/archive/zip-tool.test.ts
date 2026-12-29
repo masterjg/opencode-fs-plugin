@@ -37,7 +37,6 @@ it('reports missing zip sources', async (): Promise<void> => {
 it('creates zip archives from inline input and member names', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const zip = archiveToolSupport.bind(fixture, new ZipTool());
-
     const inline = await zip.invoke({
       archive: 'inline.zip',
       input: 'inline',

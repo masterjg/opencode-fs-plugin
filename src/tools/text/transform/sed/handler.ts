@@ -42,11 +42,9 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const substitutions: SedSubstitution[] = this.parseScripts(input);
-
     const paths: string[] = this.aliases.pathsFrom(input) ?? [];
     Handler.assertInPlacePaths(input, paths);
     const targets: InputTarget[] = await this.inputs.resolver.resolve(ctx, paths);
-
     const quiet: boolean = input.quiet ?? false;
     if (input.inPlace ?? false) {
       await this.fileRewriter.rewrite({
@@ -72,7 +70,6 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
     quiet: boolean,
   ): Promise<ToolResult> {
     const paths: string[] = targets.map((target: InputTarget): string => target.full);
-
     const stream: AsyncIterable<Buffer> = this.inputs.stream.inputStream(paths, io.stdin);
     return await this.collectAndTransform(
       stream,
@@ -87,7 +84,6 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
     quiet: boolean,
   ): Promise<ToolResult> {
     const source: string = (await this.inputs.stream.collect(stream)).toString('utf8');
-
     const output: string = this.transformer.transform(
       source,
       substitutions,

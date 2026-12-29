@@ -23,7 +23,6 @@ export class Finalizer {
   ): Promise<void> {
     pack.finalize();
     const raw: Buffer = await this.reader.collect(pack);
-
     const data: Buffer = plan.useGzip
       ? await this.compressor.compress(raw, GzipDefaults.compressionLevel)
       : raw;

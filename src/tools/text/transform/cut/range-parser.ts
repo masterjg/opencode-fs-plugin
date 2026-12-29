@@ -48,9 +48,7 @@ export class RangeParser {
       throw new FsError(`Invalid field list: ${value}`, 'invalid');
     }
     const groups: Record<string, string> = this.regexGroups.match(match);
-
     const start: number = Number(groups.start);
-
     const end: number = RangeParser.rangeEnd(start, groups.end);
     if (start < MINIMUM_FIELD_POSITION || end < start) {
       throw new FsError(`Invalid field range: ${part}`, 'invalid');

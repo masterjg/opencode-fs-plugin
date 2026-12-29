@@ -26,9 +26,7 @@ export class NameFilter {
   /** Returns visible names after dot visibility and pattern filtering. */
   public filter(names: readonly string[], options: Ro<LsOptions>): string[] {
     const visible: string[] = this.visibleNames(names, options);
-
     const hidden: readonly NameMatcher[] | undefined = this.matchers(options.hide);
-
     const ignored: readonly NameMatcher[] | undefined = this.matchers(options.ignore);
     return visible.filter(
       (name: string): boolean => !this.matches(hidden, name) && !this.matches(ignored, name),

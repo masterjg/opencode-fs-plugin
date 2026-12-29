@@ -25,12 +25,10 @@ export class LoadProcageApi implements ProcageApiSource {
 
   private static async importProcage(): Promise<ProcageModule> {
     const actual: typeof Procage = await import('procage');
-
     const createCage = (
       policy: ProcagePolicy,
       options: Ro<CageOptions>,
     ): CagedCage => new ProcageCageAdapter(Reflect.construct(actual.Cage, [policy, options]));
-
     const module: ProcageModule = {
       cage: createCage,
       capabilityGapError: actual.CapabilityGapError,

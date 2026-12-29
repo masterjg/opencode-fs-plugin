@@ -76,16 +76,12 @@ export class TreeCopyAssembler {
 
   private static buildStorage(runtime: Ro<Runtime>): CopyStorage {
     const errors = new ErrnoErrorNormalizer();
-
     const calls = new ErrorMappingFsCallRunner(errors);
-
     const numbers = new NumericStatConverter();
-
     const optionalLstat = new LimitedOptionalLstatReader(new RuntimeFileMetadataReader({
       errors,
       runtime,
     }));
-
     const policy = new SafeCopyPolicy({
       numbers,
       optionalLstat,
@@ -111,7 +107,6 @@ export class TreeCopyAssembler {
 
   public create(runtime: Ro<Runtime>): TreeCopier {
     const storage = this.builders.storage(runtime);
-
     const copiers = this.builders.copiers(runtime, storage);
     return new RecursiveTreeCopier({
       abortChecker: new FsAbortSignalChecker(),

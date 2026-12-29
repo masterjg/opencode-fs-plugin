@@ -17,7 +17,6 @@ const POLICY_INPUT = { noOverwrite: false, overwrite: false };
 it('skips planned paths when noOverwrite is set', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const planned = [path.join(fixture.root, 'planned.txt')];
-
     const skipped = await zipEntryFixtureSupport.skip(
       fixture,
       { noOverwrite: true },
@@ -73,7 +72,6 @@ it('plans zip directory entries with default modes', async (): Promise<void> => 
       [entry],
       POLICY_INPUT,
     );
-
     const [directory] = plans;
     expect(directory).toMatchObject({ kind: 'directory', mode: EXPECTED_DIRECTORY_MODE });
   });
@@ -104,7 +102,6 @@ it('plans zip file entries and skips empty names', async (): Promise<void> => {
 it('rejects non-entry values and invalid zip bytes', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const { entry, zip } = await zipEntryFixtureSupport.createEntry(fixture);
-
     const opener = new ValidateZipEntryOpener();
     Object.setPrototypeOf(entry, null);
     await expect(opener.open(zip.file, entry))

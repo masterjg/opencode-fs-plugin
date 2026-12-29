@@ -35,7 +35,6 @@ it('resolves, validates, and sends kill signals', (): void => {
 it('reports dry-run kill results', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx, permission }): Promise<void> => {
     const handler = new KillHandler();
-
     const dry = await handler.execute(ctx, {
       dryRun: true,
       pids: [processValues.pidMain, processValues.pidSecond],
@@ -58,7 +57,6 @@ it('reports dry-run kill results', async (): Promise<void> => {
 it('sends signals and maps failures in the kill handler', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
     const handler = new KillHandler();
-
     const sent = await handler.execute(ctx, { pids: [process.pid], signal: 'CONT' });
     expect(sent.stdout.toString('utf8')).toBe('');
     expect(sent.metadata).toEqual({

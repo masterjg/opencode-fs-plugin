@@ -42,7 +42,6 @@ it('shuffles stdin and NUL records', async (): Promise<void> => {
       {},
       textToolSupport.stdin('a\nb\n'),
     );
-
     const rows = textToolSupport.text(piped).trimEnd()
       .split('\n');
     expect(rows.sort()).toEqual(['a', 'b']);

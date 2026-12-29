@@ -71,7 +71,6 @@ const timeValues = (stats: Ro<Stats>): string => {
     stats.ctime,
     stats.mtime,
   ].map((date: Ro<Date>): string => date.toISOString());
-
   const epochs: string[] = [
     stats.atimeMs,
     stats.ctimeMs,
@@ -144,7 +143,6 @@ const prepareLink = async (fixture: Fixture): Promise<Prepared> => {
   await fixture.write('alpha.txt', 'alpha');
   await fixture.link('link', 'alpha.txt');
   const full: string = findSupport.path(fixture, 'link');
-
   const stats: Stats = await fixture.lstat('link');
   return { full, stats };
 };

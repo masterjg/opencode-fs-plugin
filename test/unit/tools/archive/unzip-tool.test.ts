@@ -9,7 +9,6 @@ it('lists and extracts zip trees', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await archiveToolSupport.seedInputs(fixture, true);
     const zip = archiveToolSupport.bind(fixture, new ZipTool());
-
     const unzip = archiveToolSupport.bind(fixture, new UnzipTool());
     await zip.invoke({ archive: 'out.zip', paths: ['a.txt', 'dir'] });
     const listed = await unzip.invoke(archiveToolSupport.listInput('out.zip'));
@@ -47,7 +46,6 @@ it('applies zip overwrite policies', async (): Promise<void> => {
 it('rejects encrypted, corrupt, and missing zips', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     const unzip = archiveToolSupport.bind(fixture, new UnzipTool());
-
     const bytes = await archiveToolSupport.zipBytes(fixture);
     await fixture.runtime.fs.writeFile(
       `${fixture.root}/encrypted.zip`,

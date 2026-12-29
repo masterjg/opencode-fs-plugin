@@ -61,7 +61,6 @@ export class RowFormatter {
         mount,
       ),
     );
-
     const mountPoint: string = RowFormatter.mountPoint(requested, mount);
     if (input.inodes ?? false) {
       return this.inodeRow(
@@ -85,7 +84,6 @@ export class RowFormatter {
     stats: Ro<StatsFs>,
   ): string {
     const used: number = stats.files - stats.ffree;
-
     const percent: number = this.percent(used, stats.files);
     return [
       ...columns,
@@ -114,13 +112,9 @@ export class RowFormatter {
     human: boolean,
   ): string {
     const total: number = stats.blocks * stats.bsize;
-
     const free: number = stats.bfree * stats.bsize;
-
     const available: number = stats.bavail * stats.bsize;
-
     const used: number = total - free;
-
     const percent: number = this.percent(used, total);
     return [
       ...columns,

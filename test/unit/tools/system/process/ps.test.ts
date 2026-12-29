@@ -57,9 +57,7 @@ const handler = new PsHandler();
 
 it('formats headers and aligned rows with optional header suppression', (): void => {
   const formatter = new PsRowFormatter();
-
   const row = sampleRow();
-
   const lines = formatter.format([row], false);
   expect(lines[SequenceIndexes.first]).toBe('   PID   PPID USER       STAT        RSS COMMAND');
   expect(lines[SequenceIndexes.next]).toBe('     1      2 u          S             3 node app.js');
@@ -134,7 +132,6 @@ it('filters by command and user with limit and sorting', async (): Promise<void>
 it('formats ps json output and rejects invalid filters', async (): Promise<void> => {
   await procFixtureSupport.withProc(processScenarioSupport.standardProcConfig, async ({ ctx }): Promise<void> => {
     const json = await handler.execute(ctx, { format: 'json' });
-
     const parsed: unknown = JSON.parse(json.stdout.toString('utf8').trim());
     expect(parsed).toHaveLength(THREE_PROCESS_COUNT);
     expect(Array.isArray(parsed) ? parsed[SequenceIndexes.first] : NO_VALUE).toMatchObject({

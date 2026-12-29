@@ -41,7 +41,6 @@ it('converts numbers and bigints to numbers', (): void => {
 
 it('formats recent and older dates', (): void => {
   const recent = new Date('2024-01-05T09:07:00');
-
   const now = new Date('2024-01-06T00:00:00');
   expect(relativeDates.format(recent, now)).toBe('Jan  5 09:07');
   expect(relativeDates.format(new Date('2000-01-01T00:00:00'), now)).toBe('Jan  1  2000');

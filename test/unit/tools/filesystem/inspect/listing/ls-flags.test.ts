@@ -10,7 +10,6 @@ it('lists hidden entries with all and almostAll', async (): Promise<void> => {
     await fixture.write('.hidden', 'h');
     await fixture.write('alpha', 'a');
     const tool = new LsTool();
-
     const plain = await fixture.run(tool, { paths: ['.'] });
     expect(lsSupport.text(plain)).toBe('alpha');
     const almost = lsSupport.text(await fixture.run(tool, { almostAll: true, paths: ['.'] }));
@@ -31,7 +30,6 @@ it('filters names with hide and ignore patterns', async (): Promise<void> => {
     await fixture.write('b.txt', 'b');
     await fixture.write('c.md', 'c');
     const tool = new LsTool();
-
     const hidden = lsSupport.text(await fixture.run(tool, { hide: ['*.log'], paths: ['.'] }));
     expect(hidden).not.toContain('a.log');
     const ignored = lsSupport.text(await fixture.run(tool, { ignore: ['*.txt'], paths: ['.'] }));
@@ -55,7 +53,6 @@ it('formats long listings with size, inode, and human columns', async (): Promis
   await lsSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'x'.repeat(ByteUnits.bytesPerKibibyte));
     const tool = new LsTool();
-
     const long = await fixture.run(tool, {
       long: true,
       numericIds: true,
@@ -106,7 +103,6 @@ it('classifies entries and appends directory slashes', async (): Promise<void> =
     await fixture.mkdir('dir');
     await fixture.link('link', 'alpha');
     const tool = new LsTool();
-
     const classified = lsSupport.text(await fixture.run(tool, { classify: true, paths: ['.'] }));
     expect(classified.split('\n')).toEqual(expect.arrayContaining([
       'alpha',

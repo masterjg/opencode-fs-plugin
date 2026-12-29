@@ -47,9 +47,7 @@ export class Builder {
     source: Ro<CpSource>,
   ): Promise<CpEntry> {
     const candidate: string = Builder.destinationCandidate(destination, source);
-
     const unfollowed: boolean = destination.noClobber || source.isSymlink;
-
     const target: ResolvedTarget = unfollowed
       ? await ctx.sandbox.resolveForCreate(candidate)
       : await ctx.sandbox.resolveForWrite(candidate);
@@ -65,11 +63,8 @@ export class Builder {
     sources: readonly CpSource[],
   ): Promise<CpPlan> {
     const unfollowedTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(input.destination);
-
     const destinationTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(input.destination);
-
     const directory: boolean = await this.support.destinationDirectory(destinationTarget.full, sources.length);
-
     const destination: CpDestination = {
       directory,
       full: destinationTarget.full,
@@ -77,7 +72,6 @@ export class Builder {
       noClobber: input.noClobber ?? false,
       unfollowed: unfollowedTarget.full,
     };
-
     const jobs: CpEntry[] = await ctx.tasks.map({
       items: sources,
       mapper: async (source: Ro<CpSource>): Promise<CpEntry> => await Builder.planJob(

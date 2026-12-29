@@ -22,11 +22,8 @@ it('matches newer and newerXY time fields', async (): Promise<void> => {
     await findSupport.setTime(fixture, { date: NEWER_DATE, relative: 'tree/b.log' });
     await findSupport.setTime(fixture, { date: OLDER_DATE, relative: 'tree/sub/c.txt' });
     const bBase = { ...TREE_BASE, name: 'b.log' };
-
     const cBase = { ...TREE_BASE, name: 'c.txt' };
-
     const newerTarget = [findSupport.path(fixture, 'tree/b.log')];
-
     const newer = await findSupport.invoke(fixture, { ...bBase, newer: 'tree/a.txt' });
     expect(findSupport.lines(newer)).toEqual(newerTarget);
     const older = await findSupport.invoke(fixture, { ...cBase, newer: 'tree/a.txt' });
@@ -52,11 +49,8 @@ it('accepts birth time newerXY predicates', async (): Promise<void> => {
 it('matches filesystem type predicates', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const file = findSupport.path(fixture, 'tree/a.txt');
-
     const stats = await fixture.lstat('tree/a.txt');
-
     const fsType = await new MatchFindType(fixture.runtime).filesystemType(file, stats.dev);
-
     const matched = await findSupport.invoke(fixture, { fstype: fsType, paths: ['tree/a.txt'] });
     expect(matched.metadata).toEqual({ found: CollectionSizes.single });
     const mismatch = await findSupport.invoke(fixture, {
@@ -70,7 +64,6 @@ it('matches filesystem type predicates', async (): Promise<void> => {
 it('matches symlink targets with lname and ilname', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const link = [findSupport.path(fixture, 'tree/link')];
-
     const lname = await findSupport.invoke(fixture, { ...TREE_BASE, lname: '*.txt' });
     expect(findSupport.lines(lname)).toEqual(link);
     const ilname = await findSupport.invoke(fixture, { ...TREE_BASE, ilname: 'A.TXT' });
@@ -110,11 +103,8 @@ it('matches mtime and mmin age windows', async (): Promise<void> => {
     await findSupport.setTime(fixture, { date: new Date(now - TEN_DAYS_MS), relative: 'ages/old.dat' });
     await findSupport.setTime(fixture, { date: new Date(now - HOUR_MS), relative: 'ages/new.dat' });
     const oldBase = { name: '*.dat', paths: ['ages'] };
-
     const oldPath = [findSupport.path(fixture, 'ages/old.dat')];
-
     const newPath = [findSupport.path(fixture, 'ages/new.dat')];
-
     const oldOnly = await findSupport.invoke(fixture, { ...oldBase, mtime: '+1' });
     expect(findSupport.lines(oldOnly)).toEqual(oldPath);
     const newOnly = await findSupport.invoke(fixture, { ...oldBase, mtime: '-1' });

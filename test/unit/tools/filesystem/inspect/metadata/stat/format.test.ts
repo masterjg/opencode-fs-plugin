@@ -44,7 +44,6 @@ const DEVICE_NUMBER = 18;
 /** Builds a stat token builder backed by a test runtime. */
 const makeBuilder = function makeBuilder(runtime: Ro<Runtime>): StatTokenBuilder {
   const numbers = new NumericStatConverter();
-
   const codec = new PosixFileModeCodec(runtime);
   return new StatTokenBuilder(
     new IntegerBitwiseOperations(),
@@ -56,9 +55,7 @@ const makeBuilder = function makeBuilder(runtime: Ro<Runtime>): StatTokenBuilder
 
 it('renders stat format escapes, tokens, and malformed markers', (): void => {
   const groups = new NamedRegexGroups();
-
   const parser = new StatFormatParser(new UnicodeTextUtilities(groups), groups);
-
   const values: ReadonlyMap<string, string> = new Map<string, string>([
     ['n', 'file'],
     ['s', '5'],
@@ -103,7 +100,6 @@ it('builds stat tokens with a zero birth time and no link', async (): Promise<vo
 it('builds stat tokens with a birth time and link target', async (): Promise<void> => {
   await withTestRuntime((runtime): void => {
     const builder = makeBuilder(runtime);
-
     const linked = builder.build(
       statSupport.view('entry', statSupport.stats({
         birthtime: BIRTH_DATE,
@@ -122,7 +118,6 @@ it('builds stat tokens with a birth time and link target', async (): Promise<voi
 it('formats default status with zero, nonzero, linked, and plain birth fields', async (): Promise<void> => {
   await statSupport.withFixture(async (fixture): Promise<void> => {
     const formatter = new StatFormatter(fixture.runtime, new StatMountPointResolver());
-
     const zeroBirth = await formatter.formatEntry(statSupport.view(
       'alpha',
       statSupport.stats(),
@@ -160,9 +155,7 @@ it('formats filesystem type names and -f tokens', async (): Promise<void> => {
         type: EXT4_MAGIC,
       }),
     });
-
     const formatter = new StatFilesystemFormatter();
-
     const plain = await formatter.format(
       overridden,
       'alpha',

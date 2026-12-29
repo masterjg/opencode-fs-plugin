@@ -54,14 +54,11 @@ export class Handler implements ToolHandler<StatInput> {
   /** Executes one stat request over its required paths. */
   public async execute(ctx: Ro<RunContext>, input: Ro<StatInput>): Promise<ToolResult> {
     const paths: readonly string[] = this.aliases.requiredPaths(input, 'stat');
-
-    /** Resolves one requested stat path. */
     const resolve = async (requested: string): Promise<ResolvedTarget> => await Handler.resolveTarget(
       ctx,
       input,
       requested,
     );
-
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: paths,
       mapper: resolve,
@@ -79,7 +76,6 @@ export class Handler implements ToolHandler<StatInput> {
       ),
       signal: ctx.signal,
     });
-
     const separator: string = typeof input.format === 'undefined' ? '\n' : '';
     return this.results.text(blocks.join(separator), { paths });
   }
@@ -101,13 +97,11 @@ export class Handler implements ToolHandler<StatInput> {
     const stats: Stats = input.follow ?? false
       ? await ctx.sandbox.stat(target.full, target.requested)
       : await ctx.sandbox.lstat(target.full, target.requested);
-
     const link: string | undefined = await Handler.readLink(
       ctx,
       target.full,
       stats,
     );
-
     const formatter: StatFormatter = new StatFormatter(ctx.runtime, this.mounts);
     return await formatter.formatEntry({
       full: target.full,

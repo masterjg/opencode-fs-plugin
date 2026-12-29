@@ -106,11 +106,8 @@ export class UnicodeTextUtilities {
       throw new FsError('size is empty.', 'invalid');
     }
     const groups: Record<string, string> = this.parseSizeMatch(value.trim(), SIZE_PATTERN);
-
     const sign: number = groups.sign === '-' ? NEGATIVE_SIGN : POSITIVE_SIGN;
-
     const amount: number = Number(groups.number);
-
     const suffix: string = this.regexGroups.text(
       groups,
       'suffix',

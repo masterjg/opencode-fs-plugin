@@ -26,11 +26,8 @@ it('detects boolean background flags on object payloads', (): void => {
 
 it('decorates tool schemas with optional background controls', (): void => {
   const builder = new TypeBoxSchemaBuilder();
-
   const decorator = new BackgroundFlagSchemaDecorator(builder);
-
   const parser = new TypeBoxSchemaParser();
-
   const decorated: TSchema = decorator.decorate(schema);
   expect(parser.parse(
     decorated,
@@ -61,9 +58,7 @@ it('decorates tool schemas with optional background controls', (): void => {
 it('starts background jobs and renders a job handle response', async (): Promise<void> => {
   await jobSupport.withManager({}, async (fixture): Promise<void> => {
     const runner = new JobBackgroundRunner({ jobs: fixture.manager });
-
     const gate = jobSupport.hold();
-
     const started = await runner.start({
       owner: 'session',
       run: async (): Promise<typeof jobSupport.ok> => await gate.promise,

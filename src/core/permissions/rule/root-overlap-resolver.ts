@@ -36,7 +36,6 @@ export class RootOverlapResolver {
 
   public globOverlaps(pattern: string, resource: string): boolean {
     const extracted: string | undefined = this.extractor.extract(resource);
-
     const compared: string = typeof extracted === 'undefined' ? resource : extracted;
     return RootOverlapResolver.prefixOverlap(
       RootOverlapResolver.literalPrefix(pattern),

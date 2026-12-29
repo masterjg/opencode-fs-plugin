@@ -41,14 +41,12 @@ export class ValueOrder {
     keys: Ro<SortKeySpec[]> | undefined,
   ): number {
     const hasKeys: boolean = typeof keys !== 'undefined' && keys.length > CollectionSizes.empty;
-
     const request: SortCompareRequest = {
       input,
       keys,
       left,
       right,
     };
-
     const primary: number = this.comparePrimary(request);
     if (primary !== EQUAL_ORDER) {
       return hasKeys ? primary : this.comparator.applyReverse(primary, input);

@@ -110,9 +110,7 @@ it('exposes uname tool metadata and runs with the default reader', async (): Pro
 it('runs uptime default, load averages, and pretty durations', async (): Promise<void> => {
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const reader: UptimeReader = { read: (): UptimeMetrics => ({ load: LOAD, seconds: MINUTE }) };
-
     const handler = new UptimeHandler(reader);
-
     const plain = await handler.execute(fixture.ctx, {});
     expect(curlSystemSupport.text(plain)).toBe('60.00 seconds\n');
     expect(plain.metadata).toEqual({ load: LOAD, seconds: MINUTE });
@@ -128,7 +126,6 @@ it('covers plural duration branches and uptime tool defaults', async (): Promise
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     await Promise.all(PRETTY_CASES.map(async ([seconds, expected]): Promise<void> => {
       const reader: UptimeReader = { read: (): UptimeMetrics => ({ load: LOAD, seconds }) };
-
       const result = await new UptimeHandler(reader).execute(fixture.ctx, { pretty: true });
       expect(curlSystemSupport.text(result)).toBe(`${expected}\n`);
     }));

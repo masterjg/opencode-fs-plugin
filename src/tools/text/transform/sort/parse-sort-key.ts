@@ -49,19 +49,16 @@ export class ParseSortKey {
       'startChar',
       '',
     );
-
     const endField: string = this.regexGroups.text(
       groups,
       'endField',
       '',
     );
-
     const endChar: string = this.regexGroups.text(
       groups,
       'endChar',
       '',
     );
-
     const startField: string = this.regexGroups.text(
       groups,
       'startField',

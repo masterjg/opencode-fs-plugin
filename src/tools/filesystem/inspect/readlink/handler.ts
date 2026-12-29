@@ -16,9 +16,7 @@ export class Handler implements ToolHandler<ReadlinkInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<ReadlinkInput>): Promise<ToolResult> {
     const mode: ReadlinkMode = input.mode ?? DEFAULT_MODE;
-
     const resolver: ReadlinkResolver = new ReadlinkResolver(ctx.runtime);
-
     const results: string[] = [];
     await ctx.tasks.eachSequential(input.paths, async (requested: string): Promise<void> => {
       const target: ResolvedTarget = await resolver.requested(
@@ -35,7 +33,6 @@ export class Handler implements ToolHandler<ReadlinkInput> {
       ));
     });
     const noNewline: boolean = input.noNewline ?? false;
-
     const text: string = results.join(noNewline ? '' : '\n');
     return this.results.text(noNewline ? text : `${text}\n`, {
       mode,

@@ -38,7 +38,6 @@ interface RuntimeParts {
 
 const makeFixture = (base: Ro<BaseFixture>): TextFixture => {
   const reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
-
   const { ctx, permission } = runContextSupport.fixture({
     runtime: base.runtime,
     sandbox: base.sandbox,
@@ -57,11 +56,8 @@ const makeFixture = (base: Ro<BaseFixture>): TextFixture => {
 
 const contextWith = (fixture: Readonly<TextFixture>, parts: Ro<TextContextParts>): TextFixture => {
   const runtime: Ro<Runtime> = parts.runtime ?? fixture.runtime;
-
   const sandbox: Ro<Sandbox> = parts.sandbox ?? fixture.sandbox;
-
   const permission: Ro<RecordingPermissionGate> = parts.permission ?? fixture.permission;
-
   const ctx = runContextSupport.create({
     permission,
     runtime,

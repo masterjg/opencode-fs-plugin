@@ -95,7 +95,6 @@ export class ComputeTextDiff {
   /** Builds patch options with an optional line comparator. */
   private patchOptions(unified: number, input?: Ro<DiffInput>): CreatePatchOptionsNonabortable {
     const base: CreatePatchOptionsNonabortable = { context: unified };
-
     const comparator: LineComparator | undefined = this.comparator(input);
     if (typeof comparator === 'undefined') {
       return base;

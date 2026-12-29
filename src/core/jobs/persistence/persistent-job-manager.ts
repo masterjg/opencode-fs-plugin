@@ -106,7 +106,6 @@ export class PersistentJobManager implements JobManager {
         this.dependencies.limits.retainedLimit,
       );
       const id: string = `job_${randomUUID()}`;
-
       const job: JobRecord = new JobRecord({
         id,
         owner,

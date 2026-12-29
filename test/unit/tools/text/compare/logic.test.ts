@@ -13,9 +13,7 @@ it('classifies boundaries and builds diff results', async (): Promise<void> => {
   await textToolSupport.withContext(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
     const formatter = new FormatDiff();
-
     const dirStats = await fixture.runtime.fs.stat(fixture.root);
-
     const fileStats = await fixture.runtime.fs.stat(`${fixture.root}/file.txt`);
     expect(formatter.boundaryKind(dirStats)).toBe('directory');
     expect(formatter.boundaryKind(fileStats)).toBe('file');

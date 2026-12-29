@@ -70,7 +70,6 @@ export class WriteSplitChunks {
     names: readonly string[],
   ): Promise<{ readonly targets: ResolvedTarget[]; readonly writer: OutputWriter }> {
     const writer: OutputWriter = this.factory.create(ctx.runtime);
-
     const targets: ResolvedTarget[] = await WriteSplitChunks.resolveTargets(
       ctx,
       writer,

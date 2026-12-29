@@ -104,7 +104,6 @@ const ROOT_CASES: readonly RootCase[] = externalDirectoryPolicyCaseTable.rows.ma
 
 const makePolicy = (runtime: Ro<TestRuntime>): BasedExternalDirectoryPolicy => {
   const extractor = new RootPatternExtractor();
-
   const resolver = new RootOverlapResolver(extractor);
   return new BasedExternalDirectoryPolicy({
     actionMatcher: new ExternalActionMatcher(),
@@ -152,11 +151,8 @@ const withExistingRoots = async (
 ): Promise<void> => {
   await withPolicy(async (policy, runtime, root): Promise<void> => {
     const dir: string = path.join(root, 'dir');
-
     const file: string = path.join(root, 'file');
-
     const link: string = path.join(root, 'link');
-
     const missing: string = path.join(root, 'missing');
     await runtime.fs.mkdir(dir);
     await runtime.fs.writeFile(file, 'x');

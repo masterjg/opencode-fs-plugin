@@ -51,13 +51,9 @@ export class PrepareCommand implements CommandPreparer {
 
   private static envLoader(runtime: Ro<Runtime>): RuntimeEnvFileLoader {
     const errors = new ErrnoErrorNormalizer();
-
     const nameValidator = new ShellEnvNameValidator();
-
     const commandEnvVars = new ValidatedCommandEnvVarsResolver(nameValidator);
-
     const parser = new StrictEnvFileParser({ commandEnvVars, nameValidator });
-
     const textReader = new BoundedEnvFileTextReader(new BoundedEnvFileBytesReader());
     return new RuntimeEnvFileLoader({
       errors,
@@ -71,19 +67,14 @@ export class PrepareCommand implements CommandPreparer {
     const parts = this.validator.validate(input);
     await ctx.permission.assertTrusted([parts.command]);
     const cwdTarget: ResolvedTarget = await this.working.resolve(ctx, input);
-
     const external = await this.externalRules(ctx);
-
     const fileEnvVars = await PrepareCommand.envLoader(ctx.runtime)
       .loadAll(ctx.commandEnvFiles, ctx.concurrency, ctx.signal);
-
     const executable: ResolvedExecutable = await new ResolveExecutable(
       ctx.runtime,
       new ProbeExecutable(ctx.runtime),
     ).resolve(parts.command, ctx.commandPaths);
-
     const tempDir: string = await ctx.runtime.fs.mkdtemp(path.join(ctx.tmpdir, 'fs-exec-'));
-
     const network = new NetworkApprovals(ctx.permissionFor('fs_command_network'));
     return {
       args: parts.args,
@@ -116,13 +107,9 @@ export class PrepareCommand implements CommandPreparer {
 
   private async externalRules(ctx: Ro<RunContext>): Promise<ExternalRules> {
     const rules = await ctx.permission.rules();
-
     const policy: RuleBasedExternalDirectoryPolicy = this.externalPolicy(ctx);
-
     const roots: readonly string[] = await policy.roots(rules, ctx.concurrency);
-
     const globs: readonly string[] = policy.globs(rules);
-
     const pathDecider: PathDecider = new DecidePath().create(ctx);
     return {
       globs,

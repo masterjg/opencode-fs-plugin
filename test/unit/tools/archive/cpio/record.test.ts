@@ -50,9 +50,7 @@ const headerWith = (index: number, value: string): Buffer => {
 
 it('computes GNU and legacy cpio header member spans', (): void => {
   const parts = new CpioHeaderPartReader();
-
   const header = rawHeader(blankFields());
-
   const body = Buffer.concat([
     header,
     Buffer.from('a\0'),
@@ -90,7 +88,6 @@ it('rejects truncated cpio names', (): void => {
 
 it('rejects truncated cpio member data', (): void => {
   const parts = new CpioHeaderPartReader();
-
   const header = rawHeader(blankFields());
   expect(() => parts.read(
     Buffer.concat([header, Buffer.from([ZERO_PAYLOAD_BYTE])]),
@@ -132,7 +129,6 @@ it('rejects truncated and unsupported cpio headers', (): void => {
 
 it('rejects invalid cpio modes on zero modes', (): void => {
   const decoder = new CpioMemberRecordDecoder();
-
   const body = Buffer.concat([
     headerWith(NAME_INDEX, '00000001'),
     Buffer.from([ZERO_PAYLOAD_BYTE]),
@@ -147,7 +143,6 @@ it('rejects invalid cpio modes on zero modes', (): void => {
 
 it('rejects truncated cpio member payloads', (): void => {
   const decoder = new CpioMemberRecordDecoder();
-
   const fields = blankFields();
   fields[MODE_INDEX] = FILE_MODE;
   fields[NAME_INDEX] = TWO_NAMES;

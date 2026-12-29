@@ -29,7 +29,6 @@ export class RelativeArchiveSourceNamer {
       }
     } else {
       const normalized: string = path.normalize(requested);
-
       const parts: readonly string[] = normalized.split(path.sep);
       if (!path.isAbsolute(normalized) && !parts.includes(this.parentSegment)) {
         return normalized;

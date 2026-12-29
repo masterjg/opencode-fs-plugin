@@ -55,9 +55,7 @@ export class FieldRecordParser {
 
   public parse(data: Buf, offset: number, preferred?: CpioRadix): CpioFieldRecord {
     const radix: CpioRadix = preferred ?? this.detectRadix(data, offset);
-
     const read = this.fieldReader(data, offset);
-
     const fields: CpioHeaderFields = [
       read(radix, INODE_FIELD_INDEX),
       read(radix, CpioHeaderLayout.modeFieldIndex),
@@ -85,7 +83,6 @@ export class FieldRecordParser {
       offset,
       CpioHeaderLayout.modeFieldIndex,
     );
-
     const hexMode: number = this.fields.parse(modeText, NumberRadices.hexadecimal);
     if (this.bitwise.and(hexMode, HEX_FILE_TYPE_MASK) !== CpioHeaderDefaults.absentMode) {
       return NumberRadices.hexadecimal;
@@ -116,9 +113,7 @@ export class FieldRecordParser {
 
   private rawField(data: Buf, offset: number, index: number): string {
     const shift: number = index * this.fieldWidth;
-
     const start: number = offset + this.magicLength + shift;
-
     const end: number = offset
       + this.magicLength
       + this.fieldWidth
@@ -132,7 +127,6 @@ export class FieldRecordParser {
       offset,
       CpioHeaderLayout.nameSizeFieldIndex,
     );
-
     const hexName: number = this.fields.parse(nameText, NumberRadices.hexadecimal);
     if (this.nameFits(
       data,

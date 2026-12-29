@@ -51,7 +51,6 @@ export class Caged implements CagedRunner {
 
   private static failedOutcome(mode: NetworkMode): ExecOutcome {
     const stderr: Buffer = Buffer.alloc(EMPTY_BUFFER_BYTES);
-
     const stdout: Buffer = Buffer.alloc(EMPTY_BUFFER_BYTES);
     return {
       aborted: true,
@@ -71,7 +70,6 @@ export class Caged implements CagedRunner {
 
   public async run(plan: Ro<CagedPlan>): Promise<ExecOutcome> {
     const cage: CagedCage = await this.cages.create(plan);
-
     const env: Record<string, string> = this.env.build(plan);
     return await this.spawnAndCollect(
       plan.ctx,

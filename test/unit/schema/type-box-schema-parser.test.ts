@@ -10,7 +10,6 @@ const INVALID_NAME_VALUE = 1;
 
 it('accepts valid input and copies present parameter lists', (): void => {
   const parser = new TypeBoxSchemaParser();
-
   const value: unknown = parser.parse(
     schema,
     { name: 'x' },
@@ -27,7 +26,6 @@ it('accepts valid input and copies present parameter lists', (): void => {
 
 it('rejects invalid input with labelled error details', (): void => {
   const parser = new TypeBoxSchemaParser();
-
   const parseInvalid = (): unknown => parser.parse(
     schema,
     { name: INVALID_NAME_VALUE },

@@ -61,7 +61,6 @@ export class DetectFileType {
     );
     try {
       const buffer: Buffer = Buffer.alloc(this.bufferSize);
-
       const { bytesRead }: { readonly bytesRead: number } = await this.calls.run(
         async (): Promise<{ readonly bytesRead: number }> => await handle.read(buffer),
       );

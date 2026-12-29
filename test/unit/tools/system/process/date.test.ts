@@ -83,9 +83,7 @@ it('formats local values, uses the runtime clock, and rejects invalid dates', as
 
 it('formats east and west timezone offsets with injected providers', (): void => {
   const date = new Date('2020-01-02T12:00:00Z');
-
   const east = new DateTextFormatter((): number => OFFSET_EAST);
-
   const west = new DateTextFormatter((): number => OFFSET_WEST);
   expect(east.format(date, { format: 'iso', utc: false }))
     .toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+05:30\n$/u);

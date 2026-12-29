@@ -44,7 +44,6 @@ export class WriteTeeOutput {
     append: boolean,
   ): Promise<void> {
     const writer: OutputWriter = this.factory.create(ctx.runtime);
-
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: paths,
       mapper: async (requested: string): Promise<ResolvedTarget> => await writer.resolve(ctx.sandbox, requested),

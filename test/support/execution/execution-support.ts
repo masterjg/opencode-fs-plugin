@@ -126,15 +126,11 @@ const createInvokerComponents = (
 
 const createInvokerFixture = (fixture: Ro<SandboxFixture>): InvokerFixture => {
   const errors = new ErrnoErrorNormalizer();
-
   const jobs = new RuntimeJobManagerFactory({ errors, runtime: fixture.runtime }).create({
     dir: path.join(fixture.root, 'jobs'),
   });
-
   const gates = new RecordingGateFactory();
-
   const builder = new TypeBoxSchemaBuilder();
-
   const registration: RegistrationContext = createRegistration(
     fixture,
     jobs,

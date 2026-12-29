@@ -25,7 +25,6 @@ export class Handler extends TextToolHandler<NlInput> implements ToolHandler<NlI
   ): Promise<ToolResult> {
     let number: number = (input.start ?? FIRST_LINE_NUMBER) - FIRST_LINE_NUMBER;
     const collected = await this.collect(ctx, { input, io });
-
     const rows: string[] = await this.mapper.map(
       this.inputs.stream.lines(this.inputs.stream.singleChunk(collected.data)),
       (line: Ro<TextLine>): string => {

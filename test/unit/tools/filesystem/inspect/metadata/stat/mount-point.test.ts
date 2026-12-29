@@ -16,7 +16,6 @@ const MOUNTINFO = [
 it('resolves the longest mount point and caches mountinfo reads', async (): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
     const resolver = new StatMountPointResolver();
-
     const overridden = runtimeOverrideSupport.overrideRuntime(runtime, {
       readFile: async (): Promise<string> => await Promise.resolve(MOUNTINFO),
     });

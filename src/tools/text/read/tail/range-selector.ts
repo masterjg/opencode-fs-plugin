@@ -19,7 +19,6 @@ export class RangeSelector {
 
   public needsHeader(count: number, input: Ro<TailInput>): boolean {
     const notQuiet: boolean = !(input.quiet ?? false);
-
     const multi: boolean = count > this.singleTargetCount || (input.verbose ?? false);
     return notQuiet && multi;
   }

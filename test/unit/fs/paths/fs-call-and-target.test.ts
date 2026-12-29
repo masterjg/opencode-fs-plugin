@@ -50,7 +50,6 @@ it('creates missing files and returns metadata', async (): Promise<void> => {
     sandbox,
   }): Promise<void> => {
     const full: string = path.join(root, 'created.txt');
-
     const stats: Stats = await creator.create(
       runtime,
       sandbox,
@@ -69,7 +68,6 @@ it('maps missing parent directories during target creation', async (): Promise<v
       runtime,
       sandbox,
     } = fixture;
-
     const full: string = path.join(
       root,
       'missing',

@@ -54,7 +54,6 @@ export class RecordDecoder {
       legacyNamePadding,
       preferred,
     );
-
     const end: number = header.span.dataStart + header.size + header.span.dataPadding;
     if (header.name === this.trailer) {
       return this.trailerMember(
@@ -105,11 +104,8 @@ export class RecordDecoder {
       offset,
       preferred,
     );
-
     const size: number = record.fields[CpioHeaderLayout.fileSizeFieldIndex];
-
     const nameSize: number = record.fields[CpioHeaderLayout.nameSizeFieldIndex];
-
     const parts: CpioHeaderParts = this.parts.read(
       data,
       offset,

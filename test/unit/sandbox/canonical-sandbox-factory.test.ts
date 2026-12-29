@@ -14,7 +14,6 @@ it('creates a canonical sandbox for an existing root', async (): Promise<void> =
 it('falls back to the lexical root when the path does not exist', async (): Promise<void> => {
   await sandboxSupport.withSandboxFactory(async ({ factory, root }): Promise<void> => {
     const missing = `${root}/missing`;
-
     const sandbox = await factory.create(missing);
     expect(sandbox.root).toBe(missing);
     expect(sandbox.lexicalRoot).toBe(missing);

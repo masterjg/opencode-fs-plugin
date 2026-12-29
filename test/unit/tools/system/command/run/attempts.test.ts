@@ -21,9 +21,7 @@ const attemptOf = (): NetworkAttempt => ({
 it('runs the initial attempt and hands it to the round approver', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const final = attemptOf();
-
     const calls: string[] = [];
-
     const executor: AttemptExecutor = {
       execute: async (...args: readonly unknown[]): Promise<NetworkAttempt> => {
         await Promise.resolve();
@@ -32,7 +30,6 @@ it('runs the initial attempt and hands it to the round approver', async (): Prom
         return attemptOf();
       },
     };
-
     const approver: AttemptApprover = {
       approve: async (...args: readonly unknown[]): Promise<NetworkAttempt> => {
         await Promise.resolve();
@@ -41,9 +38,7 @@ it('runs the initial attempt and hands it to the round approver', async (): Prom
         return final;
       },
     };
-
     const network = commandFixtures.approvals();
-
     const result = await new RunAttempts(executor, approver).run(
       ctx,
       base,

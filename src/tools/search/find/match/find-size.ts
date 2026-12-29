@@ -58,19 +58,16 @@ export class FindSize {
   /** Parses a size number and optional unit into rounded bytes. */
   private parseSize(value: string): number {
     const groups: Record<string, string> = this.texts.parseSizeMatch(value, SIZE_PATTERN);
-
     const unit: string = this.regexGroups.text(
       groups,
       'unit',
       '',
     );
-
     const numberText: string = this.regexGroups.text(
       groups,
       'number',
       '0',
     );
-
     const amount: number = Number(numberText);
     return Math.ceil(amount * (this.units.get(unit) ?? DEFAULT_SIZE_MULTIPLIER));
   }

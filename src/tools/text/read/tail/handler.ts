@@ -86,11 +86,8 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
   ): Promise<ToolResult> {
     this.selector.assertOptions(input);
     const view: TailRange = this.selector.rangeFor(input);
-
     const paths: readonly string[] = input.paths ?? [];
-
     const targets: InputTarget[] = await Handler.resolveTargets(ctx, input);
-
     const output: Buffer[] = input.follow ?? false
       ? await this.follower.output(
         ctx,

@@ -51,7 +51,6 @@ const makeServices = (
   rulesReader?: Ro<PermissionRulesReader>,
 ): ServiceBundle => {
   const recorder = new RecordingPermissionAssert();
-
   const services = new PermissionGateServices(
     recorder,
     new VcsMarkerProjectRootLocator(runtime),

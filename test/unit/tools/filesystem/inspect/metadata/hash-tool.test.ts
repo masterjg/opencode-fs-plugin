@@ -65,7 +65,6 @@ it('prefers files over a path alias when both are given', async (): Promise<void
     await workspace.write('alpha.txt', 'hello');
     await workspace.write('bravo.txt', 'world');
     const tool = new HashTool();
-
     const result = await hashSupport.invoke(tool, workspace, {
       files: ['alpha.txt'],
       path: 'bravo.txt',

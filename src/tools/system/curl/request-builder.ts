@@ -28,7 +28,6 @@ export class RequestBuilder {
 
   public prepare(input: Ro<CurlInput>): CurlRequest {
     const method: CurlMethod = this.methodFor(input);
-
     const headers: Record<string, string> = { ...input.headers };
     if (typeof input.json === 'undefined') {
       return {

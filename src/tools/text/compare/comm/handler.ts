@@ -34,7 +34,6 @@ export class Handler implements ToolHandler<CommInput> {
 
   private static async resolveFollowed(ctx: Ro<RunContext>, requested: string): Promise<string> {
     const target = await ctx.sandbox.resolveFollow(requested);
-
     const entry: PermissionEntry = {
       boundary: target.full,
       target,
@@ -53,9 +52,7 @@ export class Handler implements ToolHandler<CommInput> {
       input.left,
       input.right,
     );
-
     const output: string[] = this.merger.merge(rows, input);
-
     const builder: FactoryResultBuilder = new BlockResultBuilder(this.results);
     return builder.build(output, { lines: output.length });
   }
@@ -68,9 +65,7 @@ export class Handler implements ToolHandler<CommInput> {
 
   private async readRows(ctx: Ro<RunContext>, left: string, right: string): Promise<CommRows> {
     const leftFull: string = await Handler.resolveFollowed(ctx, left);
-
     const rightFull: string = await Handler.resolveFollowed(ctx, right);
-
     const [leftText, rightText]: [string, string] = await Promise.all([
       this.readFile(ctx, leftFull),
       this.readFile(ctx, rightFull),

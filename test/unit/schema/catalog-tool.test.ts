@@ -22,7 +22,6 @@ const makeTool = (): CatalogTool<Record<string, never>> => {
       properties: {},
     },
   }, new TypeBoxSchemaBuilder());
-
   const handler: ToolHandler<Record<string, never>> = {
     execute: async (context: Ro<RunContext>, input: Ro<Record<string, never>>, io: Ro<IO>) => {
       await Promise.resolve();
@@ -47,7 +46,6 @@ it('exposes schema metadata and delegates tool execution', async (): Promise<voi
       runtime: fixture.runtime,
       sandbox: fixture.sandbox,
     });
-
     const result = await tool.run(
       context,
       {},

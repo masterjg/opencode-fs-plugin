@@ -29,7 +29,6 @@ const START_OFFSET = 0;
 
 it('formats od rows with padding, offsets, and printable ASCII', (): void => {
   const dumper = new FormatOdDump();
-
   const lines = dumper.format(
     Buffer.from([
       BYTE_A,
@@ -73,7 +72,6 @@ it('dumps files with offsets, lengths, and clamped slices', async (): Promise<vo
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('data.bin', 'ABCDE');
     const tool = new OdTool();
-
     const sliced = await textToolSupport.run(tool, ctx, {
       length: SLICE_LENGTH,
       offset: SLICE_OFFSET,

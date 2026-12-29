@@ -27,7 +27,6 @@ it('builds child environments with PATH and merged overlays', async (): Promise<
       tempDir: '/tmp/temp',
       timeoutMs: TIMEOUT_MS,
     });
-
     const actual = new BuildChildEnv().build({ ctx, input });
     expect(actual).toEqual(commandFixtures.env([
       ['CALL', 'call'],
@@ -53,7 +52,6 @@ it('builds child environments without PATH entries', async (): Promise<void> => 
         timeoutMs: TIMEOUT_MS,
       }),
     };
-
     const expected = commandFixtures.env([
       ['PATH', ''],
       ['PLUGIN', 'plugin'],

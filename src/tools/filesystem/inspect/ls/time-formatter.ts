@@ -22,7 +22,6 @@ export class TimeFormatter {
     const iso: string = date.toISOString();
     if ((options.fullTime ?? false) || options.timeStyle === 'full-iso') {
       const datePart: string = iso.slice(SequenceIndexes.first, ISO_DATE_LENGTH);
-
       const timePart: string = iso.slice(ISO_TIME_START, ISO_MILLIS_END);
       return `${datePart} ${timePart}000000 +0000`;
     }

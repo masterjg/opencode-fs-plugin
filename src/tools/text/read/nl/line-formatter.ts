@@ -27,16 +27,13 @@ export class LineFormatter {
     numbered: boolean,
   ): string {
     const width: number = input.width ?? TextColumnWidths.lineNumberColumn;
-
     const separator: string = input.separator ?? this.defaultSeparator;
-
     const prefix: string = this.prefix(
       value,
       width,
       separator,
       numbered,
     );
-
     const end: string = line.newline ? this.newline : '';
     return `${prefix}${line.text}${end}`;
   }

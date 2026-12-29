@@ -34,7 +34,6 @@ export class JobManagerFactory implements BaseJobManagerFactory {
 
   public create(options: Ro<JobManagerOptions> = {}): JobManager {
     const limits: JobLimits = new ConfiguredJobLimitsResolver().resolve(options);
-
     const directory: string = new RuntimeJobDirectoryResolver(this.dependencies.runtime)
       .resolve(options.dir);
     return this.createManager(limits, this.createStore(directory));
@@ -42,16 +41,12 @@ export class JobManagerFactory implements BaseJobManagerFactory {
 
   private createManager(limits: Ro<JobLimits>, store: AtomicJobStore): JobManager {
     const cleaner: CleanupErrorTolerator = new CleanupErrorTolerator();
-
     const timer: RuntimeJobTimer = new RuntimeJobTimer(this.dependencies.runtime);
-
     const snapshotter: JobRecordSnapshotter = new JobRecordSnapshotter();
-
     const bounder: BoundedJobResultBounder = new BoundedJobResultBounder({
       maxResultBytes: limits.maxResultBytes,
       truncator: new ByteSafeUtf8Truncator(),
     });
-
     const executor: BoundedBackgroundJobExecutor = new BoundedBackgroundJobExecutor(bounder);
     return new PersistentJobManager(new JobManagerServices({
       admission: new LimitJobAdmissionPolicy(limits.limit),

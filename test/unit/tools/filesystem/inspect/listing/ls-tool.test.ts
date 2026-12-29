@@ -50,7 +50,6 @@ it('formats directory targets and trailing slashes', async (): Promise<void> => 
   await lsSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('empty');
     const tool = new LsTool();
-
     const itself = await fixture.run(tool, {
       classify: true,
       directory: true,
@@ -70,7 +69,6 @@ it('reports a total for populated long listings', async (): Promise<void> => {
   await lsSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'a');
     const result = await fixture.run(new LsTool(), { long: true, paths: ['.'] });
-
     const lines = lsSupport.text(result).split('\n');
     expect(lines.at(SequenceIndexes.first)).toMatch(/^total \d+$/u);
     expect(lines.join('\n')).toContain('alpha');

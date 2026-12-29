@@ -86,13 +86,11 @@ export class SetParser {
       space: [this.spaceStart, this.spaceEnd],
       upper: [this.upperStart, this.upperEnd],
     };
-
     const range: [number, number] | undefined = ranges[name];
     if (typeof range === 'undefined') {
       throw new FsError(`Unknown character class: ${name}`, 'invalid');
     }
     const [start, end] = range;
-
     const output: string[] = [];
     for (let code: number = start; code <= end; code += SequenceIndexes.next) {
       if (name === 'alpha' && code > this.upperEnd && code < this.lowerStart) {
@@ -137,7 +135,6 @@ export class SetParser {
     }
     if (value[index + SequenceIndexes.next] === '-' && typeof value[index + RANGE_END_OFFSET] !== 'undefined') {
       const start: number = Number(value.codePointAt(index));
-
       const end: number = Number(value.codePointAt(index + RANGE_END_OFFSET));
       return { chars: this.expandRange(start, end), consumed: RANGE_SEQUENCE_LENGTH };
     }

@@ -85,13 +85,9 @@ export class Handler implements ToolHandler<ChmodInput> {
       throw new FsError('mode or reference is required.', 'invalid');
     }
     const resolver: ChmodModeResolver = new ChmodModeResolver(ctx.runtime);
-
     const applier: ChmodModeApplier = new ChmodModeApplier(ctx.runtime);
-
     const referenceMode: number | undefined = await resolver.referenceMode(ctx, input);
-
     const changed: string[] = [];
-
     const tools: Ro<ChmodTools> = {
       applier,
       referenceMode,

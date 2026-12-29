@@ -64,11 +64,8 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
     const bitwise = new IntegerBitwiseOperations();
     this.bitwise = bitwise;
     const regexGroups = new NamedRegexGroups();
-
     const whoMasks = new PosixWhoMaskResolver(bitwise);
-
     const permissionBits = new PosixPermissionBitsResolver(bitwise);
-
     const clauses = new PosixModeClauseApplier({
       bitwise,
       permissionBits,
@@ -80,21 +77,18 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
 
   public format(mode: number): string {
     const type: string = this.typeChars.get(this.bitwise.and(mode, FILE_TYPE_MASK)) ?? '-';
-
     const user: string = this.triplet(
       mode,
       USER_PERMISSION_SHIFT,
       PermissionBits.setUserId,
       's',
     );
-
     const group: string = this.triplet(
       mode,
       GROUP_PERMISSION_SHIFT,
       PermissionBits.setGroupId,
       's',
     );
-
     const other: string = this.triplet(
       mode,
       OTHER_PERMISSION_SHIFT,
@@ -121,7 +115,6 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
 
   public safeDirectoryMode(mode: number, umask?: number): number {
     const effectiveUmask: number = typeof umask === 'undefined' ? this.runtime.umask() : umask;
-
     const sticky: number = this.bitwise.and(mode, PermissionBits.sticky);
     return this.bitwise.or(sticky, this.maskPermissions(mode, effectiveUmask));
   }
@@ -146,9 +139,7 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
       this.bitwise.shiftRight(mode, shift),
       PermissionBits.triplet,
     );
-
     const execute: boolean = this.bitwise.and(bits, PermissionBits.executeBit) !== PermissionBits.none;
-
     const specialSet: boolean = this.bitwise.and(mode, special) !== PermissionBits.none;
     let executeChar: string = '-';
     if (specialSet) {
@@ -157,7 +148,6 @@ export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
       executeChar = 'x';
     }
     const readChar: string = this.bitwise.and(bits, PermissionBits.readBit) === PermissionBits.none ? '-' : 'r';
-
     const writeChar: string = this.bitwise.and(bits, PermissionBits.writeBit) === PermissionBits.none ? '-' : 'w';
     return `${readChar}${writeChar}${executeChar}`;
   }

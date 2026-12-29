@@ -48,9 +48,7 @@ it('delegates handler execution to the command executor', async (): Promise<void
       metadata: { command: 'cmd' },
       stdout: Buffer.from('ok'),
     };
-
     const calls: Ro<CommandInput>[] = [];
-
     const executor = {
       execute: async (
         innerCtx: Ro<RunContext>,
@@ -64,7 +62,6 @@ it('delegates handler execution to the command executor', async (): Promise<void
         return result;
       },
     };
-
     const output: ToolResult = await new CommandHandler(executor).execute(
       ctx,
       { command: 'cmd' },

@@ -29,7 +29,6 @@ export class Handler implements ToolHandler<DateInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<DateInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const date: Date = this.parser.parse(input.value, ctx.runtime.now());
-
     const options: DateOptions = {
       format: input.format ?? DEFAULT_FORMAT,
       utc: input.utc ?? false,

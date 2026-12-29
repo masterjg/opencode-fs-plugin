@@ -17,7 +17,6 @@ it('runs job tool commands through the session-scoped handler', async (): Promis
     'background fs jobs',
   );
   const fixture = jobManagerSupport.create({ list: [jobManagerSupport.runningStatus()] });
-
   const manager: Ro<JobManager> = fixture.manager;
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
     const payload = await tool.run(

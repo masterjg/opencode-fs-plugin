@@ -10,7 +10,6 @@ it('changes ownership by numeric and named ids', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.write('file.txt', 'x');
     const stats = await fixture.stat('file.txt');
-
     const owner = await writeFixtureSupport.invoke(new ChownTool(), fixture, {
       paths: ['file.txt'],
       uid: stats.uid,
@@ -37,7 +36,6 @@ it('resolves numeric names and group-only requests', async (): Promise<void> => 
     const stored = await fixture.write('file.txt', 'x');
     expect(stored).toBe(`${fixture.root}/file.txt`);
     const stats = await fixture.stat('file.txt');
-
     const named = await writeFixtureSupport.invoke(new ChownTool(), fixture, {
       group: String(stats.gid),
       paths: ['file.txt'],
@@ -58,7 +56,6 @@ it('walks recursive directories skipping symlinks by default', async (): Promise
     await fixture.write('tree/sub/file.txt', 'x');
     await fixture.write('tree/symlink-file.txt', 'y');
     const ids = await fixture.stat('tree');
-
     const recursive = await writeFixtureSupport.invoke(new ChownTool(), fixture, {
       gid: ids.gid,
       paths: ['tree'],
@@ -78,7 +75,6 @@ it('handles no-dereference symlinks and regular files', async (): Promise<void> 
     await fixture.write('target.txt', 't');
     await fixture.link('link', 'target.txt');
     const ids = await fixture.stat('target.txt');
-
     const linked = await writeFixtureSupport.invoke(new ChownTool(), fixture, {
       gid: ids.gid,
       noDereference: true,

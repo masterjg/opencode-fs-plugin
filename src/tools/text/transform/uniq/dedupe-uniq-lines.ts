@@ -30,7 +30,6 @@ export class DedupeUniqLines {
     stream: Ro<AsyncIterable<TextLine>>,
   ): Promise<string[]> {
     const output: string[] = [];
-
     const state: UniqLineState = {
       count: CollectionSizes.empty,
       first: '',

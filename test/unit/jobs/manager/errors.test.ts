@@ -33,7 +33,6 @@ it('keeps results when the final status write fails', async (): Promise<void> =>
     {},
     async (fixture): Promise<void> => {
       const job = await fixture.manager.start('cp', jobSupport.immediate());
-
       const waited = await fixture.manager.wait(job.id, WAIT_TIMEOUT_MS);
       expect(waited.status.state).toBe('completed');
       expect(waited.result).toEqual(jobSupport.ok);
@@ -72,7 +71,6 @@ it('survives cleanup-TTL status removal failures', async (): Promise<void> => {
 
 it('waits for an in-flight final status write during disposal', async (): Promise<void> => {
   const started = jobSupport.gate();
-
   const release = jobSupport.gate();
   await jobSupport.withFaultyManager(
     jobSupport.renameOnSecond(async (): Promise<void> => {
@@ -126,7 +124,6 @@ it('rejects job directories that are files, symlinks, or root', async (): Promis
 
 it('ignores execution when a job is disposed before it starts', async (): Promise<void> => {
   const started: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
-
   const release: PromiseWithResolvers<boolean> = Promise.withResolvers<boolean>();
   await jobSupport.withFaultyManager(
     jobSupport.renameOn(RENAME_FAULT_ATTEMPT, async (): Promise<void> => {

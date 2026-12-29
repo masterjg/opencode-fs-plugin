@@ -28,13 +28,11 @@ export class Handler implements ToolHandler<PipeInput> {
     const initialData: Buf | undefined = typeof input.input === 'undefined'
       ? NO_VALUE
       : Buffer.from(input.input, 'utf8');
-
     const state: PipelineState = await this.stageRunner.run(
       ctx,
       input.stages,
       initialData,
     );
-
     const stdout: Buffer | undefined = state.data;
     if (typeof stdout === 'undefined') {
       throw new FsError('Pipe produced no output.', 'io');

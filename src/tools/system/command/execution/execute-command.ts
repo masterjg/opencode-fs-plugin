@@ -110,15 +110,12 @@ export class ExecuteCommand implements CommandExecutor {
 
   private static createAttempts(): AttemptSequence {
     const aborts = new IsAborted();
-
     const cagedRunner: CagedRunner = ExecuteCommand.createCagedRunner();
-
     const executor = new RunAttempt(
       new AssertNotAborted(aborts),
       cagedRunner,
       new DecideNetwork(),
     );
-
     const approver = new ApproveNextRound(
       new ApproveDeniedPaths(new ExistingBoundary()),
       executor,
@@ -129,7 +126,6 @@ export class ExecuteCommand implements CommandExecutor {
 
   private static createCagedRunner(): CagedRunner {
     const loader = new LoadProcageApi();
-
     const cages = new CreateCage(
       loader,
       new BuildPolicy(),
@@ -169,13 +165,11 @@ export class ExecuteCommand implements CommandExecutor {
     const prepared: PreparedCagedCommand = await this.dependencies.preparer.prepare(ctx, input);
     try {
       const inputData: Buf | undefined = await this.dependencies.input.resolve(input, io);
-
       const base: Omit<CagedInput, 'network'> = ExecuteCommand.cagedInput(
         input,
         prepared,
         inputData,
       );
-
       const attempt = await this.dependencies.attempts.run(
         ctx,
         base,

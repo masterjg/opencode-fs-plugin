@@ -148,17 +148,14 @@ export class CompareSortValues {
       return ZERO_NUMERIC_VALUE;
     }
     const groups: Record<string, string> = this.regexGroups.match(match);
-
     const suffix: string = this.regexGroups.text(
       groups,
       'suffix',
       '',
     ).toUpperCase();
-
     const exponent: number = suffix === ''
       ? NO_SUFFIX_EXPONENT
       : HUMAN_SUFFIXES.indexOf(suffix) + FIRST_SUFFIX_EXPONENT;
-
     const factor: number = ByteUnits.bytesPerKibibyte ** exponent;
     return Number(groups.number) * factor;
   }
@@ -174,7 +171,6 @@ export class CompareSortValues {
       spec,
       NON_PRINTING_FILTER,
     );
-
     const withoutSymbols: string = this.applyFilter(
       withoutNonPrinting,
       input,

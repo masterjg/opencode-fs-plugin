@@ -23,7 +23,6 @@ export class MountPointDetector {
       return true;
     }
     const parentPath: string = this.nodePath.dirname(full);
-
     const [stats, parent]: [Stats, Stats] = await Promise.all([
       this.stat(full, runtime),
       this.stat(parentPath, runtime),

@@ -43,7 +43,6 @@ it('wraps fold lines with fixed widths', (): void => {
 
 it('wraps fold lines at spaces', (): void => {
   const wrapper = new FoldLineWrapper();
-
   const spaces = wrapper.wrap(
     'ab cd ef',
     WIDTH_FOUR,

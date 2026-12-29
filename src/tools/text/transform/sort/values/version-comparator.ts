@@ -30,9 +30,7 @@ export class VersionComparator {
   /** Compares two natural version strings. */
   public compare(left: string, right: string): number {
     const leftParts: string[] = left.match(VERSION_PART_PATTERN) ?? [];
-
     const rightParts: string[] = right.match(VERSION_PART_PATTERN) ?? [];
-
     const length: number = Math.max(leftParts.length, rightParts.length);
     for (let index: number = SequenceIndexes.first; index < length; index += SequenceIndexes.next) {
       const result: number = VersionComparator.part(leftParts[index], rightParts[index]);

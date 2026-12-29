@@ -61,7 +61,6 @@ export class CpioEncoder {
 
   private memberChunks(entry: Ro<ArchiveMember>, inode: number): Buffer[] {
     const name: Buffer = Buffer.from(`${entry.name}\0`, 'utf8');
-
     const head: number[] = [
       inode,
       entry.mode,

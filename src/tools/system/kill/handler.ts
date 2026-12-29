@@ -27,7 +27,6 @@ export class Handler implements ToolHandler<KillInput> {
     this.targets.validate(input.pids);
     await ctx.permission.assertTrusted(input.pids.map((pid: number): string => String(pid)));
     const resolved: ResolvedSignal = this.signals.resolve(input.signal);
-
     const signalled: number[] = this.signalPids(input, resolved.signal);
     return this.results.text(
       this.dryRunReport(

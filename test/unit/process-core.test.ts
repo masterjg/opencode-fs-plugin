@@ -67,7 +67,6 @@ const LIST_CONFIG = {
 
 it('parses stat rows and command lines', (): void => {
   const parser = new ProcStatLineParser();
-
   const parsed = parser.parse(
     processValues.pidMain,
     starterRow(processValues.pidMain, 'a b'),
@@ -143,9 +142,7 @@ it('reads processes from a synthetic proc runtime', async (): Promise<void> => {
 it('lists numeric proc entries concurrently', async (): Promise<void> => {
   await procFixtureSupport.withProc(LIST_CONFIG, async (fixture): Promise<void> => {
     const reader = new ProcProcessReader(fixture.runtime, new ProcStatLineParser());
-
     const lister = new ProcProcessLister(fixture.runtime, reader);
-
     const rows = await lister.list(CLAMP_CONCURRENCY);
     expect(rows.map((row): number => row.pid).sort((left, right): number => left - right)).toEqual([
       processValues.pidMain,

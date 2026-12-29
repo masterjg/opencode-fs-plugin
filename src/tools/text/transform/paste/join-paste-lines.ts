@@ -25,7 +25,6 @@ export class JoinPasteLines {
       CollectionSizes.empty,
       ...tables.map((table: Ro<string[]>): number => table.length),
     );
-
     const rows: string[] = [];
     for (let index: number = SequenceIndexes.first; index < height; index += SequenceIndexes.next) {
       const cells: string[] = tables.map(

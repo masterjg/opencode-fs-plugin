@@ -128,7 +128,6 @@ export class CompareCommLines {
 
   private rowPrefix(options: Ro<CommOptions>, columns: CommColumn): string {
     const delimiter: string = options.outputDelimiter ?? this.defaultDelimiter;
-
     const first: string = options.suppress1 ?? false ? '' : delimiter;
     if (columns === LEFT_ONLY_COLUMN) {
       return first;

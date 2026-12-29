@@ -18,7 +18,6 @@ const withSystemRuntimeFile = async function withSystemRuntimeFile(
   run: (systemRuntime: Ro<SystemRuntime>, file: string) => Promise<void>,
 ): Promise<void> {
   const runtime = new SystemRuntime();
-
   const root: string = await fs.mkdtemp(path.join(os.tmpdir(), 'fs-system-runtime-'));
   try {
     const file: string = path.join(root, 'sample.txt');

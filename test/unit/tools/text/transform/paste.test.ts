@@ -53,7 +53,6 @@ it('merges file tables with custom delimiters and serial mode', async (): Promis
     await fixture.write('a.txt', 'a\nb\n');
     await fixture.write('b.txt', 'x\n');
     const tool = new PasteTool();
-
     const merged = await textToolSupport.run(tool, ctx, {
       delimiters: ';',
       paths: ['a.txt', 'b.txt'],
@@ -72,7 +71,6 @@ it('merges file tables with custom delimiters and serial mode', async (): Promis
 it('merges stdin tables with empty and missing delimiters', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new PasteTool();
-
     const piped = await textToolSupport.run(
       tool,
       ctx,

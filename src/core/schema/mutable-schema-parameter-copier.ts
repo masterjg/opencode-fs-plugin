@@ -7,7 +7,6 @@ export class MutableSchemaParameterCopier {
 
   public copy(schema: Ro<TSchema>): TSchema {
     const params: unknown = schema.params;
-
     const copied: unknown[] = this.isArray(params)
       ? params.map((item: unknown): unknown => item)
       : [];

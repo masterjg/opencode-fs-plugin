@@ -151,7 +151,6 @@ it('rejects non-ar archives and skips symbol-table names', (): void => {
 
 it('decodes ar members and rejects truncated payloads', (): void => {
   const decoder = new ArMemberDecoder();
-
   const payload = Buffer.concat([
     MAGIC,
     encoded('real.txt'),

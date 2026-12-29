@@ -44,7 +44,6 @@ export class DdBlocks {
     io: Ro<IO>,
   ): Promise<DdRun> {
     const paths: DdPaths = await this.resolvePaths(ctx, input);
-
     const state: DdRunState = await this.copyInput(
       ctx,
       input,
@@ -68,16 +67,13 @@ export class DdBlocks {
     inputPath: string | undefined,
   ): Promise<DdRunState> {
     const block: number = input.blockSize ?? this.defaultBlockSize;
-
     const budget: DdCopyBudget = this.budgetCalculator.budget(input, block);
-
     const source: AsyncIterable<Buffer> = this.sourceFor(
       ctx,
       inputPath,
       io,
       block,
     );
-
     const copied: DdCopyResult = await this.data.copy(
       source,
       budget,
@@ -135,7 +131,6 @@ export class DdBlocks {
 
   private async resolveOutput(ctx: Ro<RunContext>, requested: string): Promise<string> {
     const writer: OutputWriter = this.factory.create(ctx.runtime);
-
     const target = await writer.resolve(ctx.sandbox, requested);
     await ctx.permission.assert([{
       boundary: writer.boundary(target.full),
@@ -148,7 +143,6 @@ export class DdBlocks {
     const inputPath: string | undefined = typeof input.input === 'undefined'
       ? NO_VALUE
       : await this.resolveFollowed(ctx, input.input);
-
     const outputPath: string | undefined = typeof input.output === 'undefined'
       ? NO_VALUE
       : await this.resolveOutput(ctx, input.output);
@@ -185,9 +179,7 @@ export class DdBlocks {
   ): Promise<void> {
     this.signalChecker.check(ctx.signal);
     const writer: OutputWriter = this.factory.create(ctx.runtime);
-
     const data: Buffer = Buffer.concat(chunks);
-
     const payload: Buffer = data.length > CollectionSizes.empty
       ? Buffer.concat([Buffer.alloc(seekBytes), data])
       : data;

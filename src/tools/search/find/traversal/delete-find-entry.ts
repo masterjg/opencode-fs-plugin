@@ -27,9 +27,7 @@ export class DeleteFindEntry {
     requested: string,
   ): Promise<string> {
     const target: ResolvedTarget = await this.targets.resolve(ctx, requested);
-
     const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
-
     const entry: PermissionEntry = this.permissionEntry(
       ctx,
       target,

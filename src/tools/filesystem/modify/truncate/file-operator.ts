@@ -40,7 +40,6 @@ export class FileOperator extends RuntimePathOperator {
     requested: string,
   ): Promise<boolean> {
     const noDereference: boolean = input.noDereference ?? false;
-
     const prepared = await this.prepare(
       ctx,
       requested,

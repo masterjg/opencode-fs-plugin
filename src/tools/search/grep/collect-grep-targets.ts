@@ -45,7 +45,6 @@ export class CollectGrepTargets {
       input,
       isIncluded: this.buildFilter(input),
     };
-
     const targets: GrepTarget[] = [];
     await ctx.tasks.eachSequential(paths, async (requested: string): Promise<void> => {
       targets.push(...await this.targetsForPath(context, requested));
@@ -56,11 +55,9 @@ export class CollectGrepTargets {
   /** Builds the include/exclude glob predicate for candidate files. */
   private buildFilter(input: Ro<GrepInput>): (file: string) => boolean {
     const include: picomatch.Matcher | undefined = this.patternMatcher(input.include);
-
     const exclude: picomatch.Matcher | undefined = this.patternMatcher(input.exclude);
     return (file: string): boolean => {
       const included: boolean = typeof include === 'undefined' || include(file);
-
       const excluded: boolean = typeof exclude !== 'undefined' && exclude(file);
       return included && !excluded;
     };
@@ -80,7 +77,6 @@ export class CollectGrepTargets {
       this.errors,
       new EnvironmentConcurrencyResolver(context.ctx.runtime),
     );
-
     const entries: readonly WalkEntry[] = await walker.walkAll(full, {
       concurrency: context.ctx.concurrency,
       includeHidden: true,
@@ -127,7 +123,6 @@ export class CollectGrepTargets {
       errors: this.errors,
       runtime: ctx.runtime,
     });
-
     const stats: Stats | undefined = await metadata.optionalLstat(full);
     if (typeof stats === 'undefined') {
       throw new FsError(`Not found: "${requested}"`, 'not-found');
@@ -145,9 +140,7 @@ export class CollectGrepTargets {
       return [];
     }
     const isDirectory: boolean = resolved.stats.isDirectory();
-
     const kind: 'directory' | 'file' = isDirectory ? 'directory' : 'file';
-
     const boundary: string = context.ctx.sandbox.boundaryFor(resolved.target.full, kind);
     await context.ctx.permission.assert([{ boundary, target: resolved.target }]);
     if (isDirectory) {

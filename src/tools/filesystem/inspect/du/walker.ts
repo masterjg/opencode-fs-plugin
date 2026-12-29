@@ -47,7 +47,6 @@ export class Walker {
       recursive: true,
       signal: request.signal,
     };
-
     const entries: readonly Ro<WalkEntry>[] = await this.walker.walkAll(request.root, options);
     return this.collect(entries, request);
   }

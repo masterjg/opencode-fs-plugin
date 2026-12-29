@@ -18,9 +18,7 @@ export class SourceCollector {
     requestedPaths: Ro<readonly string[]>,
   ): Promise<SourceMember[]> {
     const collected: SourceMember[] = [];
-
     const walker: ConcurrentArchiveMemberWalker = new ConcurrentArchiveMemberWalker(ctx.runtime);
-
     const visit = async (requested: string): Promise<void> => {
       collected.push(...await this.collectRequest(
         ctx,
@@ -39,9 +37,7 @@ export class SourceCollector {
   ): Promise<SourceMember[]> {
     this.abort.check(ctx.signal);
     const resolved: ArchiveRequest = await this.requests.resolve(ctx, requested);
-
     const base: string = path.basename(path.resolve(requested));
-
     const member: SourceMember = {
       full: resolved.target.full,
       name: base,

@@ -34,7 +34,6 @@ it('opens and collects path input streams through the sandbox', async (): Promis
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha');
     const stack = makeTextStack(fixture.runtime, fixture.sandbox);
-
     const collected = await new CollectingTextInputReader(stack.opener, stack.reader).read(
       stack.ctx,
       ['a.txt'],
@@ -47,9 +46,7 @@ it('opens and collects path input streams through the sandbox', async (): Promis
 it('opens stdin when no paths are supplied and decodes line input', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     const stack = makeTextStack(fixture.runtime, fixture.sandbox);
-
     const stdin = stack.reader.singleChunk(Buffer.from('one\ntwo'));
-
     const opened = await new LineStreamTextInputReader(stack.opener, stack.reader).readLines(
       stack.ctx,
       [],

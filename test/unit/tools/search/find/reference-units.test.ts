@@ -8,7 +8,6 @@ import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 it('propagates unexpected identity lookup failures through references', async (): Promise<void> => {
   await findSupport.withFixture(async (fixture): Promise<void> => {
     const references = findReferenceSupport.resolverFor(fixture);
-
     const patterns = new BuildFindPatterns().build({});
     await expect(references.resolve(
       fixture.ctx,
@@ -28,9 +27,7 @@ it('propagates unexpected identity lookup failures through references', async ()
 it('falls back to HOME and runtime homedir for trash paths', async (): Promise<void> => {
   await findSupport.withFixture((fixture): void => {
     const resolver = new XdgHomeTrash(fixture.runtime);
-
     const home = path.join(path.dirname(fixture.root), 'home');
-
     const expected = path.join(
       home,
       '.local',
@@ -45,7 +42,6 @@ it('falls back to HOME and runtime homedir for trash paths', async (): Promise<v
   });
   await findSupport.withFixture((fixture): void => {
     const resolver = new XdgHomeTrash(fixture.runtime);
-
     const trashPath = path.join(
       fixture.runtime.homedir(),
       '.local',

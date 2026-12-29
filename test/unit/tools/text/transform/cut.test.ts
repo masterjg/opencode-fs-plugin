@@ -127,7 +127,6 @@ it('cuts fields from files and characters or bytes from stdin', async (): Promis
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     await fixture.write('data.tsv', 'a\tb\tc');
     const tool = new CutTool();
-
     const fileResult = await textToolSupport.invoke(tool, fixture, {
       fields: '1,3',
       paths: ['data.tsv'],

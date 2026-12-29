@@ -22,7 +22,6 @@ export class BinaryAwareResultRenderer {
 
   public render(result: Ro<ToolResult>): RenderedResult {
     const metadata: Record<string, unknown> = this.metadataFor(result);
-
     const stderr: string | undefined = result.stderr;
     if (typeof stderr !== 'undefined' && stderr.length > CollectionSizes.empty) {
       metadata.stderr = stderr;

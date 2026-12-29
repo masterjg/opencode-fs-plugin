@@ -48,7 +48,6 @@ const readWithLocation = async (): Promise<{
   readonly rules: PermissionRules;
 }> => {
   const calls: string[] = [];
-
   const sources = {
     agent: {
       get: async (input: unknown): Promise<PermissionInfoSnapshot> => {
@@ -66,7 +65,6 @@ const readWithLocation = async (): Promise<{
       },
     },
   };
-
   const rules: PermissionRules = await new HostPermissionRulesReader(sources).read(CONTEXT);
   return { calls, rules };
 };
@@ -77,7 +75,6 @@ const readWithoutLocation = async (): Promise<{
   readonly rules: PermissionRules;
 }> => {
   const inputs: AgentInfoQuery[] = [];
-
   const agent = {
     get: async (input: AgentInfoQuery): Promise<PermissionInfoSnapshot> => {
       await Promise.resolve();
@@ -85,9 +82,7 @@ const readWithoutLocation = async (): Promise<{
       return { data: null, permissions: SESSION_RULES };
     },
   };
-
   const rules: PermissionRules = await new HostPermissionRulesReader({ agent }).read(CONTEXT);
-
   const empty: PermissionRules = await new HostPermissionRulesReader({}).read(CONTEXT);
   return {
     empty,
@@ -120,22 +115,17 @@ const readMalformed = async (): Promise<{
     agent: null,
     session: malformedSession(),
   };
-
   const nullResult = {
     get: async (): Promise<null> => {
       await Promise.resolve();
       return null;
     },
   };
-
   const rejecting = {
     get: async (): Promise<never> => await Promise.reject(new Error('unavailable')),
   };
-
   const malformedRules: PermissionRules = await new HostPermissionRulesReader(malformed).read(CONTEXT);
-
   const nullRules: PermissionRules = await new HostPermissionRulesReader({ agent: nullResult }).read(CONTEXT);
-
   const rejectedRules: PermissionRules = await new HostPermissionRulesReader({ session: rejecting }).read(CONTEXT);
   return {
     malformedRules,

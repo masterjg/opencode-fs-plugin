@@ -68,9 +68,7 @@ export class PlannedExtractionRunner {
       ctx.runtime,
       new ErrnoErrorNormalizer(),
     );
-
     const codec: PosixFileModeCodec = new PosixFileModeCodec(ctx.runtime);
-
     const directories: TPlan[] = this.directories.select(planned);
     await ctx.tasks.eachSequential(directories, async (plan: TPlan): Promise<void> => {
       this.abort.check(ctx.signal);

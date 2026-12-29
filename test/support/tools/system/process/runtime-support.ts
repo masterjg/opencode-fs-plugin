@@ -169,7 +169,6 @@ const makeOverrides = function makeOverrides(
     target,
     encoding,
   );
-
   const stat = async (target: string): Promise<unknown> => {
     const pid: number | undefined = parseProcPid(target);
     if (typeof pid === 'undefined') {

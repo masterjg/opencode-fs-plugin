@@ -32,7 +32,6 @@ it('propagates output permission denials unchanged', async (): Promise<void> => 
       assert: async (): Promise<void> => await Promise.reject(denied),
     });
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
-
     const failure = await call.error({ output: 'denied.txt', url: URL_TEXT });
     expect(failure).toBe(denied);
     expect(await fixture.runtime.fs.readdir(fixture.root)).toEqual([]);
@@ -50,7 +49,6 @@ it('cleans temporary files when downloaded bodies exceed maxBytes', async (): Pr
   const chunks = [Buffer.from('123456')];
   await curlSystemSupport.withFetch([curlFetchSupport.stream(chunks)], async (fixture): Promise<void> => {
     const directory: string = await fixture.mkdir('out');
-
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
     await call.fail({
       maxBytes: MAX_DOWNLOAD_BYTES,
@@ -65,9 +63,7 @@ it('cleans temporary files when response streams fail during downloads', async (
   const broken = curlFetchSupport.failingStream(new Error('download broke'));
   await curlSystemSupport.withFetch([broken], async (fixture): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
-
     const directory: string = await fixture.mkdir('out');
-
     const failure = await call.error({ output: 'out/file.txt', url: URL_TEXT });
     expect(failure).toMatchObject({ code: 'io' });
     expect(failure.message).toContain('download broke');

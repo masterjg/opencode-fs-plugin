@@ -68,7 +68,6 @@ export class EntryPlanner {
     root: string,
   ): Promise<PlannedZipEntry[]> {
     const planned: PlannedZipEntry[] = [];
-
     const state: Ro<ZipPlanContext> = {
       ctx,
       input,
@@ -135,7 +134,6 @@ export class EntryPlanner {
       return NO_VALUE;
     }
     const kind: ArchiveEntryKind = this.entryKind(entry);
-
     const target: ResolvedTarget = await this.targets.plan(
       plan.ctx,
       plan.root,

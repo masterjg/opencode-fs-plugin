@@ -41,7 +41,6 @@ export class ValidatedCommandEnvVarsResolver {
       return {};
     }
     const source: Record<string, unknown> = ValidatedCommandEnvVarsResolver.assertMap(raw, label);
-
     const entries: [string, string][] = Object.entries(source).map(
       ([name, value]: readonly [string, unknown]): [string, string] => [name, this.entryValue(
         name,

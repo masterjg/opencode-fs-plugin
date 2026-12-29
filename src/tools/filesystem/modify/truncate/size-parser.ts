@@ -23,13 +23,9 @@ export class SizeParser {
       return referenceSize;
     }
     const first: string = size.slice(SequenceIndexes.first, SequenceIndexes.next);
-
     const signed: boolean = first === '+' || first === '-';
-
     const sign: number = first === '-' ? NEGATIVE_SIGN : POSITIVE_SIGN;
-
     const magnitude: number = this.text.parseSize(signed ? size.slice(SequenceIndexes.next) : size);
-
     const delta: number = sign * magnitude;
     return signed ? current + delta : magnitude;
   }

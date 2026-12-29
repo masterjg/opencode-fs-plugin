@@ -39,7 +39,6 @@ export class Formatter {
 
   public shouldNumber(text: string, input: Ro<CatInput>): boolean {
     const number: boolean = input.number ?? false;
-
     const nonBlank: boolean = input.numberNonBlank ?? false;
     if (!number && !nonBlank) {
       return false;

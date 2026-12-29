@@ -39,12 +39,10 @@ export class XdgHomeTrash {
 
   public resolve(): TrashPaths {
     const environment: Readonly<Record<string, string | undefined>> = this.runtime.env;
-
     const dataHome: string = environment.XDG_DATA_HOME ?? path.join(
       environment.HOME ?? this.runtime.homedir(),
       ...this.segments,
     );
-
     const root: string = path.join(dataHome, this.rootName);
     return {
       files: path.join(root, 'files'),
@@ -66,7 +64,6 @@ export class XdgHomeTrash {
       path.basename(target.full),
       SequenceIndexes.first,
     );
-
     const infoPath: string = path.join(directories.info, `${name}.trashinfo`);
     await this.writeInfo(infoPath, target.full);
     await this.rename(
@@ -83,7 +80,6 @@ export class XdgHomeTrash {
     requested: readonly string[],
   ): Promise<TrashBatch> {
     const directories: TrashPaths = await this.prepare(ctx);
-
     const trashed: string[] = [];
     await ctx.tasks.eachSequential(requested, async (
       requestedPath: string,
@@ -99,7 +95,6 @@ export class XdgHomeTrash {
 
   private async availableName(dir: string, base: string, suffix: number): Promise<string> {
     const candidate: string = suffix === SequenceIndexes.first ? base : `${base}.${String(suffix)}`;
-
     const exists: boolean = await this.runtime.fs.lstat(path.join(dir, candidate))
       .then((): boolean => true, (): boolean => false);
     if (!exists) {
@@ -155,7 +150,6 @@ export class XdgHomeTrash {
 
   private async writeInfo(infoPath: string, full: string): Promise<void> {
     const deleted: string = new Date(this.runtime.now()).toISOString();
-
     const body: string = `[Trash Info]\nPath=${encodeURIComponent(full)}\nDeletionDate=${deleted}\n`;
     try {
       await this.runtime.fs.writeFile(

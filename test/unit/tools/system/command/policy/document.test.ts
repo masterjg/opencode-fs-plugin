@@ -102,7 +102,6 @@ it('exposes hard-deny waiver classes and probes bare names', (): void => {
 
 it('validates policy document structure', (): void => {
   const guard = new IsPolicyDocument();
-
   const valid: unknown = commandFixtures.policyDocument();
   expect(guard.isPolicyDocument(valid)).toBe(true);
   expect(guard.isPolicyDocument(null)).toBe(false);

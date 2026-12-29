@@ -17,14 +17,11 @@ export class Handler extends PathChangeToolHandler<TouchInput> implements ToolHa
       errors: new ErrnoErrorNormalizer(),
       runtime: ctx.runtime,
     });
-
     const resolver: TouchTimeParser = new TouchTimeParser(
       ctx.runtime,
       metadata,
     );
-
     const times: TouchTimes = await resolver.resolve(ctx, input);
-
     const applier: TouchOperator = new TouchOperator(ctx.runtime);
     return await this.executeChanges(
       ctx,

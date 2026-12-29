@@ -66,19 +66,14 @@ const withWalkerEntries = async (
     await fixture.write('file.txt', 'x');
     await fixture.mkdir('dir');
     const fileStats: Stats = await fixture.runtime.fs.lstat(path.join(fixture.root, 'file.txt'));
-
     const dirStats: Stats = await fixture.runtime.fs.lstat(path.join(fixture.root, 'dir'));
-
     const otherStats: Stats = await fixture.runtime.fs.lstat('/proc/version');
-
     const entries: WalkEntry[] = walkEntries([
       ['dir', dirStats],
       ['file.txt', fileStats],
       ['other', otherStats],
     ]);
-
     const walker = makeWalker(entries);
-
     const numbers = new NumericStatConverter();
     await run({
       dirStats,
@@ -100,16 +95,12 @@ it('computes usage with hard-link deduplication', async (): Promise<void> => {
       path.join(fixture.root, 'hard.txt'),
     );
     const hard = await fixture.runtime.fs.lstat(path.join(fixture.root, 'file.txt'));
-
     const single = await fixture.runtime.fs.lstat(path.join(fixture.root, 'single.txt'));
-
     const dir = await fixture.runtime.fs.stat(fixture.root);
-
     const walker = new DuWalker(
       { walkAll: async (): Promise<readonly WalkEntry[]> => await Promise.resolve([]) },
       new NumericStatConverter(),
     );
-
     const seen: Set<string> = new Set();
     expect(walker.usage(dir, seen)).toBe(dir.blocks * BLOCK_BYTES);
     expect(walker.usage(single, seen)).toBe(single.blocks * BLOCK_BYTES);
@@ -128,7 +119,6 @@ it('walks entries with device filtering and directory selection', async (): Prom
       summarize: false,
       total: false,
     };
-
     const result = await walk(data, options);
     expect(result.local.map((entry: DuEntry): string => entry.path)).toEqual(['dir']);
     expect(result.total).toBe(
@@ -147,7 +137,6 @@ it('reports all rows across devices when all is enabled', async (): Promise<void
       summarize: false,
       total: false,
     };
-
     const walked = await walk(data, options);
     expect(walked.local).toHaveLength(WALK_ENTRY_COUNT);
     expect(walked.total).toBe(

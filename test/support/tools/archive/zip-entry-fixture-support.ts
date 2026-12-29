@@ -23,7 +23,6 @@ const createEntry = async (
   await fixture.write('a.txt', 'alpha\n');
   await fixture.invoke(new ZipTool(), { archive: 'a.zip', paths: ['a.txt'] });
   const zip: ZipContents = await new BufferZipOpener().open(await fixture.readBytes('a.zip'));
-
   const stored: Ro<yauzl.Entry> | undefined = zip.entries.at(SequenceIndexes.first);
   if (typeof stored === 'undefined') {
     throw new Error('missing zip entry');

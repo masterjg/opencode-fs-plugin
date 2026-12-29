@@ -30,7 +30,6 @@ export class ArchiveCreator {
       archive: input.archive,
       mode: 'create',
     });
-
     const paths: readonly string[] = input.paths ?? [];
     if (paths.length === CollectionSizes.empty) {
       return await this.streams.create(

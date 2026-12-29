@@ -35,19 +35,15 @@ export class ParseFindReference {
     const newer: number | undefined = typeof input.newer === 'undefined'
       ? patterns.newer
       : await this.mtimeOf(ctx, input.newer);
-
     const newerXY: FindNewerXY | undefined = typeof input.newerXY === 'undefined'
       ? patterns.newerXY
       : await this.parseNewerXY(ctx, input.newerXY);
-
     const samefile = await this.samefileFor(
       ctx,
       input.samefile,
       patterns.samefile,
     );
-
     const gid: number | null | undefined = input.gid ?? await this.resolveId(input.group, 'group');
-
     const uid: number | null | undefined = input.uid ?? await this.resolveId(input.user, 'user');
     return {
       ...patterns,
@@ -85,17 +81,13 @@ export class ParseFindReference {
       throw new FsError(NEWER_XY_ERROR, 'invalid');
     }
     const groups: Record<string, string> = this.dependencies.regexGroups.match(match);
-
     const xLetter: FindTimeLetter = this.letter(groups, 'x');
-
     const yLetter: FindTimeLetter = this.letter(groups, 'y');
-
     const reference: string = this.dependencies.regexGroups.text(
       groups,
       'reference',
       '',
     );
-
     const stats: Stats = await this.referenceStats(ctx, reference);
     return {
       value: this.dependencies.times.timeValue(stats, yLetter),

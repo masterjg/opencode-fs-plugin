@@ -96,7 +96,6 @@ const rejectsTool = async function rejectsTool<I>(
     code,
     stdin,
   ] = args;
-
   const expected: string = typeof code === 'undefined' ? 'invalid' : code;
   await expect(toolInvoker.invoke(
     tool,

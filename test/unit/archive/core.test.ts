@@ -44,7 +44,6 @@ it('resolves archive kinds and filters names', (): void => {
   expect(kinds.resolve(REGULAR_FILE_TYPE)).toBe('file');
   expect(new SlashPathSeparatorNormalizer().name('a/b')).toBe('a/b');
   const selector = new NameFilterSelector();
-
   const all = [{ name: 'a' }, { name: 'b' }];
   expect(selector.select(all, NO_VALUE)).toEqual(all);
   expect(selector.select(all, ['b'])).toEqual([{ name: 'b' }]);
@@ -117,7 +116,6 @@ it('validates link targets and builds archive results', (): void => {
   expect(() => links.check('/abs')).toThrow('Blocked symlink target');
   expect(() => links.check('a/../b')).toThrow('Blocked symlink target');
   const builder = new WorkspaceArchiveResultBuilder();
-
   const listed = builder.build(
     'x.tar',
     ['a', 'b'],
@@ -130,7 +128,6 @@ it('validates link targets and builds archive results', (): void => {
 
 it('selects deepest final directory plans', (): void => {
   const selector = new DeepestDirectoryPlanSelector();
-
   const plans = [
     plan('/r/a/b', 'directory'),
     plan('/r/a', 'directory'),
@@ -168,7 +165,6 @@ it('rejects symlink collisions and nested entries', (): void => {
 
 it('checks plan permissions with ancestor boundaries', async (): Promise<void> => {
   const gate = new RecordingPermissionGate();
-
   const checker = new PlanPermissionChecker();
   await checker.check(gate, [
     plan('/r/dir', 'directory'),

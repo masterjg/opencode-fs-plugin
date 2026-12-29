@@ -16,7 +16,6 @@ const DEVICE_ID_OFFSET = 1;
 it('evaluates age windows and time fields deterministically', async (): Promise<void> => {
   await findSupport.withAlphaStats((stats): void => {
     const clockOffset: number = CLOCK_OFFSET_DAYS * DAY_MS;
-
     const time = new MatchFindTime((): number => stats.mtimeMs + clockOffset);
     expect(time.matchesAge(stats, {})).toBe(true);
     expect(time.matchesAge(stats, { mtime: '2' })).toBe(true);

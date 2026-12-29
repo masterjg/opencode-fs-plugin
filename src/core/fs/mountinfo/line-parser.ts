@@ -22,7 +22,6 @@ export class LineParser {
 
   public parse(line: string): MountInfo {
     const fields: string[] = line.split(' ');
-
     const separator: number = fields.indexOf('-');
     return {
       fsType: String(fields[separator + FS_TYPE_FIELD_OFFSET]),

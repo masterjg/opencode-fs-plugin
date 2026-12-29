@@ -66,7 +66,6 @@ const assertRules = async (
   sessionCalls: Ro<RecordingValues>,
 ): Promise<void> => {
   const harness = new RegistrationFactoryHarness(fixture.runtime);
-
   const context = pluginSupport.setupContext({
     agent: agentSource(agentCalls),
     location: {
@@ -75,9 +74,7 @@ const assertRules = async (
     },
     session: sessionSource(sessionCalls),
   });
-
   const registration = await harness.create(context, fixture.sandbox);
-
   const gate = registration.permissionGates.gateFor(identity, 'fs_demo');
   expect(await gate.rules()).toEqual([allowRule, denyRule]);
   expect(agentCalls.values).toEqual([{
@@ -93,7 +90,6 @@ const gatedRegistration = async (
   sandbox: Ro<Sandbox>,
 ): Promise<PermissionGate> => {
   const context = pluginSupport.setupContext({ permission: harness.permission() });
-
   const registration = await harness.create(context, sandbox);
   return registration.permissionGates.gateFor(identity, 'fs_demo');
 };
@@ -101,7 +97,6 @@ const gatedRegistration = async (
 it('reads rules from provided agent and session sources', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     const agentCalls = new RecordingValues();
-
     const sessionCalls = new RecordingValues();
     await assertRules(
       fixture,
@@ -114,7 +109,6 @@ it('reads rules from provided agent and session sources', async (): Promise<void
 it('authorizes entries through host permission asserts and sandbox resources', async (): Promise<void> => {
   await registrationSupport.withRegistration(async (fixture, harness): Promise<void> => {
     const gate = await gatedRegistration(harness, fixture.sandbox);
-
     const target = await fixture.sandbox.resolveForCreate('nested/file');
     await gate.assert([{ boundary: target.full, target }]);
     expect(harness.permissionRequests).toEqual([{
@@ -131,7 +125,6 @@ it('authorizes entries through host permission asserts and sandbox resources', a
 it('authorizes outside entries via external directory permission requests', async (): Promise<void> => {
   await sandboxSupport.withSandboxOutside(async (fixture): Promise<void> => {
     const harness = new RegistrationFactoryHarness(fixture.runtime);
-
     const gate = await gatedRegistration(harness, fixture.sandbox);
     await fixture.link('outside-link', fixture.outsideFile);
     const outside = await fixture.sandbox.resolveFollow('outside-link');

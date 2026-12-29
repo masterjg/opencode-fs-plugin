@@ -96,15 +96,12 @@ it('formats every ls time style', (): void => {
 
 it('formats owner columns and block sizes', async (): Promise<void> => {
   const numbers = new NumericStatConverter();
-
   const text = new UnicodeTextUtilities(new NamedRegexGroups());
-
   const owner = new LsOwnerFormatter(
     IDENTITY,
     numbers,
     text,
   );
-
   const stats = {
     blocks: FIXTURE_BLOCK_COUNT,
     gid: UNMAPPED_OWNER_ID,

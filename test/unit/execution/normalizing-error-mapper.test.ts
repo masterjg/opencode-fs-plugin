@@ -5,7 +5,6 @@ import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mappe
 
 it('maps unknown failures through the injected normalizer', (): void => {
   const mapper = new NormalizingErrorMapper(new ErrnoErrorNormalizer());
-
   const errno: FsError = mapper.map(Object.assign(new Error('gone'), { code: 'ENOENT' }));
   expect(errno).toBeInstanceOf(FsError);
   expect(errno.code).toBe('not-found');

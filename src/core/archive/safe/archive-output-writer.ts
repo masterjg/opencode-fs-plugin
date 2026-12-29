@@ -40,7 +40,6 @@ export class ArchiveOutputWriter {
     mode: number,
   ): Promise<void> {
     const writer: OutputWriter = this.createWriter(ctx.runtime);
-
     const permissions: number = new PosixFileModeCodec(ctx.runtime).safeMode(mode);
     await writer.write(full, data, {
       finalMode: permissions,
@@ -51,11 +50,8 @@ export class ArchiveOutputWriter {
 
   private createWriter(runtime: Ro<Runtime>): OutputWriter {
     const calls = new ErrorMappingFsCallRunner(this.errors);
-
     const signalChecker = new FsAbortSignalChecker();
-
     const chunks = new ShortWriteDetectingChunkWriter({ calls });
-
     const completeWriter = new RecursiveCompleteBufferWriter({
       chunks,
       signalChecker,

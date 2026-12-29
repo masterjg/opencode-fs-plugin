@@ -34,7 +34,6 @@ export class Formatter {
   /** Creates a formatter backed by the runtime. */
   public constructor(runtime: Ro<Runtime>) {
     const codec: PosixFileModeCodec = new PosixFileModeCodec(runtime);
-
     const text: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
     this.modeFormatter = new StatModeStringFormatter(codec, this.numbers);
     this.owner = new LsOwnerFormatter(

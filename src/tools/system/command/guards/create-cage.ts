@@ -42,13 +42,10 @@ export class CreateCage implements CageFactory {
 
   public async create(plan: Ro<CagedPlan>): Promise<CagedCage> {
     const api = await this.collaborators.loader.load();
-
     const presetJson: unknown = api.policy.preset('agent_workspace', { workspace: plan.ctx.sandbox.root }).toJSON();
-
     const doc: ProcagePolicyDocument = this.collaborators.policyBuilder.build(plan.input, presetJson);
     try {
       const base: ProcagePolicy = api.policy.fromJSON(doc);
-
       const policy: ProcagePolicy = typeof plan.input.network === 'undefined'
         ? base
         : base.withProxy([]);

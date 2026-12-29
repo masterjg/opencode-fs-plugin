@@ -64,7 +64,6 @@ it('builds a policy with exec, command, write, and external roots', (): void => 
     externalRoots: ['/ext'],
     tempDir: '/tmp/temp',
   });
-
   const doc = new BuildPolicy().build(input, commandFixtures.policyDocument());
   expect(doc.net).toBe('none');
   expect(doc.waive).toContain('secrets');
@@ -86,7 +85,6 @@ it('builds cage options without networking', (): void => {
 
 it('builds cage options with a path decider and shared timeout', (): void => {
   const decidePath = async (): Promise<boolean> => await Promise.resolve(true);
-
   const pathOnly = new CageOptionsFor().build(commandFixtures.cagedInput({
     pathDecider: decidePath,
   }));
@@ -95,7 +93,6 @@ it('builds cage options with a path decider and shared timeout', (): void => {
   expect(pathOnly.decide).toBeUndefined();
   expect(pathOnly.decideLocal).toBeUndefined();
   const network = async (): Promise<boolean> => await Promise.resolve(true);
-
   const both = new CageOptionsFor().build(commandFixtures.cagedInput({
     network,
     pathDecider: decidePath,
@@ -107,7 +104,6 @@ it('builds cage options with a path decider and shared timeout', (): void => {
 
 it('builds cage options with proxied networking and allow-all roots', (): void => {
   const decide = async (): Promise<boolean> => await Promise.resolve(true);
-
   const networked = new CageOptionsFor().build(commandFixtures.cagedInput({
     externalRoots: ['/'],
     network: decide,

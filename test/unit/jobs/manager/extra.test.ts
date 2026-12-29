@@ -17,7 +17,6 @@ const EXPECTED_JOB_COUNT = 2;
 it('removes completed jobs and status files after the cleanup TTL', async (): Promise<void> => {
   await jobSupport.withManager({ ttlMs: CLEANUP_TTL_MS }, async (fixture): Promise<void> => {
     const settled = await jobSupport.settle(fixture.manager, 'stat');
-
     const statusPath: string = path.join(fixture.dir, `${settled.status.id}.json`);
     await expect(fixture.runtime.fs.access(statusPath)).resolves.toBeUndefined();
     await jobSupport.sleep(fixture.runtime, CLEANUP_SLEEP_MS);
@@ -56,7 +55,6 @@ it('cancels jobs that resolve after abort without storing results', async (): Pr
 it('lists multiple local jobs with stable snapshots', async (): Promise<void> => {
   await jobSupport.withManager({}, async (fixture): Promise<void> => {
     const first = await fixture.manager.start('cp', jobSupport.immediate());
-
     const second = await fixture.manager.start('stat', jobSupport.immediate());
     expect(fixture.manager.list()).toHaveLength(EXPECTED_JOB_COUNT);
     expect(fixture.manager.status(first.id).tool).toBe('cp');

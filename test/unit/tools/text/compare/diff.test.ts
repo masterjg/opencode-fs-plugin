@@ -14,7 +14,6 @@ it('compares equal and normalized files and reports permissions', async (): Prom
     await fixture.write('b.txt', 'a b\n');
     await fixture.write('same.txt', 'same');
     const tool = new DiffTool();
-
     const equal = await textToolSupport.run(
       tool,
       ctx,
@@ -39,7 +38,6 @@ it('reports differing files and unified patches', async (): Promise<void> => {
     await fixture.write('a.txt', 'a\n');
     await fixture.write('b.txt', 'b\n');
     const tool = new DiffTool();
-
     const patch = await textToolSupport.run(tool, ctx, {
       left: 'a.txt',
       right: 'b.txt',
@@ -62,7 +60,6 @@ it('preserves original lines and newlines when ignoring case or whitespace', asy
     await fixture.write('a.txt', 'a b\nCase\n');
     await fixture.write('b.txt', 'a  b\ncase\n');
     const tool = new DiffTool();
-
     const whitespace = textToolSupport.text(await textToolSupport.run(tool, ctx, {
       ignoreWhitespace: true,
       left: 'a.txt',
@@ -102,7 +99,6 @@ it('reports binary files and brief differences', async (): Promise<void> => {
     await fixture.write('a.txt', 'a\n');
     await fixture.write('b.txt', 'b\n');
     const tool = new DiffTool();
-
     const binary = await textToolSupport.run(tool, ctx, {
       left: 'bin1.bin',
       right: 'bin2.bin',

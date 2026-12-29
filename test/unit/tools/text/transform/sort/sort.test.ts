@@ -75,7 +75,6 @@ it('deduplicates normalized equal keys when unique is enabled', async (): Promis
       { ignoreCase: true, unique: true },
       textToolSupport.stdin('Foo\nfoo\nBar\n'),
     );
-
     const lines = textToolSupport.text(cased).trimEnd()
       .split('\n');
     expect(lines).toHaveLength(UNIQUE_CASE_LINE_COUNT);

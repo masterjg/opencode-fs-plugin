@@ -74,7 +74,6 @@ export class RuntimeFileMetadataReader implements FileMetadataReader {
   ): Promise<{ readonly dev: number; readonly ino: number } | undefined> {
     try {
       const followed = await sandbox.resolveFollow(requested);
-
       const stats: Stats = await sandbox.stat(followed.full, requested);
       return {
         dev: stats.dev,

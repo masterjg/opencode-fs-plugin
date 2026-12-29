@@ -59,7 +59,6 @@ export class PermissionGate implements BasePermissionGate {
     const external: readonly Ro<PermissionEntry>[] = entries.filter(
       (entry: Ro<PermissionEntry>): boolean => entry.target.outside,
     );
-
     const boundaries: ReadonlyMap<string, readonly string[]> = await this.collectBoundaries(
       external,
       SequenceIndexes.first,
@@ -124,13 +123,9 @@ export class PermissionGate implements BasePermissionGate {
       return boundaries;
     }
     const dir: string = path.resolve(entry.boundary);
-
     const saves: readonly string[] = boundaries.get(dir) ?? [];
-
     const repoRoot: string = await this.services.projectRootLocator.find(dir);
-
     const nextSaves: readonly string[] = saves.includes(repoRoot) ? saves : [...saves, repoRoot];
-
     const next: Map<string, readonly string[]> = new Map<string, readonly string[]>(boundaries);
     next.set(dir, nextSaves);
     return await this.collectBoundaries(
@@ -153,7 +148,6 @@ export class PermissionGate implements BasePermissionGate {
     save: readonly string[],
   ): Promise<void> {
     const caller: PermissionCaller = this.base();
-
     const input: PermissionAssertInput = {
       action,
       agent: caller.agent,

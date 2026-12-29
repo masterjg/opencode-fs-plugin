@@ -63,9 +63,7 @@ export class Comparator {
     input: Ro<SortInput>,
   ): string {
     const fields: string[] = this.splitFields(value, input.separator);
-
     const endField: number = spec.endField ?? fields.length;
-
     const text: string = fields
       .slice(spec.startField - FIELD_INDEX_OFFSET, endField)
       .join(input.separator ?? this.fieldJoiner);

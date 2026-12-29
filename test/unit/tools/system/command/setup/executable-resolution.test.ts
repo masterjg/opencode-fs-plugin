@@ -16,15 +16,12 @@ const PROBE_RUN_NUMBER = 0;
 it('probes executable candidates until a regular file is found', async (): Promise<void> => {
   await contextFixture.withContext(async ({ runtime }): Promise<void> => {
     const directory = await runtime.createTempRoot('fs-command-bin-');
-
     const emptyDirectory = await runtime.createTempRoot('fs-command-empty-');
-
     const target = path.join(directory, 'tool');
     await runtime.fs.mkdir(path.join(emptyDirectory, 'tool'));
     await runtime.fs.writeFile(target, '');
     await runtime.fs.chmod(target, EXEC_MODE);
     const probe = new ProbeExecutable(runtime);
-
     const found = await probe.probe(
       'tool',
       [emptyDirectory, directory],
@@ -40,7 +37,6 @@ it('probes executable candidates until a regular file is found', async (): Promi
 it('rejects missing executables and empty probe directories', async (): Promise<void> => {
   await contextFixture.withContext(async ({ runtime }): Promise<void> => {
     const directory = await runtime.createTempRoot('fs-command-missing-');
-
     const probe = new ProbeExecutable(runtime);
     await expect(probe.probe(
       'missing',
@@ -68,9 +64,7 @@ const writeExecutable = async (
 it('resolves executables through command paths without PATH', async (): Promise<void> => {
   await contextFixture.withContext(async (parts): Promise<void> => {
     const directory = await parts.runtime.createTempRoot('fs-command-bin-');
-
     const target = await writeExecutable(directory, parts.runtime);
-
     const resolver = new ResolveExecutable(parts.runtime, new ProbeExecutable(parts.runtime));
     expect(await resolver.resolve('tool', [directory])).toMatchObject({ path: target });
     await expect(resolver.resolve('tool')).rejects.toMatchObject({ code: 'not-found' });
@@ -79,7 +73,6 @@ it('resolves executables through command paths without PATH', async (): Promise<
 
 it('resolves executables through PATH entries and skips empties', async (): Promise<void> => {
   const binDir = path.dirname(process.execPath);
-
   const command = path.basename(process.execPath);
   await contextFixture.withContext(async ({ runtime }): Promise<void> => {
     const resolver = new ResolveExecutable(runtime, new ProbeExecutable(runtime));
@@ -90,7 +83,6 @@ it('resolves executables through PATH entries and skips empties', async (): Prom
 it('resolves and authorizes valid command directories', async (): Promise<void> => {
   await contextFixture.withContext(async (parts): Promise<void> => {
     const resolver = new ResolveWorkingDirectory(new IsAborted());
-
     const target = await resolver.resolve(parts.ctx, { command: 'tool' });
     expect(target.full).toBe(await parts.runtime.fs.realpath(parts.root));
     expect(parts.gate.requests).toHaveLength(CollectionSizes.single);

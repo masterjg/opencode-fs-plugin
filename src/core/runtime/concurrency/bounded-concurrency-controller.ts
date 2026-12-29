@@ -43,9 +43,7 @@ export class BoundedConcurrencyController implements ConcurrencyController {
       mapper,
       signal,
     } = request;
-
     const iterator: Iterator<T> = items[Symbol.iterator]();
-
     const results: R[] = new Array<R>(items.length);
     let nextIndex: number = SequenceIndexes.first;
     const worker = async (): Promise<void> => {
@@ -61,9 +59,7 @@ export class BoundedConcurrencyController implements ConcurrencyController {
       results[index] = await mapper(next.value, index);
       await worker();
     };
-
     const count: number = Math.min(this.limit, items.length);
-
     const workers: Promise<void>[] = [];
     for (let index: number = SequenceIndexes.first; index < count; index += SequenceIndexes.next) {
       workers.push(worker());

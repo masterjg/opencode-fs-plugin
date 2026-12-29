@@ -17,7 +17,6 @@ export class ProcessReader extends RuntimeService {
 
   public async read(pid: number): Promise<ProcessInfo | undefined> {
     const base: string = `/proc/${String(pid)}`;
-
     const [statText, cmdline, stats]: [
       string | undefined,
       Buffer | undefined,

@@ -47,7 +47,6 @@ export class PathResolver {
     const target = flags.dereference
       ? await ctx.sandbox.resolveFollow(requested)
       : await ctx.sandbox.resolveExisting(requested);
-
     const stats: Stats = flags.dereference
       ? await ctx.sandbox.stat(target.full, requested)
       : await ctx.sandbox.lstat(target.full, requested);
@@ -55,7 +54,6 @@ export class PathResolver {
       throw new FsError(`"${requested}" is a directory; recursive is required.`, 'not-file');
     }
     const isSymlink: boolean = !flags.dereference && stats.isSymbolicLink();
-
     const referent = isSymlink
       ? await this.dependencies.metadata.symlinkReferent(ctx.sandbox, requested)
       : NO_VALUE;

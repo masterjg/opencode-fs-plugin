@@ -41,7 +41,6 @@ it('exposes pipe tool metadata and runs an empty stage list', async (): Promise<
 it('writes final pipe output through the sandbox', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx, permission }): Promise<void> => {
     const target = await ctx.sandbox.resolveForWrite('out.txt');
-
     const result = await HANDLER.execute(ctx, {
       input: 'abc',
       output: 'out.txt',
@@ -82,7 +81,6 @@ it('appends final pipe output and propagates permission checks', async (): Promi
 it('runs default registry tools through a pipe', async (): Promise<void> => {
   await processContextSupport.withContext(async ({ ctx }): Promise<void> => {
     const handler = new PipeHandler();
-
     const result = await handler.execute(ctx, {
       input: 'abc\n',
       stages: [{ tool: 'rev' }],

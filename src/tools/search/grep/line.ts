@@ -34,9 +34,7 @@ export class Line {
   /** Renders a match or context row with optional prefix and line number. */
   public contextLine(index: number, current: number): string {
     const separator: string = current === index ? this.matchSeparator : this.contextSeparator;
-
     const prefix: string = this.options.showName ? `${this.name}${separator}` : '';
-
     const numberPrefix: string = this.options.input.lineNumbers ?? false
       ? `${String(current + SequenceIndexes.next)}${separator}`
       : '';
@@ -46,9 +44,7 @@ export class Line {
   /** Emits every matching substring of one row for only-matching output. */
   public emitMatches(row: string, index: number): string[] {
     const lines: string[] = [];
-
     const namePrefix: string = this.options.showName ? `${this.name}${this.matchSeparator}` : '';
-
     const numberPrefix: string = this.options.input.lineNumbers ?? false
       ? `${String(index + SequenceIndexes.next)}${this.matchSeparator}`
       : '';

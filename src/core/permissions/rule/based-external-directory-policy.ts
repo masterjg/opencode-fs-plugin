@@ -67,7 +67,6 @@ export class BasedExternalDirectoryPolicy {
       (target: string, rule: Ro<PermissionRule>): boolean => this.dependencies.invalidationChecker
         .invalidates(target, rule),
     );
-
     const minimal: readonly string[] = this.dependencies.minimalRootSelector.select(accepted);
     return await this.dependencies.existingRootFilter.filter(minimal, concurrency);
   }

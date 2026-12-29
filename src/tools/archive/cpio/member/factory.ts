@@ -61,7 +61,6 @@ export class Factory {
     io: Ro<IO>,
   ): Promise<ArchiveMember> {
     const data: Buffer = await this.inputs.read(input, io);
-
     const name: string = this.names.normalize(input.member ?? this.defaultMember);
     return {
       data,

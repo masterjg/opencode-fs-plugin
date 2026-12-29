@@ -15,7 +15,6 @@ export class StatusChecker {
 
   private static manualRedirect(input: Ro<CurlInput>, status: number): boolean {
     const follows: boolean = input.followRedirects ?? true;
-
     const isRedirect: boolean = status >= RedirectStatusRange.minimum && status < RedirectStatusRange.maximum;
     return !follows && isRedirect;
   }
@@ -34,13 +33,11 @@ export class StatusChecker {
       return;
     }
     const snippet: string = await this.readSnippet(response, errors);
-
     const base: string = [
       `HTTP ${String(response.status)}`,
       response.statusText,
       `for ${result.finalUrl}`,
     ].join(' ');
-
     const message: string = snippet.length > CollectionSizes.empty ? `${base}: ${snippet}` : base;
     throw new FsError(message, 'io');
   }

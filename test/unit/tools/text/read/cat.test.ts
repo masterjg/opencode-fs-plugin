@@ -94,7 +94,6 @@ it('concatenates raw files, stdin, and path aliases with permissions', async ():
     await fixture.write('a.txt', 'alpha');
     await fixture.write('b.txt', 'beta');
     const tool = new CatTool();
-
     const multiple = await textToolSupport.invoke(
       tool,
       fixture,
@@ -117,7 +116,6 @@ it('concatenates raw files, stdin, and path aliases with permissions', async ():
 it('reads cat stdin and formats selected lines', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     const tool = new CatTool();
-
     const raw = await textToolSupport.invoke(tool, fixture, {}, {
       stdin: textToolSupport.stdin(fixture, 'stdin'),
     });

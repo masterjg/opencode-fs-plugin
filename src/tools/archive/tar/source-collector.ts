@@ -36,14 +36,11 @@ export class SourceCollector {
     excludes,
   ): Promise<SourceMember[]> => {
     const collected: SourceMember[] = [];
-
     const filter: TarExcludeFilter = new TarExcludeFilter(excludes);
-
     const include = (entry: Ro<WalkEntry>, member: string): boolean => filter.include(
       entry,
       member,
     );
-
     const walker: ConcurrentArchiveMemberWalker = new ConcurrentArchiveMemberWalker(ctx.runtime);
     await ctx.tasks.eachSequential(requestedPaths, async (requested: string): Promise<void> => {
       this.abort.check(ctx.signal);
@@ -74,7 +71,6 @@ export class SourceCollector {
       include: request.include,
       signal: ctx.signal,
     };
-
     const children: SourceMember[] = await request.walker.walk(
       own.full,
       own.name,
@@ -91,9 +87,7 @@ export class SourceCollector {
     const source: string = this.nodePath.isAbsolute(request.requested)
       ? request.requested
       : this.nodePath.join(createBase, request.requested);
-
     const resolved = await ctx.sandbox.resolveExisting(source, { allowRoot: true });
-
     const stats: Stats = await ctx.sandbox.lstat(resolved.full, request.requested);
     return {
       full: resolved.full,

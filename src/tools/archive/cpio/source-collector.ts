@@ -59,7 +59,6 @@ export class SourceCollector {
       )];
     }
     const base: string = await SourceCollector.sourceBase(ctx, input.directory);
-
     const entries: ArchiveMember[] = [];
     await ctx.tasks.eachSequential(paths, async (requested: string): Promise<void> => {
       entries.push(...await this.collectPath(
@@ -77,9 +76,7 @@ export class SourceCollector {
     requested: string,
   ): Promise<CpioSourceEntry> {
     const source: string = path.resolve(base, requested);
-
     const request: ArchiveRequest = await this.requests.resolve(ctx, source);
-
     const stats: Stats = request.stats;
     await SourceCollector.assertPermission(ctx, request);
     const name: string = this.sourceNames.name(
@@ -88,7 +85,6 @@ export class SourceCollector {
       base,
       ctx.sandbox.root,
     );
-
     const entry: ArchiveMember = await this.members.buildPath(
       ctx,
       request.target.full,
@@ -131,7 +127,6 @@ export class SourceCollector {
     name: string,
   ): Promise<ArchiveMember[]> {
     const walker: ConcurrentArchiveMemberWalker = new ConcurrentArchiveMemberWalker(ctx.runtime);
-
     const children: SourceMember[] = await walker.walk(target.full, name, {
       concurrency: ctx.concurrency,
       signal: ctx.signal,

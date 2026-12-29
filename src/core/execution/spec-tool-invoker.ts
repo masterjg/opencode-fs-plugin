@@ -29,7 +29,6 @@ export class SpecToolInvoker implements ToolInvoker {
   ): Promise<RenderedResult> {
     try {
       const schema = this.dependencies.decorator.decorate(tool.schema);
-
       const parsed: never = this.dependencies.parser.parse<never>(
         schema,
         input,
@@ -85,7 +84,6 @@ export class SpecToolInvoker implements ToolInvoker {
       ),
       tool: tool.name,
     };
-
     const started: BackgroundResult = await this.dependencies.background.start(request);
     return started.rendered;
   }
@@ -103,11 +101,8 @@ export class SpecToolInvoker implements ToolInvoker {
       messageID: call.context.messageID,
       sessionID: call.context.sessionID,
     };
-
     const gates = this.dependencies.registration.permissionGates;
-
     const permissionFor = gates.gateFor.bind(gates, identity);
-
     const permission: PermissionGate = permissionFor(`fs_${tool.name}`);
     return {
       ...this.dependencies.registration,

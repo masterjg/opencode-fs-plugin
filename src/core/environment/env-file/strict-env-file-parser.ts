@@ -137,7 +137,6 @@ export class StrictEnvFileParser implements EnvFileParser {
 
   private static stripExport(at: Ro<LineReference>, body: string): string {
     const hasExportPrefix: boolean = body.startsWith(EXPORT_PREFIX);
-
     const hasExportBoundary: boolean = body.length === EXPORT_PREFIX_LENGTH
       || WHITESPACE.test(body.charAt(EXPORT_PREFIX_LENGTH));
     if (!hasExportPrefix || !hasExportBoundary) {
@@ -152,15 +151,12 @@ export class StrictEnvFileParser implements EnvFileParser {
 
   public parse(text: string, label: string): Readonly<Record<string, string>> {
     const entries: Map<string, string> = new Map<string, string>();
-
     const lines: Iterable<[number, string]> = text.split('\n').entries();
     for (const [index, raw] of lines) {
       const line: string = raw.endsWith('\r')
         ? raw.slice(SequenceIndexes.first, raw.length - SequenceIndexes.next)
         : raw;
-
       const at: LineReference = { label, line: index + SequenceIndexes.next };
-
       const parsed: [string, string] | undefined = this.parseLine(at, line);
       if (typeof parsed !== 'undefined') {
         entries.set(parsed[SequenceIndexes.first], parsed[SequenceIndexes.next]);
@@ -175,7 +171,6 @@ export class StrictEnvFileParser implements EnvFileParser {
       body,
       this.dependencies.nameValidator,
     );
-
     const value: string = StrictEnvFileParser.parseValue(at, raw);
     if (value.includes('\0')) {
       throw StrictEnvFileParser.invalidLine(at, `${name} must not contain NUL bytes.`);

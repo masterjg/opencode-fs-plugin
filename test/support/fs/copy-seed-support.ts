@@ -9,7 +9,6 @@ const fileWithStats = async (
   followLinks = false,
 ): Promise<{ readonly file: string; readonly stats: Stats }> => {
   const file: string = await fixture.write('file', 'x');
-
   const stats: Stats = followLinks
     ? await fixture.runtime.fs.stat(file)
     : await fixture.runtime.fs.lstat(file);

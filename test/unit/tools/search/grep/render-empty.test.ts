@@ -6,7 +6,6 @@ import { RenderGrepMatch } from '@/tools/search/grep/criteria/render-grep-match.
 
 it('renders empty grep results', (): void => {
   const results = new BufferResultFactory();
-
   const renderer = new RenderGrepMatch(results);
   expect(renderer.empty()).toEqual(results.text(
     '',

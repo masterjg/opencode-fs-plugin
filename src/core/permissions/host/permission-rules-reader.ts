@@ -77,9 +77,7 @@ export class PermissionRulesReader implements BasePermissionRulesReader {
         { sessionID: identity.sessionID },
       ),
     ]);
-
     const agent: InfoRecord | undefined = results[SequenceIndexes.first];
-
     const session: InfoRecord | undefined = results[SequenceIndexes.next];
     return [
       ...PermissionRulesReader.rulesOf(agent?.permissions),

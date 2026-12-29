@@ -18,7 +18,6 @@ it('reads empty and chunked content within the byte cap', async (): Promise<void
     'label',
   )).toEqual(Buffer.alloc(EMPTY_ENV_FILE_BYTES));
   const exact: Buffer = Buffer.alloc(MAX_ENV_FILE_BYTES, 'a');
-
   const data: Buffer = await reader.read(
     envFileReaderSupport.fakeReader(exact, MAX_ENV_FILE_BYTES),
     MAX_ENV_FILE_BYTES,
@@ -26,7 +25,6 @@ it('reads empty and chunked content within the byte cap', async (): Promise<void
   );
   expect(data.equals(exact)).toBe(true);
   const small: Buffer = Buffer.from('abc');
-
   const chunked: Buffer = await reader.read(
     envFileReaderSupport.fakeReader(small, CHUNK_SIZE_BYTES),
     MAX_ENV_FILE_BYTES,

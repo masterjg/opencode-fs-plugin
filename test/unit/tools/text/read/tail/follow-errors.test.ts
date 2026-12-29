@@ -12,7 +12,6 @@ it('propagates configured follow target resolution failures', async (): Promise<
         throw new Error('boom');
       },
     });
-
     const nonFsActive = textToolSupport.contextWith(fixture, { sandbox: nonFs });
     await expect(textToolSupport.invoke(new TailTool(), nonFsActive, {
       follow: true,
@@ -24,7 +23,6 @@ it('propagates configured follow target resolution failures', async (): Promise<
         throw new FsError('follow denied', 'access');
       },
     });
-
     const codedActive = textToolSupport.contextWith(fixture, { sandbox: coded });
     await expect(textToolSupport.invoke(new TailTool(), codedActive, {
       follow: true,

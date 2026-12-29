@@ -42,11 +42,8 @@ it('copies catalog tools and parameter arrays', (): void => {
     ...schema,
     params: [SAMPLE_PARAM],
   });
-
   const catalog = new ListedToolCatalog([withParams]);
-
   const listed = catalog.all();
-
   const first = onlyEntry(listed);
   expect(first).not.toBe(withParams);
   expect(first.name).toBe('with-params');
@@ -58,7 +55,6 @@ it('copies catalog tools and parameter arrays', (): void => {
 
 it('provides an empty parameter list for tools without parameters', (): void => {
   const catalog = new ListedToolCatalog([bareTool()]);
-
   const first = onlyEntry(catalog.all());
   expect(first.name).toBe('without-params');
   expect(first.schema.params).toEqual([]);
@@ -69,7 +65,6 @@ it('returns every tool in order from a multi-tool catalog', (): void => {
     pluginSupport.demoTool('first', schema),
     bareTool(),
   ]);
-
   const listed = catalog.all();
   expect(listed).toHaveLength(MULTI_TOOL_COUNT);
   expect(listed[SequenceIndexes.first]?.name).toBe('first');

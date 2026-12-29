@@ -26,15 +26,10 @@ interface HostFixture {
 
 const makeFixture = (): HostFixture => {
   const tool: AnyTool = pluginSupport.demoTool('demo', schema);
-
   const decorated: TSchema = { ...schema, description: 'decorated' };
-
   const result: RenderedResult = { content: 'rendered', metadata: { ok: true } };
-
   const editor = new RecordingToolEditor();
-
   const decorator = new RecordingSchemaDecorator(decorated);
-
   const invoker = new RecordingToolInvoker();
   invoker.result = result;
   return {
@@ -83,11 +78,8 @@ it('delegates host execution to the tool invoker', async (): Promise<void> => {
   const fixture = makeFixture();
   fixture.registrar.register(fixture.tool);
   const added = registeredTool(fixture.editor);
-
   const input: unknown = { name: 'alpha' };
-
   const context = executionSupport.toolContext();
-
   const rendered = await added.execute(input, context);
   expect(rendered).toBe(fixture.result);
   expect(fixture.invoker.invocations).toHaveLength(CollectionSizes.single);

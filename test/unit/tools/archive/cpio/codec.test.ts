@@ -66,7 +66,6 @@ it('formats and parses cpio hex and octal fields', (): void => {
 
 it('detects hex and octal cpio radix fields', (): void => {
   const parser = new CpioFieldRecordParser();
-
   const hexFields = blankFields();
   hexFields[MODE_INDEX] = '000081a4';
   expect(parser.parse(rawHeader(hexFields), SequenceIndexes.first).radix).toBe(NumberRadices.hexadecimal);
@@ -87,7 +86,6 @@ it('detects hex and octal cpio radix fields', (): void => {
 
 it('detects radix from zero modes using name sizes', (): void => {
   const parser = new CpioFieldRecordParser();
-
   const zeroOctal = blankFields();
   zeroOctal[NAME_INDEX] = '00000010';
   const octalBody = Buffer.concat([rawHeader(zeroOctal), Buffer.alloc(OCTAL_ENCODED_NAME_BYTES)]);
@@ -100,7 +98,6 @@ it('detects radix from zero modes using name sizes', (): void => {
 
 it('rejects invalid cpio modes and truncated names', (): void => {
   const parser = new CpioFieldRecordParser();
-
   const badMode = blankFields();
   badMode[MODE_INDEX] = '00000755';
   expect(() => parser.parse(rawHeader(badMode), SequenceIndexes.first)).toThrow('Invalid cpio mode field');
@@ -114,9 +111,7 @@ it('rejects invalid cpio modes and truncated names', (): void => {
 
 it('checks cpio name fit boundaries', (): void => {
   const parser = new CpioFieldRecordParser();
-
   const header = rawHeader(blankFields());
-
   const spare = Buffer.alloc(HEADER_LENGTH + SPARE_BODY_BYTES);
   expect(parser.nameFits(
     spare,

@@ -47,13 +47,10 @@ export class Reader {
       recursive: false,
       signal: ctx.signal,
     });
-
     const byName: Map<string, Stats> = new Map(walked.map(
       (entry: Ro<WalkEntry>): [string, Stats] => [entry.name, entry.stats],
     ));
-
     const names: string[] = this.names.filter(walked.map((entry: Ro<WalkEntry>): string => entry.name), options);
-
     const entries: (LsEntry | undefined)[] = await ctx.tasks.map({
       items: names,
       mapper: async (name: string): Promise<LsEntry | undefined> => await this.readEntry(
@@ -63,7 +60,6 @@ export class Reader {
       ),
       signal: ctx.signal,
     });
-
     const present: LsEntry[] = [];
     for (const entry of entries) {
       if (typeof entry !== 'undefined') {
@@ -93,9 +89,7 @@ export class Reader {
     byName: Ro<ReadonlyMap<string, Stats>>,
   ): Promise<LsEntry | undefined> {
     const existing: Stats | undefined = byName.get(name);
-
     const target: string = path.join(full, name);
-
     const stats: Stats | undefined = typeof existing === 'undefined'
       ? await this.metadata.optionalLstat(target)
       : existing;

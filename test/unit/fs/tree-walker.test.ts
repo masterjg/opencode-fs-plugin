@@ -8,7 +8,6 @@ const IMMEDIATE_CHILD_DEPTH = 1;
 it('walks recursively with hidden, maxDepth, and recursion controls', async (): Promise<void> => {
   await treeWalkerSupport.withWalk(treeWalkerSupport.seedWalk, async (walker, dir): Promise<void> => {
     const recursive = await walker.walkAll(dir);
-
     const names = treeWalkerSupport.namesOf(recursive);
     expect(names).toEqual(expect.arrayContaining([
       'a',
@@ -46,7 +45,6 @@ it('follows symlinks when requested and skips missing targets', async (): Promis
 it('honors active and aborted signals with bounded concurrency', async (): Promise<void> => {
   await treeWalkerSupport.withWalk(treeWalkerSupport.seedWalk, async (walker, dir): Promise<void> => {
     const active = new AbortController();
-
     const entries = await walker.walkAll(dir, {
       concurrency: ConcurrencyLimits.sequential,
       recursive: true,

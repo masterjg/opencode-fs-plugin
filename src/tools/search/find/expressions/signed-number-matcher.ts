@@ -38,7 +38,6 @@ export class SignedNumberMatcher {
     whole: boolean,
   ): boolean {
     const value: number = whole ? Math.floor(actual) : actual;
-
     const parsed: Ro<SignedExpression> = this.split(expression);
     return this.compare(
       value,

@@ -35,7 +35,6 @@ it('rejects multi-component templates and suffixes', async (): Promise<void> => 
 it('retries collisions with fresh suffixes', async (): Promise<void> => {
   let call: number = SequenceIndexes.first;
   const tokens: readonly Buffer[] = [FIRST_BYTES, SECOND_BYTES];
-
   const randomBytes = (size: number): Buffer => {
     const token: Buffer | undefined = tokens[call];
     call += SequenceIndexes.next;
@@ -44,7 +43,6 @@ it('retries collisions with fresh suffixes', async (): Promise<void> => {
   await mktempSupport.withMktempFixture(async (fixture): Promise<void> => {
     await fixture.write('m.aabb', 'taken');
     const result = await mktempSupport.invoke(fixture, { template: 'm.XXXX' });
-
     const candidate: string = mktempSupport.text(result).trimEnd();
     expect(path.basename(candidate)).toBe('m.ccdd');
     expect(result.metadata).toEqual({ directory: false, path: candidate });

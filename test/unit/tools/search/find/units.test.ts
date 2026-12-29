@@ -182,7 +182,6 @@ it('returns unknown for failing statfs reads', async (): Promise<void> => {
 it('evaluates same-file predicates', async (): Promise<void> => {
   await findSupport.withAlphaStats((stats): void => {
     const expressions = new EvalFindExpression();
-
     const base = {};
     expect(expressions.ownerMatches(stats, base)).toBe(true);
     expect(expressions.ownerMatches(stats, {

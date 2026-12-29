@@ -79,7 +79,6 @@ export class DdData {
     position: number,
   ): AsyncGenerator<Buffer> {
     const buffer: Buffer = Buffer.alloc(block);
-
     const result: { readonly bytesRead: number } = await this.calls.run(
       async (): Promise<{ readonly bytesRead: number }> => await handle.read(
         buffer,

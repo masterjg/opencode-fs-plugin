@@ -10,9 +10,7 @@ const fakeReader = (data: Buf, chunkSize: number = data.length): EnvFileReader =
   ): Promise<{ readonly bytesRead: number }> => {
     await Promise.resolve();
     const span: number = Math.min(length, chunkSize);
-
     const end: number = Math.min(position + span, data.length);
-
     const chunk: Buffer = Buffer.from(data.subarray(position, end));
     chunk.copy(buffer, offset);
     return { bytesRead: chunk.length };

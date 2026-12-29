@@ -13,7 +13,6 @@ export class SequentialPathRemovalCollector {
     remove: (requested: string) => Promise<RemovalOutcome>,
   ): Promise<RemovalOutcome> {
     const removed: string[] = [...this.empty];
-
     const warnings: string[] = [...this.empty];
     await ctx.tasks.eachSequential(paths, async (requested: string): Promise<void> => {
       const outcome: RemovalOutcome = await remove(requested);

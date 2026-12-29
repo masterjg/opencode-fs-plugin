@@ -57,7 +57,6 @@ const wrapRuntime = (base: Ro<Runtime>, options: Ro<FixtureOptions>): Ro<Runtime
 
 const makeFixture = (base: Ro<BaseFixture>, options: Ro<FixtureOptions>): Fixture => {
   const runtime: Ro<Runtime> = wrapRuntime(base.runtime, options);
-
   const { ctx, permission } = runContextSupport.fixture({
     runtime,
     sandbox: base.sandbox,
@@ -96,7 +95,6 @@ const calls = <I>(tool: Ro<ToolSpec<I>>, fixture: Ro<Fixture>): ToolCalls<I> => 
     fixture,
     input,
   );
-
   const error = async (input: NoInfer<Ro<I>>): Promise<CodedError> => {
     try {
       await run(input);

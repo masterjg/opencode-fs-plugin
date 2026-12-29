@@ -69,9 +69,7 @@ const trailerFields = (nameSize: number): number[] => [
 
 const legacyArchive = (name: string, content: string): Buffer => {
   const nameBytes = Buffer.from(`${name}\0`, 'utf8');
-
   const data = Buffer.from(content);
-
   const trailer = Buffer.from('TRAILER!!!\0', 'utf8');
   return Buffer.concat([
     headerFields(memberFields(nameBytes.length, data.length)),
@@ -87,20 +85,15 @@ const legacyArchive = (name: string, content: string): Buffer => {
 
 it('encodes and decodes newc members with trailer and padding', (): void => {
   const encoder = new NewcCpioEncoder();
-
   const members: ArchiveMember[] = [member('a.txt', 'hi'), member('b.txt', 'odd')];
-
   const encoded = encoder.encode(members, ENCODE_TIMESTAMP);
-
   const decoded = new NewcCpioDecoder().decode(encoded);
-
   const [first, second] = decoded.entries;
   expect(first?.name).toBe('a.txt');
   expect(second?.name).toBe('b.txt');
   expect(first?.data.toString()).toBe('hi');
   expect(encoder.encode([]).length > CollectionSizes.empty).toBe(true);
   const legacyDecoded = new NewcCpioDecoder().decode(legacyArchive('legacy.txt', 'hello'));
-
   const [legacy] = legacyDecoded.entries;
   expect(legacyDecoded.entries).toHaveLength(CollectionSizes.single);
   expect(legacy?.data.toString()).toBe('hello');

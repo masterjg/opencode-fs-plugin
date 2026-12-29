@@ -35,9 +35,7 @@ it('exposes the curl tool specification', (): void => {
 
 it('builds GET requests with copied headers', (): void => {
   const builder = new CurlRequestBuilder();
-
   const headers = curlFetchSupport.headers([['X-Test', 'yes']]);
-
   const plain = builder.prepare({ headers, url: 'http://example.test/' });
   expect(plain.method).toBe('GET');
   expect(plain.body).toBeUndefined();
@@ -53,7 +51,6 @@ it('builds GET requests with copied headers', (): void => {
 
 it('builds JSON bodies and preserves explicit content types', (): void => {
   const builder = new CurlRequestBuilder();
-
   const json = builder.prepare({
     json: { ok: true },
     method: 'PUT',
@@ -62,7 +59,6 @@ it('builds JSON bodies and preserves explicit content types', (): void => {
   expect(json.body).toBe('{"ok":true}');
   expect(json.headers).toEqual(curlFetchSupport.headers([['content-type', 'application/json']]));
   const customHeaders = curlFetchSupport.headers([['Content-Type', 'application/vnd.test+json']]);
-
   const custom = builder.prepare({
     headers: customHeaders,
     json: [JSON_FIRST_VALUE, JSON_SECOND_VALUE],
@@ -112,9 +108,7 @@ it('hashes bodies with sha256 and optional checksum algorithms', (): void => {
 
 it('maps curl failures by timeout and abort state', (): void => {
   const existing = new FsError('kept', 'invalid');
-
   const controller = new AbortController();
-
   const idle = new CurlAbortErrorMapper(
     controller,
     () => false,
@@ -150,7 +144,6 @@ it('uses injectable error messages and wraps permission failures', (): void => {
   );
   expect(custom.map('plain')).toMatchObject({ code: 'io', message: 'HTTP request failed: plain' });
   const original = new Error('denied');
-
   const failure = new CurlPermissionFailure(original);
   expect(failure).toBeInstanceOf(Error);
   expect(failure.name).toBe('PermissionFailure');

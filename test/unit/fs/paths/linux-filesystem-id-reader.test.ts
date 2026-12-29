@@ -126,7 +126,6 @@ it('returns undefined when the Bun FFI module or binding is invalid', (): void =
 
 it('falls back across both libc candidates when each binding is invalid', (): void => {
   const calls: string[] = [];
-
   const reader = makeReader((library: string): unknown => {
     calls.push(library);
     return NO_VALUE;

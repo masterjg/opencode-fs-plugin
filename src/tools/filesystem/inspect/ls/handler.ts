@@ -28,7 +28,6 @@ export class Handler implements ToolHandler<LsInput> {
   /** Executes one ls request over its requested paths. */
   public async execute(ctx: Ro<RunContext>, input: Ro<LsInput>): Promise<ToolResult> {
     const requestedPaths: readonly string[] = this.aliases.pathsFrom(input) ?? [DEFAULT_PATH];
-
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: requestedPaths,
       mapper: async (requested: string): Promise<ResolvedTarget> => await Handler.resolveTarget(
@@ -37,7 +36,6 @@ export class Handler implements ToolHandler<LsInput> {
       ),
       signal: ctx.signal,
     });
-
     const service: LsListingService = new LsListingService(ctx, input);
     if (targets.length > CollectionSizes.empty) {
       const entries: PermissionEntry[] = targets.map(
@@ -50,7 +48,6 @@ export class Handler implements ToolHandler<LsInput> {
       mapper: async (target: ResolvedTarget): Promise<string> => await service.listTarget(target),
       signal: ctx.signal,
     });
-
     const content: string = blocks
       .filter((block: string): boolean => block.length > CollectionSizes.empty)
       .join('\n\n');

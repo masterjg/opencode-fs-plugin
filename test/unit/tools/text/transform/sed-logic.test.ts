@@ -4,7 +4,6 @@ import { ParseSedScript } from '@/tools/text/transform/sed/parse-sed-script.js';
 
 it('parses sed substitutions with escapes and flags', (): void => {
   const parser = new ParseSedScript();
-
   const plain = parser.parse('s/a/b/', false);
   expect(plain.global).toBe(false);
   expect(plain.print).toBe(false);
@@ -28,7 +27,6 @@ it('rejects unsupported and invalid sed expressions', (): void => {
 
 it('applies global substitutions and honors quiet mode', (): void => {
   const applier = new ApplySedCommand();
-
   const globalSub = {
     global: true,
     pattern: /a/gu,
@@ -49,7 +47,6 @@ it('applies global substitutions and honors quiet mode', (): void => {
 
 it('applies single substitutions with print output', (): void => {
   const applier = new ApplySedCommand();
-
   const singleSub = {
     global: false,
     pattern: /a/gu,

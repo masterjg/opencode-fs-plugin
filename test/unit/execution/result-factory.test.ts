@@ -6,7 +6,6 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 it('builds text, json, and binary results with optional metadata and exit codes', (): void => {
   const factory = new BufferResultFactory();
-
   const text: ToolResult = factory.text('hello');
   expect(text.stdout.toString('utf8')).toBe('hello');
   expect(text.metadata).toEqual({});

@@ -68,7 +68,6 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
     const concurrency: number = this.services.concurrency.resolve(
       context.options.concurrency,
     );
-
     const jobs = this.services.jobs.create(
       typeof context.options.jobDir === 'string' ? { dir: context.options.jobDir } : {},
     );

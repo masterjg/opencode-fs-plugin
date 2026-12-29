@@ -20,19 +20,14 @@ export class CountWc {
   /** Counts all wc metrics for a buffer. */
   public count(data: Buf): WcCounts {
     const text: string = data.toString('utf8');
-
     const rows: string[] = text.split(this.newline);
-
     const lines: number = text.length === CollectionSizes.empty
       ? CollectionSizes.empty
       : rows.length - (text.endsWith(this.newline) ? SequenceIndexes.next : CollectionSizes.empty);
-
     const trimmed: string = text.trim();
-
     const words: number = trimmed.length === CollectionSizes.empty
       ? CollectionSizes.empty
       : trimmed.split(this.wordSeparator).length;
-
     const maxLine: number = rows.reduce(
       (max: number, line: string): number => Math.max(max, this.textUtilities.codePointLength(line)),
       CollectionSizes.empty,

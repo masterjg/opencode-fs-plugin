@@ -41,13 +41,11 @@ export class StatLineParser {
     uid: number,
   ): ProcessInfo | undefined {
     const open: number = text.indexOf('(');
-
     const close: number = text.lastIndexOf(')');
     if (open === SequenceIndexes.notFound || close < open) {
       return NO_VALUE;
     }
     const comm: string = text.slice(open + SequenceIndexes.next, close);
-
     const tail: string[] = text.slice(close + TAIL_FIELD_OFFSET).trim()
       .split(/\s+/u);
     if (tail.length < MINIMUM_TAIL_FIELDS) {

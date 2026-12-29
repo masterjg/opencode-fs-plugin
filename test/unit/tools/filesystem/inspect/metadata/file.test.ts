@@ -37,7 +37,6 @@ it('identifies descriptions and mime types', async (): Promise<void> => {
     const result = await new FileTool().run(fixture.ctx, {
       paths: ['note.txt', 'image.png'],
     }, {});
-
     const expected = new BufferResultFactory().text(
       'note.txt: ASCII text\nimage.png: PNG image data\n',
       { files: EXPECTED_FILE_COUNT },
@@ -72,9 +71,7 @@ it('detects tar archives and empty files', async (): Promise<void> => {
 
 it('matches magic and tar signatures through the shared detector', (): void => {
   const { detector } = fileTypeDetectorFixtures;
-
   const magic = new MagicFileMatcher(detector);
-
   const tar = new TarFileMatcher(detector);
   expect(magic.match(PNG_BYTES)).toEqual({
     description: 'PNG image data',

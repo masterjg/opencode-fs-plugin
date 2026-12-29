@@ -30,7 +30,6 @@ export class DiscoverExternalPaths {
 
   public discover(ctx: Ro<RunContext>, outcome: Ro<ExecOutcome>): string[] {
     const root: string = ctx.sandbox.root;
-
     const discovered: Set<string> = new Set<string>();
     for (const target of DiscoverExternalPaths.collectTargets(outcome)) {
       const resolved: string = path.resolve(target).replace(TRAILING_STARS, '');

@@ -40,7 +40,6 @@ export class GlobPatternTranslator {
       return NO_VALUE;
     }
     const segments: string[] = resource.slice(ROOT.length).split(this.root);
-
     const translated: string[] = [];
     for (const segment of segments) {
       const output: string | undefined = this.segment(segment);

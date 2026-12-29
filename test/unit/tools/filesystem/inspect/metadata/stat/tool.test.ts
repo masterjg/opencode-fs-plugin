@@ -19,9 +19,7 @@ it('prints default file status and asserts permission entries', async (): Promis
   await statSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha', 'hello');
     const tool = new StatTool();
-
     const result = await fixture.run(tool, { paths: ['alpha'] });
-
     const text = statSupport.text(result);
     expect(result.metadata).toEqual({ paths: ['alpha'] });
     expect(text).toContain("  File: 'alpha'");
@@ -39,9 +37,7 @@ it('expands printf tokens and symlink names', async (): Promise<void> => {
     await fixture.link('link', 'alpha');
     await fixture.write('alpha', 'hello');
     const tool = new StatTool();
-
     const format = '%n|%s|%F|%a|%A|%f|%u|%U|%g|%G|%d|%i|%h|%b|%B|%o|%m|%r|%x|%X|%y|%Y|%z|%Z|%t|%T|%C|%L|%%|%q';
-
     const formatted = statSupport.text(await fixture.run(tool, {
       format,
       paths: ['alpha'],
@@ -58,7 +54,6 @@ it('concatenates multi-path formats verbatim', async (): Promise<void> => {
     await fixture.write('beta', 'hello');
     await fixture.link('blink', 'beta');
     const statTool = new StatTool();
-
     const names = await fixture.run(statTool, {
       format: '%N',
       paths: ['beta', 'blink'],
@@ -82,7 +77,6 @@ it('prints terse rows and filesystem status', async (): Promise<void> => {
     const tool = new StatTool();
     await fixture.write('alpha', 'hello');
     const terse = statSupport.text(await fixture.run(tool, { paths: ['alpha'], terse: true }));
-
     const fields = terse.trim().split(' ');
     expect(fields.at(SequenceIndexes.first)).toBe('alpha');
     expect(fields).toHaveLength(FIELD_COUNT);
@@ -108,7 +102,6 @@ it('follows symlinks only when requested', async (): Promise<void> => {
     await fixture.write('alpha', 'hello');
     await fixture.link('link', 'alpha');
     const tool = new StatTool();
-
     const plain = statSupport.text(await fixture.run(tool, { paths: ['link'] }));
     expect(plain).toContain("'link' -> 'alpha'");
     const followed = statSupport.text(await fixture.run(tool, {

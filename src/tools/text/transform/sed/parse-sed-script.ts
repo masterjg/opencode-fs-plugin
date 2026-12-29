@@ -44,7 +44,6 @@ export class ParseSedScript {
       throw new FsError(`Unsupported sed expression: ${script}`, 'unsupported');
     }
     const delimiter: string = script.charAt(DELIMITER_OFFSET);
-
     const parts: string[] = this.splitParts(script, delimiter);
     if (parts.length < MINIMUM_SUBSTITUTION_PARTS) {
       throw new FsError(`Invalid sed expression: ${script}`, 'invalid');
@@ -64,7 +63,6 @@ export class ParseSedScript {
 
   private buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
     const caseFlag: string = flags.includes(this.caseFlag) ? this.caseFlag : '';
-
     const extendedPrefix: string = extended ? '' : '';
     return new RegExp(pattern, `${extendedPrefix}${caseFlag}g`);
   }

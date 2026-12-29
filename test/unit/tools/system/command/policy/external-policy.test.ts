@@ -36,7 +36,6 @@ const prepareWithRules = async function prepareWithRules(
   rules: readonly PermissionRule[],
 ): Promise<PreparedCagedCommand> {
   const permission = contextFixture.gate(rules);
-
   const prepared: PreparedCagedCommand = await new PrepareCommand().prepare({
     ...ctx,
     permission,

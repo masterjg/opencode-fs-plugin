@@ -40,7 +40,6 @@ export class FormatParser {
     values: Ro<ReadonlyMap<string, string>>,
   ): string {
     const groups: Record<string, string> = this.groups.match(match);
-
     const escaped: string = this.groups.text(
       groups,
       'escaped',

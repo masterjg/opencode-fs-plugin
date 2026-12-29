@@ -93,7 +93,6 @@ it('transforms stdin and rejects missing inputs', async (): Promise<void> => {
     const compressed = await fixture.invoke(new GzipTool(), {}, {
       stdin: chunkStream([Buffer.from('hello')]),
     });
-
     const decompressed = await fixture.invoke(new GunzipTool(), {}, {
       stdin: chunkStream([compressed.stdout]),
     });
@@ -114,12 +113,10 @@ it('ignores unlink failures after compressing', async (): Promise<void> => {
         throw new Error('unlink failed');
       },
     });
-
     const ctx = runContextSupport.create({
       runtime,
       sandbox: fixture.sandbox,
     });
-
     const result = await new GzipTool().run(
       ctx,
       { paths: ['keep.txt'] },

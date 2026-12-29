@@ -44,15 +44,10 @@ export class Formatter {
   /** Creates a formatter from the runtime and shared mount resolver. */
   public constructor(runtime: Ro<Runtime>, mounts: Ro<StatMountPointResolver>) {
     const bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
-
     const numbers: NumericStatConverter = new NumericStatConverter();
-
     const codec: FileModeCodec = new PosixFileModeCodec(runtime);
-
     const groups: NamedRegexGroups = new NamedRegexGroups();
-
     const text: UnicodeTextUtilities = new UnicodeTextUtilities(groups);
-
     const typeNames: NodeStatTypeNameResolver = new NodeStatTypeNameResolver();
     this.identity = new PasswdGroupIdentityResolver(runtime);
     this.modeCodec = codec;
@@ -97,23 +92,16 @@ export class Formatter {
       requested,
       stats,
     } = view;
-
     const user: string = await this.identity.lookupUser(this.numbers.toNumber(stats.uid));
-
     const group: string = await this.identity.lookupGroup(this.numbers.toNumber(stats.gid));
-
     const name: string = typeof link === 'undefined' ? `'${requested}'` : `'${requested}' -> '${link}'`;
-
     const birth: string = this.birth(view);
-
     const sizeLine: string = `  Size: ${String(this.numbers.toNumber(stats.size))}`
       + `\tBlocks: ${String(this.numbers.toNumber(stats.blocks))}`
       + `\tIO Block: ${String(this.numbers.toNumber(stats.blksize))}  ${this.typeNames.resolve(stats)}`;
-
     const deviceLine: string = `Device: ${String(this.numbers.toNumber(stats.dev))}`
       + `\tInode: ${String(this.numbers.toNumber(stats.ino))}`
       + `\tLinks: ${String(this.numbers.toNumber(stats.nlink))}`;
-
     const accessLine: string = `Access: (${this.modeCodec.formatOctal(this.numbers.toNumber(stats.mode))}`
       + `/${this.modeFormatter.format(stats)})  Uid: (${String(this.numbers.toNumber(stats.uid))}/${user})`
       + `   Gid: (${String(this.numbers.toNumber(stats.gid))}/${group})`;
@@ -132,9 +120,7 @@ export class Formatter {
   /** Resolves identity and mount values for the token builder. */
   private async formatValues(view: Ro<StatView>): Promise<ReadonlyMap<string, string>> {
     const user: string = await this.identity.lookupUser(this.numbers.toNumber(view.stats.uid));
-
     const group: string = await this.identity.lookupGroup(this.numbers.toNumber(view.stats.gid));
-
     const mount: string = await this.mounts.resolve(this.runtime, view.full);
     return this.tokenBuilder.build(
       view,

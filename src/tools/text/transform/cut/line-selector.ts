@@ -60,7 +60,6 @@ export class LineSelector {
       return [];
     }
     const fields: string[] = text.split(delimiter);
-
     const selected: string[] = this.select(
       fields,
       ranges,

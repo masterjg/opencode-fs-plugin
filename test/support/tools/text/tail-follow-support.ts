@@ -95,16 +95,13 @@ const follow = async (
   const base = typeof options.fsOverrides === 'undefined'
     ? fixture.runtime
     : runtimeOverrideSupport.overrideRuntime(fixture.runtime, options.fsOverrides);
-
   const runtime = textToolSupport.runtimeWith(base, {
     now: options.now ?? ((): number => EARLY_NOW),
   });
-
   const active = textToolSupport.contextWith(fixture, {
     runtime,
     ...typeof options.signal === 'undefined' ? {} : { signal: options.signal },
   });
-
   const result = await textToolSupport.invoke(
     new TailTool(),
     active,

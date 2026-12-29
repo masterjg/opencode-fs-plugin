@@ -110,7 +110,6 @@ it('reads credential fallbacks from default user info', (): void => {
 it('reads sorted supplemental groups from the group file', async (): Promise<void> => {
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const groupsPath: string = await fixture.write('groups', GROUPS_TEXT);
-
     const reader = new SystemIdentityReader(
       fixture.runtime,
       IDENTITY,
@@ -134,7 +133,6 @@ it('reads sorted supplemental groups from the group file', async (): Promise<voi
 it('falls back to the primary group when the group file is missing', async (): Promise<void> => {
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const missing: string = path.join(fixture.root, 'missing-groups');
-
     const fallback = new SystemIdentityReader(
       fixture.runtime,
       IDENTITY,
@@ -154,7 +152,6 @@ it('falls back to the primary group when the group file is missing', async (): P
 it('runs the id handler for full and single-field results', async (): Promise<void> => {
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
     const handler = new IdHandler(READER);
-
     const full = await handler.execute(fixture.ctx, {});
     expect(curlSystemSupport.text(full))
       .toBe('uid=7(alice) gid=100(primary) groups=50(early),200(extra)\n');

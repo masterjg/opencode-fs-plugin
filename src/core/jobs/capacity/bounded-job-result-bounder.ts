@@ -30,12 +30,10 @@ export class BoundedJobResultBounder {
       return { content: '', metadata };
     }
     const markerBytes: number = Buffer.byteLength(TRUNCATION_MARKER, 'utf8');
-
     const limit: number = Math.max(
       MINIMUM_RESULT_BYTE_LIMIT,
       this.dependencies.maxResultBytes - markerBytes,
     );
-
     const content: string = this.dependencies.truncator.truncate(result.content, limit);
     return { content: `${content}${TRUNCATION_MARKER}`, metadata };
   }

@@ -17,7 +17,6 @@ export class ToolRegistrar {
 
   public register(tool: Ro<AnyTool>): void {
     const schema: TSchema = this.dependencies.decorator.decorate(tool.schema);
-
     const editor: ToolEditorWriter = this.dependencies.editor;
     editor.add({
       description: tool.description,

@@ -28,7 +28,6 @@ it('exposes find tool metadata and schema fields', (): void => {
 it('matches filename patterns, iname, and hidden entries', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const named = await findSupport.invoke(fixture, { ...TREE_BASE, name: '*.txt' });
-
     const lines = findSupport.lines(named);
     expect(lines).toContain(findSupport.path(fixture, 'tree/.hidden.txt'));
     expect(lines).not.toContain(findSupport.path(fixture, 'tree/b.log'));
@@ -78,7 +77,6 @@ it('matches lname and ilname wildcards against slashed symlink targets', async (
 it('matches path globs and full-path regexes', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const pathGlob = await findSupport.invoke(fixture, { ...TREE_BASE, pathPattern: '*sub*' });
-
     const globLines = findSupport.lines(pathGlob);
     expect(globLines).toContain(findSupport.path(fixture, 'tree/sub/c.txt'));
     expect(globLines).not.toContain(findSupport.path(fixture, 'tree/a.txt'));
@@ -94,11 +92,8 @@ it('matches path globs and full-path regexes', async (): Promise<void> => {
 it('matches entry types, sizes, and empty entries', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const base: FindInput = { paths: ['tree'] };
-
     const filesBase: FindInput = { ...base, type: 'f' };
-
     const dirs = await findSupport.invoke(fixture, { ...base, type: 'd' });
-
     const dirLines = findSupport.lines(dirs);
     expect(dirLines).toContain(findSupport.path(fixture, 'tree/sub'));
     expect(dirLines).not.toContain(findSupport.path(fixture, 'tree/a.txt'));
@@ -119,13 +114,10 @@ it('matches unitless size, empty predicates, invalid sizes, and permissions', as
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     await fixture.chmod('tree/sub/c.txt', FILE_MODE);
     const base: FindInput = { paths: ['tree'] };
-
     const cBase: FindInput = { name: 'c.txt', paths: ['tree'] };
-
     const unitless = await findSupport.invoke(fixture, { ...cBase, size: '1' });
     expect(findSupport.lines(unitless)).toEqual([findSupport.path(fixture, 'tree/sub/c.txt')]);
     const empty = await findSupport.invoke(fixture, { ...base, empty: true });
-
     const emptyLines = findSupport.lines(empty);
     expect(emptyLines).toContain(findSupport.path(fixture, 'tree/empty.txt'));
     expect(emptyLines).toContain(findSupport.path(fixture, 'tree/sub/empty-dir'));

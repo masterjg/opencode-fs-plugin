@@ -22,12 +22,10 @@ export class Handler implements ToolHandler<RmInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<RmInput>): Promise<ToolResult> {
     const resolver: RmPathResolver = new RmPathResolver();
-
     const remover: SingleRmRemover = new SingleRmRemover(
       resolver,
       new RmDirectoryRemover(ctx.runtime),
     );
-
     const outcome: RemovalOutcome = await this.removals.collectRemoving(
       ctx,
       input.paths,

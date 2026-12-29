@@ -47,23 +47,17 @@ interface RecordingChunkWriter {
 
 const createComponents = (runtime: Ro<TestRuntime>): OutputComponents => {
   const errors = new ErrnoErrorNormalizer();
-
   const calls = new ErrorMappingFsCallRunner(errors);
-
   const opener = new RuntimeOutputFileOpener({
     calls,
     runtime,
   });
-
   const chunks = new ShortWriteDetectingChunkWriter({ calls });
-
   const signalChecker = new FsAbortSignalChecker();
-
   const completeWriter = new RecursiveCompleteBufferWriter({
     chunks,
     signalChecker,
   });
-
   const dataWriter = new BufferOrStreamDataWriter({
     bufferGuard: new NodeBufferGuard(),
     writer: completeWriter,
@@ -109,11 +103,9 @@ const recordingChunkWriter = (sizes: readonly number[]): RecordingChunkWriter =>
       ...args: readonly [...Parameters<ChunkWriter['write']>]
     ): Promise<number> => {
       const data: Buf = args[CHUNK_DATA_ARGUMENT_INDEX];
-
       const offset: number = args[CHUNK_OFFSET_ARGUMENT_INDEX];
       offsets.push(offset);
       const remaining: number = data.length - offset;
-
       const requested: number = sizes[index] ?? remaining;
       index += SequenceIndexes.next;
       return await Promise.resolve(Math.min(requested, remaining));

@@ -42,7 +42,6 @@ export class Handler implements ToolHandler<GrepInput> {
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const paths: readonly string[] = this.requestedPaths(input);
-
     const targets: GrepTarget[] = await this.collector.collect(
       ctx,
       input,
@@ -85,7 +84,6 @@ export class Handler implements ToolHandler<GrepInput> {
     targets: readonly GrepTarget[],
   ): Promise<ToolResult> {
     const options: GrepOptions = this.optionsBuilder.build(input, this.showName(input, targets.length));
-
     const results: readonly (GrepMatch | undefined)[] = await ctx.tasks.map({
       items: targets,
       mapper: async (target: GrepTarget): Promise<GrepMatch | undefined> => await this.searchTarget(
@@ -95,7 +93,6 @@ export class Handler implements ToolHandler<GrepInput> {
       ),
       signal: ctx.signal,
     });
-
     const lines: string[] = [];
     let matched: boolean = false;
     for (const result of results) {
@@ -115,9 +112,7 @@ export class Handler implements ToolHandler<GrepInput> {
   /** Searches buffered standard input under the standard input label. */
   private async searchStdin(input: Ro<GrepInput>, io: Ro<IO>): Promise<ToolResult> {
     const options: GrepOptions = this.optionsBuilder.build(input, false);
-
     const data: Buf = await this.reader.collect(this.reader.inputStream([], io.stdin));
-
     const found: GrepMatch = this.searcher.search(
       '(standard input)',
       data,

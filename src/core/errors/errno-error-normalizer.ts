@@ -42,7 +42,6 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
 
   public from(error: unknown, fallback: FsErrorCode = 'io'): FsError {
     const code: string | undefined = this.code(error);
-
     const mapped: FsErrorCode | undefined = typeof code === 'undefined'
       ? NO_VALUE
       : this.errnoCodes.get(code);

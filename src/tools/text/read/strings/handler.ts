@@ -21,11 +21,8 @@ export class Handler extends TextToolHandler<StringsInput> implements ToolHandle
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const extractor: ExtractStrings = new ExtractStrings();
-
     const results: BufferResultFactory = new BufferResultFactory();
-
     const targets: InputTarget[] = await this.inputs.resolver.resolve(ctx, input.paths ?? []);
-
     const minLength: number = input.minLength ?? DEFAULT_MIN_LENGTH;
     if (targets.length === CollectionSizes.empty) {
       return results.text(

@@ -77,7 +77,6 @@ export class Creator {
     plan: Ro<TarArchivePlan>,
   ): Promise<ToolResult> {
     const base: string = await Creator.createBase(ctx, input);
-
     const members: SourceMember[] = await new TarSourceCollector().collect(
       ctx,
       paths,
@@ -106,16 +105,13 @@ export class Creator {
       io,
       plan,
     } = request;
-
     const member: ArchiveInlineMember = await this.members.read(ctx, {
       archive: plan.archive,
       input: input.input,
       io,
       member: input.member,
     });
-
     const pack: tar.Pack = tar.pack();
-
     const header: tar.Header = this.headers.create(member.name, member.data.length);
     pack.entry(header, member.data);
     await this.finalizer.finalize(
@@ -137,7 +133,6 @@ export class Creator {
     members: Ro<readonly SourceMember[]>,
   ): Promise<ToolResult> {
     const pack: tar.Pack = tar.pack();
-
     const names: string[] = await this.appender.append(
       ctx,
       pack,

@@ -15,7 +15,6 @@ export class BoundedEnvFileBytesReader {
     label: string,
   ): Promise<Buffer> {
     const buffer: Buffer = Buffer.allocUnsafe(maxBytes + OVERFLOW_PROBE_BYTES);
-
     const total: number = await this.readChunk(
       handle,
       buffer,

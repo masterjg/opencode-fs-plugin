@@ -54,14 +54,12 @@ export class Deliverer {
 
   public async deliver(ctx: Ro<RunContext>, request: Ro<CurlDeliveryRequest>): Promise<ToolResult> {
     const output: string | undefined = request.input.output;
-
     const metadata: CurlResponseMetadata = this.formatter.response(
       request.response,
       request.finalUrl,
       request.method,
       output ?? null,
     );
-
     const checksum: CurlChecksum | undefined = this.checksumFor(request.input.checksum);
     if (typeof output === 'undefined') {
       return await this.bodyResult(

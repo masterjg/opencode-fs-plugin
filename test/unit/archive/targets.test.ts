@@ -49,11 +49,9 @@ it('rejects resolved targets outside the sandbox root', async (): Promise<void> 
       realAncestor: fixture.root,
       requested: 'missing.txt',
     };
-
     const proxy = sandboxOverrideSupport.override(fixture.sandbox, {
       resolveForCreate: async (): Promise<ResolvedTarget> => await Promise.resolve(escapeTarget),
     });
-
     const attempt = resolver.resolve(
       proxy,
       '/unrelated',
@@ -115,7 +113,6 @@ it('resolves archive requests and enforces aborts', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha');
     const abortedCtx = runContextSupport.aborted(fixture);
-
     const requests = new SandboxArchiveRequestResolver();
     await expect(requests.resolve(abortedCtx, 'a.txt'))
       .rejects.toMatchObject({ code: 'interrupted' });
@@ -128,7 +125,6 @@ it('resolves target modes for create, list, and extract', async (): Promise<void
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'alpha');
     const modes = new ArchiveTargetModeResolver();
-
     const created = await modes.resolve(fixture.ctx, { archive: 'new.bin', mode: 'create' });
     expect(created.full).toBe(path.join(fixture.root, 'new.bin'));
     const listed = await modes.resolve(fixture.ctx, { archive: 'a.txt', mode: 'list' });

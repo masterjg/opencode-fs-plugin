@@ -82,9 +82,7 @@ export class Follower {
     next: Ro<URL>,
   ): RedirectStep {
     const method: string = response.status === HTTP_SEE_OTHER ? GET_METHOD : cursor.method;
-
     const body: string | undefined = response.status === HTTP_SEE_OTHER ? NO_VALUE : cursor.body;
-
     const headers: Record<string, string> = this.policy.headersForRedirect({
       from: cursor.current,
       hasBody: typeof body !== 'undefined',
@@ -92,7 +90,6 @@ export class Follower {
       method,
       to: next,
     });
-
     const rewritten: { readonly body: string | undefined; readonly method: string } = this.policy.rewriteAfterPolicy(
       response.status,
       method,

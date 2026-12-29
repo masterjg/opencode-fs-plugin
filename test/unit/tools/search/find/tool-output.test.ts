@@ -16,19 +16,16 @@ it('applies maxDepth, minDepth, root matching', async (): Promise<void> => {
     expect(findSupport.text(rootOnly)).toBe('tree\n');
     expect(rootOnly.metadata).toEqual({ found: CollectionSizes.single });
     const rootMissBase = { ...TREE_BASE, name: 'none' };
-
     const rootMiss = await findSupport.invoke(fixture, {
       ...rootMissBase,
       maxDepth: ROOT_MAX_DEPTH,
     });
     expect(findSupport.text(rootMiss)).toBe('');
     const shallow = await findSupport.invoke(fixture, { ...TREE_BASE, maxDepth: CHILD_MAX_DEPTH });
-
     const shallowLines = findSupport.lines(shallow);
     expect(shallowLines).toContain(findSupport.path(fixture, 'tree/a.txt'));
     expect(shallowLines).not.toContain(findSupport.path(fixture, 'tree/sub/c.txt'));
     const deep = await findSupport.invoke(fixture, { ...TREE_BASE, minDepth: GRANDCHILD_MIN_DEPTH });
-
     const deepLines = findSupport.lines(deep);
     expect(deepLines).toContain(findSupport.path(fixture, 'tree/sub/c.txt'));
     expect(deepLines).not.toContain(findSupport.path(fixture, 'tree/a.txt'));
@@ -38,7 +35,6 @@ it('applies maxDepth, minDepth, root matching', async (): Promise<void> => {
 it('sorts matched paths when sorting is enabled', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const base = { name: '*.txt', paths: ['tree'] };
-
     const sorted = await findSupport.invoke(fixture, { ...base, sort: true });
     expect(findSupport.lines(sorted)).toEqual([...findSupport.lines(sorted)].sort(
       (left: string, right: string): number => left.localeCompare(right),
@@ -56,9 +52,7 @@ it('supports path aliases, default paths, and print0 output', async (): Promise<
     const defaultPaths = await findSupport.invoke(fixture, { name: 'a.txt' });
     expect(findSupport.lines(defaultPaths)).toContain(findSupport.path(fixture, 'tree/a.txt'));
     const filePath = findSupport.path(fixture, 'tree/a.txt');
-
     const base = { name: 'a.txt', paths: ['tree'] };
-
     const nul = await findSupport.invoke(fixture, { ...base, print0: true });
     expect(findSupport.text(nul)).toBe(`${filePath}\0`);
     const newline = await findSupport.invoke(fixture, { ...base, print0: false });
@@ -69,9 +63,7 @@ it('supports path aliases, default paths, and print0 output', async (): Promise<
 it('supports printf and explicit print output', async (): Promise<void> => {
   await findSupport.withSeededFixture(async (fixture): Promise<void> => {
     const filePath = findSupport.path(fixture, 'tree/a.txt');
-
     const base = { name: 'a.txt', paths: ['tree'] };
-
     const printf = await findSupport.invoke(fixture, { ...base, printf: '%p\n' });
     expect(findSupport.text(printf)).toBe(`${filePath}\n`);
     expect(printf.metadata).toEqual({ found: CollectionSizes.single });
@@ -86,7 +78,6 @@ it('follows symlinked directories only when follow is enabled', async (): Promis
     await fixture.write('target-dir/inside.txt', 'inside');
     await fixture.link('tree/dir-link', '../target-dir');
     const base = { name: 'inside.txt', paths: ['tree'] };
-
     const plain = await findSupport.invoke(fixture, base);
     expect(findSupport.lines(plain)).toEqual([]);
     const followed = await findSupport.invoke(fixture, { ...base, follow: true });

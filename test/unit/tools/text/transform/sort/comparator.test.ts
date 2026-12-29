@@ -49,7 +49,6 @@ it('extracts default and field sort keys', (): void => {
 
 it('extracts key ranges with character, blank, and separator rules', (): void => {
   const comparator = new SortComparator();
-
   const blankSpec = { modifiers: new Set(['b']), startField: FIRST_SORT_FIELD };
   expect(comparator.keyText(
     '  a b',

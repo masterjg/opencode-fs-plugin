@@ -94,7 +94,6 @@ export class ArchiveWriter {
 
   private async memberFor(ctx: Ro<RunContext>, requested: string): Promise<ArchiveMember> {
     const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
-
     const boundary: string = this.nodePath.dirname(target.full);
     await ctx.permission.assert([{ boundary, target }]);
     const stats: Stats = await ctx.sandbox.stat(target.full, requested);

@@ -47,7 +47,6 @@ export class ListingService {
   /** Lists one resolved target as newline-joined output lines. */
   public async listTarget(target: Ro<ResolvedTarget>): Promise<string> {
     const stats: Stats = await this.ctx.sandbox.lstat(target.full, target.requested);
-
     const lines: string[] = await this.collect({
       depth: SequenceIndexes.first,
       full: target.full,

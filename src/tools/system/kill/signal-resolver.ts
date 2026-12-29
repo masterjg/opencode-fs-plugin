@@ -14,7 +14,6 @@ export class SignalResolver {
 
   public resolve(name: string | undefined): ResolvedSignal {
     const chosen: string = name ?? DEFAULT_SIGNAL;
-
     const signal: NodeJS.Signals | undefined = this.lookup.signalFor(chosen);
     if (typeof signal === 'undefined') {
       throw new FsError(`Unknown signal: ${chosen}.`, 'invalid');

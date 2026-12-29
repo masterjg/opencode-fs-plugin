@@ -50,7 +50,6 @@ export class ApproveNextRound implements AttemptApprover {
       network,
       attempt.outcome,
     );
-
     const added: ApprovedPath[] = await this.collaborators.approver.approve(
       ctx,
       network,

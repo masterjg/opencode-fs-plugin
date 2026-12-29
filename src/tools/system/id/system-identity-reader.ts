@@ -62,11 +62,8 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
 
   public async read(): Promise<IdentityState> {
     const ids: ProcessCredentials = this.credentials.read();
-
     const user: string = await this.identity.lookupUser(ids.uid);
-
     const groups: IdentityGroup[] = await this.groupsFor(user, ids.gid);
-
     const group: string = await this.identity.lookupGroup(ids.gid);
     return {
       gid: ids.gid,
@@ -79,7 +76,6 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
 
   private async groupsFor(user: string, primary: number): Promise<IdentityGroup[]> {
     const entries: Map<number, string> = new Map<number, string>();
-
     const text: string = await this.runtime.fs.readFile(this.groupFile, 'utf8').catch((): string => '');
     for (const fields of text.split('\n').map((line: string): string[] => line.split(':'))) {
       SystemIdentityReader.addGroup(

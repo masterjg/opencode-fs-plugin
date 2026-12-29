@@ -11,9 +11,7 @@ const ALTERNATE_DEVICE_OFFSET = 1;
 it('detects link copies and rejects symlink destinations', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
     const { file, stats } = await copySeedSupport.fileWithStats(fixture);
-
     const link: string = await fixture.symlink('link', file);
-
     const linkStats = await fixture.runtime.fs.lstat(link);
     expect(fixture.policy.isLinkCopy(linkStats, { concurrency: ConcurrencyLimits.sequential })).toBe(false);
     expect(fixture.policy.isLinkCopy(linkStats, {
@@ -35,9 +33,7 @@ it('detects link copies and rejects symlink destinations', async (): Promise<voi
 it('accepts distinct file identities', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {
     const { file, stats } = await copySeedSupport.fileWithStats(fixture, true);
-
     const other: string = await fixture.write('other', 'y');
-
     const otherStats = await fixture.runtime.fs.lstat(other);
     fixture.policy.assertDistinctFiles(
       file,

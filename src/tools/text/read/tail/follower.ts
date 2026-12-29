@@ -93,7 +93,6 @@ export class Follower {
       size - state.offset,
       run.options.maxBytes - state.appended,
     );
-
     const data: Buffer = await this.readRange(
       run,
       state.offset,
@@ -112,11 +111,9 @@ export class Follower {
       return Buffer.alloc(CollectionSizes.empty);
     }
     const deadline: number = ctx.runtime.now() + options.timeoutMs;
-
     const initial: Buffer | undefined = await ctx.runtime.fs
       .readFile(full)
       .catch((): undefined => NO_VALUE);
-
     const state: TailFollowState = typeof initial === 'undefined'
       ? {
         appended: CollectionSizes.empty,
@@ -128,7 +125,6 @@ export class Follower {
         offset: initial.length,
         output: [this.buffer.slice(initial, view)],
       };
-
     const finalState: TailFollowState = await this.loop({
       deadline,
       full,
@@ -185,7 +181,6 @@ export class Follower {
     const handle = await run.runtime.fs.open(run.full, 'r');
     try {
       const buffer: Buffer = Buffer.alloc(Math.max(CollectionSizes.empty, length));
-
       const { bytesRead } = await handle.read(
         buffer,
         this.bufferStartOffset,

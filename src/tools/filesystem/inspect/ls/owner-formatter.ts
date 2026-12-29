@@ -83,13 +83,11 @@ export class OwnerFormatter {
   /** Resolves owner and group columns for one entry. */
   public async columns(stats: Ro<OwnerStats>, options: Ro<LsOptions>): Promise<string[]> {
     const numeric: boolean = options.numericIds ?? false;
-
     const owner: string = await OwnerFormatter.identityName(
       this.services.numbers.toNumber(stats.uid),
       numeric,
       async (value: number): Promise<string> => await this.services.identity.lookupUser(value),
     );
-
     const group: string = await OwnerFormatter.identityName(
       this.services.numbers.toNumber(stats.gid),
       numeric,

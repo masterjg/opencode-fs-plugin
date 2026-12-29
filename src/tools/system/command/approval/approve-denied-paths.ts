@@ -52,7 +52,6 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
       return NO_VALUE;
     }
     const boundary: string = stats.isDirectory() ? target.full : path.dirname(target.full);
-
     const dirTarget: ResolvedTarget = await ctx.sandbox.resolveExisting(boundary, { allowRoot: true });
     if (network.approved.some((entry: Ro<ApprovedPath>): boolean => entry.full === dirTarget.full)) {
       return NO_VALUE;

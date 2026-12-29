@@ -18,7 +18,6 @@ export class ApplySedCommand {
     quiet: boolean,
   ): string {
     const trailing: boolean = text.endsWith(this.newline);
-
     const rows: string[] = text.split(this.newline);
     if (trailing) {
       rows.pop();

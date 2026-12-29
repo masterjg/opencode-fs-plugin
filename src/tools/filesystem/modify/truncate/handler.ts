@@ -16,11 +16,9 @@ export class Handler extends PathChangeToolHandler<TruncateInput> implements Too
       throw new FsError('size or reference is required.', 'invalid');
     }
     const applier: TruncateFileOperator = new TruncateFileOperator(ctx.runtime);
-
     const referenceSize: number = typeof input.reference === 'undefined'
       ? DEFAULT_REFERENCE_SIZE
       : await applier.referenceSize(ctx, input.reference);
-
     const applyPath = async (requested: string): Promise<boolean> => await applier.apply(
       ctx,
       input,

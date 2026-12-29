@@ -51,9 +51,7 @@ export class Handler extends TextToolHandler<CutInput> implements ToolHandler<Cu
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const selection: CutSelection = Handler.selectMode(input);
-
     const ranges: CutRange[] = this.parser.parse(selection.spec);
-
     const rows: string[] = await this.mapLines(
       ctx,
       { input, io },

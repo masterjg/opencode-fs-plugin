@@ -35,7 +35,6 @@ export class Renderer {
     let blank: boolean = false;
     for await (const line of stream) {
       const squeezed: boolean = (input.squeezeBlank ?? false) && line.text === '';
-
       const repeated: boolean = squeezed && blank;
       blank = squeezed;
       if (repeated) {
@@ -46,7 +45,6 @@ export class Renderer {
         input,
         count,
       );
-
       const { count: nextCount, text } = rendered;
       count = nextCount;
       rows.push(text);

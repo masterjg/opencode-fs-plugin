@@ -58,7 +58,6 @@ it('prints human sizes, types, and multiple paths', async (): Promise<void> => {
       paths: ['a.txt', 'b.txt'],
       printType: true,
     });
-
     const output = fixture.text(result);
     expect(output).toContain('Filesystem Type Size Used Avail Use% Mounted on');
     expect(output).toContain('/dev/mock ext4 1000K 500K 250K 50% /');

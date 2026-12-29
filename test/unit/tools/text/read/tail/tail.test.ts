@@ -48,7 +48,6 @@ it('validates tail options and resolves ranges', (): void => {
 
 it('slices tail bytes and lines with optional start offsets', (): void => {
   const slicer = new TailBufferSlicer();
-
   const sliced = slicer.slice(
     Buffer.from('abcdef'),
     { count: TWO_BYTE_COUNT, input: { bytes: TWO_BYTE_COUNT } },

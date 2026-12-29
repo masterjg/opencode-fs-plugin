@@ -86,7 +86,6 @@ export class PasswdGroupIdentityResolver extends RuntimeService implements FileI
       return Number(value);
     }
     const file: string = kind === 'group' ? this.files.group : this.files.user;
-
     const id: number | undefined = (await this.loadIds(file))?.byName.get(value);
     if (typeof id === 'undefined') {
       throw new FsError(`Unknown ${kind}: "${value}".`, 'invalid');

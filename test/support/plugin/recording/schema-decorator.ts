@@ -15,7 +15,6 @@ export class SchemaDecorator implements BackgroundSchemaDecorator {
   public decorate(input: Ro<TSchema>): TSchema {
     this.seen.push(input);
     const params: unknown = this.decorated.params;
-
     const copied: unknown[] = Array.isArray(params)
       ? params.map((item: unknown): unknown => item)
       : [];

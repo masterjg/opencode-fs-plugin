@@ -48,9 +48,7 @@ it('formats runtime filesystem IDs for default output and %i', async (): Promise
     const withId = runtimeOverrideSupport.wrap(withStatfs(runtime), {
       filesystemId: async (): Promise<string | undefined> => await Promise.resolve(FILESYSTEM_ID),
     });
-
     const formatter = new StatFilesystemFormatter();
-
     const plain = await formatter.format(
       withId,
       'alpha',

@@ -54,7 +54,6 @@ it('counts empty, whitespace, ascii, unicode, and unterminated text', (): void =
 it('counts stdin with default columns', async (): Promise<void> => {
   await textToolSupport.withContextOnly(async (ctx): Promise<void> => {
     const tool = new WcTool();
-
     const piped = await textToolSupport.run(
       tool,
       ctx,
@@ -74,7 +73,6 @@ it('counts multiple files and appends a total row', async (): Promise<void> => {
       ctx,
       { paths: ['a.txt', 'b.txt'] },
     );
-
     const rows = textToolSupport.text(files).trimEnd()
       .split('\n');
     expect(rows).toHaveLength(OUTPUT_ROW_COUNT);
@@ -105,7 +103,6 @@ it('supports all columns and exposes tool metadata', async (): Promise<void> => 
   await textToolSupport.withContext(async (fixture, ctx): Promise<void> => {
     await fixture.write('a.txt', 'é\nxx\n');
     const tool = new WcTool();
-
     const all = await textToolSupport.run(tool, ctx, {
       bytes: true,
       chars: true,

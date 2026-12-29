@@ -75,7 +75,6 @@ it('calculates dd budgets with defaults and explicit options', (): void => {
 
 it('copies with skip and max limits', async (): Promise<void> => {
   const copier = new CopyDdData();
-
   const limited = await copier.copy(
     textToolSupport.streamChunks([Buffer.from('ab'), Buffer.from('cdefgh')]),
     {
@@ -91,7 +90,6 @@ it('copies with skip and max limits', async (): Promise<void> => {
 
 it('copies unbounded data and aborts on a cancelled signal', async (): Promise<void> => {
   const copier = new CopyDdData();
-
   const unbounded = await copier.copy(
     textToolSupport.streamChunks([Buffer.from('xyz')]),
     {
@@ -165,7 +163,6 @@ it('honors output seek and empty input with empty output', async (): Promise<voi
     await fixture.write('in.txt', 'abcde');
     await fixture.write('empty.txt', '');
     const tool = new DdTool();
-
     const seek = await textToolSupport.run(tool, ctx, {
       blockSize: TWO_BYTE_BLOCK_SIZE,
       count: SINGLE_BLOCK_COUNT,

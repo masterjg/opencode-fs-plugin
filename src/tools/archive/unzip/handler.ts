@@ -38,9 +38,7 @@ export class Handler implements ToolHandler<UnzipInput> {
     const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
     await this.grants.grant(ctx, archive);
     const buffer: Buffer = await this.files.read(ctx, archive.full);
-
     const zip: Ro<ZipContents> = await this.opener.open(buffer);
-
     const rootTarget: ResolvedTarget = await this.roots.resolve(ctx, input.directory);
     if (input.mode === 'list') {
       return this.lister.list(
@@ -55,7 +53,6 @@ export class Handler implements ToolHandler<UnzipInput> {
       input,
       rootTarget.full,
     );
-
     const names: string[] = await this.extractor.extract(
       ctx,
       zip,

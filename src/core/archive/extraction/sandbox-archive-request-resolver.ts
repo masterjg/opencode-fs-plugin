@@ -15,7 +15,6 @@ export class SandboxArchiveRequestResolver {
   ): Promise<ArchiveRequest> {
     this.abort.check(ctx.signal);
     const target = await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
-
     const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
     return { stats, target };
   }

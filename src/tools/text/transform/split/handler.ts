@@ -31,7 +31,6 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
 
   private static assertSplitInput(input: Ro<SplitInput>): void {
     const hasLines: boolean = typeof input.lines !== 'undefined';
-
     const hasBytes: boolean = typeof input.bytes !== 'undefined';
     if (hasLines === hasBytes) {
       throw new FsError('exactly one of lines or bytes is required.', 'invalid');
@@ -55,15 +54,11 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
   ): Promise<ToolResult> {
     Handler.assertSplitInput(input);
     const options: SplitOptions = Handler.optionsFor(input);
-
     const inputPath: string | undefined = await this.resolveInput(ctx, input);
-
     const paths: readonly string[] = typeof inputPath === 'undefined' ? [] : [inputPath];
-
     const data: Buffer = await this.inputs.stream.collect(
       this.inputs.stream.inputStream(paths, io.stdin),
     );
-
     const chunks: Buffer[] = await this.splitChunks(data, input);
     this.planner.validateCapacity(
       chunks.length,
@@ -88,7 +83,6 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
       return NO_VALUE;
     }
     const target = await ctx.sandbox.resolveFollow(requested);
-
     const entry: PermissionEntry = { boundary: this.boundaryResolver.resolve(target.full), target };
     await ctx.permission.assert([entry]);
     return target.full;

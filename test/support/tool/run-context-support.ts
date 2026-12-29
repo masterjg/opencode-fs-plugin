@@ -29,7 +29,6 @@ const pick = <T>(value: T | undefined, fallback: T): T => value ?? fallback;
 
 const create = (parts: Ro<RunContextParts>): RunContext => {
   const concurrency: number = pick(parts.concurrency, ConcurrencyLimits.sequential);
-
   const permission: PermissionGate = pick(parts.permission, new RecordingPermissionGate());
   return {
     commandEnvFiles: pick(parts.commandEnvFiles, []),

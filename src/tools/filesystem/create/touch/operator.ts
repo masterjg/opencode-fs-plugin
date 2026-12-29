@@ -18,11 +18,8 @@ export class Operator extends RuntimePathOperator {
     requested: string,
   ): Promise<boolean> {
     const noDereference: boolean = Operator.enabled(input.noDereference);
-
     const modifyOnly: boolean = Operator.enabled(input.modifyOnly);
-
     const accessOnly: boolean = Operator.enabled(input.accessOnly);
-
     const prepared = await this.prepare(
       ctx,
       requested,
@@ -33,11 +30,8 @@ export class Operator extends RuntimePathOperator {
       return false;
     }
     const stats: Stats = prepared.stats;
-
     const atime: Date = modifyOnly ? stats.atime : base.atime;
-
     const mtime: Date = accessOnly ? stats.mtime : base.mtime;
-
     const times: TouchTimes = { atime, mtime };
     await this.setTimes(
       prepared.target.full,

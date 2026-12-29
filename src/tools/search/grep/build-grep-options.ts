@@ -90,7 +90,6 @@ export class BuildGrepOptions {
   /** Builds the final regex from escaped and wrapped source. */
   private regex(input: Ro<GrepInput>): RegExp {
     const escaped: string = this.escape(input);
-
     const worded: string = this.wrapPattern(
       escaped,
       input.word,

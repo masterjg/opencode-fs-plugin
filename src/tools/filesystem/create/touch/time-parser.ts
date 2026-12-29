@@ -98,9 +98,7 @@ export class TimeParser extends RuntimeService {
 
   private static validTime(hour: number, minute: number, second: number): boolean {
     const hourValid: boolean = hour >= FIRST_HOUR_OF_DAY && hour < TimeUnits.hoursPerDay;
-
     const minuteValid: boolean = minute >= FIRST_MINUTE_OF_HOUR && minute < TimeUnits.minutesPerHour;
-
     const secondValid: boolean = second >= FIRST_SECOND_OF_MINUTE && second <= LAST_VALID_SECOND;
     return hourValid && minuteValid && secondValid;
   }
@@ -128,23 +126,16 @@ export class TimeParser extends RuntimeService {
 
   private dateFromGnuGroups(groups: Ro<Record<string, string>>, value: string): Date {
     const year: number = this.resolveYear(groups);
-
     const month: number = Number(groups.month);
-
     const day: number = Number(groups.day);
-
     const hour: number = Number(groups.hour);
-
     const minute: number = Number(groups.minute);
-
     const second: number = Number(groups.second ?? '0');
-
     const validDate: boolean = TimeParser.validDate(
       year,
       month,
       day,
     );
-
     const validTime: boolean = TimeParser.validTime(
       hour,
       minute,
@@ -174,7 +165,6 @@ export class TimeParser extends RuntimeService {
 
   private resolveYear(groups: Ro<Record<string, string>>): number {
     const century: string | undefined = groups.century;
-
     const twoDigitYear: string | undefined = groups.year ?? groups.shortYear;
     if (typeof century !== 'undefined' && typeof twoDigitYear !== 'undefined') {
       const base: number = Number(century) * CENTURY_YEAR_SPAN;

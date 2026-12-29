@@ -92,14 +92,12 @@ it('prepares, executes, and cleans up a command call', async (): Promise<void> =
     const tempDir: string = path.join(root, 'temp');
     await ctx.runtime.fs.mkdir(tempDir);
     const prepared = preparedAt(tempDir);
-
     const executor = new ExecuteCommand({
       attempts: attemptsOf(proxyAttempt()),
       input: inputOf(Buffer.from('stdin')),
       preparer: preparerOf(prepared),
       result: resultOf(),
     });
-
     const result = await executor.execute(
       ctx,
       { command: 'cmd' },
@@ -142,7 +140,6 @@ it('forwards base, network, and report data to collaborators', async (): Promise
 it('honors explicit timeout and absent input data', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx, root }): Promise<void> => {
     const tempDir: string = path.join(root, 'temp');
-
     const prepared = preparedAt(tempDir);
     let seenBase: Ro<Omit<CagedInput, 'network'>> | undefined;
     const executor = new ExecuteCommand({
@@ -171,14 +168,12 @@ it('swallows cleanup failures after execution', async (): Promise<void> => {
         throw new Error('rm failed');
       },
     });
-
     const executor = new ExecuteCommand({
       attempts: attemptsOf({ mode: 'disabled', outcome: commandFixtures.outcome() }),
       input: inputOf(Buffer.from('input')),
       preparer: preparerOf(commandFixtures.prepared()),
       result: resultOf(),
     });
-
     const result = await executor.execute(
       { ...ctx, runtime: overridden },
       { command: 'cmd' },

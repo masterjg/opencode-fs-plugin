@@ -25,7 +25,6 @@ it('reads mountinfo text and maps read failures', async (): Promise<void> => {
     });
     expect(await new ProcMountInfoReader().read(okRuntime)).toBe('mount line');
     const reader = new ProcMountInfoReader(new ErrnoErrorNormalizer());
-
     const failing = runtimeOverrideSupport.overrideRuntime(runtime, {
       readFile: async (): Promise<string> => await Promise.reject(Object.assign(
         new Error('denied'),

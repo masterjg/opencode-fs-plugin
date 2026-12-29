@@ -23,9 +23,7 @@ export class Preparer {
 
   public async prepare(ctx: Ro<RunContext>, input: Ro<TarInput>): Promise<TarArchivePlan> {
     const archive: ResolvedTarget = await this.inputs.resolve(ctx, input);
-
     const useGzip: boolean = input.gzip ?? this.gzipArchive.test(input.archive);
-
     const excludes: ((value: string) => boolean) | undefined
       = typeof input.exclude === 'undefined'
         ? NO_VALUE

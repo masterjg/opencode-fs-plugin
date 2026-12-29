@@ -83,13 +83,11 @@ export class Applier {
 
   public async apply(ctx: Ro<RunContext>, input: Ro<ChownInput>): Promise<ChownOutcome> {
     const ownership: Ownership = await this.resolveOwnership(input);
-
     const targets: OwnedTarget[] = await Applier.ownedTargets(
       ctx,
       input.paths,
       input.noDereference ?? false,
     );
-
     const entries: ChownEntry[] = await this.collectEntries(
       ctx,
       targets,
@@ -115,7 +113,6 @@ export class Applier {
     input: Ro<ChownInput>,
   ): Promise<ChownEntry[]> {
     const entries: ChownEntry[] = [];
-
     const noDereference: boolean = input.noDereference ?? false;
     await ctx.tasks.eachSequential(targets, async ({ requested, target }: Ro<OwnedTarget>): Promise<void> => {
       const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
@@ -152,11 +149,9 @@ export class Applier {
     const uid: number | undefined = typeof input.user === 'undefined'
       ? input.uid
       : await this.identity.resolveUid(input.user);
-
     const gid: number | undefined = typeof input.group === 'undefined'
       ? input.gid
       : await this.identity.resolveGid(input.group);
-
     const hasNoIds: boolean = typeof uid === 'undefined' && typeof gid === 'undefined';
     if (hasNoIds) {
       throw new FsError('at least one of user or group is required.', 'invalid');

@@ -35,13 +35,10 @@ const makeContext = (
   options: Ro<WriteFixtureOptions>,
 ): Pick<WriteFixture, 'ctx' | 'permission' | 'runtime' | 'sandbox'> => {
   const runtime: Ro<Runtime> = runtimeOverrideSupport.withOverrides(base.runtime, options.runtimeOverrides);
-
   const sandbox: Ro<Sandbox> = typeof options.sandboxOverrides === 'undefined'
     ? base.sandbox
     : sandboxOverrideSupport.override(base.sandbox, options.sandboxOverrides);
-
   const permission: RecordingPermissionGate = new RecordingPermissionGate();
-
   const ctx: RunContext = runContextSupport.create({
     ...typeof options.concurrency === 'undefined' ? {} : { concurrency: options.concurrency },
     permission,
@@ -111,7 +108,6 @@ const withEnvFixture = async (
   options: Ro<WriteFixtureOptions>,
 ): Promise<void> => {
   const temp: string = await fs.mkdtemp(path.join(os.tmpdir(), 'fs-write-env-'));
-
   const root: string = path.join(temp, 'root');
   await fs.mkdir(root);
   const runtime = new TestRuntime(options.env?.(root) ?? {});

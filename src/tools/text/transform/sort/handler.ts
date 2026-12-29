@@ -60,15 +60,12 @@ export class Handler implements ToolHandler<SortInput> {
     io: Ro<IO>,
   ): Promise<ToolResult> {
     const keys: SortKeySpec[] | undefined = this.order.parseKeys(input);
-
     const opened: OpenedTextInput = await this.opener.open(
       ctx,
       input.paths ?? [],
       io.stdin,
     );
-
     const separator: string = input.zeroTerminated ?? false ? NUL : NEWLINE;
-
     const rows: string[] = await this.order.readRecords(opened.stream, separator);
     if (Handler.checkRequested(input)) {
       return this.order.checkRows(

@@ -104,7 +104,6 @@ export class TokenBuilder {
       modeFormatter,
       numbers,
     } = this.services;
-
     const permissions: number = bitwise.and(
       numbers.toNumber(view.stats.mode),
       FileModeMasks.fullPermissions,

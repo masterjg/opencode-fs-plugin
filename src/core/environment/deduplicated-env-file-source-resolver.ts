@@ -15,13 +15,10 @@ export class DeduplicatedEnvFileSourceResolver {
       raw,
       'commandEnvFiles must be an array of .env file paths.',
     );
-
     const seen: Set<string> = new Set<string>();
-
     const files: EnvFileSource[] = [];
     for (const [index, entry] of entries.entries()) {
       const candidate: string = this.entriesParser.string(entry, 'commandEnvFiles');
-
       const full: string = path.resolve(sandboxRoot, candidate);
       if (seen.has(full)) {
         continue;

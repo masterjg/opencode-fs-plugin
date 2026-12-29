@@ -29,7 +29,6 @@ export class EtcPasswdUserDirectory extends RuntimeService {
 
   public async nameForUid(uid: number): Promise<string> {
     const table: UserTable | undefined = await this.load();
-
     const name: string | undefined = table?.byId.get(uid);
     return name ?? String(uid);
   }
@@ -39,7 +38,6 @@ export class EtcPasswdUserDirectory extends RuntimeService {
       return Number(value);
     }
     const table: UserTable | undefined = await this.load();
-
     const id: number | undefined = table?.byName.get(value);
     if (typeof id === 'undefined') {
       throw new FsError(`Unknown user: "${value}".`, 'invalid');
@@ -71,7 +69,6 @@ export class EtcPasswdUserDirectory extends RuntimeService {
       const fields: string[] = line.split(':');
       if (fields.length >= this.minimumFields) {
         const id: number = Number(fields[this.idField]);
-
         const name: string = String(fields[this.nameField]);
         table.byId.set(id, name);
         table.byName.set(name, id);

@@ -36,7 +36,6 @@ export class Handler implements ToolHandler<DuInput> {
   /** Builds a root measurer backed by the concurrent tree walker. */
   private static measurer(ctx: Ro<RunContext>): RootDuMeasurer {
     const numbers = new NumericStatConverter();
-
     const walker = new DuWalker(
       new ConcurrentTreeWalker(
         ctx.runtime,
@@ -69,22 +68,16 @@ export class Handler implements ToolHandler<DuInput> {
   /** Executes one du request and returns newline-terminated usage rows. */
   public async execute(ctx: Ro<RunContext>, input: Ro<DuInput>): Promise<ToolResult> {
     const options: DuOptions = this.optionResolver.resolve(input);
-
     const resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver(options.follow);
-
     const targets: InputTarget[] = await resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
-
     const measurer: RootDuMeasurer = Handler.measurer(ctx);
-
     const measurements: DuMeasurement[] = await Handler.measureTargets(
       ctx,
       targets,
       options,
       measurer,
     );
-
     const rows: DuEntry[] = measurements.flatMap((item: Ro<DuMeasurement>): readonly DuEntry[] => item.rows);
-
     const grand: number = measurements.reduce(
       (sum: number, item: Ro<DuMeasurement>): number => sum + item.total,
       CollectionSizes.empty,
@@ -104,9 +97,7 @@ export class Handler implements ToolHandler<DuInput> {
     const lines: string[] = rows.map(
       (row: Ro<DuEntry>): string => `${this.formats.format(row.bytes, options.human)}\t${row.path}`,
     );
-
     const body: string = lines.join('\n');
-
     const text: string = body.length > CollectionSizes.empty ? `${body}\n` : '';
     return this.results.text(
       text,

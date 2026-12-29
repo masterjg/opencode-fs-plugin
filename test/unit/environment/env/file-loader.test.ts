@@ -22,7 +22,6 @@ it('loads regular files and symlink targets', async (): Promise<void> => {
       beta: 'two',
     });
     const target: string = await write('real.env', 'gamma=three\n');
-
     const linked: string = await link('link.env', target);
     expect(await loader.load(linked, 'label')).toEqual({ gamma: 'three' });
   });
@@ -41,7 +40,6 @@ it('reports missing, dangling, loop, directory, and UTF-8 failures', async (): P
     const dangling: string = await link('dangling.env', path.join(dir, 'absent.env'));
     await expect(loader.load(dangling, 'label')).rejects.toMatchObject({ code: 'not-found' });
     const first: string = path.join(dir, 'loop-a');
-
     const second: string = path.join(dir, 'loop-b');
     await link('loop-a', second);
     await link('loop-b', first);
@@ -106,9 +104,7 @@ it('merges files in order and handles empty or aborted batches', async (): Promi
       signal,
     )).toEqual({});
     const first: string = await write('first.env', 'alpha=one\nbeta=first\nkeep=yes\n');
-
     const second: string = await write('second.env', 'beta=second\ngamma=three\n');
-
     const merged: Readonly<Record<string, string>> = await loader.loadAll([
       { index: SequenceIndexes.first, path: first },
       { index: SequenceIndexes.next, path: second },
@@ -135,9 +131,7 @@ it('reports ordered load failures and non-Fs parser failures', async (): Promise
     write,
   }): Promise<void> => {
     const signal: AbortSignal = new AbortController().signal;
-
     const first: string = path.join(dir, 'first.env');
-
     const second: string = path.join(dir, 'second.env');
     await expect(loader.loadAll([
       { index: SequenceIndexes.first, path: first },

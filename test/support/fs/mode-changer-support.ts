@@ -13,7 +13,6 @@ type ModeChangerRun = (
 const withChanger = async (run: ModeChangerRun): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
     const root: string = await runtime.createTempRoot('fs-nofollow-');
-
     const changer = new DirectoryHandleModeChanger(runtime, new ErrnoErrorNormalizer());
     await run(
       runtime,

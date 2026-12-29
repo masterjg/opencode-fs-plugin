@@ -3,6 +3,14 @@ import type { RuleRow } from './rule-data.js';
 /** Statement-spacing ESLint rule entries. */
 export const SPACING_RULES: readonly RuleRow[] = [
   [
+    'local/no-inner-empty-lines',
+    'error',
+  ],
+  [
+    'local/top-level-const-spacing',
+    'error',
+  ],
+  [
     'padding-line-between-statements',
     [
       'error',
@@ -10,11 +18,6 @@ export const SPACING_RULES: readonly RuleRow[] = [
         blankLine: 'never',
         next: 'import',
         prev: 'import',
-      },
-      {
-        blankLine: 'always',
-        next: 'const',
-        prev: 'const',
       },
     ],
   ],

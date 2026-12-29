@@ -43,7 +43,6 @@ it('runs sequential visitors in order and returns limiters', async (): Promise<v
 
 it('maps items with bounded concurrency while preserving order', async (): Promise<void> => {
   const controller = new BoundedConcurrencyController(PAIR_CONCURRENCY_LIMIT);
-
   const items: readonly number[] = [
     FIRST_ITEM_VALUE,
     SECOND_ITEM_VALUE,
@@ -62,7 +61,6 @@ it('maps items with bounded concurrency while preserving order', async (): Promi
       return item * item;
     },
   };
-
   const results: number[] = await controller.map(request);
   expect(results).toEqual(items.map((item: number): number => item * item));
   expect(peak).toBe(PAIR_CONCURRENCY_LIMIT);
@@ -70,7 +68,6 @@ it('maps items with bounded concurrency while preserving order', async (): Promi
 
 it('rejects when an operation is interrupted', async (): Promise<void> => {
   const controller = new BoundedConcurrencyController(SINGLE_CONCURRENCY_LIMIT);
-
   const aborted = new AbortController();
   aborted.abort();
   const mapper = async (item: number): Promise<number> => await Promise.resolve(item);

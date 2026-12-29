@@ -25,7 +25,6 @@ it('follows redirects, rewrites POST to GET, and checks each hop', async (): Pro
   const responses = [curlFetchSupport.redirect('/text'), curlFetchSupport.text(TEXT)];
   await curlSystemSupport.withFetch(responses, async (fixture, scripted): Promise<void> => {
     const call = curlSystemSupport.calls(new CurlTool(), fixture);
-
     const result = await call.invoke({
       body: 'payload',
       method: 'POST',
@@ -145,7 +144,6 @@ it('enforces cross-origin redirect header policy through the follower', async ()
     await call.fail({ headers: auth, url: 'https://example.test/root' }, { code: 'unsupported' });
   });
   const safe = curlFetchSupport.headers([['accept', '*/*']]);
-
   await curlSystemSupport.withFetch([
     curlFetchSupport.redirect('http://other.test/text'),
     curlFetchSupport.text(TEXT),

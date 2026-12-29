@@ -30,9 +30,7 @@ export class RootDuMeasurer {
     const rootStats: Stats = options.follow
       ? await ctx.sandbox.stat(target.full, target.requested)
       : await ctx.sandbox.lstat(target.full, target.requested);
-
     const seen: Set<string> = new Set();
-
     const rootTotal: number = this.walker.usage(rootStats, seen);
     if (!rootStats.isDirectory()) {
       return { rows: [{ bytes: rootTotal, path: target.requested }], total: rootTotal };
@@ -45,9 +43,7 @@ export class RootDuMeasurer {
       seen,
       signal: ctx.signal,
     });
-
     const total: number = rootTotal + walked.total;
-
     const rows: readonly DuEntry[] = options.summarize
       ? [{ bytes: total, path: target.requested }]
       : [...walked.local, { bytes: total, path: target.requested }];

@@ -49,7 +49,6 @@ export class ScanFindDirectory {
     requested: string,
   ): Promise<FindEntry[]> {
     const target: ResolvedTarget = await ScanFindDirectory.prepareRoot(ctx, requested);
-
     const rootStats: Stats = await this.readRootStats(
       ctx,
       options.input,
@@ -85,13 +84,11 @@ export class ScanFindDirectory {
       request,
       options,
     );
-
     const entries: readonly Ro<WalkEntry>[] = await this.walker.walk(
       ctx,
       options.input,
       request.target.full,
     );
-
     const matches: FindEntry[] = await this.walkedMatches(
       ctx,
       options,
@@ -188,7 +185,6 @@ export class ScanFindDirectory {
       ),
       signal: ctx.signal,
     });
-
     const found: FindEntry[] = [];
     for (const entry of checked) {
       if (typeof entry !== 'undefined') {

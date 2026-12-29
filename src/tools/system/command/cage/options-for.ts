@@ -22,9 +22,7 @@ export class OptionsFor {
 
   public build(input: Ro<CagedInput>): CageOptions {
     const relax: Relaxation[] = [...this.relax];
-
     const { pathDecider } = input;
-
     const options: CageOptions = {
       acceptSpawnSnapshot: true,
       fileViolations: true,

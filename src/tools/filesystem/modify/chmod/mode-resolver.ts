@@ -45,7 +45,6 @@ export class ModeResolver extends RuntimeService {
       errors: new ErrnoErrorNormalizer(),
       runtime: this.runtime,
     });
-
     const stats: Stats = await metadata.referenceStats(
       ctx.sandbox,
       ctx.permission,
@@ -64,7 +63,6 @@ export class ModeResolver extends RuntimeService {
       : await ctx.sandbox.resolveFollow(requested);
     ctx.sandbox.assertSafeToDelete(root.full);
     const rootStats: Stats = await ctx.sandbox.lstat(root.full, requested);
-
     const targets: ChmodTarget[] = [{ directory: rootStats.isDirectory(), target: root }];
     if (!(input.recursive ?? false) || !rootStats.isDirectory()) {
       return targets;
@@ -87,7 +85,6 @@ export class ModeResolver extends RuntimeService {
       recursive: true,
       signal: ctx.signal,
     });
-
     const filtered: readonly WalkEntry[] = entries.filter(
       (entry: Ro<WalkEntry>): boolean => (input.noDereference ?? false) || !entry.stats.isSymbolicLink(),
     );

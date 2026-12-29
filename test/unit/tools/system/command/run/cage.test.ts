@@ -70,7 +70,6 @@ it('wraps the real procage module policy surface', async (): Promise<void> => {
     actual.policy.fromJSON(commandFixtures.policyDocument());
   } catch {}
   const policy = Policy.preset('agent_workspace', { workspace: '/tmp' });
-
   const cage = actual.cage(policy, {
     acceptSpawnSnapshot: true,
     relax: ['signals-same-user', 'no-unix-sockets'],
@@ -81,9 +80,7 @@ it('wraps the real procage module policy surface', async (): Promise<void> => {
 
 it('accepts built external glob policies in real procage', async (): Promise<void> => {
   const actual = await new LoadProcageApi().load();
-
   const preset = actual.policy.preset('agent_workspace', { workspace: '/tmp' }).toJSON();
-
   const doc = new BuildPolicy().build(
     commandFixtures.cagedInput({ externalGlobs: ['/tmp/**/settings/**'] }),
     preset,
@@ -94,7 +91,6 @@ it('accepts built external glob policies in real procage', async (): Promise<voi
 it('creates direct cages without a proxy', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const fake = procageFixtures.fakeProcage();
-
     const cage = await cageFor(fake.api).create({
       ctx,
       input: commandFixtures.cagedInput(),
@@ -107,7 +103,6 @@ it('creates direct cages without a proxy', async (): Promise<void> => {
 it('creates proxied cages', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const input = commandFixtures.cagedInput({ network: decide });
-
     const fake = procageFixtures.fakeProcage();
     await cageFor(fake.api).create({
       ctx,
@@ -120,14 +115,12 @@ it('creates proxied cages', async (): Promise<void> => {
 it('maps direct policy and cage failures to unsupported errors', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const input = commandFixtures.cagedInput();
-
     const expectPolicyFailure = async (api: ProcageModule, message: string): Promise<void> => {
       await expect(cageFor(api).create({ ctx, input })).rejects.toMatchObject({
         code: 'unsupported',
         message,
       });
     };
-
     const policyFail = procageFixtures.fakeProcage({ policyError: 'bad policy' });
     await expectPolicyFailure(policyFail.api, 'exec policy rejected: bad policy');
     const cageFail = procageFixtures.fakeProcage({ cageError: 'bad cage' });
@@ -141,7 +134,6 @@ it('maps proxied policy failures to gaps or unsupported errors', async (): Promi
       ctx,
       input: commandFixtures.cagedInput({ network: decide }),
     };
-
     const noGap = procageFixtures.fakeProcage({
       policyError: 'no proxy',
     });
@@ -152,7 +144,6 @@ it('maps proxied policy failures to gaps or unsupported errors', async (): Promi
     const proxyFail = procageFixtures.fakeProcage({
       withProxyError: 'proxy absent',
     });
-
     const gap: ProxyGapDetector = { reason: (): string => 'proxy gap reason' };
     await expect(cageFor(proxyFail.api, gap).create(plan)).rejects.toThrow(ProxyUnsupportedError);
     await expect(cageFor(proxyFail.api, gap).create(plan)).rejects.toThrow('proxy gap reason');

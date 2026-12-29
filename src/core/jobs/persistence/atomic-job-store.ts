@@ -30,9 +30,7 @@ export class AtomicJobStore {
   ): Promise<void> {
     await this.dependencies.preparer.prepare(this.directory);
     const suffix: string = this.dependencies.runtime.randomBytes(RANDOM_SUFFIX_BYTES).toString('hex');
-
     const temp: string = `${status.statusPath}.${String(process.pid)}.${suffix}.tmp`;
-
     const payload = {
       ...typeof status.finishedAt === 'undefined' ? {} : { finishedAt: status.finishedAt },
       ...status.hasResult ?? false ? { hasResult: true } : {},

@@ -51,7 +51,6 @@ it('copies archive directories and dangling symlinks without dereference', async
     await writeToolSupport.seedLinkedTree(fixture);
     await fixture.link('dangling', 'missing-target');
     const cp = writeToolSupport.bind(fixture, new CpTool());
-
     const archive = await cp.invoke({
       archive: true,
       destination: 'archive',
@@ -73,7 +72,6 @@ it('copies regular files and follows symlinks by default', async (): Promise<voi
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await writeToolSupport.seedLinkedTree(fixture);
     const cp = writeToolSupport.bind(fixture, new CpTool());
-
     const plain = await cp.invoke({
       dereference: false,
       destination: 'plain-link',
@@ -113,7 +111,6 @@ it('honors no-clobber for existing and missing destinations', async (): Promise<
   await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.write('existing.txt', 'old');
     const cp = writeToolSupport.bind(fixture, new CpTool());
-
     const noClobber = await cp.invoke({
       destination: 'existing.txt',
       noClobber: true,

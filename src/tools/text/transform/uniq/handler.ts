@@ -50,7 +50,6 @@ export class Handler implements ToolHandler<UniqInput> {
       input.paths ?? [],
       io.stdin,
     );
-
     const rows: string[] = await this.deduper.dedupe(input, opened.stream);
     return this.builder.build(rows);
   }

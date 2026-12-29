@@ -3,6 +3,7 @@ import { CORE_RULES } from './eslint/rules-core.js';
 import { fileURLToPath } from 'node:url';
 import { IMPORT_RULES } from './eslint/rules-imports.js';
 import js from '@eslint/js';
+import { LOCAL_PLUGIN } from './eslint/local-plugin.js';
 import { SPACING_RULES } from './eslint/rules-spacing.js';
 import stylistic from '@stylistic/eslint-plugin';
 import { STYLISTIC_RULES } from './eslint/rules-stylistic.js';
@@ -35,6 +36,7 @@ export default defineConfig([
         tsconfigRootDir: fileURLToPath(new URL('..', import.meta.url)),
       },
     },
+    plugins: { local: LOCAL_PLUGIN },
     rules: Object.fromEntries([
       ...CORE_RULES,
       ...IMPORT_RULES,

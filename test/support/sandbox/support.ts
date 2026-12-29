@@ -136,7 +136,6 @@ const withSandboxOutside = async function withSandboxOutside(
 ): Promise<void> {
   await withTestSandbox(async (runtime, root, sandbox): Promise<void> => {
     const outsideDir: string = await runtime.createTempRoot('fs-sandbox-outside-');
-
     const outsideFile: string = path.join(outsideDir, 'outside.txt');
     await runtime.fs.writeFile(outsideFile, 'outside');
     await run({

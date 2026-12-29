@@ -41,7 +41,6 @@ const seedUpdatePair = async (
   options: Ro<UpdatePairOptions>,
 ): Promise<void> => {
   const oldDate = new Date(OLD_EPOCH_MS);
-
   const newDate = new Date(NEW_EPOCH_MS);
   await fixture.write('alpha.txt', 'alpha');
   await fixture.write(options.destination, 'old-content');

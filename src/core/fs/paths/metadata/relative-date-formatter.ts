@@ -26,11 +26,8 @@ export class RelativeDateFormatter {
       this.locale,
       { month: this.monthFormat },
     );
-
     const day: string = String(date.getDate()).padStart(this.padWidth, ' ');
-
     const recent: boolean = Math.abs(now.getTime() - date.getTime()) < this.recentWindow;
-
     const time: string = recent
       ? `${this.padded(date.getHours())}:${this.padded(date.getMinutes())}`
       : String(date.getFullYear());

@@ -12,9 +12,7 @@ it('rejects symlink loops during command path resolution', async (): Promise<voi
       root,
       runtime,
     } = fixture;
-
     const first: string = path.join(outside, 'loop-a');
-
     const second: string = path.join(outside, 'loop-b');
     await runtime.fs.symlink(second, first);
     await runtime.fs.symlink(first, second);

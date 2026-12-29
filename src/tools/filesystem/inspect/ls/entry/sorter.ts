@@ -33,7 +33,6 @@ export class Sorter {
   /** Returns entries sorted according to the active ls ordering flags. */
   public sort(entries: readonly Ro<LsEntry>[], options: Ro<LsOptions>): LsEntry[] {
     const sortBy: LsSortKey = options.sortBy ?? 'name';
-
     const sorted: LsEntry[] = [...entries];
     if (Sorter.needsSorting(options, sortBy)) {
       sorted.sort(this.sortComparator(options, sortBy));
