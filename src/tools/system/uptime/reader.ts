@@ -1,6 +1,6 @@
-import type { UptimeMetrics } from './metrics.js';
+import type { Metrics as UptimeMetrics } from './metrics.js';
 
 /** Reads host uptime and load averages. */
-export interface UptimeReader {
+export interface Reader {
   readonly read: () => UptimeMetrics;
 }

@@ -1,12 +1,12 @@
 import { Buffer } from 'node:buffer';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 
-import { CurlBodyAccumulator } from '../body/accumulator.js';
+import { Accumulator as CurlBodyAccumulator } from '../body/accumulator.js';
 
-import type { CurlBodyDigests } from '../body/digests.js';
-import type { CurlBodyReadRequest } from '../body/read-request.js';
-import type { CurlCollectedBody } from '../collected-body.js';
-import type { CurlDigestingStream } from '../transfer/digesting-stream.js';
+import type { Digests as CurlBodyDigests } from '../body/digests.js';
+import type { ReadRequest as CurlBodyReadRequest } from '../body/read-request.js';
+import type { CollectedBody as CurlCollectedBody } from '../collected-body.js';
+import type { DigestingStream as CurlDigestingStream } from '../transfer/digesting-stream.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -14,7 +14,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Collects or streams response chunks with hashing and byte limits. */
-export class CurlResponseBodyReader {
+export class BodyReader {
   private readonly reader: BufferedStreamReader;
 
   public constructor(
@@ -29,7 +29,7 @@ export class CurlResponseBodyReader {
     return {
       bytes: (): number => state.bytes(),
       digests: (): CurlBodyDigests => state.digester.digests(),
-      stream: CurlResponseBodyReader.digestingChunks(request, state),
+      stream: BodyReader.digestingChunks(request, state),
     };
   }
 
@@ -37,7 +37,7 @@ export class CurlResponseBodyReader {
     request: Ro<CurlBodyReadRequest>,
     state: Ro<CurlBodyAccumulator>,
   ): AsyncGenerator<Buffer> {
-    for await (const chunk of CurlResponseBodyReader.responseChunks(request)) {
+    for await (const chunk of BodyReader.responseChunks(request)) {
       state.add(chunk.length);
       state.digester.update(chunk);
       yield chunk;
@@ -67,7 +67,7 @@ export class CurlResponseBodyReader {
   public async collect(request: Ro<CurlBodyReadRequest>): Promise<CurlCollectedBody> {
     const state: CurlBodyAccumulator = new CurlBodyAccumulator(request.checksum);
     const body: Buffer = await this.reader.collect(
-      CurlResponseBodyReader.digestingChunks(request, state),
+      BodyReader.digestingChunks(request, state),
     );
     return { body, ...state.digester.digests() };
   }

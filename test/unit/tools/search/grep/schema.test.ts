@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { GrepSchema } from '@/tools/search/grep/schema.js';
+import { Schema as GrepSchema } from '@/tools/search/grep/schema.js';
 
 it('builds the grep input schema with required pattern', (): void => {
   const schema = new GrepSchema();

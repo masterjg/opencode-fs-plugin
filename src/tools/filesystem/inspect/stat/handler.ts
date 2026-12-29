@@ -2,20 +2,20 @@ import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
 import { NO_VALUE } from '@/core/support/no-value.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { StatFilesystemFormatter } from './filesystem-formatter.js';
-import { StatFormatter } from './formatter.js';
-import type { StatInput } from './input.js';
-import { StatMountPointResolver } from './mount-point-resolver.js';
+import { FilesystemFormatter as StatFilesystemFormatter } from './filesystem-formatter.js';
+import { Formatter as StatFormatter } from './formatter.js';
+import type { Input as StatInput } from './input.js';
+import { MountPointResolver as StatMountPointResolver } from './mount-point-resolver.js';
 import type { Stats } from 'node:fs';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Handles stat path resolution, permission assertions, and status formatting. */
-export class StatHandler implements ToolHandler<StatInput> {
+export class Handler implements ToolHandler<StatInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly mounts: StatMountPointResolver = new StatMountPointResolver();
@@ -53,13 +53,16 @@ export class StatHandler implements ToolHandler<StatInput> {
   /** Executes one stat request over its required paths. */
   public async execute(ctx: Ro<RunContext>, input: Ro<StatInput>): Promise<ToolResult> {
     const paths: readonly string[] = this.aliases.requiredPaths(input, 'stat');
+
+    /** Resolves one requested stat path. */
+    const resolve = async (requested: string): Promise<ResolvedTarget> => await Handler.resolveTarget(
+      ctx,
+      input,
+      requested,
+    );
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: paths,
-      mapper: async (requested: string): Promise<ResolvedTarget> => await StatHandler.resolveTarget(
-        ctx,
-        input,
-        requested,
-      ),
+      mapper: resolve,
       signal: ctx.signal,
     });
     await ctx.permission.assert(targets.map(
@@ -95,7 +98,7 @@ export class StatHandler implements ToolHandler<StatInput> {
     const stats: Stats = input.follow ?? false
       ? await ctx.sandbox.stat(target.full, target.requested)
       : await ctx.sandbox.lstat(target.full, target.requested);
-    const link: string | undefined = await StatHandler.readLink(
+    const link: string | undefined = await Handler.readLink(
       ctx,
       target.full,
       stats,

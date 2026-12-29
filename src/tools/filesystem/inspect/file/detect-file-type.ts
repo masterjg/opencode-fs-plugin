@@ -1,7 +1,7 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import type { FileType } from '@/core/fs/file-type.js';
 

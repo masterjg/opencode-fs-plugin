@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SplitChunkPlanner } from '@/tools/text/transform/split/chunk-planner.js';
+import { ChunkPlanner as SplitChunkPlanner } from '@/tools/text/transform/split/chunk-planner.js';
 import { SplitTool } from '@/tools/text/transform/split-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { WriteSplitChunks } from '@/tools/text/transform/split/write-split-chunks.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';

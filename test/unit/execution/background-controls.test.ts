@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
-import { BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
-import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/flag-schema-decorator.js';
+import { FlagDetector as BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
+import {
+  FlagSchemaDecorator as BackgroundFlagSchemaDecorator,
+} from '@/core/execution/background/flag-schema-decorator.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
-import { jobSupport } from '@support/jobs/support.js';
+import { support as jobSupport } from '@support/jobs/support.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { schema } from '@support/schema.js';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';

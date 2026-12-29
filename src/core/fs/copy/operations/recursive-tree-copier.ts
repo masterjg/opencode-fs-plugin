@@ -1,8 +1,8 @@
-import type { AbortSignalChecking } from '../../../runtime/abort/signal-checking.js';
+import type { SignalChecking as AbortSignalChecking } from '../../../runtime/abort/signal-checking.js';
 import type { BoundedDirectoryCopier } from './bounded-directory-copier.js';
-import type { CopyDirectoryRequest } from './directory-request.js';
-import type { CopyLimiter } from '../policy/limiter.js';
-import type { CopyOptions } from '../policy/options.js';
+import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
+import type { Limiter as CopyLimiter } from '../policy/limiter.js';
+import type { Options as CopyOptions } from '../policy/options.js';
 import type { FileJob } from '../entries/file-job.js';
 import type { GuardedFileCopier } from '../entries/guarded-file-copier.js';
 import type { LinkJob } from '../entries/link-job.js';

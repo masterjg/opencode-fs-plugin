@@ -1,7 +1,7 @@
 import * as crypto from 'node:crypto';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ShufDelimiter } from './delimiter.js';
+import type { Delimiter as ShufDelimiter } from './delimiter.js';
 
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

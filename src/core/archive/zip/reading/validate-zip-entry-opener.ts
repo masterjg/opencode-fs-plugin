@@ -1,5 +1,5 @@
 import * as yauzl from 'yauzl';
-import { ErrorNormalizingService } from '@/core/support/errors/normalizing-service.js';
+import { NormalizingService as ErrorNormalizingService } from '@/core/support/errors/normalizing-service.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 

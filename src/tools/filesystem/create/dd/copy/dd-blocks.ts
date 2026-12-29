@@ -1,19 +1,19 @@
-import type { AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { CopyDdData } from './dd-data.js';
+import { DdData as CopyDdData } from './dd-data.js';
 
-import type { DdCopyBudget } from './budget.js';
-import type { DdCopyResult } from './result.js';
+import type { Budget as DdCopyBudget } from './budget.js';
+import type { Result as DdCopyResult } from './result.js';
 
-import type { DdInput } from '../input.js';
-import type { DdPaths } from '../paths.js';
-import type { DdRun } from '../run.js';
-import type { DdRunState } from '../run-state.js';
+import type { Input as DdInput } from '../input.js';
+import type { Paths as DdPaths } from '../paths.js';
+import type { Run as DdRun } from '../run.js';
+import type { RunState as DdRunState } from '../run-state.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import type { OutputWriter } from '@/core/fs/output/writer.js';
+import type { Writer as OutputWriter } from '@/core/fs/output/writer.js';
 
 import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directory-boundary-resolver.js';
 import { ParseDdCount } from '../parse-dd-count.js';
@@ -25,7 +25,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const DEFAULT_BLOCK_SIZE = 512;
 
 /** Copies dd source data according to block budgets and seeks. */
-export class CopyDdBlocks {
+export class DdBlocks {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
   private readonly budgetCalculator: ParseDdCount = new ParseDdCount();

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { FileTool } from '@/tools/filesystem/inspect/file-tool.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('maps open failures while reading file samples', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {

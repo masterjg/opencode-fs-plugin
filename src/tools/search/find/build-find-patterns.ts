@@ -1,6 +1,6 @@
-import type { FindInput } from './input.js';
+import type { Input as FindInput } from './input.js';
 
-import type { FindPatterns } from './patterns.js';
+import type { Patterns as FindPatterns } from './patterns.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import picomatch from 'picomatch';
 import type { Ro } from '@/core/support/readonly/ro.js';

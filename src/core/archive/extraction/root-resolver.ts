@@ -6,7 +6,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 const CURRENT_DIRECTORY = '.';
 
 /** Resolves archive extraction roots through the sandbox write resolver. */
-export class ArchiveExtractionRootResolver {
+export class RootResolver {
   private readonly defaultDirectory: string = CURRENT_DIRECTORY;
 
   public async resolve(

@@ -7,7 +7,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const OCTAL_644 = 0o644;
 
 /** Creates default tar headers for inline or stdin-created archive entries. */
-export class TarStreamHeaderFactory {
+export class StreamHeaderFactory {
   private readonly defaultMode: number = OCTAL_644;
 
   private readonly namer: SlashPathSeparatorNormalizer = new SlashPathSeparatorNormalizer();

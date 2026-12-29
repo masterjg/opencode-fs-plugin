@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { DuOptionResolver } from '@/tools/filesystem/inspect/du/option-resolver.js';
+import { OptionResolver as DuOptionResolver } from '@/tools/filesystem/inspect/du/option-resolver.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('defaults absent du options to false', (): void => {

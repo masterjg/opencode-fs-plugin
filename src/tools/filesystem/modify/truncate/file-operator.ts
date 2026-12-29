@@ -8,8 +8,8 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
 
-import type { TruncateInput } from './input.js';
-import { TruncateSizeParser } from './size-parser.js';
+import type { Input as TruncateInput } from './input.js';
+import { SizeParser as TruncateSizeParser } from './size-parser.js';
 
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
@@ -17,7 +17,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const OPEN_FLAGS: number = fsConstants.O_WRONLY + fsConstants.O_NOFOLLOW;
 
 /** Runtime-backed truncate path resolver, sizer, and file operation. */
-export class TruncateFileOperator extends RuntimePathOperator {
+export class FileOperator extends RuntimePathOperator {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly numbers: NumericStatConverter;

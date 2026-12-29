@@ -26,4 +26,4 @@ const corruptCentral = (buffer: Buf): Buffer => {
 };
 
 /** ZIP fixture byte mutators for encrypted and corrupt archive tests. */
-export const archiveZipFixtures = { corruptCentral, encrypt };
+export const zipFixtures = { corruptCentral, encrypt };

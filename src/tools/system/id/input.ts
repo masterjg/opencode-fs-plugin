@@ -1,5 +1,5 @@
 
 /** Input for the `id` tool. */
-export interface IdInput {
+export interface Input {
   readonly only?: 'group' | 'groups' | 'user';
 }

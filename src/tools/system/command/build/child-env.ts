@@ -1,11 +1,11 @@
 import * as path from 'node:path';
-import type { CagedPlan } from '../caged/plan.js';
+import type { Plan as CagedPlan } from '../caged/plan.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Builds the minimal explicit child environment without inheriting host variables. */
-export class BuildChildEnv {
+export class ChildEnv {
   private readonly delimiter: string = path.delimiter;
 
   public build(plan: Ro<CagedPlan>): Record<string, string> {

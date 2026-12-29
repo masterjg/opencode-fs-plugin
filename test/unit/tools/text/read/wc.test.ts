@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { CountWc } from '@/tools/text/read/wc/count-wc.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { WcTool } from '@/tools/text/read/wc-tool.js';

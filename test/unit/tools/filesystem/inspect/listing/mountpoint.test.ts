@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { MountpointTool } from '@/tools/filesystem/inspect/mountpoint-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('reports non-mount paths with exit code one', async (): Promise<void> => {

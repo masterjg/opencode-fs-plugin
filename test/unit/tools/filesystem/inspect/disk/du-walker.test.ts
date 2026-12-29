@@ -1,15 +1,15 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import type { DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
-import type { DuOptions } from '@/tools/filesystem/inspect/du/options.js';
-import { DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
+import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
+import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
+import { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import { THREE } from '@/core/support/numbers/digits/three.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BLOCK_BYTES = 512;

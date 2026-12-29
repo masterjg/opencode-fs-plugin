@@ -1,7 +1,7 @@
-import type { CommColumn } from './column.js';
+import type { Column as CommColumn } from './column.js';
 
-import type { CommOptions } from './options.js';
-import type { CommRows } from './rows.js';
+import type { Options as CommOptions } from './options.js';
+import type { Rows as CommRows } from './rows.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

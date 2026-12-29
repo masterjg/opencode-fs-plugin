@@ -2,8 +2,8 @@ import type { Stats, StatsFs } from 'node:fs';
 
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
-import type { FindMatchType } from '../match-type.js';
-import type { FindPatterns } from '../patterns.js';
+import type { MatchType as FindMatchType } from '../match-type.js';
+import type { Patterns as FindPatterns } from '../patterns.js';
 
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -19,7 +19,7 @@ const TYPE_CHARS: ReadonlyMap<string, string> = new Map<string, string>([
 ]);
 
 /** Matches entry and filesystem types and resolves `statfs` type names. */
-export class MatchFindType {
+export class FindType {
   private readonly cache: Map<number, string> = new Map<number, string>();
 
   private readonly defaultTypeChar: string = DEFAULT_TYPE_CHAR;

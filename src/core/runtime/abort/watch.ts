@@ -1,5 +1,5 @@
 /** Active abort listener registered for one caged child run. */
-export interface AbortWatch {
+export interface Watch {
   readonly aborted: () => boolean;
   readonly stop: () => void;
 }

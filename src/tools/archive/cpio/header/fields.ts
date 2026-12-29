@@ -1,5 +1,5 @@
 /** Thirteen numeric fields of one decoded cpio header. */
-export type CpioHeaderFields = readonly [
+export type Fields = readonly [
   number,
   number,
   number,

@@ -1,4 +1,4 @@
-import type { JobRegistry } from '../persistence/registry.js';
+import type { Registry as JobRegistry } from '../persistence/registry.js';
 
 import { ONE } from '../../support/numbers/digits/one.js';
 import { ZERO } from '../../support/numbers/digits/zero.js';

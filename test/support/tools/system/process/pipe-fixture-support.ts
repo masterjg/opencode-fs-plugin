@@ -3,7 +3,7 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 

@@ -1,14 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { TrashBatch } from '@/core/fs/trash/batch.js';
-import type { TrashInput } from './input.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Batch as TrashBatch } from '@/core/fs/trash/batch.js';
+import type { Input as TrashInput } from './input.js';
 import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 
 /** Handler implementing the `trash` tool. */
-export class TrashHandler implements ToolHandler<TrashInput> {
+export class Handler implements ToolHandler<TrashInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   public async execute(ctx: Ro<RunContext>, input: Ro<TrashInput>): Promise<ToolResult> {

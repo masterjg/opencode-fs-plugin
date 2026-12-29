@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
+import { GapReason as ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
 
 class GapError extends Error {
   public readonly gaps: unknown;

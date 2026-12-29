@@ -1,24 +1,24 @@
 import * as path from 'node:path';
-import type { CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
-import type { CpEntry } from '../entry.js';
-import type { CpExecutionRequest } from '../execution-request.js';
-import type { CpFlags } from '../flags.js';
-import type { CpInput } from '../input.js';
-import type { CpJobOutcome } from '../job-outcome.js';
-import type { CpPlan } from './plan.js';
-import type { CpSource } from '../source.js';
+import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
+import type { Entry as CpEntry } from '../entry.js';
+import type { ExecutionRequest as CpExecutionRequest } from '../execution-request.js';
+import type { Flags as CpFlags } from '../flags.js';
+import type { Input as CpInput } from '../input.js';
+import type { JobOutcome as CpJobOutcome } from '../job-outcome.js';
+import type { Plan as CpPlan } from './plan.js';
+import type { Source as CpSource } from '../source.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 import type { TreeCopier } from '@/core/fs/copy/operations/tree-copier.js';
 
 /** Cp plan safety validator, permission requester, and copy executor. */
-export class CpPlanExecutor {
+export class Executor {
   private readonly dependencies: Ro<CpPlanExecutorDependencies>;
 
   public constructor(dependencies: Ro<CpPlanExecutorDependencies>) {
@@ -57,7 +57,7 @@ export class CpPlanExecutor {
       plan,
     } = request;
     await this.assertJobsSafe(ctx, plan.jobs);
-    await ctx.permission.assert(await CpPlanExecutor.permissionEntries(
+    await ctx.permission.assert(await Executor.permissionEntries(
       ctx,
       flags,
       plan,

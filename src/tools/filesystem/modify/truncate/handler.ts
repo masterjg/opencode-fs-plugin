@@ -2,15 +2,15 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import { PathChangeToolHandler } from '@/core/fs/path-tools/path-change-tool-handler.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-import { TruncateFileOperator } from './file-operator.js';
-import type { TruncateInput } from './input.js';
+import { FileOperator as TruncateFileOperator } from './file-operator.js';
+import type { Input as TruncateInput } from './input.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Handler implementing the `truncate` tool. */
-export class TruncateHandler extends PathChangeToolHandler<TruncateInput> implements ToolHandler<TruncateInput> {
+export class Handler extends PathChangeToolHandler<TruncateInput> implements ToolHandler<TruncateInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<TruncateInput>): Promise<ToolResult> {
     if (typeof input.size === 'undefined' && typeof input.reference === 'undefined') {
       throw new FsError('size or reference is required.', 'invalid');

@@ -4,7 +4,7 @@ import type { Ro } from '../../core/support/readonly/ro.js';
 import type { SetupContext } from '../setup-context.js';
 
 /** Registers the full tool catalog through the host transform boundary. */
-export interface ToolBatchRegistrar {
+export interface BatchRegistrar {
   readonly register: (
     context: Ro<SetupContext>,
     registration: Ro<RegistrationContext>,

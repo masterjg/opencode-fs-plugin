@@ -1,5 +1,5 @@
 import * as os from 'node:os';
-import type { ConcurrencyResolver } from './resolver.js';
+import type { Resolver as ConcurrencyResolver } from './resolver.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';

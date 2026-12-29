@@ -12,7 +12,7 @@ interface ClassificationStats extends FileTypeStats {
 }
 
 /** Appends ls classify indicators to entry names using stat predicates and mode bits. */
-export class LsNameClassifier {
+export class NameClassifier {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();

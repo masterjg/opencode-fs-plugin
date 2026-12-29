@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { TeeTool } from '@/tools/text/transform/tee-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

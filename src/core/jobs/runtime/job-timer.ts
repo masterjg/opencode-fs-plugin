@@ -2,7 +2,7 @@
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed timer registry keyed by job id. */
-export class RuntimeJobTimer extends RuntimeService {
+export class JobTimer extends RuntimeService {
   private readonly timers: Map<string, NodeJS.Timeout> = new Map<string, NodeJS.Timeout>();
 
   public cancel(jobId: string): void {

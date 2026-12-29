@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { MvTool } from '@/tools/filesystem/create/mv-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { toolSupport as writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('moves files into nested paths with verbose reporting', async (): Promise<void> => {

@@ -1,7 +1,7 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { ToolExitCode } from '@/core/contracts/tool/exit-code.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Renders aggregated grep lines into a newline-terminated tool result. */

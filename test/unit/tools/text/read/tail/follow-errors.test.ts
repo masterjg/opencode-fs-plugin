@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 it('propagates configured follow target resolution failures', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {

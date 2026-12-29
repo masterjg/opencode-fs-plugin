@@ -1,14 +1,14 @@
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-import { ZipArchiveCreator } from './archive-creator.js';
-import type { ZipInput } from './input.js';
+import { ArchiveCreator as ZipArchiveCreator } from './archive-creator.js';
+import type { Input as ZipInput } from './input.js';
 
 /** Handler implementing the `zip` tool. */
-export class ZipHandler implements ToolHandler<ZipInput> {
+export class Handler implements ToolHandler<ZipInput> {
   private readonly creator: ZipArchiveCreator = new ZipArchiveCreator();
 
   public async execute(

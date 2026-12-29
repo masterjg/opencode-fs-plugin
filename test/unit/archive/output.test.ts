@@ -1,13 +1,15 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
 import type { MaterializedEntry } from '@/core/archive/extraction/materialized-entry.js';
-import { ModeApplyingArchiveFileWriter } from '@/core/archive/mode/applying-archive-file-writer.js';
-import { PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
+import {
+  ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter,
+} from '@/core/archive/mode/applying-archive-file-writer.js';
+import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
-import { SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
+import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 
 const MODE_MASK = 0o1000;
 const EIGHT = 8;

@@ -5,7 +5,7 @@ import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mappe
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Maps job control failures through a normalizing error mapper. */
-export class JobFaultGuard {
+export class FaultGuard {
   private readonly mapper: Ro<ErrorMapper> = new NormalizingErrorMapper(new ErrnoErrorNormalizer());
 
   public async guard<T>(task: () => Promise<T>): Promise<T> {

@@ -1,12 +1,12 @@
 import { NO_VALUE } from '@/core/support/no-value.js';
-import type { ProxyGapDetector } from './gap-detector.js';
+import type { GapDetector as ProxyGapDetector } from './gap-detector.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_REASON = "procage's egress proxy is unavailable on this host";
 const PROXY_CONSTRUCT = 'net-proxy';
 
 /** Extracts a net-proxy capability gap reason from a procage policy failure. */
-export class ProxyGapReason implements ProxyGapDetector {
+export class GapReason implements ProxyGapDetector {
   private readonly defaultReason: string = DEFAULT_REASON;
 
   private readonly proxyConstruct: string = PROXY_CONSTRUCT;
@@ -29,7 +29,7 @@ export class ProxyGapReason implements ProxyGapDetector {
   }
 
   public reason(error: unknown, api: unknown): string | undefined {
-    if (!ProxyGapReason.checkGapError(error, api) || !ProxyGapReason.checkGapArray(error)) {
+    if (!GapReason.checkGapError(error, api) || !GapReason.checkGapArray(error)) {
       return NO_VALUE;
     }
     if (!error.gaps.some((gap: unknown): boolean => this.isProxyGap(gap))) {

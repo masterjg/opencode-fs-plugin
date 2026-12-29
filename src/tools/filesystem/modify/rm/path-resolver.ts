@@ -9,7 +9,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 const NOT_FOUND: FsErrorCode = 'not-found';
 
 /** Sandbox rm target resolver that tolerates missing paths under force. */
-export class RmPathResolver {
+export class PathResolver {
   private readonly missingCode: FsErrorCode = NOT_FOUND;
 
   public async resolve(

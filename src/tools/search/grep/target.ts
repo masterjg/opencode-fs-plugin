@@ -1,5 +1,5 @@
 /** One resolved grep target preserving the caller's requested spelling. */
-export interface GrepTarget {
+export interface Target {
   readonly full: string;
   readonly requested: string;
 }

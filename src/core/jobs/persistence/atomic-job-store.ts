@@ -1,5 +1,5 @@
 import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
-import type { JobStatus } from './status.js';
+import type { Status as JobStatus } from './status.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 import { SIX } from '../../support/numbers/digits/six.js';

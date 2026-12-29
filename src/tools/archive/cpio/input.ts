@@ -1,7 +1,7 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the `cpio` tool. */
-export interface CpioInput extends PathsInput {
+export interface Input extends PathsInput {
   readonly archive: string;
   readonly directory?: string;
   readonly input?: string;

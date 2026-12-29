@@ -1,13 +1,13 @@
 import * as path from 'node:path';
-import type { ArchiveMember } from '@/core/archive/members/member.js';
-import type { ArchiveRequest } from '@/core/archive/shared/request.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import type { Request as ArchiveRequest } from '@/core/archive/shared/request.js';
 
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
-import type { CpioInput } from './input.js';
+import type { Input as CpioInput } from './input.js';
 
-import { CpioMemberFactory } from './member/factory.js';
+import { Factory as CpioMemberFactory } from './member/factory.js';
 
-import type { CpioSourceEntry } from './source-entry.js';
+import type { SourceEntry as CpioSourceEntry } from './source-entry.js';
 import type { IO } from '@/core/contracts/io.js';
 import { RelativeArchiveSourceNamer } from '@/core/archive/members/relative-archive-source-namer.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
@@ -19,7 +19,7 @@ import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Collects cpio members from stdin or requested filesystem paths. */
-export class CpioSourceCollector {
+export class SourceCollector {
   private readonly members: CpioMemberFactory = new CpioMemberFactory();
 
   private readonly requests: SandboxArchiveRequestResolver = new SandboxArchiveRequestResolver();
@@ -63,7 +63,7 @@ export class CpioSourceCollector {
         io,
       )];
     }
-    const base: string = await CpioSourceCollector.sourceBase(ctx, input.directory);
+    const base: string = await SourceCollector.sourceBase(ctx, input.directory);
     const entries: ArchiveMember[] = [];
     await ctx.tasks.eachSequential(paths, async (requested: string): Promise<void> => {
       entries.push(...await this.collectPath(
@@ -83,7 +83,7 @@ export class CpioSourceCollector {
     const source: string = path.resolve(base, requested);
     const request: ArchiveRequest = await this.requests.resolve(ctx, source);
     const stats: Stats = request.stats;
-    await CpioSourceCollector.assertPermission(ctx, request);
+    await SourceCollector.assertPermission(ctx, request);
     const name: string = this.sourceNames.name(
       requested,
       request.target.full,

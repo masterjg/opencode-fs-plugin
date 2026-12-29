@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { sandboxSupport } from './support.js';
+import { support as sandboxSupport } from './support.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { VcsMarkerProjectRootLocator } from '@/core/sandbox/workspace/vcs-marker-project-root-locator.js';
 

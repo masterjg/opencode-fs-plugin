@@ -1,10 +1,10 @@
-import type { PermissionAssert } from '../assert.js';
-import type { PermissionRulesReader } from '../rule/reader.js';
+import type { Assert as PermissionAssert } from '../assert.js';
+import type { Reader as PermissionRulesReader } from '../rule/reader.js';
 import type { ProjectRootLocator } from '../../sandbox/workspace/project-root-locator.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Collaborators shared by host-backed permission gate instances. */
-export class PermissionGateServices {
+export class Services {
   public readonly assertPermission: Ro<PermissionAssert>;
 
   public readonly projectRootLocator: ProjectRootLocator;

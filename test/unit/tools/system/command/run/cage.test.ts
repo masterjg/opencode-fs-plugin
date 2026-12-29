@@ -1,18 +1,18 @@
 import { expect, it } from 'vitest';
-import { BuildPolicy } from '@/tools/system/command/build/policy.js';
-import { CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
+import { Policy as BuildPolicy } from '@/tools/system/command/build/policy.js';
+import { OptionsFor as CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { CreateCage } from '@/tools/system/command/guards/create-cage.js';
 import { LoadProcageApi } from '@/tools/system/command/surface/load-procage-api.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { Policy } from 'procage';
-import type { ProcageApiSource } from '@/tools/system/command/procage/api-source.js';
+import type { ApiSource as ProcageApiSource } from '@/tools/system/command/procage/api-source.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';
-import type { ProcageModule } from '@/tools/system/command/procage/module.js';
-import type { ProxyGapDetector } from '@/tools/system/command/proxy/gap-detector.js';
-import { ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
-import { ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
+import type { Module as ProcageModule } from '@/tools/system/command/procage/module.js';
+import type { GapDetector as ProxyGapDetector } from '@/tools/system/command/proxy/gap-detector.js';
+import { GapReason as ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
+import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

@@ -1,9 +1,9 @@
-import type { DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
-import type { DuMeasurement } from '@/tools/filesystem/inspect/du/measurement.js';
+import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
+import type { Measurement as DuMeasurement } from '@/tools/filesystem/inspect/du/measurement.js';
 
-import type { DuOptions } from '@/tools/filesystem/inspect/du/options.js';
-import type { DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
-import type { DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
+import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
+import type { Usage as DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
+import type { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

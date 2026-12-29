@@ -1,21 +1,27 @@
-import type { ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
+import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 
-import type { ArchiveMember } from '@/core/archive/members/member.js';
-import type { ArchiveMemberExtracting } from '../../../../core/archive/members/member-extracting.js';
-import type { CpioEntry } from '../entry.js';
-import type { ExtractionRun } from '@/core/archive/extraction/run.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import type {
+  MemberExtracting as ArchiveMemberExtracting,
+} from '../../../../core/archive/members/member-extracting.js';
+import type { Entry as CpioEntry } from '../entry.js';
+import type { Run as ExtractionRun } from '@/core/archive/extraction/run.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
-import { ModeArchiveEntryKindResolver } from '@/core/archive/mode/archive-entry-kind-resolver.js';
+import {
+  ArchiveEntryKindResolver as ModeArchiveEntryKindResolver,
+} from '@/core/archive/mode/archive-entry-kind-resolver.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveExtractionPipeline } from '@/core/archive/safe/archive-extraction-pipeline.js';
+import {
+  ArchiveExtractionPipeline as SafeArchiveExtractionPipeline,
+} from '@/core/archive/safe/archive-extraction-pipeline.js';
 
 const SYMLINK: ArchiveEntryKind = 'symlink';
 
 /** Extracts cpio entries through planning, permission checks, and materialization. */
-export class CpioArchiveExtractor implements ArchiveMemberExtracting {
+export class Extractor implements ArchiveMemberExtracting {
   private readonly kinds: ModeArchiveEntryKindResolver = new ModeArchiveEntryKindResolver();
 
   private readonly materializer: FileSystemArchiveMaterializer = new FileSystemArchiveMaterializer();

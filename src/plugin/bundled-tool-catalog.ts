@@ -54,7 +54,7 @@ import { TacTool } from '@/tools/text/read/tac-tool.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';
 import { TarTool } from '@/tools/archive/tar-tool.js';
 import { TeeTool } from '@/tools/text/transform/tee-tool.js';
-import type { ToolCatalog } from '@/core/contracts/tool/catalog.js';
+import type { Catalog as ToolCatalog } from '@/core/contracts/tool/catalog.js';
 import { TouchTool } from '@/tools/filesystem/create/touch-tool.js';
 import { TrashTool } from '@/tools/filesystem/modify/trash-tool.js';
 import { TrTool } from '@/tools/text/transform/tr-tool.js';

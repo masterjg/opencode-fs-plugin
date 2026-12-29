@@ -3,7 +3,7 @@ import { ChownTool } from '@/tools/filesystem/modify/chown-tool.js';
 import { errorSupport } from '@support/error-support.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('changes ownership by numeric and named ids', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {

@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
-import { archiveToolSupport } from '@support/tools/archive/tool-support.js';
-import { archiveZipFixtures } from '@support/tools/archive/zip-fixtures.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
+import { zipFixtures as archiveZipFixtures } from '@support/tools/archive/zip-fixtures.js';
 import { UnzipTool } from '@/tools/archive/unzip-tool.js';
 import { ZipTool } from '@/tools/archive/zip-tool.js';
 

@@ -2,13 +2,13 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-import type { TailRange } from './range.js';
+import type { Range as TailRange } from './range.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';
 
 /** Slices trailing tail bytes or lines from a decoded buffer. */
-export class TailBufferSlicer {
+export class BufferSlicer {
   private readonly newline: string = NEWLINE;
 
   private readonly one: number = ONE;

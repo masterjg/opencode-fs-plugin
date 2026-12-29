@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
-import type { FindInput } from '@/tools/search/find/input.js';
+import type { Input as FindInput } from '@/tools/search/find/input.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';

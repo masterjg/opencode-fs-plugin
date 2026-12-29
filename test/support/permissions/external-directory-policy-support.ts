@@ -1,17 +1,17 @@
 import * as path from 'node:path';
+import { BasedExternalDirectoryPolicy } from '@/core/permissions/rule/based-external-directory-policy.js';
+import { ExternalActionMatcher } from '@/core/permissions/wildcard/external-action-matcher.js';
 import { externalDirectoryPolicyCaseTable } from './external-directory-policy-case-table.js';
+import { GlobPatternTranslator } from '@/core/permissions/wildcard/glob-pattern-translator.js';
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
-import type { PermissionRule } from '@/core/permissions/rule/rule.js';
+import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { RuleBasedExternalDirectoryPolicy } from '@/core/permissions/rule/based-external-directory-policy.js';
-import { RuleRootOverlapResolver } from '@/core/permissions/rule/root-overlap-resolver.js';
+import { RootOverlapResolver } from '@/core/permissions/rule/root-overlap-resolver.js';
+import { RootPatternExtractor } from '@/core/permissions/wildcard/root-pattern-extractor.js';
 import { RuntimeExistingDirectoryRootFilter } from '@/core/permissions/runtime-existing-directory-root-filter.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SortedMinimalRootSelector } from '@/core/permissions/sorted-minimal-root-selector.js';
 import type { TestRuntime } from '@support/test-runtime.js';
-import { WildcardExternalActionMatcher } from '@/core/permissions/wildcard/external-action-matcher.js';
-import { WildcardGlobPatternTranslator } from '@/core/permissions/wildcard/glob-pattern-translator.js';
-import { WildcardRootPatternExtractor } from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
 type Effect = PermissionRule['effect'];
 type RuleSpec = readonly [
@@ -39,7 +39,7 @@ interface ExistingRootFixture {
 
 interface ExistingRootCallback {
   readonly fixture: ExistingRootFixture;
-  readonly policy: RuleBasedExternalDirectoryPolicy;
+  readonly policy: BasedExternalDirectoryPolicy;
 }
 
 const effectOf = (value: string): Effect => {
@@ -99,13 +99,13 @@ const ROOT_CASES: readonly RootCase[] = externalDirectoryPolicyCaseTable.rows.ma
   (row: string): RootCase => parseCase(row),
 );
 
-const makePolicy = (runtime: Ro<TestRuntime>): RuleBasedExternalDirectoryPolicy => {
-  const extractor = new WildcardRootPatternExtractor();
-  const resolver = new RuleRootOverlapResolver(extractor);
-  return new RuleBasedExternalDirectoryPolicy({
-    actionMatcher: new WildcardExternalActionMatcher(),
+const makePolicy = (runtime: Ro<TestRuntime>): BasedExternalDirectoryPolicy => {
+  const extractor = new RootPatternExtractor();
+  const resolver = new RootOverlapResolver(extractor);
+  return new BasedExternalDirectoryPolicy({
+    actionMatcher: new ExternalActionMatcher(),
     existingRootFilter: new RuntimeExistingDirectoryRootFilter(runtime),
-    globTranslator: new WildcardGlobPatternTranslator(),
+    globTranslator: new GlobPatternTranslator(),
     invalidationChecker: new OverlapRuleInvalidationChecker(resolver),
     minimalRootSelector: new SortedMinimalRootSelector(),
     rootPatternExtractor: extractor,
@@ -114,7 +114,7 @@ const makePolicy = (runtime: Ro<TestRuntime>): RuleBasedExternalDirectoryPolicy 
 
 const withPolicy = async (
   run: (
-    policy: RuleBasedExternalDirectoryPolicy,
+    policy: BasedExternalDirectoryPolicy,
     runtime: Ro<TestRuntime>,
     root: string,
   ) => Promise<void>,
@@ -129,7 +129,7 @@ const withPolicy = async (
 };
 
 const withSeededPolicy = async (
-  run: (policy: RuleBasedExternalDirectoryPolicy, root: string) => Promise<void>,
+  run: (policy: BasedExternalDirectoryPolicy, root: string) => Promise<void>,
 ): Promise<void> => {
   await withPolicy(async (policy, runtime, root): Promise<void> => {
     await Promise.all([

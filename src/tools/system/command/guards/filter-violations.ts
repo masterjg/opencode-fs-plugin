@@ -1,4 +1,4 @@
-import type { CommandViolation } from './violation.js';
+import type { Violation as CommandViolation } from './violation.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const ABSOLUTE_PREFIX = '/';

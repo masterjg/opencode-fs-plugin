@@ -1,24 +1,24 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import { MkdirDirectoryCreator } from './directory-creator.js';
-import type { MkdirInput } from './input.js';
-import type { MkdirOutcome } from './outcome.js';
-import { MkdirPathResolver } from './path-resolver.js';
+import { DirectoryCreator as MkdirDirectoryCreator } from './directory-creator.js';
+import type { Input as MkdirInput } from './input.js';
+import type { Outcome as MkdirOutcome } from './outcome.js';
+import { PathResolver as MkdirPathResolver } from './path-resolver.js';
 
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
+import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BASE_MODE = 0o777;
 
 /** Handler implementing the `mkdir` tool. */
-export class MkdirHandler implements ToolHandler<MkdirInput> {
+export class Handler implements ToolHandler<MkdirInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -36,7 +36,7 @@ export class MkdirHandler implements ToolHandler<MkdirInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<MkdirInput>): Promise<ToolResult> {
     const directories: readonly string[] = this.aliases.directoryPaths(input);
-    const mode: number | undefined = MkdirHandler.parseMode(ctx, input);
+    const mode: number | undefined = Handler.parseMode(ctx, input);
     const creator: MkdirDirectoryCreator = new MkdirDirectoryCreator(ctx.runtime);
     const resolver: MkdirPathResolver = new MkdirPathResolver();
     const summaries: string[] = [];

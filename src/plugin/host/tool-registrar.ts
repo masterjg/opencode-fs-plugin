@@ -1,14 +1,14 @@
 import type { AnyTool } from '../../core/contracts/any-tool.js';
-import type { BackgroundSchemaDecorator } from '../../core/execution/background/schema-decorator.js';
+import type { SchemaDecorator as BackgroundSchemaDecorator } from '../../core/execution/background/schema-decorator.js';
 import type { RenderedResult } from '../../core/contracts/rendered-result.js';
 import type { Ro } from '../../core/support/readonly/ro.js';
-import type { ToolEditorWriter } from '../tool/editor-writer.js';
-import type { ToolExecutionContext } from '../../core/contracts/tool/execution-context.js';
-import type { ToolInvoker } from '../../core/contracts/tool/invoker.js';
+import type { EditorWriter as ToolEditorWriter } from '../tool/editor-writer.js';
+import type { ExecutionContext as ToolExecutionContext } from '../../core/contracts/tool/execution-context.js';
+import type { Invoker as ToolInvoker } from '../../core/contracts/tool/invoker.js';
 import type { TSchema } from '@sinclair/typebox';
 
 /** Registers one tool specification with the OpenCode host editor. */
-export class HostToolRegistrar {
+export class ToolRegistrar {
   private readonly dependencies: Ro<HostToolRegistrarDependencies>;
 
   public constructor(dependencies: Ro<HostToolRegistrarDependencies>) {

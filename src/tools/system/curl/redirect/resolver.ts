@@ -1,5 +1,5 @@
 
-import type { CurlRedirectRequest } from './request.js';
+import type { Request as CurlRedirectRequest } from './request.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -25,7 +25,7 @@ const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
 ]);
 
 /** URL parsing, redirect header policy, and status rewriting for curl. */
-export class CurlRedirectResolver {
+export class Resolver {
   private readonly found: number = HTTP_FOUND;
 
   private readonly getMethod: string = GET_METHOD;

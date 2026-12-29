@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import type { ArchiveFixture } from '@support/tools/archive/fixture.js';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
-import { archiveToolSupport } from '@support/tools/archive/tool-support.js';
+import type { Fixture as ArchiveFixture } from '@support/tools/archive/fixture.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

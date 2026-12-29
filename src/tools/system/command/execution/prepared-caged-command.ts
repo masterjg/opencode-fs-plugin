@@ -1,5 +1,5 @@
-import type { CagedInput } from '../caged/input.js';
-import type { NetworkApprovals } from '../network/approvals.js';
+import type { Input as CagedInput } from '../caged/input.js';
+import type { Approvals as NetworkApprovals } from '../network/approvals.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Validated command, resolved paths, environment, and cleanup directory. */

@@ -1,12 +1,16 @@
 import type { AgentInfoSource } from '../core/permissions/agent-info-source.js';
 import { BoundedConcurrencyController } from '../core/runtime/concurrency/bounded-concurrency-controller.js';
 import type { CommandOptionResolver } from '../core/environment/command-option-resolver.js';
-import type { ConcurrencyResolver } from '../core/runtime/concurrency/resolver.js';
-import { HostPermissionGateFactory } from '../core/permissions/host/permission-gate-factory.js';
-import { HostPermissionRulesReader } from '../core/permissions/host/permission-rules-reader.js';
-import type { JobManagerFactory } from '../core/jobs/manager/factory.js';
-import { PermissionGateServices } from '../core/permissions/gate/services.js';
-import type { PermissionRuleSources } from '../core/permissions/rule/sources.js';
+import type { Resolver as ConcurrencyResolver } from '../core/runtime/concurrency/resolver.js';
+import {
+  PermissionGateFactory as HostPermissionGateFactory,
+} from '../core/permissions/host/permission-gate-factory.js';
+import {
+  PermissionRulesReader as HostPermissionRulesReader,
+} from '../core/permissions/host/permission-rules-reader.js';
+import type { Factory as JobManagerFactory } from '../core/jobs/manager/factory.js';
+import { Services as PermissionGateServices } from '../core/permissions/gate/services.js';
+import type { Sources as PermissionRuleSources } from '../core/permissions/rule/sources.js';
 import type { ProjectRootLocator } from '../core/sandbox/workspace/project-root-locator.js';
 import type { RegistrationContext } from '../core/contracts/registration-context.js';
 import type { RegistrationContextFactory } from './registration-context-factory.js';

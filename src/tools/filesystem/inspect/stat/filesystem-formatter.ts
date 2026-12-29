@@ -8,14 +8,14 @@ import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-conv
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { StatFormatParser } from './format-parser.js';
-import type { StatInput } from './input.js';
+import { FormatParser as StatFormatParser } from './format-parser.js';
+import type { Input as StatInput } from './input.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 const NAMELEN = '255';
 
 /** Formats stat -f filesystem status blocks and format tokens. */
-export class StatFilesystemFormatter {
+export class FilesystemFormatter {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
   private readonly formatParser: StatFormatParser;

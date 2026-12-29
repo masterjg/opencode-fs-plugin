@@ -1,4 +1,4 @@
-import type { ArchiveInputRequest } from '../members/input-request.js';
+import type { InputRequest as ArchiveInputRequest } from '../members/input-request.js';
 
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -7,7 +7,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 const CREATE_MODE = 'create';
 
 /** Resolves archive input paths, treating creation as a write target. */
-export class ArchiveTargetModeResolver {
+export class TargetModeResolver {
   private readonly createMode: string = CREATE_MODE;
 
   public async resolve(

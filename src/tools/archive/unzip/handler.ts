@@ -1,6 +1,8 @@
-import { ArchiveExtractionRootResolver } from '@/core/archive/extraction/root-resolver.js';
+import { RootResolver as ArchiveExtractionRootResolver } from '@/core/archive/extraction/root-resolver.js';
 
-import { ArchivePathPermissionGranter } from '@/core/archive/checks/path-permission-granter.js';
+import {
+  PathPermissionGranter as ArchivePathPermissionGranter,
+} from '@/core/archive/checks/path-permission-granter.js';
 
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
 
@@ -8,19 +10,19 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { UnzipInput } from './input.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as UnzipInput } from './input.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
-import { ZipArchiveExtractor } from '../../../core/archive/zip/reading/archive-extractor.js';
+import { ArchiveExtractor as ZipArchiveExtractor } from '../../../core/archive/zip/reading/archive-extractor.js';
 
-import type { ZipContents } from '@/core/archive/zip/reading/contents.js';
-import { ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
-import { ZipMemberLister } from '../../../core/archive/zip/reading/member-lister.js';
+import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
+import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
+import { MemberLister as ZipMemberLister } from '../../../core/archive/zip/reading/member-lister.js';
 
 /** Handler implementing the `unzip` tool. */
-export class UnzipHandler implements ToolHandler<UnzipInput> {
+export class Handler implements ToolHandler<UnzipInput> {
   private readonly extractor: ZipArchiveExtractor = new ZipArchiveExtractor();
 
   private readonly files: RuntimeArchiveFileReader = new RuntimeArchiveFileReader();

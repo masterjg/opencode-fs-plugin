@@ -1,5 +1,5 @@
 /** Permission request sent to the OpenCode host. */
-export interface PermissionAssertInput {
+export interface AssertInput {
   readonly action: string;
   readonly agent: string;
   readonly resources: readonly string[];

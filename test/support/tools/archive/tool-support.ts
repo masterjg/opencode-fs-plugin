@@ -1,9 +1,9 @@
-import type { ArchiveFixture } from './fixture.js';
+import type { Fixture as ArchiveFixture } from './fixture.js';
 import type { BoundTool } from '@support/tool/bound-tool.js';
 import { expect } from 'vitest';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { ToolSpec } from '@/core/contracts/tool/spec.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import { ZipTool } from '@/tools/archive/zip-tool.js';
 
 interface CreateOptions {
@@ -96,7 +96,7 @@ const zipBytes = async (fixture: Ro<ArchiveFixture>): Promise<Buffer> => {
 };
 
 /** Shared archive tool invocation, input, and fixture helpers. */
-export const archiveToolSupport = {
+export const toolSupport = {
   bind,
   createInput,
   extractInput,

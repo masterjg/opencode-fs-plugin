@@ -1,9 +1,9 @@
-import type { FindAction } from './action.js';
-import type { FindMatchType } from './match-type.js';
+import type { Action as FindAction } from './action.js';
+import type { MatchType as FindMatchType } from './match-type.js';
 import type { PathInput } from '@/core/input/path-input.js';
 
 /** Input accepted by the find tool. */
-export interface FindInput extends PathInput {
+export interface Input extends PathInput {
   readonly action?: FindAction;
   readonly empty?: boolean;
   readonly follow?: boolean;

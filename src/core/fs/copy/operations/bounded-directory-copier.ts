@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { CopyDestinationServices } from '../policy/destination-services.js';
-import type { CopyDirectoryRequest } from './directory-request.js';
+import type { DestinationServices as CopyDestinationServices } from '../policy/destination-services.js';
+import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import { ONE } from '../../../support/numbers/digits/one.js';

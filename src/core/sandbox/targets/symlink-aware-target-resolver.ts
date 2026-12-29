@@ -8,8 +8,8 @@ import { ONE } from '../../support/numbers/digits/one.js';
 import type { RealpathExistingAncestorResolver } from './realpath-existing-ancestor-resolver.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { SandboxContext } from '../lifecycle/context.js';
-import type { SandboxResolveOptions } from '../workspace/resolve-options.js';
+import type { Context as SandboxContext } from '../lifecycle/context.js';
+import type { ResolveOptions as SandboxResolveOptions } from '../workspace/resolve-options.js';
 
 import type { Stats } from 'node:fs';
 import type { WriteState } from '../lifecycle/write-state.js';

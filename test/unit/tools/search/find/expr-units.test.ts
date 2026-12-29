@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { EvalFindExpression } from '@/tools/search/find/expressions/eval-find-expression.js';
 import { findSupport } from '@support/tools/search/find-support.js';
-import { MatchFindTime } from '@/tools/search/find/match/find-time.js';
+import { FindTime as MatchFindTime } from '@/tools/search/find/match/find-time.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';

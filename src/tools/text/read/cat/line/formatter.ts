@@ -1,4 +1,4 @@
-import type { CatInput } from '../input.js';
+import type { Input as CatInput } from '../input.js';
 
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -12,7 +12,7 @@ const LAST_CONTROL = 31;
 const QUESTION_MARK_CODE = 63;
 
 /** Applies cat line decorations for tabs, non-printing characters, and line ends. */
-export class CatLineFormatter {
+export class Formatter {
   private readonly caretOffset: number = CARET_OFFSET;
 
   private readonly deleteCode: number = DELETE_CODE;

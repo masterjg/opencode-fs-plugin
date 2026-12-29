@@ -1,7 +1,7 @@
-import type { FindNewerXY } from './expressions/newer-xy.js';
+import type { NewerXy as FindNewerXY } from './expressions/newer-xy.js';
 
 /** Compiled find predicates and reference facts shared by matchers. */
-export interface FindPatterns {
+export interface Patterns {
   readonly fstype?: string | undefined;
   readonly gid?: number | null | undefined;
   readonly ilnameMatch?: ((value: string) => boolean) | undefined;

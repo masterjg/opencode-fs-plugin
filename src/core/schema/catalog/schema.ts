@@ -1,5 +1,5 @@
-import type { CatalogDocument } from './document.js';
-import type { CatalogNodeData } from './node-data.js';
+import type { Document as CatalogDocument } from './document.js';
+import type { NodeData as CatalogNodeData } from './node-data.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -9,7 +9,7 @@ import type { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Schema provider built from a JSON tool schema document. */
-export class CatalogSchema {
+export class Schema {
   public readonly schema: TSchema;
 
   private readonly builder: Ro<TypeBoxSchemaBuilder>;
@@ -21,7 +21,7 @@ export class CatalogSchema {
   public constructor(document: Ro<CatalogDocument>, builder: Ro<TypeBoxSchemaBuilder>) {
     this.builder = builder;
     this.document = document;
-    this.mode = CatalogSchema.pipeMode(document.pipeable);
+    this.mode = Schema.pipeMode(document.pipeable);
     this.schema = this.buildNode(document.schema);
   }
 

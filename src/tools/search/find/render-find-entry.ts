@@ -1,7 +1,7 @@
-import type { FindEntry } from './entry.js';
+import type { Entry as FindEntry } from './entry.js';
 
-import type { FindMatchView } from './match-view.js';
-import type { FindOptions } from './options.js';
+import type { MatchView as FindMatchView } from './match-view.js';
+import type { Options as FindOptions } from './options.js';
 import type { FormatFindPrintf } from './expressions/format-find-printf.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

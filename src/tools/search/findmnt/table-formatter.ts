@@ -6,7 +6,7 @@ const HEADER = 'TARGET SOURCE FSTYPE OPTIONS';
 const SEPARATOR = ' ';
 
 /** Formats mount entries as findmnt display rows. */
-export class FindmntTableFormatter {
+export class TableFormatter {
   private readonly headerLine: string = HEADER;
 
   private readonly separator: string = SEPARATOR;

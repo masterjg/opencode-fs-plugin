@@ -1,5 +1,5 @@
 /** Resolved matching options for pgrep. */
-export interface PgrepMatchOptions {
+export interface MatchOptions {
   readonly full: boolean;
   readonly newest: boolean;
   readonly oldest: boolean;

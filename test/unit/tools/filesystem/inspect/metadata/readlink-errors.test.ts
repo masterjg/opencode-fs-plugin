@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { ReadlinkTool } from '@/tools/filesystem/inspect/readlink-tool.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const SYMLINK_STATS = { isSymbolicLink: (): boolean => true };
 const lstatSymlink = async (): Promise<typeof SYMLINK_STATS> => {

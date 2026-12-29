@@ -3,7 +3,7 @@ import { errorSupport } from '@support/error-support.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { SyncTool } from '@/tools/filesystem/create/sync-tool.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('syncs explicit files and the default project root', async (): Promise<void> => {
   await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {

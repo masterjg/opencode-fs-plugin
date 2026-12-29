@@ -1,7 +1,7 @@
 import type { Buf } from '../../support/readonly/buf.js';
 
 /** Binary reader contract satisfied by async file handles. */
-export interface EnvFileReader {
+export interface Reader {
   readonly read: (
     buffer: Buf,
     offset: number,

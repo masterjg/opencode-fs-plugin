@@ -1,5 +1,5 @@
 import { BuildFindPatterns } from '@/tools/search/find/build-find-patterns.js';
-import type { FindMatchView } from '@/tools/search/find/match-view.js';
+import type { MatchView as FindMatchView } from '@/tools/search/find/match-view.js';
 import { findSupport } from './find-support.js';
 import { FormatFindPrintf } from '@/tools/search/find/expressions/format-find-printf.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -161,7 +161,7 @@ const withLink = async (run: PrintfRun, options?: FixtureOptions): Promise<void>
 );
 
 /** Shared printf formatting fixtures and helpers for find tests. */
-export const findPrintfSupport = {
+export const printfSupport = {
   ownerReadFile,
   statValues,
   timeValues,

@@ -3,7 +3,7 @@ import { NamedRegexMatcher } from '@/core/support/regex/named-regex-matcher.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-import type { SortKeySpec } from './key-spec.js';
+import type { KeySpec as SortKeySpec } from './key-spec.js';
 
 const KEY_PATTERN: RegExp = new RegExp(
   [

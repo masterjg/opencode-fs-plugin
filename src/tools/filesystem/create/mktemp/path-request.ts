@@ -1,5 +1,5 @@
 /** Resolved inputs needed to create one unique temporary path. */
-export interface MktempPathRequest {
+export interface PathRequest {
   readonly dir: string;
   readonly directory: boolean;
   readonly prefix: string;

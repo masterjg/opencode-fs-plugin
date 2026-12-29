@@ -3,7 +3,7 @@ import {
   type SchemaOptions,
   type TSchema,
 } from '@sinclair/typebox';
-import type { BackgroundSchemaDecorator } from './schema-decorator.js';
+import type { SchemaDecorator as BackgroundSchemaDecorator } from './schema-decorator.js';
 import { MutableSchemaParameterCopier } from '../../schema/mutable-schema-parameter-copier.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { TypeBoxSchemaBuilder } from '../../schema/type-box-schema-builder.js';
@@ -14,7 +14,7 @@ const BACKGROUND_DESCRIPTION: string = [
 ].join(' ');
 
 /** Decorates tool schemas with the optional background job flag. */
-export class BackgroundFlagSchemaDecorator implements BackgroundSchemaDecorator {
+export class FlagSchemaDecorator implements BackgroundSchemaDecorator {
   private readonly builder: Ro<TypeBoxSchemaBuilder>;
 
   private readonly composite: typeof composite = composite;

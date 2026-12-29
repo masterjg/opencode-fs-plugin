@@ -1,5 +1,5 @@
-import type { ReadlinkMode } from './mode.js';
-import { ReadLinkTarget } from './target.js';
+import type { Mode as ReadlinkMode } from './mode.js';
+import { Target as ReadLinkTarget } from './target.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -8,7 +8,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 const MISSING_MODE: ReadlinkMode = 'missing';
 
 /** Resolves readlink request paths and dispatches to the selected mode. */
-export class ReadlinkResolver {
+export class Resolver {
   private readonly missingMode: ReadlinkMode = MISSING_MODE;
 
   private readonly targets: ReadLinkTarget;

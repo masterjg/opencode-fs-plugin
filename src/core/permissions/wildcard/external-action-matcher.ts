@@ -4,7 +4,7 @@ const REGEX_FLAGS = 'su';
 const REGEX_SPECIALS: RegExp = /[.*+?^${}()|[\]\\]/gu;
 
 /** Wildcard action matcher for external-directory permission rules. */
-export class WildcardExternalActionMatcher {
+export class ExternalActionMatcher {
   private readonly regexFlags: string = REGEX_FLAGS;
 
   private readonly targetAction: string = TARGET_ACTION;
@@ -25,7 +25,7 @@ export class WildcardExternalActionMatcher {
 
   public matches(action: string): boolean {
     const pattern: RegExp = new RegExp(
-      WildcardExternalActionMatcher.wildcardSource(action),
+      ExternalActionMatcher.wildcardSource(action),
       this.regexFlags,
     );
     return pattern.test(this.targetAction);

@@ -1,12 +1,12 @@
 import { BulkOwnershipApplier } from './bulk-ownership-applier.js';
-import type { ChownEntry } from './entry.js';
-import type { ChownInput } from './input.js';
-import type { ChownOutcome } from './outcome.js';
+import type { Entry as ChownEntry } from './entry.js';
+import type { Input as ChownInput } from './input.js';
+import type { Outcome as ChownOutcome } from './outcome.js';
 
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import { FileOwnerChanger } from './file-owner-changer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -14,7 +14,7 @@ import type { OwnedTarget } from './owned-target.js';
 import type { Ownership } from './ownership.js';
 
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -23,7 +23,7 @@ import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Runtime-backed chown orchestration for targets, walk, and ownership. */
-export class ChownApplier {
+export class Applier {
   private readonly identity: Ro<FileIdentityResolver>;
 
   private readonly ownership: BulkOwnershipApplier;
@@ -85,7 +85,7 @@ export class ChownApplier {
 
   public async apply(ctx: Ro<RunContext>, input: Ro<ChownInput>): Promise<ChownOutcome> {
     const ownership: Ownership = await this.resolveOwnership(input);
-    const targets: OwnedTarget[] = await ChownApplier.ownedTargets(
+    const targets: OwnedTarget[] = await Applier.ownedTargets(
       ctx,
       input.paths,
       input.noDereference ?? false,
@@ -95,7 +95,7 @@ export class ChownApplier {
       targets,
       input,
     );
-    await ctx.permission.assert(ChownApplier.permissionEntries(ctx, entries));
+    await ctx.permission.assert(Applier.permissionEntries(ctx, entries));
     await this.ownership.apply({
       ctx,
       entries,
@@ -136,13 +136,13 @@ export class ChownApplier {
   }
 
   private async resolveOwnership(input: Ro<ChownInput>): Promise<Ownership> {
-    ChownApplier.assertExclusive(
+    Applier.assertExclusive(
       input.user,
       input.uid,
       'user',
       'uid',
     );
-    ChownApplier.assertExclusive(
+    Applier.assertExclusive(
       input.group,
       input.gid,
       'group',

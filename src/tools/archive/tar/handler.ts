@@ -3,22 +3,22 @@ import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import { TarArchiveCreator } from './archive/creator.js';
+import { Creator as TarArchiveCreator } from './archive/creator.js';
 
-import { TarArchiveExtractor } from './archive/extractor.js';
-import type { TarArchivePlan } from './archive/plan.js';
-import { TarArchivePreparer } from './archive/preparer.js';
+import { Extractor as TarArchiveExtractor } from './archive/extractor.js';
+import type { Plan as TarArchivePlan } from './archive/plan.js';
+import { Preparer as TarArchivePreparer } from './archive/preparer.js';
 
-import { TarArchiveReader } from './archive/reader.js';
+import { Reader as TarArchiveReader } from './archive/reader.js';
 
-import type { TarInput } from './input.js';
-import { TarMemberLister } from './member-lister.js';
+import type { Input as TarInput } from './input.js';
+import { MemberLister as TarMemberLister } from './member-lister.js';
 
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Handler implementing the `tar` tool. */
-export class TarHandler implements ToolHandler<TarInput> {
+export class Handler implements ToolHandler<TarInput> {
   private readonly creator: TarArchiveCreator = new TarArchiveCreator();
 
   private readonly extractor: TarArchiveExtractor = new TarArchiveExtractor();

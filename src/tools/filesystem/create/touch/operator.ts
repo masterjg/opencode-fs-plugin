@@ -3,11 +3,11 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
 import type { Stats } from 'node:fs';
 
-import type { TouchInput } from './input.js';
-import type { TouchTimes } from './times.js';
+import type { Input as TouchInput } from './input.js';
+import type { Times as TouchTimes } from './times.js';
 
 /** Runtime-backed touch path preparation and timestamp application. */
-export class TouchOperator extends RuntimePathOperator {
+export class Operator extends RuntimePathOperator {
   private static enabled(value: boolean | undefined): boolean {
     return value ?? false;
   }
@@ -18,14 +18,14 @@ export class TouchOperator extends RuntimePathOperator {
     base: Ro<TouchTimes>,
     requested: string,
   ): Promise<boolean> {
-    const noDereference: boolean = TouchOperator.enabled(input.noDereference);
-    const modifyOnly: boolean = TouchOperator.enabled(input.modifyOnly);
-    const accessOnly: boolean = TouchOperator.enabled(input.accessOnly);
+    const noDereference: boolean = Operator.enabled(input.noDereference);
+    const modifyOnly: boolean = Operator.enabled(input.modifyOnly);
+    const accessOnly: boolean = Operator.enabled(input.accessOnly);
     const prepared = await this.prepare(
       ctx,
       requested,
       noDereference,
-      TouchOperator.enabled(input.noCreate),
+      Operator.enabled(input.noCreate),
     );
     if (typeof prepared.stats === 'undefined') {
       return false;

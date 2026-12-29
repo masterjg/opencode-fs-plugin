@@ -3,16 +3,16 @@ import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ParseSortKey } from './parse-sort-key.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SortInput } from './input.js';
-import type { SortKeySpec } from './key-spec.js';
-import type { SortOrderServices } from './order-services.js';
-import type { SortRowsFunction } from './rows-function.js';
-import { SortValueOrder } from './value-order.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as SortInput } from './input.js';
+import type { KeySpec as SortKeySpec } from './key-spec.js';
+import type { OrderServices as SortOrderServices } from './order-services.js';
+import type { RowsFunction as SortRowsFunction } from './rows-function.js';
+import { ValueOrder as SortValueOrder } from './value-order.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Reads sort records and orders or checks them. */
-export class SortOrder {
+export class Order {
   private readonly keyParser: Ro<ParseSortKey>;
 
   private readonly orderer: SortValueOrder;

@@ -1,10 +1,10 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import type { HashAlgorithm } from './algorithm.js';
-import type { HashStream } from './stream.js';
+import type { Algorithm as HashAlgorithm } from './algorithm.js';
+import type { Stream as HashStream } from './stream.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Streams one resolved file through a digest implementation. */
-export class HashFile {
+export class File {
   private readonly hasher: Ro<HashStream>;
 
   private readonly reader: BufferedStreamReader;

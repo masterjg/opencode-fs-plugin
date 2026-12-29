@@ -1,10 +1,10 @@
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import type { TailInput } from '@/tools/text/read/tail/input.js';
+import type { Input as TailInput } from '@/tools/text/read/tail/input.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

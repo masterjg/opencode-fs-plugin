@@ -3,26 +3,26 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TailBufferSlicer } from './buffer-slicer.js';
+import { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';
 
-import { TailFollower } from './follower.js';
+import { Follower as TailFollower } from './follower.js';
 
-import type { TailInput } from './input.js';
-import type { TailRange } from './range.js';
+import type { Input as TailInput } from './input.js';
+import type { Range as TailRange } from './range.js';
 
-import { TailRangeSelector } from './range-selector.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { RangeSelector as TailRangeSelector } from './range-selector.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes tail calls over resolved files or stdin, including bounded follow mode. */
-export class TailHandler extends TextToolHandler<TailInput> implements ToolHandler<TailInput> {
+export class Handler extends TextToolHandler<TailInput> implements ToolHandler<TailInput> {
   private readonly follower: TailFollower = new TailFollower(new TailBufferSlicer());
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -66,7 +66,7 @@ export class TailHandler extends TextToolHandler<TailInput> implements ToolHandl
   ): Promise<InputTarget[]> {
     const targets: InputTarget[] = await ctx.tasks.map({
       items: input.paths ?? [],
-      mapper: async (requested: string): Promise<InputTarget> => await TailHandler.resolveTarget(
+      mapper: async (requested: string): Promise<InputTarget> => await Handler.resolveTarget(
         ctx,
         requested,
         input.follow ?? false,
@@ -92,11 +92,11 @@ export class TailHandler extends TextToolHandler<TailInput> implements ToolHandl
     this.selector.assertOptions(input);
     const view: TailRange = this.selector.rangeFor(input);
     const paths: readonly string[] = input.paths ?? [];
-    const targets: InputTarget[] = await TailHandler.resolveTargets(ctx, input);
+    const targets: InputTarget[] = await Handler.resolveTargets(ctx, input);
     const output: Buffer[] = input.follow ?? false
       ? await this.follower.output(
         ctx,
-        TailHandler.followTarget(targets),
+        Handler.followTarget(targets),
         view,
       )
       : await this.readOutput(

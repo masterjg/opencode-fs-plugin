@@ -1,7 +1,7 @@
-import type { DdCopyBudget } from './copy/budget.js';
+import type { Budget as DdCopyBudget } from './copy/budget.js';
 
 /** Completed dd transfer details. */
-export interface DdRun {
+export interface Run {
   readonly block: number;
   readonly budget: DdCopyBudget;
   readonly chunks: readonly Buffer[];

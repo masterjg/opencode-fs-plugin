@@ -1,9 +1,9 @@
 import * as path from 'node:path';
-import type { LsEntry } from './entry/entry.js';
-import { LsEntryFormatter } from './entry/formatter.js';
-import { LsEntryReader } from './entry/reader.js';
-import type { LsInput } from './input.js';
-import type { LsListingPath } from './listing-path.js';
+import type { Entry as LsEntry } from './entry/entry.js';
+import { Formatter as LsEntryFormatter } from './entry/formatter.js';
+import { Reader as LsEntryReader } from './entry/reader.js';
+import type { Input as LsInput } from './input.js';
+import type { ListingPath as LsListingPath } from './listing-path.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
@@ -16,7 +16,7 @@ const DOT = '.';
 const DOT_DOT = '..';
 
 /** Lists one resolved ls target and recurses into its subdirectories. */
-export class LsListingService {
+export class ListingService {
   private readonly ctx: Ro<RunContext>;
 
   private readonly formatter: LsEntryFormatter;
@@ -101,7 +101,7 @@ export class LsListingService {
     }
     const lines: string[] = [];
     await this.ctx.tasks.eachSequential(entries, async (entry: Ro<LsEntry>): Promise<void> => {
-      if (!LsListingService.isRecursible(entry)) {
+      if (!ListingService.isRecursible(entry)) {
         return;
       }
       const requested: string = listingPath.requested === DOT

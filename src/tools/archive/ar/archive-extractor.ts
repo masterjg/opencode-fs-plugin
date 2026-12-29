@@ -1,14 +1,18 @@
 
-import type { ArchiveExtractionRequest } from '@/core/archive/extraction/request.js';
+import type { Request as ArchiveExtractionRequest } from '@/core/archive/extraction/request.js';
 
-import type { ArchiveMember } from '@/core/archive/members/member.js';
-import type { ArchiveMemberExtracting } from '../../../core/archive/members/member-extracting.js';
-import type { ExtractionRun } from '@/core/archive/extraction/run.js';
-import { ModeApplyingArchiveFileWriter } from '@/core/archive/mode/applying-archive-file-writer.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import type { MemberExtracting as ArchiveMemberExtracting } from '../../../core/archive/members/member-extracting.js';
+import type { Run as ExtractionRun } from '@/core/archive/extraction/run.js';
+import {
+  ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter,
+} from '@/core/archive/mode/applying-archive-file-writer.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveExtractionPipeline } from '@/core/archive/safe/archive-extraction-pipeline.js';
+import {
+  ArchiveExtractionPipeline as SafeArchiveExtractionPipeline,
+} from '@/core/archive/safe/archive-extraction-pipeline.js';
 
 interface PlannedArMember {
   readonly kind: 'file';
@@ -17,7 +21,7 @@ interface PlannedArMember {
 }
 
 /** Extracts ar members as regular files through planned permission checks. */
-export class ArArchiveExtractor implements ArchiveMemberExtracting {
+export class ArchiveExtractor implements ArchiveMemberExtracting {
   private readonly files: ModeApplyingArchiveFileWriter = new ModeApplyingArchiveFileWriter();
 
   private readonly planning: SafeArchiveExtractionPipeline = new SafeArchiveExtractionPipeline();

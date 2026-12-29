@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

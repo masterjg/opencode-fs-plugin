@@ -1,14 +1,14 @@
 import * as crypto from 'node:crypto';
 import type { Buf } from '@/core/support/readonly/buf.js';
 
-import type { CurlBodyDigests } from '../body/digests.js';
-import type { CurlChecksum } from './checksum.js';
+import type { Digests as CurlBodyDigests } from '../body/digests.js';
+import type { Checksum as CurlChecksum } from './checksum.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Incremental SHA-256 plus optional checksum hasher for response bodies. */
-export class CurlChecksumBodyHasher {
+export class BodyHasher {
   private readonly checksum: Ro<CurlChecksum | undefined>;
 
   private readonly other: crypto.Hash | undefined;

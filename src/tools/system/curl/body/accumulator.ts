@@ -1,10 +1,10 @@
-import type { CurlChecksum } from '../checksum/checksum.js';
-import { CurlChecksumBodyHasher } from '../checksum/body-hasher.js';
+import type { Checksum as CurlChecksum } from '../checksum/checksum.js';
+import { BodyHasher as CurlChecksumBodyHasher } from '../checksum/body-hasher.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Accumulates response body bytes alongside the incremental checksum hasher. */
-export class CurlBodyAccumulator {
+export class Accumulator {
   public readonly digester: CurlChecksumBodyHasher;
 
   private totalBytes: number = ZERO;

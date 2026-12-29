@@ -1,11 +1,11 @@
-import type { CagedCage } from '../caged/cage.js';
-import type { CageOptions } from '../cage/options.js';
-import type { ProcagePolicy } from './policy/policy.js';
-import type { ProcagePolicyDocument } from './policy/document.js';
+import type { Cage as CagedCage } from '../caged/cage.js';
+import type { Options as CageOptions } from '../cage/options.js';
+import type { Policy as ProcagePolicy } from './policy/policy.js';
+import type { Document as ProcagePolicyDocument } from './policy/document.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Minimal procage module surface imported by the command tool. */
-export interface ProcageModule {
+export interface Module {
   readonly cage: (policy: ProcagePolicy, options: Ro<CageOptions>) => CagedCage;
   readonly capabilityGapError?: unknown;
   readonly policy: {

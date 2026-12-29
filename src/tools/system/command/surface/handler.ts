@@ -1,13 +1,13 @@
-import type { CommandExecutor } from '../execution/executor.js';
-import type { CommandInput } from './input.js';
+import type { Executor as CommandExecutor } from '../execution/executor.js';
+import type { Input as CommandInput } from './input.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Handler implementing the `command` tool. */
-export class CommandHandler implements ToolHandler<CommandInput> {
+export class Handler implements ToolHandler<CommandInput> {
   private readonly executor: CommandExecutor;
 
   public constructor(executor: CommandExecutor) {

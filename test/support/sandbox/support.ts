@@ -5,7 +5,7 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import type { SandboxFixture } from './fixture.js';
+import type { Fixture as SandboxFixture } from './fixture.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
@@ -164,7 +164,7 @@ const withSandboxFactory = async function withSandboxFactory(
 };
 
 /** Shared sandbox test fixtures and lifecycle wrappers. */
-export const sandboxSupport = {
+export const support = {
   entryNames,
   makeLink,
   makeMkdir,

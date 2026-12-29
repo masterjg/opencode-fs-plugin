@@ -1,7 +1,7 @@
 import { EIGHT } from '../../../support/numbers/digits/eight.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
-import type { PosixModeClauseApplier } from './mode-clause-applier.js';
+import type { ModeClauseApplier as PosixModeClauseApplier } from './mode-clause-applier.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 import { ZERO } from '../../../support/numbers/digits/zero.js';
@@ -10,7 +10,7 @@ const OCTAL_7777 = 0o7777;
 const OCTAL_PATTERN: RegExp = /^[0-7]{3,4}$/u;
 
 /** POSIX octal and symbolic mode parser backed by injected collaborators. */
-export class PosixModeParser {
+export class ModeParser {
   private readonly bitwise: Ro<IntegerBitwiseOperations>;
 
   private readonly clauses: Ro<PosixModeClauseApplier>;

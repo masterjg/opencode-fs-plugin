@@ -1,8 +1,8 @@
-import type { GateOutcome } from './outcome.js';
-import type { PermissionContext } from '@/core/permissions/context.js';
-import { permissionGateFixtures } from './fixtures.js';
-import type { PermissionRules } from '@/core/permissions/rule/rules.js';
-import type { PermissionRulesReader } from '@/core/permissions/rule/reader.js';
+import type { Outcome as GateOutcome } from './outcome.js';
+import type { Context as PermissionContext } from '@/core/permissions/context.js';
+import { fixtures as permissionGateFixtures } from './fixtures.js';
+import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
+import type { Reader as PermissionRulesReader } from '@/core/permissions/rule/reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const internalScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withInternalGate(
@@ -122,7 +122,7 @@ const readRules = async (): Promise<{
 };
 
 /** Shared internal and trusted-resource permission gate scenarios. */
-export const permissionGateInternalSupport = {
+export const internalSupport = {
   readRules,
   runCases,
 };

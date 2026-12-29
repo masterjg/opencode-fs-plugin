@@ -4,7 +4,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Exclude-glob filter that prunes excluded directory subtrees. */
-export class TarExcludeFilter {
+export class ExcludeFilter {
   private readonly excludedDirs: string[] = [];
 
   private readonly excludes: ((input: string) => boolean) | undefined;

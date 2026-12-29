@@ -1,5 +1,5 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import type { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type Arguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;
@@ -53,7 +53,7 @@ const seedUpdatePair = async (
 };
 
 /** Generic bound write-tool invocation and scenario helpers. */
-export const writeToolSupport = {
+export const toolSupport = {
   bind: writeFixtureSupport.bind,
   seedAlphaBetaDest,
   seedLinkedTree,

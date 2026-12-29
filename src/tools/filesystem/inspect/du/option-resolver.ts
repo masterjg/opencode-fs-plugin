@@ -1,5 +1,5 @@
-import type { DuInput } from '@/tools/filesystem/inspect/du/input.js';
-import type { DuOptions } from '@/tools/filesystem/inspect/du/options.js';
+import type { Input as DuInput } from '@/tools/filesystem/inspect/du/input.js';
+import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 interface DuDefaults {
@@ -21,7 +21,7 @@ const DEFAULTS: DuDefaults = {
 };
 
 /** Resolves du input flags into defaulted options. */
-export class DuOptionResolver {
+export class OptionResolver {
   private readonly defaults: DuDefaults = DEFAULTS;
 
   /** Resolves one optional boolean flag. */
@@ -37,13 +37,13 @@ export class DuOptionResolver {
   /** Applies defaults to du input flags. */
   public resolve(input: Ro<DuInput>): DuOptions {
     return {
-      all: DuOptionResolver.flag(input.all, this.defaults.all),
-      follow: DuOptionResolver.flag(input.follow, this.defaults.follow),
-      human: DuOptionResolver.flag(input.human, this.defaults.human),
-      ...DuOptionResolver.maxDepthOption(input.maxDepth),
-      oneFileSystem: DuOptionResolver.flag(input.oneFileSystem, this.defaults.oneFileSystem),
-      summarize: DuOptionResolver.flag(input.summarize, this.defaults.summarize),
-      total: DuOptionResolver.flag(input.total, this.defaults.total),
+      all: OptionResolver.flag(input.all, this.defaults.all),
+      follow: OptionResolver.flag(input.follow, this.defaults.follow),
+      human: OptionResolver.flag(input.human, this.defaults.human),
+      ...OptionResolver.maxDepthOption(input.maxDepth),
+      oneFileSystem: OptionResolver.flag(input.oneFileSystem, this.defaults.oneFileSystem),
+      summarize: OptionResolver.flag(input.summarize, this.defaults.summarize),
+      total: OptionResolver.flag(input.total, this.defaults.total),
     };
   }
 }

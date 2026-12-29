@@ -2,12 +2,12 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { ZipOverwriteOptions } from './overwrite-options.js';
+import type { OverwriteOptions as ZipOverwriteOptions } from './overwrite-options.js';
 
 const MISSING_RESULT = false;
 
 /** Applies ZIP extraction overwrite and skip-on-existing policies. */
-export class ZipOverwritePolicy {
+export class OverwritePolicy {
   private readonly missingResult: boolean = MISSING_RESULT;
 
   public readonly shouldSkip: (

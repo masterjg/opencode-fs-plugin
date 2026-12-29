@@ -1,5 +1,5 @@
 /** Resolved admission, retention, and timing limits for one job manager. */
-export interface JobLimits {
+export interface Limits {
   readonly limit: number;
   readonly maxResultBytes: number;
   readonly now: () => number;

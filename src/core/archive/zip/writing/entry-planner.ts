@@ -1,25 +1,29 @@
 import type * as yauzl from 'yauzl';
-import type { ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
+import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 
-import { ModeArchiveEntryKindResolver } from '@/core/archive/mode/archive-entry-kind-resolver.js';
+import {
+  ArchiveEntryKindResolver as ModeArchiveEntryKindResolver,
+} from '@/core/archive/mode/archive-entry-kind-resolver.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { PlannedZipEntry } from './planned-zip-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-path-resolver.js';
-import { SafeArchiveTargetPlanner } from '@/core/archive/safe/archive-target-planner.js';
+import {
+  ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,
+} from '@/core/archive/safe/archive-member-path-resolver.js';
+import { ArchiveTargetPlanner as SafeArchiveTargetPlanner } from '@/core/archive/safe/archive-target-planner.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
-import type { ZipContents } from '../reading/contents.js';
+import type { Contents as ZipContents } from '../reading/contents.js';
 
-import { ZipLinkTargetReader } from '../reading/link-target-reader.js';
+import { LinkTargetReader as ZipLinkTargetReader } from '../reading/link-target-reader.js';
 
-import type { ZipOverwriteOptions } from './overwrite-options.js';
-import { ZipOverwritePolicy } from './overwrite-policy.js';
+import type { OverwriteOptions as ZipOverwriteOptions } from './overwrite-options.js';
+import { OverwritePolicy as ZipOverwritePolicy } from './overwrite-policy.js';
 
 const OCTAL_644 = 0o644;
 const OCTAL_755 = 0o755;
@@ -42,7 +46,7 @@ interface PlannedZipFields {
 }
 
 /** Plans ZIP extraction entries with overwrite and path-safety checks. */
-export class ZipEntryPlanner {
+export class EntryPlanner {
   private readonly attributeShift: number = SIXTEEN;
 
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();

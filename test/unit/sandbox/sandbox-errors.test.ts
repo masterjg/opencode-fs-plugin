@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 
 it('rejects root and invalid target paths', async (): Promise<void> => {
   await sandboxSupport.withSandbox(async ({ root, sandbox }): Promise<void> => {

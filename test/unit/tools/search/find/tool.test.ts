@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import type { FindInput } from '@/tools/search/find/input.js';
-import { FindSchema } from '@/tools/search/find/schema.js';
+import type { Input as FindInput } from '@/tools/search/find/input.js';
+import { Schema as FindSchema } from '@/tools/search/find/schema.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { FindTool } from '@/tools/search/find-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';

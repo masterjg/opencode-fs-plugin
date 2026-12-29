@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
-import { archiveToolSupport } from '@support/tools/archive/tool-support.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TarExcludeFilter } from '@/tools/archive/tar/exclude-filter.js';
+import { ExcludeFilter as TarExcludeFilter } from '@/tools/archive/tar/exclude-filter.js';
 import { TarTool } from '@/tools/archive/tar-tool.js';
 
 it('creates and lists tar trees', async (): Promise<void> => {

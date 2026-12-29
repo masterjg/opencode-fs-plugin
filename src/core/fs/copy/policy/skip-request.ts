@@ -1,5 +1,5 @@
-import type { CopyLimiter } from './limiter.js';
-import type { CopyOptions } from './options.js';
+import type { Limiter as CopyLimiter } from './limiter.js';
+import type { Options as CopyOptions } from './options.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Stats } from 'node:fs';
 

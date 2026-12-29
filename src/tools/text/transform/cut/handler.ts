@@ -1,9 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CutInput } from './input.js';
-import { CutLineSelector } from './line-selector.js';
-import type { CutMode } from './mode.js';
-import type { CutRange } from './range.js';
-import { CutRangeParser } from './range-parser.js';
+import type { Input as CutInput } from './input.js';
+import { LineSelector as CutLineSelector } from './line-selector.js';
+import type { Mode as CutMode } from './mode.js';
+import type { Range as CutRange } from './range.js';
+import { RangeParser as CutRangeParser } from './range-parser.js';
 
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -12,10 +12,10 @@ import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextLine } from '@/core/text/line/line.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 interface CutSelection {
@@ -24,7 +24,7 @@ interface CutSelection {
 }
 
 /** Executes cut calls over files or stdin with field, char, or byte modes. */
-export class CutHandler extends TextToolHandler<CutInput> implements ToolHandler<CutInput> {
+export class Handler extends TextToolHandler<CutInput> implements ToolHandler<CutInput> {
   private readonly parser: CutRangeParser = new CutRangeParser(new NamedRegexGroups());
 
   private readonly results: FactoryResultBuilder = new NewlineResultBuilder(new BufferResultFactory());
@@ -51,7 +51,7 @@ export class CutHandler extends TextToolHandler<CutInput> implements ToolHandler
     input: Ro<CutInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
-    const selection: CutSelection = CutHandler.selectMode(input);
+    const selection: CutSelection = Handler.selectMode(input);
     const ranges: CutRange[] = this.parser.parse(selection.spec);
     const rows: string[] = await this.mapLines(
       ctx,

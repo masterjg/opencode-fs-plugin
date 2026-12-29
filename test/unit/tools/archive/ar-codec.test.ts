@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import type { ArchiveMember } from '@/core/archive/members/member.js';
-import { ArHeaderParser } from '@/tools/archive/ar/header-parser.js';
-import { ArMemberDecoder } from '@/tools/archive/ar/member-decoder.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import { HeaderParser as ArHeaderParser } from '@/tools/archive/ar/header-parser.js';
+import { MemberDecoder as ArMemberDecoder } from '@/tools/archive/ar/member-decoder.js';
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';

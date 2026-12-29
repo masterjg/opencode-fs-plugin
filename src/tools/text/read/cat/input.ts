@@ -1,7 +1,7 @@
 import type { PathInput } from '@/core/input/path-input.js';
 
 /** Input for the cat tool. */
-export interface CatInput extends PathInput {
+export interface Input extends PathInput {
   readonly number?: boolean;
   readonly numberNonBlank?: boolean;
   readonly showEnds?: boolean;

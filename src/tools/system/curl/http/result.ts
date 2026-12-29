@@ -1,5 +1,5 @@
 /** Final fetch response and the URL that produced it. */
-export interface CurlHttpResult {
+export interface Result {
   readonly finalUrl: string;
   readonly response: Response;
 }

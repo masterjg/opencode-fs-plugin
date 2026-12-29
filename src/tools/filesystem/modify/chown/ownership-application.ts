@@ -1,4 +1,4 @@
-import type { ChownEntry } from './entry.js';
+import type { Entry as ChownEntry } from './entry.js';
 import type { Ownership } from './ownership.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
-import type { LinkCreationRequest } from './creation-request.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { CreationRequest as LinkCreationRequest } from './creation-request.js';
 
-import type { LinkPathResolver } from './path-resolver.js';
-import type { LinkSource } from './source.js';
-import type { LnInput } from '../input.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { PathResolver as LinkPathResolver } from './path-resolver.js';
+import type { Source as LinkSource } from './source.js';
+import type { Input as LnInput } from '../input.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -14,7 +14,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed hard and symbolic link installer. */
-export class LinkInstaller extends RuntimeService {
+export class Installer extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly resolver: LinkPathResolver;
@@ -65,7 +65,7 @@ export class LinkInstaller extends RuntimeService {
     input: Ro<LnInput>,
   ): Promise<void> {
     const linkTarget: ResolvedTarget = await ctx.sandbox.resolveForCreate(link);
-    const entry: PermissionEntry = LinkInstaller.permissionEntry(ctx, linkTarget);
+    const entry: PermissionEntry = Installer.permissionEntry(ctx, linkTarget);
     const source: LinkSource = await this.resolver.sourceFor(
       ctx,
       requested,

@@ -4,7 +4,7 @@ import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 
 /** Shared writable sandbox fixture fields. */
-export interface SandboxFixture<R extends Runtime = TestRuntime> {
+export interface Fixture<R extends Runtime = TestRuntime> {
   readonly link: (relative: string, target: string) => Promise<string>;
   readonly root: string;
   readonly runtime: Ro<R>;

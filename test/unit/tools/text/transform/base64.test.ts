@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
-import { Base64LineWrapper } from '@/tools/text/transform/base64/line-wrapper.js';
+import { LineWrapper as Base64LineWrapper } from '@/tools/text/transform/base64/line-wrapper.js';
 import { Base64Tool } from '@/tools/text/transform/base64-tool.js';
 import { FIVE } from '@/core/support/numbers/digits/five.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('exposes base64 tool metadata and schema', (): void => {

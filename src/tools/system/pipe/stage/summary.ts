@@ -1,5 +1,5 @@
 /** Accounting summary for one completed pipe stage. */
-export interface PipeStageSummary {
+export interface Summary {
   readonly bytesIn: number;
   readonly bytesOut: number;
   readonly exitCode: number;

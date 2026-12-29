@@ -1,8 +1,8 @@
-import type { JobRecord } from './record.js';
+import type { JobRecord } from './job-record.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Encapsulated collection of tracked background jobs. */
-export class JobRegistry {
+export class Registry {
   private readonly records: Map<string, Ro<JobRecord>> = new Map<string, Ro<JobRecord>>();
 
   public add(job: Ro<JobRecord>): void {

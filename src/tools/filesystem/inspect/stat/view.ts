@@ -1,8 +1,8 @@
-import type { StatFileStats } from './file-stats.js';
-import type { StatInput } from './input.js';
+import type { FileStats as StatFileStats } from './file-stats.js';
+import type { Input as StatInput } from './input.js';
 
 /** One resolved stat target and the options used to format it. */
-export interface StatView {
+export interface View {
   readonly full: string;
   readonly input: StatInput;
   readonly link: string | undefined;

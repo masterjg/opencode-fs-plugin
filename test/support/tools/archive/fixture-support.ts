@@ -1,11 +1,11 @@
 import * as path from 'node:path';
-import type { ArchiveFixture } from './fixture.js';
+import type { Fixture as ArchiveFixture } from './fixture.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { toolInvoker } from '@support/tool/invoker.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { ToolSpec } from '@/core/contracts/tool/spec.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { invoker as toolInvoker } from '@support/tool/invoker.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import type { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type WriteArguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;
@@ -51,4 +51,4 @@ const withArchiveFixture = async (
 };
 
 /** Shared sandbox fixture and invocation helpers for archive tool tests. */
-export const archiveFixtureSupport = { withArchiveFixture };
+export const fixtureSupport = { withArchiveFixture };

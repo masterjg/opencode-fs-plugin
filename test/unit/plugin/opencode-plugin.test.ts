@@ -2,14 +2,14 @@ import { expect, it } from 'vitest';
 import type { Disposable } from '@/core/contracts/disposable.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { OpencodePlugin } from '@/plugin/opencode-plugin.js';
-import type { PermissionAssert } from '@/core/permissions/assert.js';
-import type { PermissionAssertInput } from '@/core/permissions/assert-input.js';
+import type { Assert as PermissionAssert } from '@/core/permissions/assert.js';
+import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
 import type { PluginEntrypoint } from '@/plugin/plugin-entrypoint.js';
-import { RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
+import { ToolEditor as RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
-import type { ToolEditorHost } from '@/plugin/tool/editor-host.js';
-import type { ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
+import type { EditorHost as ToolEditorHost } from '@/plugin/tool/editor-host.js';
+import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const permissionInput = (): PermissionAssertInput => ({

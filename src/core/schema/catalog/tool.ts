@@ -1,17 +1,17 @@
-import type { CatalogSchema } from './schema.js';
+import type { Schema as CatalogSchema } from './schema.js';
 import type { IO } from '@/core/contracts/io.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { ToolSpec } from '@/core/contracts/tool/spec.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import type { TSchema } from '@sinclair/typebox';
 
 /** Tool specification metadata and execution supplied by schema and handler instances. */
-export class CatalogTool<I> implements ToolSpec<I> {
+export class Tool<I> implements ToolSpec<I> {
   public readonly description: string;
 
   public readonly mutates: boolean;

@@ -14,9 +14,11 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
   interfaces. Pass explicit constructor parameters or keep a local,
   non-exported parameter shape beside the implementation.
 - **One export per file.** Every `.ts` file in `src/` and `test/support/`
-  exports exactly one symbol. `.test.ts` files export nothing. Interface,
-  type, and literal-constant modules are allowed; bundling multiple exports in
-  one file is not.
+  exports exactly one symbol, and the filename is the kebab-case form of that
+  symbol (`TypeBoxSchemaBuilder` in `type-box-schema-builder.ts`, `NO_VALUE`
+  in `no-value.ts`). `src/index.ts` is the default-export entrypoint exception.
+  `.test.ts` files export nothing. Interface, type, and literal-constant
+  modules are allowed; bundling multiple exports in one file is not.
 - **No free-function services in `src/`.** Production behavior lives on
   instance classes. Do not export standalone functions or function-valued
   constants from `src/`; keep private helpers inside the class.

@@ -1,7 +1,7 @@
-import { CatalogTool } from '@/core/schema/catalog/tool.js';
-import { CatHandler } from '@/tools/text/read/cat/handler.js';
-import type { CatInput } from '@/tools/text/read/cat/input.js';
-import { CatSchema } from '@/tools/text/read/cat/schema.js';
+import { Tool as CatalogTool } from '@/core/schema/catalog/tool.js';
+import { Handler as CatHandler } from '@/tools/text/read/cat/handler.js';
+import type { Input as CatInput } from '@/tools/text/read/cat/input.js';
+import { Schema as CatSchema } from '@/tools/text/read/cat/schema.js';
 
 /** Tool specification for the `cat` tool. */
 export class CatTool extends CatalogTool<CatInput> {

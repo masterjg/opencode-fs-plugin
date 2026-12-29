@@ -5,7 +5,7 @@ import { RecordingPermissionGate } from './recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
-import type { SandboxFixture } from '@support/sandbox/fixture.js';
+import type { Fixture as SandboxFixture } from '@support/sandbox/fixture.js';
 
 interface MetadataFixture extends SandboxFixture<Runtime> {
   readonly gate: RecordingPermissionGate;

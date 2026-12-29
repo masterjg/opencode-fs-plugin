@@ -1,10 +1,10 @@
-import type { ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
+import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 
 type EditorTool = Parameters<ToolEditorWriter['add']>[number];
 type EditorNamespace = Parameters<ToolEditorWriter['namespace']>[number];
 
 /** Editor double recording namespace declarations and registered tools. */
-export class RecordingToolEditor implements ToolEditorWriter {
+export class ToolEditor implements ToolEditorWriter {
   public readonly namespaces: EditorNamespace[] = [];
 
   public readonly tools: EditorTool[] = [];

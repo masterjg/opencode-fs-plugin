@@ -1,17 +1,17 @@
-import type { CurlHttpJob } from './http/job.js';
-import type { CurlHttpResult } from './http/result.js';
-import type { CurlHttpStatusChecker } from './http/status-checker.js';
-import type { CurlPerformSetup } from './transfer/perform-setup.js';
-import type { CurlRedirectFollower } from './redirect/follower.js';
-import type { CurlResponseDeliverer } from './response/deliverer.js';
+import type { Job as CurlHttpJob } from './http/job.js';
+import type { Result as CurlHttpResult } from './http/result.js';
+import type { StatusChecker as CurlHttpStatusChecker } from './http/status-checker.js';
+import type { PerformSetup as CurlPerformSetup } from './transfer/perform-setup.js';
+import type { Follower as CurlRedirectFollower } from './redirect/follower.js';
+import type { Deliverer as CurlResponseDeliverer } from './response/deliverer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { TEN } from '@/core/support/numbers/values/ten.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Performs the redirect loop, status validation, and response delivery. */
-export class CurlRequester {
+export class Requester {
   private readonly dependencies: Ro<CurlRequesterDependencies>;
 
   public constructor(dependencies: Ro<CurlRequesterDependencies>) {
@@ -35,7 +35,7 @@ export class CurlRequester {
     if (ctx.signal.aborted) {
       throw new FsError('HTTP request aborted.', 'interrupted');
     }
-    const job: CurlHttpJob = CurlRequester.jobFor(setup);
+    const job: CurlHttpJob = Requester.jobFor(setup);
     const result: CurlHttpResult = await this.dependencies.follower.follow(ctx, job);
     await this.dependencies.status.validate(
       result,

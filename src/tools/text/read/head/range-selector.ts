@@ -2,7 +2,7 @@ import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream
 import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
-import type { HeadInput } from './input.js';
+import type { Input as HeadInput } from './input.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -11,7 +11,7 @@ import { TEN } from '@/core/support/numbers/values/ten.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Selects head bytes or leading lines from streaming input. */
-export class HeadRangeSelector {
+export class RangeSelector {
   private readonly absent: undefined = NO_VALUE;
 
   private readonly one: number = ONE;

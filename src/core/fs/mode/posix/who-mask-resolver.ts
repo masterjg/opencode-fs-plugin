@@ -15,7 +15,7 @@ const WHO_BITS: ReadonlyMap<string, number> = new Map<string, number>([
 ]);
 
 /** POSIX who-selector resolver backed by injected bitwise operations. */
-export class PosixWhoMaskResolver {
+export class WhoMaskResolver {
   private readonly bitwise: IntegerBitwiseOperations;
 
   private readonly fullMask: number = OCTAL_777;

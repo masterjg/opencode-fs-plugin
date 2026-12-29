@@ -1,12 +1,12 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { RmOptions } from './options.js';
+import type { Options as RmOptions } from './options.js';
 
-import type { RmTarget } from './target.js';
+import type { Target as RmTarget } from './target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Runtime-backed rm unlink, recursive rm, and rmdir strategy. */
-export class RmDirectoryRemover extends RuntimeService {
+export class DirectoryRemover extends RuntimeService {
   public async delete(task: Ro<RmTarget>, options: Ro<RmOptions>): Promise<void> {
     if (!task.stats.isDirectory() || task.stats.isSymbolicLink()) {
       await this.runtime.fs.unlink(task.target.full);

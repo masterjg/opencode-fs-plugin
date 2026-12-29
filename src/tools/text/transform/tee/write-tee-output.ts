@@ -1,7 +1,7 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { OutputWriter } from '@/core/fs/output/writer.js';
+import type { Writer as OutputWriter } from '@/core/fs/output/writer.js';
 
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

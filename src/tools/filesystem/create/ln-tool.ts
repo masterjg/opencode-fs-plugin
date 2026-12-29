@@ -1,7 +1,7 @@
-import { CatalogTool } from '@/core/schema/catalog/tool.js';
-import { LnHandler } from '@/tools/filesystem/create/ln/handler.js';
-import type { LnInput } from '@/tools/filesystem/create/ln/input.js';
-import { LnSchema } from '@/tools/filesystem/create/ln/schema.js';
+import { Tool as CatalogTool } from '@/core/schema/catalog/tool.js';
+import { Handler as LnHandler } from '@/tools/filesystem/create/ln/handler.js';
+import type { Input as LnInput } from '@/tools/filesystem/create/ln/input.js';
+import { Schema as LnSchema } from '@/tools/filesystem/create/ln/schema.js';
 
 /** Tool specification for the `ln` tool. */
 export class LnTool extends CatalogTool<LnInput> {

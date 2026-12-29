@@ -1,5 +1,5 @@
 import type { CodedError } from '../../../support/errors/coded-error.js';
-import type { PermissionGate } from '../../../permissions/gate/gate.js';
+import type { Gate as PermissionGate } from '../../../permissions/gate/gate.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Sandbox } from '../../../sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';

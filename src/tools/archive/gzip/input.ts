@@ -1,6 +1,6 @@
-import type { GzipTransformInput } from '@/core/archive/gzip/transform-input.js';
+import type { TransformInput as GzipTransformInput } from '@/core/archive/gzip/transform-input.js';
 
 /** Input for the `gzip` tool. */
-export interface GzipInput extends GzipTransformInput {
+export interface Input extends GzipTransformInput {
   readonly level?: number;
 }

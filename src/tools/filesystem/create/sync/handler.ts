@@ -5,15 +5,15 @@ import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { SyncInput } from './input.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as SyncInput } from './input.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_PATHS: readonly string[] = ['.'];
 const OPEN_READ = 'r';
 
 /** Handler implementing the `sync` tool. */
-export class SyncHandler implements ToolHandler<SyncInput> {
+export class Handler implements ToolHandler<SyncInput> {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -32,7 +32,7 @@ export class SyncHandler implements ToolHandler<SyncInput> {
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<SyncInput>): Promise<ToolResult> {
-    const targets: InputTarget[] = await SyncHandler.collect(ctx, input.paths ?? DEFAULT_PATHS);
+    const targets: InputTarget[] = await Handler.collect(ctx, input.paths ?? DEFAULT_PATHS);
     await ctx.permission.assert(targets.map((entry: Ro<InputTarget>) => ({
       boundary: entry.target.full,
       resource: ctx.sandbox.resource(entry.target.full),

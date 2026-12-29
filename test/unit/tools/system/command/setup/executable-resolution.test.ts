@@ -4,8 +4,8 @@ import { contextFixture } from '@support/tools/system/command/context-fixture.js
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ProbeExecutable } from '@/tools/system/command/execution/probe-executable.js';
-import { ResolveExecutable } from '@/tools/system/command/resolve/executable.js';
-import { ResolveWorkingDirectory } from '@/tools/system/command/resolve/working-directory.js';
+import { Executable as ResolveExecutable } from '@/tools/system/command/resolve/executable.js';
+import { WorkingDirectory as ResolveWorkingDirectory } from '@/tools/system/command/resolve/working-directory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';

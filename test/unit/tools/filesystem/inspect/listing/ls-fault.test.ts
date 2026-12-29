@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
 import type { Stats } from 'node:fs';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('rejects missing ls paths', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {

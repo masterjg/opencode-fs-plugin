@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { LnTool } from '@/tools/filesystem/create/ln-tool.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('creates symbolic links with verbose reporting', async (): Promise<void> => {
   await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {

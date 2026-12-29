@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { RevTool } from '@/tools/text/transform/rev-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 const TWO_LINES = 2;
 

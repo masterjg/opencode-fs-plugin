@@ -1,20 +1,20 @@
 
-import type { ArchiveInlineMember } from './member.js';
-import { ArchiveInputByteReader } from '../members/input-byte-reader.js';
+import type { Member as ArchiveInlineMember } from './member.js';
+import { InputByteReader as ArchiveInputByteReader } from '../members/input-byte-reader.js';
 
-import { ArchivePathPermissionGranter } from '../checks/path-permission-granter.js';
+import { PathPermissionGranter as ArchivePathPermissionGranter } from '../checks/path-permission-granter.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
-import type { InlineMemberRequest } from './member-request.js';
+import type { MemberRequest as InlineMemberRequest } from './member-request.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveMemberPathResolver } from '../safe/archive-member-path-resolver.js';
+import { ArchiveMemberPathResolver as SafeArchiveMemberPathResolver } from '../safe/archive-member-path-resolver.js';
 
 const DEFAULT_MEMBER = 'stdin';
 
 /** Reads inline or stdin bytes, validates the member name, and grants output access. */
-export class InlineArchiveMemberReader {
+export class ArchiveMemberReader {
   private readonly defaultMember: string = DEFAULT_MEMBER;
 
   private readonly inputs: ArchiveInputByteReader = new ArchiveInputByteReader();

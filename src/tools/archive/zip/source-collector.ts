@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { ArchiveRequest } from '@/core/archive/shared/request.js';
+import type { Request as ArchiveRequest } from '@/core/archive/shared/request.js';
 
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -9,7 +9,7 @@ import { SandboxArchiveRequestResolver } from '@/core/archive/extraction/sandbox
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 
 /** Collects requested zip inputs by basename and recursive directory walk. */
-export class ZipSourceCollector {
+export class SourceCollector {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly requests: SandboxArchiveRequestResolver = new SandboxArchiveRequestResolver();

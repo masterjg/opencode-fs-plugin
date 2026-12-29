@@ -2,12 +2,12 @@ import { expect, it } from 'vitest';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pipeFixtureSupport } from '@support/tools/system/process/pipe-fixture-support.js';
-import { PipeHandler } from '@/tools/system/pipe/handler.js';
+import { Handler as PipeHandler } from '@/tools/system/pipe/handler.js';
 import { PipeTool } from '@/tools/system/pipe-tool.js';
-import { PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
-import { processContextSupport } from '@support/tools/system/process/context-support.js';
+import { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
+import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

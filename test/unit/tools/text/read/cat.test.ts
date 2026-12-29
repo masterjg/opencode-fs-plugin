@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { CatLineFormatter } from '@/tools/text/read/cat/line/formatter.js';
-import { CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
-import { CatLineRenderer } from '@/tools/text/read/cat/line/renderer.js';
+import { Formatter as CatLineFormatter } from '@/tools/text/read/cat/line/formatter.js';
+import { Numberer as CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
+import { Renderer as CatLineRenderer } from '@/tools/text/read/cat/line/renderer.js';
 import { CatTool } from '@/tools/text/read/cat-tool.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const SEVEN = 7;

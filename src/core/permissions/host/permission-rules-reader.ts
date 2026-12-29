@@ -1,10 +1,10 @@
+import type { Reader as BasePermissionRulesReader } from '../rule/reader.js';
 import { NO_VALUE } from '../../support/no-value.js';
 import { ONE } from '../../support/numbers/digits/one.js';
-import type { PermissionContext } from '../context.js';
-import type { PermissionRule } from '../rule/rule.js';
-import type { PermissionRules } from '../rule/rules.js';
-import type { PermissionRuleSources } from '../rule/sources.js';
-import type { PermissionRulesReader } from '../rule/reader.js';
+import type { Context as PermissionContext } from '../context.js';
+import type { Rule as PermissionRule } from '../rule/rule.js';
+import type { Rules as PermissionRules } from '../rule/rules.js';
+import type { Sources as PermissionRuleSources } from '../rule/sources.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { ZERO } from '../../support/numbers/digits/zero.js';
 
@@ -15,7 +15,7 @@ interface PermissionSource {
 }
 
 /** Reads and validates effective rules from host agent and session sources. */
-export class HostPermissionRulesReader implements PermissionRulesReader {
+export class PermissionRulesReader implements BasePermissionRulesReader {
   private readonly sources: Ro<PermissionRuleSources>;
 
   public constructor(sources: Ro<PermissionRuleSources>) {
@@ -27,10 +27,10 @@ export class HostPermissionRulesReader implements PermissionRulesReader {
   }
 
   private static isPermissionRule(value: unknown): value is PermissionRule {
-    return HostPermissionRulesReader.isRecord(value)
+    return PermissionRulesReader.isRecord(value)
       && typeof value.action === 'string'
       && typeof value.resource === 'string'
-      && HostPermissionRulesReader.isEffect(value.effect);
+      && PermissionRulesReader.isEffect(value.effect);
   }
 
   private static isRecord(value: unknown): value is InfoRecord {
@@ -38,7 +38,7 @@ export class HostPermissionRulesReader implements PermissionRulesReader {
   }
 
   private static isSource(value: unknown): value is PermissionSource {
-    if (!HostPermissionRulesReader.isRecord(value)) {
+    if (!PermissionRulesReader.isRecord(value)) {
       return false;
     }
     return typeof value.get === 'function';
@@ -48,15 +48,15 @@ export class HostPermissionRulesReader implements PermissionRulesReader {
     source: unknown,
     input: Ro<InfoRecord>,
   ): Promise<InfoRecord | undefined> {
-    if (!HostPermissionRulesReader.isSource(source)) {
+    if (!PermissionRulesReader.isSource(source)) {
       return NO_VALUE;
     }
     try {
       const result: unknown = await source.get(input);
-      if (!HostPermissionRulesReader.isRecord(result)) {
+      if (!PermissionRulesReader.isRecord(result)) {
         return NO_VALUE;
       }
-      return HostPermissionRulesReader.isRecord(result.data) ? result.data : result;
+      return PermissionRulesReader.isRecord(result.data) ? result.data : result;
     } catch {
       return NO_VALUE;
     }
@@ -65,15 +65,15 @@ export class HostPermissionRulesReader implements PermissionRulesReader {
   private static rulesOf(value: unknown): PermissionRules {
     return Array.isArray(value)
       ? value.filter(
-        (entry: unknown): entry is PermissionRule => HostPermissionRulesReader.isPermissionRule(entry),
+        (entry: unknown): entry is PermissionRule => PermissionRulesReader.isPermissionRule(entry),
       )
       : [];
   }
 
   public async read(identity: Ro<PermissionContext>): Promise<PermissionRules> {
     const results: readonly (InfoRecord | undefined)[] = await Promise.all([
-      HostPermissionRulesReader.readSource(this.sources.agent, this.agentInput(identity.agent)),
-      HostPermissionRulesReader.readSource(
+      PermissionRulesReader.readSource(this.sources.agent, this.agentInput(identity.agent)),
+      PermissionRulesReader.readSource(
         this.sources.session,
         { sessionID: identity.sessionID },
       ),
@@ -81,8 +81,8 @@ export class HostPermissionRulesReader implements PermissionRulesReader {
     const agent: InfoRecord | undefined = results[ZERO];
     const session: InfoRecord | undefined = results[ONE];
     return [
-      ...HostPermissionRulesReader.rulesOf(agent?.permissions),
-      ...HostPermissionRulesReader.rulesOf(session?.permissions),
+      ...PermissionRulesReader.rulesOf(agent?.permissions),
+      ...PermissionRulesReader.rulesOf(session?.permissions),
     ];
   }
 

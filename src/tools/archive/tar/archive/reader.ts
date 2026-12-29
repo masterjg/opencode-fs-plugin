@@ -5,7 +5,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
 
 /** Reads tar archives from disk with optional gzip decompression. */
-export class TarArchiveReader {
+export class Reader {
   private readonly files: RuntimeArchiveFileReader = new RuntimeArchiveFileReader();
 
   private readonly gzip: NodeGzipDecompressor = new NodeGzipDecompressor();

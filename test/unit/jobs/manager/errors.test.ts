@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { jobSupport } from '@support/jobs/support.js';
+import { support as jobSupport } from '@support/jobs/support.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { SIXTY } from '@/core/support/numbers/values/sixty.js';
 import { TEN } from '@/core/support/numbers/values/ten.js';

@@ -1,7 +1,7 @@
 import type { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
-import type { CpFlags } from './flags.js';
-import type { CpInput } from './input.js';
-import type { CpSource } from './source.js';
+import type { Flags as CpFlags } from './flags.js';
+import type { Input as CpInput } from './input.js';
+import type { Source as CpSource } from './source.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -12,7 +12,7 @@ import type { Stats } from 'node:fs';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Sandbox-backed cp source resolver with symlink referent capture. */
-export class CpPathResolver {
+export class PathResolver {
   private readonly dependencies: Ro<CpPathResolverDependencies>;
 
   public constructor(dependencies: Ro<CpPathResolverDependencies>) {

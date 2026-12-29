@@ -1,5 +1,5 @@
 /** Resolved du flag options with defaults applied. */
-export interface DuOptions {
+export interface Options {
   readonly all: boolean;
   readonly follow: boolean;
   readonly human: boolean;

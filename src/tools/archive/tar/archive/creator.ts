@@ -1,7 +1,7 @@
 import * as tar from 'tar-stream';
-import type { ArchiveInlineMember } from '@/core/archive/inline/member.js';
+import type { Member as ArchiveInlineMember } from '@/core/archive/inline/member.js';
 
-import { InlineArchiveMemberReader } from '@/core/archive/inline/archive-member-reader.js';
+import { ArchiveMemberReader as InlineArchiveMemberReader } from '@/core/archive/inline/archive-member-reader.js';
 
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -9,16 +9,16 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 
-import { TarArchiveFinalizer } from './finalizer.js';
+import { Finalizer as TarArchiveFinalizer } from './finalizer.js';
 
-import type { TarArchivePlan } from './plan.js';
-import type { TarInput } from '../input.js';
-import { TarMemberAppender } from '../member-appender.js';
+import type { Plan as TarArchivePlan } from './plan.js';
+import type { Input as TarInput } from '../input.js';
+import { MemberAppender as TarMemberAppender } from '../member-appender.js';
 
-import { TarSourceCollector } from '../source-collector.js';
+import { SourceCollector as TarSourceCollector } from '../source-collector.js';
 
-import { TarStreamHeaderFactory } from '../stream-header-factory.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { StreamHeaderFactory as TarStreamHeaderFactory } from '../stream-header-factory.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
@@ -29,7 +29,7 @@ interface StreamCreationRequest {
 }
 
 /** Creates tar archives from paths, inline text, or stdin bytes. */
-export class TarArchiveCreator {
+export class Creator {
   private readonly appender: TarMemberAppender = new TarMemberAppender();
 
   private readonly finalizer: TarArchiveFinalizer = new TarArchiveFinalizer();
@@ -84,7 +84,7 @@ export class TarArchiveCreator {
     paths: Ro<readonly string[]>,
     plan: Ro<TarArchivePlan>,
   ): Promise<ToolResult> {
-    const base: string = await TarArchiveCreator.createBase(ctx, input);
+    const base: string = await Creator.createBase(ctx, input);
     const members: SourceMember[] = await new TarSourceCollector().collect(
       ctx,
       paths,

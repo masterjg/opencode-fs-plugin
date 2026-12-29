@@ -1,4 +1,4 @@
-import type { ArchiveMember } from '@/core/archive/members/member.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

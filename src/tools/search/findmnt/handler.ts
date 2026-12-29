@@ -1,22 +1,22 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { FindmntFilter } from '@/tools/search/findmnt/filter.js';
+import { Filter as FindmntFilter } from '@/tools/search/findmnt/filter.js';
 
-import type { FindmntInput } from '@/tools/search/findmnt/input.js';
-import { FindmntTableFormatter } from '@/tools/search/findmnt/table-formatter.js';
+import type { Input as FindmntInput } from '@/tools/search/findmnt/input.js';
+import { TableFormatter as FindmntTableFormatter } from '@/tools/search/findmnt/table-formatter.js';
 
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
-import { MountInfoLineParser } from '@/core/fs/mountinfo/line-parser.js';
+import { LineParser as MountInfoLineParser } from '@/core/fs/mountinfo/line-parser.js';
 
 import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes findmnt requests by reading, filtering, and formatting mounts. */
-export class FindmntHandler implements ToolHandler<FindmntInput> {
+export class Handler implements ToolHandler<FindmntInput> {
   private readonly formatter: FindmntTableFormatter = new FindmntTableFormatter();
 
   private readonly parser: MountInfoLineParser = new MountInfoLineParser();

@@ -1,8 +1,8 @@
-import type { CurlChecksum } from '../checksum/checksum.js';
+import type { Checksum as CurlChecksum } from '../checksum/checksum.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 
 /** Settings for hashing and bounding a response body stream. */
-export interface CurlBodyReadRequest {
+export interface ReadRequest {
   readonly checksum: CurlChecksum | undefined;
   readonly errors: FsErrorMapper;
   readonly maxBytes: number | undefined;

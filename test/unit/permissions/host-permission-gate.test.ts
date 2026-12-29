@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { permissionGateSupport } from '@support/permissions/gate/support.js';
+import { support as permissionGateSupport } from '@support/permissions/gate/support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('asserts host permission gate scenarios', async (): Promise<void> => {

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { BuildFindPatterns } from '@/tools/search/find/build-find-patterns.js';
-import { findReferenceSupport } from '@support/tools/search/reference-support.js';
+import { referenceSupport as findReferenceSupport } from '@support/tools/search/reference-support.js';
 import { findSupport } from '@support/tools/search/find-support.js';
 import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 

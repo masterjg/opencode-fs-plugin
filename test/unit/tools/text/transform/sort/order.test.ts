@@ -4,9 +4,9 @@ import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-valu
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
-import { SortComparator } from '@/tools/text/transform/sort/comparator.js';
-import { SortOrder } from '@/tools/text/transform/sort/order.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
+import { Order as SortOrder } from '@/tools/text/transform/sort/order.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 
 const makeOrder = function makeOrder(): SortOrder {
   return new SortOrder({

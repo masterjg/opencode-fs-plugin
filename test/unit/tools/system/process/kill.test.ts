@@ -1,15 +1,15 @@
 import { expect, it } from 'vitest';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { KillHandler } from '@/tools/system/kill/handler.js';
-import { KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
-import { KillTargetValidator } from '@/tools/system/kill/target-validator.js';
+import { Handler as KillHandler } from '@/tools/system/kill/handler.js';
+import { SignalResolver as KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
+import { TargetValidator as KillTargetValidator } from '@/tools/system/kill/target-validator.js';
 import { KillTool } from '@/tools/system/kill-tool.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { processContextSupport } from '@support/tools/system/process/context-support.js';
-import { processValues } from '@support/tools/system/process/values.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
+import { values as processValues } from '@support/tools/system/process/values.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('resolves, validates, and sends kill signals', (): void => {

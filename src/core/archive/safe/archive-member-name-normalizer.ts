@@ -10,7 +10,7 @@ const LEADING_SLASHES: RegExp = /^\/+/u;
 const EMPTY = '';
 
 /** Normalizes archive member names and rejects unsafe paths. */
-export class SafeArchiveMemberNameNormalizer {
+export class ArchiveMemberNameNormalizer {
   private readonly one: number = ONE;
 
   private readonly parentSegment: string = PARENT_SEGMENT;

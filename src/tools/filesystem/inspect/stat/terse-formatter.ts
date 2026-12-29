@@ -1,11 +1,11 @@
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import type { StatView } from './view.js';
+import type { View as StatView } from './view.js';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 
 /** Formats stat output as one terse space-separated line. */
-export class StatTerseFormatter {
+export class TerseFormatter {
   private readonly numbers: NumericStatConverter;
 
   /** Creates a terse formatter from a stat number converter. */

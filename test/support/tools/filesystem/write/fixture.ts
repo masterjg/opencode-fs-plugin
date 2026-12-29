@@ -6,7 +6,7 @@ import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
 /** Complete writable fixture with mutation, query, and invocation helpers. */
-export interface WriteFixture {
+export interface Fixture {
   readonly chmod: (relative: string, mode: number) => Promise<void>;
   readonly ctx: Ro<RunContext>;
   readonly exists: (relative: string) => Promise<boolean>;

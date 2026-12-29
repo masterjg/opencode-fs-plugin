@@ -1,8 +1,8 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CommInput } from './input.js';
+import type { Input as CommInput } from './input.js';
 
-import type { CommRows } from './rows.js';
+import type { Rows as CommRows } from './rows.js';
 import { CompareCommLines } from './compare-comm-lines.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
@@ -10,16 +10,16 @@ import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 /** Executes comm requests by reading and merging sorted files. */
-export class CommHandler implements ToolHandler<CommInput> {
+export class Handler implements ToolHandler<CommInput> {
   private readonly calls: FsCallRunner;
 
   private readonly merger: CompareCommLines = new CompareCommLines();
@@ -67,8 +67,8 @@ export class CommHandler implements ToolHandler<CommInput> {
   }
 
   private async readRows(ctx: Ro<RunContext>, left: string, right: string): Promise<CommRows> {
-    const leftFull: string = await CommHandler.resolveFollowed(ctx, left);
-    const rightFull: string = await CommHandler.resolveFollowed(ctx, right);
+    const leftFull: string = await Handler.resolveFollowed(ctx, left);
+    const rightFull: string = await Handler.resolveFollowed(ctx, right);
     const [leftText, rightText]: [string, string] = await Promise.all([
       this.readFile(ctx, leftFull),
       this.readFile(ctx, rightFull),

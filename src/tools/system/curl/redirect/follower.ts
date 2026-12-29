@@ -1,8 +1,8 @@
-import type { CurlHttpJob } from '../http/job.js';
+import type { Job as CurlHttpJob } from '../http/job.js';
 
-import type { CurlHttpResult } from '../http/result.js';
-import { CurlPermissionFailure } from '../transfer/permission-failure.js';
-import type { CurlRedirectResolver } from './resolver.js';
+import type { Result as CurlHttpResult } from '../http/result.js';
+import { PermissionFailure as CurlPermissionFailure } from '../transfer/permission-failure.js';
+import type { Resolver as CurlRedirectResolver } from './resolver.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -29,7 +29,7 @@ interface RedirectStep {
 }
 
 /** Follows HTTP redirects manually with per-hop permission checks. */
-export class CurlRedirectFollower {
+export class Follower {
   private readonly policy: CurlRedirectResolver;
 
   public constructor(policy: CurlRedirectResolver) {
@@ -112,7 +112,7 @@ export class CurlRedirectFollower {
     if (location === null) {
       return null;
     }
-    await CurlRedirectFollower.cancelBody(response);
+    await Follower.cancelBody(response);
     if (cursor.redirects >= job.maxRedirects) {
       throw new FsError(`Too many redirects (max ${String(job.maxRedirects)}).`, 'io');
     }
@@ -133,8 +133,8 @@ export class CurlRedirectFollower {
     job: Ro<CurlHttpJob>,
     cursor: Ro<RedirectCursor>,
   ): Promise<CurlHttpResult> {
-    await CurlRedirectFollower.authorize(ctx, cursor.current.toString());
-    const response: Response = await CurlRedirectFollower.fetchResponse(
+    await Follower.authorize(ctx, cursor.current.toString());
+    const response: Response = await Follower.fetchResponse(
       ctx,
       job,
       cursor,

@@ -5,13 +5,13 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Stats } from 'node:fs';
-import type { TailBufferSlicer } from './buffer-slicer.js';
+import type { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';
 
-import type { TailFollowOptions } from './follow/options.js';
-import type { TailFollowRun } from './follow/run.js';
-import type { TailFollowState } from './follow/state.js';
-import type { TailInput } from './input.js';
-import type { TailRange } from './range.js';
+import type { Options as TailFollowOptions } from './follow/options.js';
+import type { Run as TailFollowRun } from './follow/run.js';
+import type { State as TailFollowState } from './follow/state.js';
+import type { Input as TailInput } from './input.js';
+import type { Range as TailRange } from './range.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_INTERVAL_MS = 250;
@@ -22,7 +22,7 @@ const MIN_INTERVAL_MS = 50;
 const MIN_TIMEOUT_MS = 100;
 
 /** Follows appended file data using bounded polling and a byte cap. */
-export class TailFollower {
+export class Follower {
   private readonly buffer: TailBufferSlicer;
 
   private readonly zero: number = ZERO;
@@ -101,7 +101,7 @@ export class TailFollower {
   }
 
   private async follow(ctx: Ro<RunContext>, full: string, view: Ro<TailRange>): Promise<Buffer> {
-    const options: TailFollowOptions = TailFollower.optionsFor(view.input);
+    const options: TailFollowOptions = Follower.optionsFor(view.input);
     if (ctx.signal.aborted) {
       return Buffer.alloc(this.zero);
     }
@@ -135,7 +135,7 @@ export class TailFollower {
     run: Ro<TailFollowRun>,
     state: Ro<TailFollowState>,
   ): Promise<TailFollowState> {
-    if (!TailFollower.shouldContinue(run, state)) {
+    if (!Follower.shouldContinue(run, state)) {
       return { ...state };
     }
     const next: TailFollowState = await this.pollOnce(run, state);
@@ -164,7 +164,7 @@ export class TailFollower {
         );
       }
     }
-    await TailFollower.delay(run.options.intervalMs, run.signal);
+    await Follower.delay(run.options.intervalMs, run.signal);
     return next;
   }
 

@@ -5,7 +5,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { toolInvoker } from '@support/tool/invoker.js';
+import { invoker as toolInvoker } from '@support/tool/invoker.js';
 
 /** Grep test fixture with explicit permission capture and runtime overrides. */
 interface GrepSupportFixture {

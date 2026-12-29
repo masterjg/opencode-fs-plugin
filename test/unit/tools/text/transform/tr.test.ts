@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
-import { TrSetParser } from '@/tools/text/transform/tr/set-parser.js';
-import { TrTextTranslator } from '@/tools/text/transform/tr/text-translator.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { SetParser as TrSetParser } from '@/tools/text/transform/tr/set-parser.js';
+import { TextTranslator as TrTextTranslator } from '@/tools/text/transform/tr/text-translator.js';
 import { TrTool } from '@/tools/text/transform/tr-tool.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';

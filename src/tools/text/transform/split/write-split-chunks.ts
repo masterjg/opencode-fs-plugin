@@ -1,14 +1,14 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { OutputWriter } from '@/core/fs/output/writer.js';
+import type { Writer as OutputWriter } from '@/core/fs/output/writer.js';
 
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
 
-import type { SplitWriteRequest } from './write-request.js';
+import type { WriteRequest as SplitWriteRequest } from './write-request.js';
 
 const OCTAL_666 = 0o666;
 

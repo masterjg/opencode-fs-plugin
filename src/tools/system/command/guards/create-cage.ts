@@ -1,17 +1,17 @@
-import type { BuildPolicy } from '../build/policy.js';
-import type { CagedCage } from '../caged/cage.js';
-import type { CagedPlan } from '../caged/plan.js';
-import type { CageFactory } from '../cage/factory.js';
-import type { CageOptionsFor } from '../cage/options-for.js';
+import type { Policy as BuildPolicy } from '../build/policy.js';
+import type { Cage as CagedCage } from '../caged/cage.js';
+import type { Plan as CagedPlan } from '../caged/plan.js';
+import type { Factory as CageFactory } from '../cage/factory.js';
+import type { OptionsFor as CageOptionsFor } from '../cage/options-for.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import type { ProcageApiSource } from '../procage/api-source.js';
-import type { ProcagePolicy } from '../procage/policy/policy.js';
-import type { ProcagePolicyDocument } from '../procage/policy/document.js';
-import type { ProxyGapDetector } from '../proxy/gap-detector.js';
-import { ProxyUnsupportedError } from '../proxy/unsupported-error.js';
+import type { ApiSource as ProcageApiSource } from '../procage/api-source.js';
+import type { Policy as ProcagePolicy } from '../procage/policy/policy.js';
+import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
+import type { GapDetector as ProxyGapDetector } from '../proxy/gap-detector.js';
+import { UnsupportedError as ProxyUnsupportedError } from '../proxy/unsupported-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds a procage cage, falling back with a typed error when proxying is unsupported. */

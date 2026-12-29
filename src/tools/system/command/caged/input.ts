@@ -1,11 +1,11 @@
 import type { ApprovedPath } from '../approval/approved-path.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { NetworkDecider } from '../network/decider.js';
+import type { Decider as NetworkDecider } from '../network/decider.js';
 import type { PathDecider } from '../approval/path-decider.js';
 import type { ResolvedExecutable } from '../execution/resolved-executable.js';
 
 /** Complete caged child launch input for one network mode attempt. */
-export interface CagedInput {
+export interface Input {
   readonly allowed: readonly ApprovedPath[];
   readonly args: readonly string[];
   readonly command: string;

@@ -3,17 +3,17 @@ import { PathChangeToolHandler } from '@/core/fs/path-tools/path-change-tool-han
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-import type { TouchInput } from './input.js';
-import { TouchOperator } from './operator.js';
-import { TouchTimeParser } from './time-parser.js';
+import type { Input as TouchInput } from './input.js';
+import { Operator as TouchOperator } from './operator.js';
+import { TimeParser as TouchTimeParser } from './time-parser.js';
 
-import type { TouchTimes } from './times.js';
+import type { Times as TouchTimes } from './times.js';
 
 /** Handler implementing the `touch` tool. */
-export class TouchHandler extends PathChangeToolHandler<TouchInput> implements ToolHandler<TouchInput> {
+export class Handler extends PathChangeToolHandler<TouchInput> implements ToolHandler<TouchInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<TouchInput>): Promise<ToolResult> {
     const metadata = new RuntimeFileMetadataReader({
       errors: new ErrnoErrorNormalizer(),

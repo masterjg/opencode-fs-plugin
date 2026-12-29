@@ -1,6 +1,6 @@
 
 /** Input for the `uname` tool. */
-export interface UnameInput {
+export interface Input {
   readonly kernel?: boolean;
   readonly machine?: boolean;
   readonly nodename?: boolean;

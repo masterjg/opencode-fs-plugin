@@ -7,20 +7,20 @@ import type { IO } from '@/core/contracts/io.js';
 import { JoinPasteLines } from './join-paste-lines.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 
-import type { PasteInput } from './input.js';
+import type { Input as PasteInput } from './input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_DELIMITER = '\t';
 
 /** Executes paste requests by reading tables and joining their rows. */
-export class PasteHandler extends TextToolHandler<PasteInput> implements ToolHandler<PasteInput> {
+export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<PasteInput> {
   private readonly delimiter: string = DEFAULT_DELIMITER;
 
   private readonly joiner: JoinPasteLines = new JoinPasteLines();

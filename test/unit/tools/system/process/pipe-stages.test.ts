@@ -5,13 +5,13 @@ import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pipeFixtureSupport } from '@support/tools/system/process/pipe-fixture-support.js';
-import { PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
-import { PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
-import { processContextSupport } from '@support/tools/system/process/context-support.js';
+import { ToolResolver as PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
+import { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
+import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-stages-runner.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('registers and resolves pipe tools', (): void => {

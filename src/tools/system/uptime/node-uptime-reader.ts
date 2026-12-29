@@ -1,7 +1,7 @@
 import * as os from 'node:os';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { UptimeMetrics } from './metrics.js';
-import type { UptimeReader } from './reader.js';
+import type { Metrics as UptimeMetrics } from './metrics.js';
+import type { Reader as UptimeReader } from './reader.js';
 
 type OsSource = Pick<typeof os, 'loadavg' | 'uptime'>;
 

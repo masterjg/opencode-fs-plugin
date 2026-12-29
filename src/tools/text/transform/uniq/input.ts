@@ -1,7 +1,7 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the uniq tool. */
-export interface UniqInput extends PathsInput {
+export interface Input extends PathsInput {
   readonly count?: boolean;
   readonly ignoreCase?: boolean;
   readonly repeated?: boolean;

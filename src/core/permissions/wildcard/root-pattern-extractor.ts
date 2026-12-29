@@ -11,7 +11,7 @@ const STAR_STAR_SUFFIX = '/**';
 const STAR_SUFFIX = '/*';
 
 /** Extracts rooted subtree directories from trailing-wildcard resources. */
-export class WildcardRootPatternExtractor {
+export class RootPatternExtractor {
   private readonly rootPath: string = ROOT;
 
   private static suffixRoot(resource: string): string | undefined {
@@ -31,7 +31,7 @@ export class WildcardRootPatternExtractor {
   }
 
   public extract(resource: string): string | undefined {
-    const prefix: string | undefined = WildcardRootPatternExtractor.suffixRoot(resource);
+    const prefix: string | undefined = RootPatternExtractor.suffixRoot(resource);
     if (typeof prefix === 'undefined' || prefix.includes(STAR) || prefix.includes('?')) {
       return NO_VALUE;
     }

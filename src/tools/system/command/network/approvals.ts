@@ -1,9 +1,9 @@
 import type { ApprovedPath } from '../approval/approved-path.js';
-import type { PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Network host and external path approvals tracked for one command call. */
-export class NetworkApprovals {
+export class Approvals {
   private readonly approvedEntries: ApprovedPath[] = [];
 
   private readonly gate: Ro<PermissionGate>;

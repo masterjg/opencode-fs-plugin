@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
 import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';

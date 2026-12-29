@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import type { ApprovedPath } from './approved-path.js';
 import type { DeniedPathApprover } from './denied-path-approver.js';
 import type { ExistingBoundaryResolving } from '../surface/existing-boundary-resolving.js';
-import type { NetworkApprovals } from '../network/approvals.js';
+import type { Approvals as NetworkApprovals } from '../network/approvals.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

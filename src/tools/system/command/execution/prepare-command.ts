@@ -1,13 +1,13 @@
 import * as path from 'node:path';
 import { BoundedEnvFileBytesReader } from '@/core/environment/env-file/bounded-env-file-bytes-reader.js';
 import { BoundedEnvFileTextReader } from '@/core/environment/env-file/bounded-env-file-text-reader.js';
-import type { CommandInput } from '../surface/input.js';
-import type { CommandPreparer } from './preparer.js';
+import type { Input as CommandInput } from '../surface/input.js';
+import type { Preparer as CommandPreparer } from './preparer.js';
 
 import { DecidePath } from '../approval/decide-path.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { IsAborted } from '../guards/is-aborted.js';
-import { NetworkApprovals } from '../network/approvals.js';
+import { Approvals as NetworkApprovals } from '../network/approvals.js';
 
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
 import type { PathDecider } from '../approval/path-decider.js';
@@ -15,11 +15,13 @@ import type { PreparedCagedCommand } from './prepared-caged-command.js';
 import { ProbeExecutable } from './probe-executable.js';
 import type { ResolvedExecutable } from './resolved-executable.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import { ResolveExecutable } from '../resolve/executable.js';
-import { ResolveWorkingDirectory } from '../resolve/working-directory.js';
+import { Executable as ResolveExecutable } from '../resolve/executable.js';
+import { WorkingDirectory as ResolveWorkingDirectory } from '../resolve/working-directory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { RuleBasedExternalDirectoryPolicy } from '@/core/permissions/rule/based-external-directory-policy.js';
-import { RuleRootOverlapResolver } from '@/core/permissions/rule/root-overlap-resolver.js';
+import {
+  BasedExternalDirectoryPolicy as RuleBasedExternalDirectoryPolicy,
+} from '@/core/permissions/rule/based-external-directory-policy.js';
+import { RootOverlapResolver as RuleRootOverlapResolver } from '@/core/permissions/rule/root-overlap-resolver.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeEnvFileLoader } from '@/core/environment/env-file/runtime-env-file-loader.js';
@@ -29,9 +31,15 @@ import { SortedMinimalRootSelector } from '@/core/permissions/sorted-minimal-roo
 import { StrictEnvFileParser } from '@/core/environment/env-file/strict-env-file-parser.js';
 import { ValidateCommand } from '../surface/validate-command.js';
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
-import { WildcardExternalActionMatcher } from '@/core/permissions/wildcard/external-action-matcher.js';
-import { WildcardGlobPatternTranslator } from '@/core/permissions/wildcard/glob-pattern-translator.js';
-import { WildcardRootPatternExtractor } from '@/core/permissions/wildcard/root-pattern-extractor.js';
+import {
+  ExternalActionMatcher as WildcardExternalActionMatcher,
+} from '@/core/permissions/wildcard/external-action-matcher.js';
+import {
+  GlobPatternTranslator as WildcardGlobPatternTranslator,
+} from '@/core/permissions/wildcard/glob-pattern-translator.js';
+import {
+  RootPatternExtractor as WildcardRootPatternExtractor,
+} from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
 /** Validates and prepares command inputs for execution. */
 export class PrepareCommand implements CommandPreparer {

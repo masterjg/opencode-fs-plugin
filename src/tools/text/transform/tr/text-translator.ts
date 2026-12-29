@@ -1,12 +1,12 @@
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TrInput } from './input.js';
+import type { Input as TrInput } from './input.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Translates, deletes, and squeezes tr characters using Unicode code points. */
-export class TrTextTranslator {
+export class TextTranslator {
   private readonly one: number = ONE;
 
   private readonly text: Ro<UnicodeTextUtilities>;

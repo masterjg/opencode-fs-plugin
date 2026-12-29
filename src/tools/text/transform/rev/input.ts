@@ -1,4 +1,4 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the rev tool. */
-export type RevInput = PathsInput;
+export type Input = PathsInput;

@@ -1,10 +1,10 @@
 import * as path from 'node:path';
-import type { CpDestination } from '../destination.js';
-import type { CpEntry } from '../entry.js';
-import type { CpFlags } from '../flags.js';
-import type { CpInput } from '../input.js';
-import type { CpPlan } from './plan.js';
-import type { CpSource } from '../source.js';
+import type { Destination as CpDestination } from '../destination.js';
+import type { Entry as CpEntry } from '../entry.js';
+import type { Flags as CpFlags } from '../flags.js';
+import type { Input as CpInput } from '../input.js';
+import type { Plan as CpPlan } from './plan.js';
+import type { Source as CpSource } from '../source.js';
 
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -15,7 +15,7 @@ const DEFAULT_DEREFERENCE: boolean = true;
 const DISABLED: boolean = false;
 
 /** Metadata-backed cp destination and copy job planner. */
-export class CpPlanBuilder {
+export class Builder {
   private readonly archiveFlags: CpFlags = {
     dereference: false,
     preserve: true,
@@ -45,7 +45,7 @@ export class CpPlanBuilder {
     destination: Ro<CpDestination>,
     source: Ro<CpSource>,
   ): Promise<CpEntry> {
-    const candidate: string = CpPlanBuilder.destinationCandidate(destination, source);
+    const candidate: string = Builder.destinationCandidate(destination, source);
     const unfollowed: boolean = destination.noClobber || source.isSymlink;
     const target: ResolvedTarget = unfollowed
       ? await ctx.sandbox.resolveForCreate(candidate)
@@ -73,7 +73,7 @@ export class CpPlanBuilder {
     };
     const jobs: CpEntry[] = await ctx.tasks.map({
       items: sources,
-      mapper: async (source: Ro<CpSource>): Promise<CpEntry> => await CpPlanBuilder.planJob(
+      mapper: async (source: Ro<CpSource>): Promise<CpEntry> => await Builder.planJob(
         ctx,
         destination,
         source,

@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -16,7 +16,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const MAX_SYMLINK_HOPS = 40;
 
 /** Expands readlink targets for raw, existing, and canonical modes. */
-export class ReadLinkTarget extends RuntimeService {
+export class Target extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer>;
 
   private readonly maxSymlinks: number = MAX_SYMLINK_HOPS;

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 
-import type { FindPatterns } from '../patterns.js';
+import type { Patterns as FindPatterns } from '../patterns.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
@@ -10,7 +10,7 @@ const ALLOW_ALL = true;
 type GlobMatcher = (value: string) => boolean;
 
 /** Matches entry basenames, full paths, regexes, and symlink targets. */
-export class MatchFindName {
+export class FindName {
   private readonly allowAll: boolean = ALLOW_ALL;
 
   private readonly runtime: Ro<Runtime>;

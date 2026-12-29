@@ -2,19 +2,19 @@ import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
-import { LinkInstaller } from './link/installer.js';
-import { LinkPathResolver } from './link/path-resolver.js';
+import { Installer as LinkInstaller } from './link/installer.js';
+import { PathResolver as LinkPathResolver } from './link/path-resolver.js';
 
-import type { LnInput } from './input.js';
+import type { Input as LnInput } from './input.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Handler implementing the `ln` tool. */
-export class LnHandler implements ToolHandler<LnInput> {
+export class Handler implements ToolHandler<LnInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -45,6 +45,6 @@ export class LnHandler implements ToolHandler<LnInput> {
       joinInto,
       sourcePaths,
     });
-    return this.results.text(LnHandler.report(created, input.verbose), { created });
+    return this.results.text(Handler.report(created, input.verbose), { created });
   }
 }

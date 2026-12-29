@@ -4,10 +4,10 @@ import { DuTool } from '@/tools/filesystem/inspect/du-tool.js';
 import { errorSupport } from '@support/error-support.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const BLOCK_BYTES = 512;

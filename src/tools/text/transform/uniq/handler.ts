@@ -4,8 +4,8 @@ import { DedupeUniqLines } from './dedupe-uniq-lines.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { IO } from '@/core/contracts/io.js';
-import { LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
-import type { LineTextInput } from '@/core/text/line/text-input.js';
+import { StreamTextInputReader as LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
+import type { TextInput as LineTextInput } from '@/core/text/line/text-input.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 
 import {
@@ -15,15 +15,15 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
-import type { TextInputOpener } from '@/core/text/input/opener.js';
-import type { TextLineInputReader } from '@/core/text/line/input-reader.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
+import type { InputReader as TextLineInputReader } from '@/core/text/line/input-reader.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-import type { UniqInput } from './input.js';
+import type { Input as UniqInput } from './input.js';
 
 /** Executes uniq requests over decoded line inputs. */
-export class UniqHandler implements ToolHandler<UniqInput> {
+export class Handler implements ToolHandler<UniqInput> {
   private readonly builder: FactoryResultBuilder;
 
   private readonly deduper: DedupeUniqLines = new DedupeUniqLines();

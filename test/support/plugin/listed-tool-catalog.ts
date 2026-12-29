@@ -1,7 +1,7 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SchemaRefreshingToolCopier } from '@/core/schema/schema-refreshing-tool-copier.js';
-import type { ToolCatalog } from '@/core/contracts/tool/catalog.js';
+import type { Catalog as ToolCatalog } from '@/core/contracts/tool/catalog.js';
 
 /** Immutable catalog of tools registered by the plugin. */
 export class ListedToolCatalog implements ToolCatalog {

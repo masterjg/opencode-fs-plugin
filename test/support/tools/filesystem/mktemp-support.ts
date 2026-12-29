@@ -1,4 +1,4 @@
-import type { MktempInput } from '@/tools/filesystem/create/mktemp/input.js';
+import type { Input as MktempInput } from '@/tools/filesystem/create/mktemp/input.js';
 import { MktempTool } from '@/tools/filesystem/create/mktemp-tool.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -6,9 +6,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
-import { toolInvoker } from '@support/tool/invoker.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
+import { invoker as toolInvoker } from '@support/tool/invoker.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Optional overrides for one mktemp fixture run. */
 interface MktempFixtureOptions {

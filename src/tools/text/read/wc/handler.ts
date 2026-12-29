@@ -13,13 +13,13 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SEVEN } from '@/core/support/numbers/digits/seven.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-import type { WcCounts } from './counts.js';
-import type { WcInput } from './input.js';
-import type { WcNamedCounts } from './named-counts.js';
+import type { Counts as WcCounts } from './counts.js';
+import type { Input as WcInput } from './input.js';
+import type { NamedCounts as WcNamedCounts } from './named-counts.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const COUNT_FLAGS: readonly (keyof WcInput)[] = [
@@ -31,7 +31,7 @@ const COUNT_FLAGS: readonly (keyof WcInput)[] = [
 ];
 
 /** Executes wc requests by measuring inputs and formatting count rows. */
-export class WcHandler extends TextToolHandler<WcInput> implements ToolHandler<WcInput> {
+export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcInput> {
   private readonly checker: AnyTrueFlagChecker = new AnyTrueFlagChecker();
 
   private readonly computer: CountWc = new CountWc();
@@ -50,9 +50,9 @@ export class WcHandler extends TextToolHandler<WcInput> implements ToolHandler<W
     defaults: boolean,
   ): [boolean, number][] {
     return [
-      [WcHandler.enabled(defaults, input.lines), counts.lines],
-      [WcHandler.enabled(defaults, input.words), counts.words],
-      [WcHandler.enabled(defaults, input.bytes), counts.bytes],
+      [Handler.enabled(defaults, input.lines), counts.lines],
+      [Handler.enabled(defaults, input.words), counts.words],
+      [Handler.enabled(defaults, input.bytes), counts.bytes],
       [input.chars ?? false, counts.chars],
       [input.maxLineLength ?? false, counts.maxLine],
     ];
@@ -99,7 +99,7 @@ export class WcHandler extends TextToolHandler<WcInput> implements ToolHandler<W
     defaults: boolean,
   ): string {
     const values: number[] = [];
-    for (const [enabled, value] of WcHandler.columns(
+    for (const [enabled, value] of Handler.columns(
       result.counts,
       input,
       defaults,

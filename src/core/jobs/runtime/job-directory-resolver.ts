@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 /** Resolves explicit or runtime-temporary background job directories. */
-export class RuntimeJobDirectoryResolver extends RuntimeService {
+export class JobDirectoryResolver extends RuntimeService {
   public resolve(configured?: string): string {
     if (typeof configured !== 'undefined') {
       return configured;

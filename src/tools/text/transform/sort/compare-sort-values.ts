@@ -4,8 +4,8 @@ import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SortInput } from './input.js';
-import type { SortKeySpec } from './key-spec.js';
+import type { Input as SortInput } from './input.js';
+import type { KeySpec as SortKeySpec } from './key-spec.js';
 
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

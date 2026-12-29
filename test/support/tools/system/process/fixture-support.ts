@@ -1,6 +1,6 @@
-import type { ProcConfig } from './config.js';
-import { procRuntimeSupport } from './runtime-support.js';
-import type { ProcSeed } from './seed.js';
+import type { Config as ProcConfig } from './config.js';
+import { runtimeSupport as procRuntimeSupport } from './runtime-support.js';
+import type { Seed as ProcSeed } from './seed.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -8,7 +8,7 @@ import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 
 interface ProcFixture {
   readonly ctx: RunContext;
@@ -48,7 +48,7 @@ const withProc = async function withProc(
 };
 
 /** Shared synthetic /proc and /etc/passwd runtime fixtures for process tool tests. */
-export const procFixtureSupport = {
+export const fixtureSupport = {
   makeStatRow: procRuntimeSupport.makeStatRow,
   withProc,
 };

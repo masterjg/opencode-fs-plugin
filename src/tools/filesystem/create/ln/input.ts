@@ -1,7 +1,7 @@
 import type { SourcesInput } from '@/core/input/sources-input.js';
 
 /** Input for the `ln` tool. */
-export interface LnInput extends SourcesInput {
+export interface Input extends SourcesInput {
   readonly destination: string;
   readonly force?: boolean;
   readonly noDereference?: boolean;

@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 
-import type { ArchiveEntryKind } from '../shared/entry-kind.js';
+import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
 
 import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
 import type { MaterializedEntry } from './materialized-entry.js';
-import { ModeApplyingArchiveFileWriter } from '../mode/applying-archive-file-writer.js';
+import { ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter } from '../mode/applying-archive-file-writer.js';
 import { NormalizingArchiveDirectoryMaker } from './normalizing-archive-directory-maker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

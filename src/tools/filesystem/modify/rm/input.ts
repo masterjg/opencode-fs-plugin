@@ -1,7 +1,7 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
-import type { RmOptions } from './options.js';
+import type { Options as RmOptions } from './options.js';
 
 /** Input for the `rm` tool. */
-export interface RmInput extends RmOptions, PathsInput {
+export interface Input extends RmOptions, PathsInput {
   readonly paths: readonly string[];
 }

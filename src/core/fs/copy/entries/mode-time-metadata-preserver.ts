@@ -1,4 +1,4 @@
-import type { CopyLimiter } from '../policy/limiter.js';
+import type { Limiter as CopyLimiter } from '../policy/limiter.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';

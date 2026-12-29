@@ -1,15 +1,15 @@
 
+import type { FileModeCodec as BaseFileModeCodec } from '../file-mode-codec.js';
 import { EIGHT } from '../../../support/numbers/digits/eight.js';
-import type { FileModeCodec } from '../file-mode-codec.js';
 import { FOUR } from '../../../support/numbers/digits/four.js';
 import { IntegerBitwiseOperations } from '../../../support/integer-bitwise-operations.js';
 
 import { NamedRegexGroups } from '../../../support/regex/named-regex-groups.js';
 import { OCTAL_022 } from '../../../support/numbers/values/octal-022.js';
-import { PosixModeClauseApplier } from './mode-clause-applier.js';
-import { PosixModeParser } from './mode-parser.js';
-import { PosixPermissionBitsResolver } from './permission-bits-resolver.js';
-import { PosixWhoMaskResolver } from './who-mask-resolver.js';
+import { ModeClauseApplier as PosixModeClauseApplier } from './mode-clause-applier.js';
+import { ModeParser as PosixModeParser } from './mode-parser.js';
+import { PermissionBitsResolver as PosixPermissionBitsResolver } from './permission-bits-resolver.js';
+import { WhoMaskResolver as PosixWhoMaskResolver } from './who-mask-resolver.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
@@ -44,7 +44,7 @@ const TYPE_CHARS: ReadonlyMap<number, string> = new Map<number, string>([
 ]);
 
 /** POSIX mode formatter, parser, and umask-safe mode transformer. */
-export class PosixFileModeCodec extends RuntimeService implements FileModeCodec {
+export class FileModeCodec extends RuntimeService implements BaseFileModeCodec {
   private readonly bitwise: IntegerBitwiseOperations;
 
   private readonly defaultUmask: number = OCTAL_022;

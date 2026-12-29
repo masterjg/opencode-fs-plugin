@@ -1,8 +1,8 @@
-import type { CurlChecksum } from '../checksum/checksum.js';
+import type { Checksum as CurlChecksum } from '../checksum/checksum.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 
 /** Settings for streaming a response body to a target file. */
-export interface CurlDownloadRequest {
+export interface DownloadRequest {
   readonly checksum: CurlChecksum | undefined;
   readonly errors: FsErrorMapper;
   readonly full: string;

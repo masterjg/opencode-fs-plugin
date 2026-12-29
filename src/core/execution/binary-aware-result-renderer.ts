@@ -4,8 +4,8 @@ import { ONE } from '../support/numbers/digits/one.js';
 import type { RenderedResult } from '../contracts/rendered-result.js';
 import type { Ro } from '../support/readonly/ro.js';
 import { TEN } from '../support/numbers/values/ten.js';
-import type { ToolExitCode } from '../contracts/tool/exit-code.js';
-import type { ToolResult } from '../contracts/tool/result.js';
+import type { ExitCode as ToolExitCode } from '../contracts/tool/exit-code.js';
+import type { Result as ToolResult } from '../contracts/tool/result.js';
 import { ZERO } from '../support/numbers/digits/zero.js';
 
 /** Result renderer for UTF-8 output, stderr, and binary Base64 failures. */

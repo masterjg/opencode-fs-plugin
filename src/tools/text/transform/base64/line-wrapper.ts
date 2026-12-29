@@ -4,7 +4,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const NEWLINE = '\n';
 
 /** Wraps encoded base64 text at the requested line width. */
-export class Base64LineWrapper {
+export class LineWrapper {
   private readonly newline: string = NEWLINE;
 
   private readonly zero: number = ZERO;

@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import type { ArchiveEntryKind } from '../shared/entry-kind.js';
-import type { ArchivePlan } from './plan.js';
+import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
+import type { Plan as ArchivePlan } from './plan.js';
 
 const DIRECTORY: ArchiveEntryKind = 'directory';
 

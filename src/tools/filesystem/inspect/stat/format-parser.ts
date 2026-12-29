@@ -8,7 +8,7 @@ const FORMAT_PATTERN: RegExp = /\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu;
 const PERCENT = '%';
 
 /** Renders printf-style stat format strings with escapes and percent tokens. */
-export class StatFormatParser {
+export class FormatParser {
   private readonly groups: Ro<NamedRegexGroups>;
 
   private readonly text: Ro<UnicodeTextUtilities>;

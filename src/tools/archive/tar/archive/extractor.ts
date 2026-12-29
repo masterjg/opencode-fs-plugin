@@ -1,6 +1,6 @@
 import type * as tar from 'tar-stream';
 
-import type { ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
+import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
@@ -10,14 +10,18 @@ import { NormalizingArchiveDirectoryMaker } from '@/core/archive/extraction/norm
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveExtractionPipeline } from '@/core/archive/safe/archive-extraction-pipeline.js';
-import { SafeArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-path-resolver.js';
+import {
+  ArchiveExtractionPipeline as SafeArchiveExtractionPipeline,
+} from '@/core/archive/safe/archive-extraction-pipeline.js';
+import {
+  ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,
+} from '@/core/archive/safe/archive-member-path-resolver.js';
 
-import { TarEntryIterator } from '../entry-iterator.js';
+import { EntryIterator as TarEntryIterator } from '../entry-iterator.js';
 
-import type { TarInput } from '../input.js';
-import type { TarPlannedEntry } from '../planned-entry.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as TarInput } from '../input.js';
+import type { PlannedEntry as TarPlannedEntry } from '../planned-entry.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
@@ -25,7 +29,7 @@ const DIRECTORY = 'directory';
 const SYMLINK = 'symlink';
 
 /** Extracts tar archives through planning, permission checks, and materialization. */
-export class TarArchiveExtractor {
+export class Extractor {
   private readonly directories: NormalizingArchiveDirectoryMaker = new NormalizingArchiveDirectoryMaker();
 
   private readonly directoryKind = DIRECTORY;

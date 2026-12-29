@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { modeSupport } from '@support/fs/mode-support.js';
 import { OCTAL_022 } from '@/core/support/numbers/values/octal-022.js';
-import { PosixWhoMaskResolver } from '@/core/fs/mode/posix/who-mask-resolver.js';
+import { WhoMaskResolver as PosixWhoMaskResolver } from '@/core/fs/mode/posix/who-mask-resolver.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('parses octal and symbolic modes', async (): Promise<void> => {

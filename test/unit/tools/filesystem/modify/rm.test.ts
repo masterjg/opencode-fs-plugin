@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { RmTool } from '@/tools/filesystem/modify/rm-tool.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('removes files with verbose reporting and metadata', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {

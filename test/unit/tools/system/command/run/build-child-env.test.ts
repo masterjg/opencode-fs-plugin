@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { BuildChildEnv } from '@/tools/system/command/build/child-env.js';
+import { ChildEnv as BuildChildEnv } from '@/tools/system/command/build/child-env.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { CreateAbortWatch } from '@/tools/system/command/guards/create-abort-watch.js';

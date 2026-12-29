@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { findSupport } from '@support/tools/search/find-support.js';
-import { MatchFindType } from '@/tools/search/find/match/find-type.js';
+import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

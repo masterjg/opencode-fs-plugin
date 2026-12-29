@@ -7,7 +7,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Iterates buffered tar archive entries with abort checks and normalization. */
-export class TarEntryIterator {
+export class EntryIterator {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());

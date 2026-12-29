@@ -1,5 +1,5 @@
-import type { CagedInput } from '../caged/input.js';
-import type { CageOptions } from './options.js';
+import type { Input as CagedInput } from '../caged/input.js';
+import type { Options as CageOptions } from './options.js';
 
 import type { Relaxation } from '../guards/relaxation.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -12,7 +12,7 @@ const ALLOW_OTHER_PROCESSES: readonly string[] = ['proc-other-processes'];
 const DECIDE_TIMEOUT_MS = SIXTY * THOUSAND;
 
 /** Builds procage cage options from one caged command input. */
-export class CageOptionsFor {
+export class OptionsFor {
   private readonly allow: readonly string[] = ALLOW_OTHER_PROCESSES;
 
   private readonly relax: readonly Relaxation[] = RELAXATIONS;

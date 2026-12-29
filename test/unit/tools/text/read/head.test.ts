@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import { HeadRangeSelector } from '@/tools/text/read/head/range-selector.js';
+import { RangeSelector as HeadRangeSelector } from '@/tools/text/read/head/range-selector.js';
 import { HeadTool } from '@/tools/text/read/head-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const HEADER_A = '==> a.txt <==\na\n';

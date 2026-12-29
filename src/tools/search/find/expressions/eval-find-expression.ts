@@ -1,5 +1,5 @@
 
-import type { FindPatterns } from '../patterns.js';
+import type { Patterns as FindPatterns } from '../patterns.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';

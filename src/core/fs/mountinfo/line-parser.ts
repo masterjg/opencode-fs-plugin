@@ -10,7 +10,7 @@ import { TWO } from '@/core/support/numbers/digits/two.js';
 const OCTAL_ESCAPE: RegExp = /\\(?<octal>[0-7]{3})/gu;
 
 /** Parser for mountinfo rows with octal-escaped target and source paths. */
-export class MountInfoLineParser {
+export class LineParser {
   private readonly eight: number = EIGHT;
 
   private readonly octalEscape: RegExp = OCTAL_ESCAPE;

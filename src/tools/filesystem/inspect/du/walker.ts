@@ -1,6 +1,6 @@
-import type { DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
-import type { DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
-import type { DuWalkRequest } from '@/tools/filesystem/inspect/du/walk-request.js';
+import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
+import type { Usage as DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
+import type { WalkRequest as DuWalkRequest } from '@/tools/filesystem/inspect/du/walk-request.js';
 
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -14,7 +14,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const BLOCK_BYTES = 512;
 
 /** Walks a directory tree and accumulates hard-link-aware du usage. */
-export class DuWalker {
+export class Walker {
   private readonly blockBytes: number = BLOCK_BYTES;
 
   private readonly numbers: NumericStatConverter;

@@ -3,13 +3,13 @@ import type * as tar from 'tar-stream';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TarEntryIterator } from './entry-iterator.js';
+import { EntryIterator as TarEntryIterator } from './entry-iterator.js';
 
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
 /** Lists tar archive members after iterating every entry. */
-export class TarMemberLister {
+export class MemberLister {
   private readonly entries: TarEntryIterator = new TarEntryIterator();
 
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ReadlinkTool } from '@/tools/filesystem/inspect/readlink-tool.js';
 import { readToolSupport } from '@support/tools/filesystem/read-tool-support.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('exposes readlink tool metadata and schema', (): void => {

@@ -7,8 +7,8 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import type { TouchInput } from './input.js';
-import type { TouchTimes } from './times.js';
+import type { Input as TouchInput } from './input.js';
+import type { Times as TouchTimes } from './times.js';
 import { TWELVE } from '@/core/support/numbers/values/twelve.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
@@ -29,7 +29,7 @@ const TIMESTAMP_PATTERN: RegExp = new RegExp(
 );
 
 /** Parses touch date and GNU timestamp spellings and references. */
-export class TouchTimeParser extends RuntimeService {
+export class TimeParser extends RuntimeService {
   private readonly metadata: Ro<FileMetadataReader>;
 
   private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();
@@ -76,7 +76,7 @@ export class TouchTimeParser extends RuntimeService {
     if (!monthValid) {
       return false;
     }
-    return day >= ONE && day <= TouchTimeParser.daysInMonth(year, month);
+    return day >= ONE && day <= TimeParser.daysInMonth(year, month);
   }
 
   private static validTime(hour: number, minute: number, second: number): boolean {
@@ -99,12 +99,12 @@ export class TouchTimeParser extends RuntimeService {
       };
     }
     if (typeof input.date !== 'undefined') {
-      return TouchTimeParser.single(TouchTimeParser.parseDate(input.date));
+      return TimeParser.single(TimeParser.parseDate(input.date));
     }
     if (typeof input.timestamp !== 'undefined') {
-      return TouchTimeParser.single(this.parseGnuTimestamp(input.timestamp));
+      return TimeParser.single(this.parseGnuTimestamp(input.timestamp));
     }
-    return TouchTimeParser.single(new Date(this.runtime.now()));
+    return TimeParser.single(new Date(this.runtime.now()));
   }
 
   private dateFromGnuGroups(groups: Ro<Record<string, string>>, value: string): Date {
@@ -114,12 +114,12 @@ export class TouchTimeParser extends RuntimeService {
     const hour: number = Number(groups.hour);
     const minute: number = Number(groups.minute);
     const second: number = Number(groups.second ?? '0');
-    const validDate: boolean = TouchTimeParser.validDate(
+    const validDate: boolean = TimeParser.validDate(
       year,
       month,
       day,
     );
-    const validTime: boolean = TouchTimeParser.validTime(
+    const validTime: boolean = TimeParser.validTime(
       hour,
       minute,
       second,

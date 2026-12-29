@@ -7,11 +7,11 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import type { SandboxFixture } from '@support/sandbox/fixture.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
-import { toolInvoker } from '@support/tool/invoker.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { ToolSpec } from '@/core/contracts/tool/spec.js';
+import type { Fixture as SandboxFixture } from '@support/sandbox/fixture.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
+import { invoker as toolInvoker } from '@support/tool/invoker.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 
 type BaseFixture = SandboxFixture<Runtime>;
 

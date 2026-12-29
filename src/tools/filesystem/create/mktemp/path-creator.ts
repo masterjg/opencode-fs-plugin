@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { MktempPathRequest } from './path-request.js';
+import type { PathRequest as MktempPathRequest } from './path-request.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -15,7 +15,7 @@ const OCTAL_700 = 0o700;
 const WRITE_EXCLUSIVE = 'wx';
 
 /** Creates unique temporary files or directories, retrying on collisions. */
-export class MktempPathCreator {
+export class PathCreator {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly maxAttempts: number = MAX_UNIQUE_ATTEMPTS;

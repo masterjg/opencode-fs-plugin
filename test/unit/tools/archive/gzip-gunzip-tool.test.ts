@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
 import { chunkStream } from '@support/chunk-stream.js';
 import { GunzipTool } from '@/tools/archive/gunzip-tool.js';
 import { GzipTool } from '@/tools/archive/gzip-tool.js';

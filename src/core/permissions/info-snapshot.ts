@@ -1,7 +1,7 @@
-import type { PermissionRuleCandidate } from './rule/candidate.js';
+import type { Candidate as PermissionRuleCandidate } from './rule/candidate.js';
 
 /** Host permission lookup result carrying optional effective permission rules. */
-export interface PermissionInfoSnapshot {
+export interface InfoSnapshot {
   readonly data?: Readonly<{
     readonly permissions?: readonly (PermissionRuleCandidate | null)[];
   }> | null | undefined;

@@ -1,10 +1,10 @@
 
-import type { JobRecord } from '../persistence/record.js';
+import type { JobRecord } from '../persistence/job-record.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { Runtime } from '../../runtime/runtime.js';
 
 /** Waits for job completion using runtime timers for bounded waits. */
-export class RuntimeJobCompletionWaiter {
+export class JobCompletionWaiter {
   private readonly dependencies: Ro<RuntimeJobCompletionWaiterDependencies>;
 
   public constructor(dependencies: Ro<RuntimeJobCompletionWaiterDependencies>) {

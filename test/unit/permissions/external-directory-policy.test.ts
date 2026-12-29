@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { externalDirectoryPolicySupport } from '@support/permissions/external-directory-policy-support.js';
-import type { PermissionRule } from '@/core/permissions/rule/rule.js';
+import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('derives existing external roots from permission rules', async (): Promise<void> => {

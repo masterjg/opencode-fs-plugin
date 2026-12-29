@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '../../support/errors/fs-error.js';
 

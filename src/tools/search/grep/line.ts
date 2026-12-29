@@ -1,5 +1,5 @@
-import type { GrepLineRequest } from './line-request.js';
-import type { GrepOptions } from './options.js';
+import type { LineRequest as GrepLineRequest } from './line-request.js';
+import type { Options as GrepOptions } from './options.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
@@ -8,7 +8,7 @@ const CONTEXT_SEPARATOR = '-';
 const MATCH_SEPARATOR = ':';
 
 /** Formats one buffer's match and context rows for grep output. */
-export class GrepLine {
+export class Line {
   public readonly name: string;
 
   public readonly options: Ro<GrepOptions>;

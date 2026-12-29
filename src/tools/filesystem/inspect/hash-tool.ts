@@ -1,7 +1,7 @@
-import { CatalogTool } from '@/core/schema/catalog/tool.js';
-import { HashHandler } from '@/tools/filesystem/inspect/hash/handler.js';
-import type { HashInput } from '@/tools/filesystem/inspect/hash/input.js';
-import { HashSchema } from '@/tools/filesystem/inspect/hash/schema.js';
+import { Tool as CatalogTool } from '@/core/schema/catalog/tool.js';
+import { Handler as HashHandler } from '@/tools/filesystem/inspect/hash/handler.js';
+import type { Input as HashInput } from '@/tools/filesystem/inspect/hash/input.js';
+import { Schema as HashSchema } from '@/tools/filesystem/inspect/hash/schema.js';
 
 /** Tool specification for the `hash` tool. */
 export class HashTool extends CatalogTool<HashInput> {

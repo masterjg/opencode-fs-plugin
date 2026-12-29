@@ -1,4 +1,4 @@
-import type { HashAlgorithm } from './algorithm.js';
+import type { Algorithm as HashAlgorithm } from './algorithm.js';
 
 const ASSIGNMENT = ' = ';
 const SEPARATOR = '  ';

@@ -1,16 +1,16 @@
 import { NO_VALUE } from '../../support/no-value.js';
 import { ONE } from '../../support/numbers/digits/one.js';
 import type { OverlapRuleInvalidationChecker } from '../overlap-rule-invalidation-checker.js';
-import type { PermissionRule } from './rule.js';
+import type { Rule as PermissionRule } from './rule.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { RuntimeExistingDirectoryRootFilter } from '../runtime-existing-directory-root-filter.js';
 import type { SortedMinimalRootSelector } from '../sorted-minimal-root-selector.js';
-import type { WildcardExternalActionMatcher } from '../wildcard/external-action-matcher.js';
-import type { WildcardGlobPatternTranslator } from '../wildcard/glob-pattern-translator.js';
-import type { WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
+import type { ExternalActionMatcher as WildcardExternalActionMatcher } from '../wildcard/external-action-matcher.js';
+import type { GlobPatternTranslator as WildcardGlobPatternTranslator } from '../wildcard/glob-pattern-translator.js';
+import type { RootPatternExtractor as WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
 
 /** Translates effective rules into external roots and procage glob patterns. */
-export class RuleBasedExternalDirectoryPolicy {
+export class BasedExternalDirectoryPolicy {
   private readonly dependencies: Ro<ExternalDirectoryPolicyDependencies>;
 
   public constructor(dependencies: Ro<ExternalDirectoryPolicyDependencies>) {
@@ -42,7 +42,7 @@ export class RuleBasedExternalDirectoryPolicy {
 
   /** Extracts procage glob targets for allowed mid-path wildcard resources. */
   public globs(rules: Ro<readonly PermissionRule[]>): readonly string[] {
-    return RuleBasedExternalDirectoryPolicy.accepted(
+    return BasedExternalDirectoryPolicy.accepted(
       this.relevant(rules),
       (resource: string): string | undefined => this.globFor(resource),
       (target: string, rule: Ro<PermissionRule>): boolean => this.dependencies.invalidationChecker
@@ -55,7 +55,7 @@ export class RuleBasedExternalDirectoryPolicy {
     rules: Ro<readonly PermissionRule[]>,
     concurrency: number,
   ): Promise<readonly string[]> {
-    const accepted: readonly string[] = RuleBasedExternalDirectoryPolicy.accepted(
+    const accepted: readonly string[] = BasedExternalDirectoryPolicy.accepted(
       this.relevant(rules),
       (resource: string): string | undefined => this.dependencies.rootPatternExtractor.extract(resource),
       (target: string, rule: Ro<PermissionRule>): boolean => this.dependencies.invalidationChecker

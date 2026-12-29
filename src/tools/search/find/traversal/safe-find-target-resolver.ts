@@ -2,7 +2,7 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
+import type { ResolveOptions as SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
 
 /** Resolves existing find targets and rejects unsafe deletion paths. */
 export class SafeFindTargetResolver {

@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { CommTool } from '@/tools/text/compare/comm-tool.js';
 import { CompareCommLines } from '@/tools/text/compare/comm/compare-comm-lines.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

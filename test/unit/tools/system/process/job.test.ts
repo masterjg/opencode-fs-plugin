@@ -1,20 +1,20 @@
 import { expect, it } from 'vitest';
-import { JobCommandDispatcher } from '@/tools/system/job/command-dispatcher.js';
-import { JobFaultGuard } from '@/tools/system/job/fault-guard.js';
-import { JobHandler } from '@/tools/system/job/handler.js';
-import type { JobInput } from '@/tools/system/job/input.js';
-import type { JobManager } from '@/core/jobs/manager/manager.js';
+import { CommandDispatcher as JobCommandDispatcher } from '@/tools/system/job/command-dispatcher.js';
+import { FaultGuard as JobFaultGuard } from '@/tools/system/job/fault-guard.js';
+import { Handler as JobHandler } from '@/tools/system/job/handler.js';
+import type { Input as JobInput } from '@/tools/system/job/input.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { jobManagerSupport } from '@support/tools/system/process/job-manager-support.js';
-import type { JobStatus } from '@/core/jobs/persistence/status.js';
+import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
 import { JobTool } from '@/tools/system/job-tool.js';
-import type { JobWait } from '@/core/jobs/waiting/wait.js';
+import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { processContextSupport } from '@support/tools/system/process/context-support.js';
-import { processValues } from '@support/tools/system/process/values.js';
+import { contextSupport as processContextSupport } from '@support/tools/system/process/context-support.js';
+import { values as processValues } from '@support/tools/system/process/values.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SessionOwner } from '@/tools/system/job/session-owner.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const runningStatus = (): JobStatus => ({
   id: 'job_one',

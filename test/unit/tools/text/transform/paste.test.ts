@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { JoinPasteLines } from '@/tools/text/transform/paste/join-paste-lines.js';
 import { PasteTool } from '@/tools/text/transform/paste-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('joins tables with delimiter cycles and missing cells', (): void => {

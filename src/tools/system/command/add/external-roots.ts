@@ -1,5 +1,5 @@
-import type { ProcagePolicyDocument } from '../procage/policy/document.js';
-import type { ProcagePolicyRootsAdding } from '../procage/policy/roots-adding.js';
+import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
+import type { RootsAdding as ProcagePolicyRootsAdding } from '../procage/policy/roots-adding.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RootsRuleAdder } from '../guards/roots-rule-adder.js';
 
@@ -10,7 +10,7 @@ const ACCESS_MODES: readonly string[] = [
 ];
 
 /** Adds read, write, and exec rules for every allowed external root. */
-export class AddExternalRoots extends RootsRuleAdder implements ProcagePolicyRootsAdding {
+export class ExternalRoots extends RootsRuleAdder implements ProcagePolicyRootsAdding {
   private readonly modes: readonly string[] = ACCESS_MODES;
 
   public add(

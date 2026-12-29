@@ -1,15 +1,15 @@
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-import type { SortInput } from './input.js';
-import type { SortKeySpec } from './key-spec.js';
+import type { Input as SortInput } from './input.js';
+import type { KeySpec as SortKeySpec } from './key-spec.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const WHITESPACE_FIELDS: RegExp = /\s+/u;
 const FIELD_JOINER = ' ';
 
 /** Applies sort reverse, whole-line, and key extraction operations. */
-export class SortComparator {
+export class Comparator {
   private readonly fieldJoiner: string = FIELD_JOINER;
 
   private readonly one: number = ONE;
@@ -63,7 +63,7 @@ export class SortComparator {
     const text: string = fields
       .slice(spec.startField - this.one, endField)
       .join(input.separator ?? this.fieldJoiner);
-    return SortComparator.trimIgnoredBlanks(
+    return Comparator.trimIgnoredBlanks(
       this.charRange(text, spec),
       spec,
       input,

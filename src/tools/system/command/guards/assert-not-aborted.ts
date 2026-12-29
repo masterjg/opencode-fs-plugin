@@ -1,4 +1,4 @@
-import type { AbortSignalChecking } from '../../../../core/runtime/abort/signal-checking.js';
+import type { SignalChecking as AbortSignalChecking } from '../../../../core/runtime/abort/signal-checking.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IsAborted } from './is-aborted.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

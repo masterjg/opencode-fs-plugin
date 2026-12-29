@@ -8,10 +8,10 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 import { ValidateZipEntryOpener } from '../reading/validate-zip-entry-opener.js';
-import type { ZipContents } from '../reading/contents.js';
+import type { Contents as ZipContents } from '../reading/contents.js';
 
 /** Reads ZIP entry payloads and materializes their filesystem entries. */
-export class ZipEntryStreamMaterializer {
+export class EntryStreamMaterializer {
   private readonly materializer: FileSystemArchiveMaterializer = new FileSystemArchiveMaterializer();
 
   private readonly opener: ValidateZipEntryOpener = new ValidateZipEntryOpener();

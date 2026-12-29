@@ -1,22 +1,22 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { ComputeTextDiff } from './compute-text-diff.js';
-import { DiffDirectory } from './directory/directory.js';
-import { DiffDirectoryEntry } from './directory/entry.js';
+import { Directory as DiffDirectory } from './directory/directory.js';
+import { Entry as DiffDirectoryEntry } from './directory/entry.js';
 
-import type { DiffInput } from './input.js';
-import type { DiffTargets } from './targets.js';
+import type { Input as DiffInput } from './input.js';
+import type { Targets as DiffTargets } from './targets.js';
 
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FormatDiff } from './format-diff.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 interface FileDiffRequest {
   readonly ctx: Ro<RunContext>;
@@ -25,7 +25,7 @@ interface FileDiffRequest {
 }
 
 /** Executes diff requests over files and directories. */
-export class DiffHandler implements ToolHandler<DiffInput> {
+export class Handler implements ToolHandler<DiffInput> {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
   private readonly differ: ComputeTextDiff = new ComputeTextDiff();

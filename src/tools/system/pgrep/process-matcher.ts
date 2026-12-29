@@ -1,12 +1,12 @@
 import { ONE } from '@/core/support/numbers/digits/one.js';
 
-import type { PgrepMatchOptions } from '@/tools/system/pgrep/match-options.js';
+import type { MatchOptions as PgrepMatchOptions } from '@/tools/system/pgrep/match-options.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Matches and orders processes for pgrep. */
-export class PgrepProcessMatcher {
+export class ProcessMatcher {
   private readonly one: number = ONE;
 
   private readonly zero: number = ZERO;

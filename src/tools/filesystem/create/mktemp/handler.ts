@@ -1,21 +1,21 @@
 import * as path from 'node:path';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { MktempInput } from './input.js';
-import { MktempPathCreator } from './path-creator.js';
-import type { MktempPathRequest } from './path-request.js';
+import type { Input as MktempInput } from './input.js';
+import { PathCreator as MktempPathCreator } from './path-creator.js';
+import type { PathRequest as MktempPathRequest } from './path-request.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_TEMPLATE = 'tmp.XXXXXXXXXX';
 
 /** Handler implementing the `mktemp` tool. */
-export class MktempHandler implements ToolHandler<MktempInput> {
+export class Handler implements ToolHandler<MktempInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private static assertComponent(value: string, label: string): void {
@@ -45,7 +45,7 @@ export class MktempHandler implements ToolHandler<MktempInput> {
     }
     const userTarget: ResolvedTarget = await ctx.sandbox.resolveForWrite(tmpdir);
     const dir: string = userTarget.full;
-    await MktempHandler.assertUnderTarget(
+    await Handler.assertUnderTarget(
       ctx,
       userTarget,
       dir,
@@ -63,12 +63,12 @@ export class MktempHandler implements ToolHandler<MktempInput> {
 
   public async execute(ctx: Ro<RunContext>, input: Ro<MktempInput>): Promise<ToolResult> {
     const template: string = input.template ?? DEFAULT_TEMPLATE;
-    const tail: string = MktempHandler.templateTail(template);
-    MktempHandler.assertComponent(template, 'template');
+    const tail: string = Handler.templateTail(template);
+    Handler.assertComponent(template, 'template');
     if (typeof input.suffix !== 'undefined') {
-      MktempHandler.assertComponent(input.suffix, 'suffix');
+      Handler.assertComponent(input.suffix, 'suffix');
     }
-    const dir: string = await MktempHandler.resolveBaseDir(ctx, input.tmpdir);
+    const dir: string = await Handler.resolveBaseDir(ctx, input.tmpdir);
     const creator: MktempPathCreator = new MktempPathCreator(ctx.runtime);
     const directory: boolean = input.directory ?? false;
     const request: MktempPathRequest = {

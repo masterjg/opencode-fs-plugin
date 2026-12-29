@@ -1,7 +1,7 @@
-import type { NetworkMode } from '../network/mode.js';
+import type { Mode as NetworkMode } from '../network/mode.js';
 
 /** Tool metadata describing one command outcome. */
-export interface CommandMetadata {
+export interface Metadata {
   readonly aborted: boolean;
   readonly args: readonly string[];
   readonly command: string;

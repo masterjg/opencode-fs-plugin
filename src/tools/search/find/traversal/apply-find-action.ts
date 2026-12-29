@@ -1,15 +1,15 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DeleteFindEntry } from './delete-find-entry.js';
-import type { FindAction } from '../action.js';
+import type { Action as FindAction } from '../action.js';
 
-import type { FindEntry } from '../entry.js';
+import type { Entry as FindEntry } from '../entry.js';
 
-import type { FindInput } from '../input.js';
+import type { Input as FindInput } from '../input.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { TrashBatch } from '@/core/fs/trash/batch.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Batch as TrashBatch } from '@/core/fs/trash/batch.js';
 import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

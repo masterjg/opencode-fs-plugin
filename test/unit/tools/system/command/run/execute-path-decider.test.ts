@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import type { AttemptSequence } from '@/tools/system/command/attempt/sequence.js';
-import type { CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Sequence as AttemptSequence } from '@/tools/system/command/attempt/sequence.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import type { CommandResult } from '@/tools/system/command/execution/result.js';
+import type { Result as CommandResult } from '@/tools/system/command/execution/result.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { ExecuteCommand } from '@/tools/system/command/execution/execute-command.js';
-import type { NetworkAttempt } from '@/tools/system/command/network/attempt.js';
+import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

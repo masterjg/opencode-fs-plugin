@@ -5,17 +5,19 @@ import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operati
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
+import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { StatFilesystemFormatter } from '@/tools/filesystem/inspect/stat/filesystem-formatter.js';
-import { StatFormatParser } from '@/tools/filesystem/inspect/stat/format-parser.js';
-import { StatFormatter } from '@/tools/filesystem/inspect/stat/formatter.js';
+import {
+  FilesystemFormatter as StatFilesystemFormatter,
+} from '@/tools/filesystem/inspect/stat/filesystem-formatter.js';
+import { FormatParser as StatFormatParser } from '@/tools/filesystem/inspect/stat/format-parser.js';
+import { Formatter as StatFormatter } from '@/tools/filesystem/inspect/stat/formatter.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
-import { StatMountPointResolver } from '@/tools/filesystem/inspect/stat/mount-point-resolver.js';
+import { MountPointResolver as StatMountPointResolver } from '@/tools/filesystem/inspect/stat/mount-point-resolver.js';
 import { statSupport } from '@support/tools/filesystem/stat-support.js';
-import { StatTokenBuilder } from '@/tools/filesystem/inspect/stat/token-builder.js';
+import { TokenBuilder as StatTokenBuilder } from '@/tools/filesystem/inspect/stat/token-builder.js';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';

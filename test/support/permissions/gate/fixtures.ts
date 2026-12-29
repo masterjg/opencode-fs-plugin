@@ -1,14 +1,14 @@
-import type { GateOutcome } from './outcome.js';
-import { HostPermissionGate } from '@/core/permissions/host/permission-gate.js';
-import { HostPermissionGateFactory } from '@/core/permissions/host/permission-gate-factory.js';
-import type { PermissionAssertInput } from '@/core/permissions/assert-input.js';
-import { permissionGateDefaults } from './defaults.js';
-import { PermissionGateServices } from '@/core/permissions/gate/services.js';
-import type { PermissionRulesReader } from '@/core/permissions/rule/reader.js';
+import type { Outcome as GateOutcome } from './outcome.js';
+import { PermissionGate as HostPermissionGate } from '@/core/permissions/host/permission-gate.js';
+import { PermissionGateFactory as HostPermissionGateFactory } from '@/core/permissions/host/permission-gate-factory.js';
+import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
+import { defaults as permissionGateDefaults } from './defaults.js';
+import { Services as PermissionGateServices } from '@/core/permissions/gate/services.js';
+import type { Reader as PermissionRulesReader } from '@/core/permissions/rule/reader.js';
 import { RecordingPermissionAssert } from '../recording-permission-assert.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { VcsMarkerProjectRootLocator } from '@/core/sandbox/workspace/vcs-marker-project-root-locator.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
@@ -170,7 +170,7 @@ const outcome = (
 });
 
 /** Shared permission gate harness and scenario outcome factory. */
-export const permissionGateFixtures = {
+export const fixtures = {
   context: permissionGateDefaults.context,
   expected,
   expectedRules: permissionGateDefaults.expectedRules,

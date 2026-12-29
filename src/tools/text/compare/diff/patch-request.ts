@@ -1,8 +1,8 @@
-import type { DiffInput } from './input.js';
+import type { Input as DiffInput } from './input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Inputs for creating one unified two-file patch. */
-export interface DiffPatchRequest {
+export interface PatchRequest {
   readonly input?: Ro<DiffInput>;
   readonly left: string;
   readonly newText: string;

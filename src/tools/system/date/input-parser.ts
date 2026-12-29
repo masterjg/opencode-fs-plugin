@@ -4,7 +4,7 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 
 /** Parses ISO strings, `@epoch` seconds, or the current runtime time. */
-export class DateInputParser {
+export class InputParser {
   private readonly one: number = ONE;
 
   private readonly thousand: number = THOUSAND;

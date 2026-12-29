@@ -1,2 +1,2 @@
 /** Time field selector used by GNU `-newerXY`. */
-export type FindTimeLetter = 'B' | 'a' | 'c' | 'm';
+export type TimeLetter = 'B' | 'a' | 'c' | 'm';

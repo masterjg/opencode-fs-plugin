@@ -1,4 +1,4 @@
-import type { LsOptions } from './options.js';
+import type { Options as LsOptions } from './options.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import picomatch from 'picomatch';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -11,7 +11,7 @@ const DOT_DOT = '..';
 const MATCH_OPTIONS: { readonly dot: boolean } = { dot: true };
 
 /** Filters directory entry names using ls visibility, hide, and ignore rules. */
-export class LsNameFilter {
+export class NameFilter {
   private readonly absentMatch: boolean = ABSENT_MATCH;
 
   private readonly currentDirectory: string = DOT;

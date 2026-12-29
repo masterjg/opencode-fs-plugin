@@ -5,18 +5,18 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { FsError } from '@/core/support/errors/fs-error.js';
 
 import type { IO } from '@/core/contracts/io.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SingleTransformExecutor } from './single-transform-executor.js';
 
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { TransformMode } from './transform/mode.js';
-import type { TransformRequest } from './transform/request.js';
-import { TransformTargetPlanner } from './transform/target-planner.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Mode as TransformMode } from './transform/mode.js';
+import type { Request as TransformRequest } from './transform/request.js';
+import { TargetPlanner as TransformTargetPlanner } from './transform/target-planner.js';
 
-import type { TransformTask } from './transform/task.js';
+import type { Task as TransformTask } from './transform/task.js';
 
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
@@ -26,7 +26,7 @@ interface FileResults {
 }
 
 /** Runs gzip-style transforms for files or stdin with permission checks. */
-export class GzipTransformRunner {
+export class TransformRunner {
   private readonly executor: SingleTransformExecutor = new SingleTransformExecutor();
 
   private readonly nodePath: typeof path = path;

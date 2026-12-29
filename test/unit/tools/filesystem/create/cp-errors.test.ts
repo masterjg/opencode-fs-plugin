@@ -1,10 +1,10 @@
 import * as path from 'node:path';
-import type { CpInput } from '@/tools/filesystem/create/cp/input.js';
+import type { Input as CpInput } from '@/tools/filesystem/create/cp/input.js';
 import { CpTool } from '@/tools/filesystem/create/cp-tool.js';
 import { it } from 'vitest';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { toolSupport as writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
 
 interface RejectionCase {
   readonly code: string;

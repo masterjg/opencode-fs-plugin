@@ -1,9 +1,9 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 
-import type { CpioFieldRecord } from './field-record.js';
+import type { FieldRecord as CpioFieldRecord } from './field-record.js';
 
-import type { CpioHeaderFields } from '../header/fields.js';
-import type { CpioRadix } from './radix.js';
+import type { Fields as CpioHeaderFields } from '../header/fields.js';
+import type { Radix as CpioRadix } from './radix.js';
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import { FIVE } from '@/core/support/numbers/digits/five.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
@@ -33,7 +33,7 @@ const OCTAL_170000 = 0o170000;
 const OCTAL_FIELD: RegExp = /^[0-7]{8}$/u;
 
 /** Parses cpio numeric field records and chooses hexadecimal or octal radix. */
-export class CpioFieldRecordParser {
+export class FieldRecordParser {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly eight: typeof EIGHT = EIGHT;

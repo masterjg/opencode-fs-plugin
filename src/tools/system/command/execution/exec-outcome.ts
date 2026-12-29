@@ -1,5 +1,5 @@
-import type { CommandViolation } from '../guards/violation.js';
-import type { NetworkMode } from '../network/mode.js';
+import type { Violation as CommandViolation } from '../guards/violation.js';
+import type { Mode as NetworkMode } from '../network/mode.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Captured result and sandbox decisions of one child run. */

@@ -1,11 +1,11 @@
-import type { JobManager } from '@/core/jobs/manager/manager.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 
 interface ContextFixture {
   readonly ctx: RunContext & { readonly sessionID?: string };
@@ -68,6 +68,6 @@ const withContext = async function withContext(
 };
 
 /** Shared sandbox-backed run contexts for process tool tests. */
-export const processContextSupport = {
+export const contextSupport = {
   withContext,
 };

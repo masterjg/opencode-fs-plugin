@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { RmdirInput } from './input.js';
+import type { Input as RmdirInput } from './input.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -19,7 +19,7 @@ const EMPTY_OUTCOME: RemovalOutcome = {
 };
 
 /** Runtime-backed rmdir remover with parent-chain and non-empty handling. */
-export class RmdirDirectoryRemover extends RuntimeService {
+export class DirectoryRemover extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private static assertDirectory(requested: string, stats: Ro<Stats>): void {
@@ -55,9 +55,9 @@ export class RmdirDirectoryRemover extends RuntimeService {
   ): Promise<RemovalOutcome> {
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
     ctx.sandbox.assertSafeToDelete(target.full);
-    await ctx.permission.assert([RmdirDirectoryRemover.permissionEntry(ctx, target)]);
+    await ctx.permission.assert([DirectoryRemover.permissionEntry(ctx, target)]);
     const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
-    RmdirDirectoryRemover.assertDirectory(requested, stats);
+    DirectoryRemover.assertDirectory(requested, stats);
     return await this.removeWithParents(
       ctx,
       input,
@@ -111,11 +111,11 @@ export class RmdirDirectoryRemover extends RuntimeService {
     current: string,
   ): Promise<RemovalOutcome> {
     const { sandbox } = ctx;
-    if (!RmdirDirectoryRemover.canRemoveParent(sandbox, current)) {
+    if (!DirectoryRemover.canRemoveParent(sandbox, current)) {
       return EMPTY_OUTCOME;
     }
     const target: ResolvedTarget = await sandbox.resolveExisting(current);
-    await ctx.permission.assert([RmdirDirectoryRemover.permissionEntry(ctx, target)]);
+    await ctx.permission.assert([DirectoryRemover.permissionEntry(ctx, target)]);
     if (!await this.removeParentDirectory(current)) {
       return EMPTY_OUTCOME;
     }

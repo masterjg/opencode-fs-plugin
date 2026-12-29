@@ -1,17 +1,17 @@
 import * as path from 'node:path';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import type { CurlChecksum } from '../checksum/checksum.js';
-import type { CurlCollectedBody } from '../collected-body.js';
+import type { Checksum as CurlChecksum } from '../checksum/checksum.js';
+import type { CollectedBody as CurlCollectedBody } from '../collected-body.js';
 
-import type { CurlDeliveryRequest } from '../transfer/delivery-request.js';
-import type { CurlDownloaded } from '../transfer/downloaded.js';
+import type { DeliveryRequest as CurlDeliveryRequest } from '../transfer/delivery-request.js';
+import type { Downloaded as CurlDownloaded } from '../transfer/downloaded.js';
 
-import { CurlFileDownloader } from '../transfer/file-downloader.js';
-import { CurlPermissionFailure } from '../transfer/permission-failure.js';
-import { CurlResponseBodyReader } from './body-reader.js';
-import type { CurlResponseMetadata } from './metadata.js';
-import { CurlResultFormatter } from '../result-formatter.js';
+import { FileDownloader as CurlFileDownloader } from '../transfer/file-downloader.js';
+import { PermissionFailure as CurlPermissionFailure } from '../transfer/permission-failure.js';
+import { BodyReader as CurlResponseBodyReader } from './body-reader.js';
+import type { Metadata as CurlResponseMetadata } from './metadata.js';
+import { ResultFormatter as CurlResultFormatter } from '../result-formatter.js';
 
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
@@ -21,7 +21,7 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const CHECKSUM_PATTERN: RegExp = /^(?:(?<algorithm>md5|sha1|sha256|sha512):)?(?<digest>[0-9a-fA-F]+)$/u;
 const MD5 = 'md5';
@@ -30,7 +30,7 @@ const SHA256 = 'sha256';
 const SHA512 = 'sha512';
 
 /** Delivers a final response as buffered stdout or a downloaded file. */
-export class CurlResponseDeliverer {
+export class Deliverer {
   private readonly bodyReader: CurlResponseBodyReader;
 
   private readonly downloader: CurlFileDownloader;
@@ -109,7 +109,7 @@ export class CurlResponseDeliverer {
     }
     const groups: Record<string, string> = this.groups.match(match);
     return {
-      algorithm: CurlResponseDeliverer.algorithmFor(this.groups.text(
+      algorithm: Deliverer.algorithmFor(this.groups.text(
         groups,
         'algorithm',
         '',

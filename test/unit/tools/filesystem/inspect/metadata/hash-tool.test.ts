@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { chunkStream } from '@support/chunk-stream.js';
-import { HashStream } from '@/tools/filesystem/inspect/hash/stream.js';
+import { Stream as HashStream } from '@/tools/filesystem/inspect/hash/stream.js';
 import { hashSupport } from '@support/tools/filesystem/hash-support.js';
 import { HashTool } from '@/tools/filesystem/inspect/hash-tool.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';

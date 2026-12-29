@@ -1,5 +1,5 @@
-import type { DfInput } from '@/tools/filesystem/inspect/df/input.js';
-import type { DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
+import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
+import type { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
 import { FilesystemTypeNameResolver } from '@/core/fs/paths/metadata/filesystem-type-name-resolver.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -10,7 +10,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const HUNDRED = 100;
 
 /** Formats df headers and inode or space usage rows. */
-export class DfRowFormatter {
+export class RowFormatter {
   private readonly hundred: number = HUNDRED;
 
   private readonly sizeFormatter: Ro<DfSizeFormatter>;
@@ -55,15 +55,15 @@ export class DfRowFormatter {
     input: Ro<DfInput>,
     mount?: Ro<MountInfo>,
   ): string {
-    const columns: string[] = DfRowFormatter.columns(
-      DfRowFormatter.filesystem(requested, mount),
+    const columns: string[] = RowFormatter.columns(
+      RowFormatter.filesystem(requested, mount),
       this.typeName(
         stats,
         input,
         mount,
       ),
     );
-    const mountPoint: string = DfRowFormatter.mountPoint(requested, mount);
+    const mountPoint: string = RowFormatter.mountPoint(requested, mount);
     if (input.inodes ?? false) {
       return this.inodeRow(
         columns,

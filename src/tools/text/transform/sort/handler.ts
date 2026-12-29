@@ -12,20 +12,20 @@ import {
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
-import { SortComparator } from './comparator.js';
-import type { SortInput } from './input.js';
-import type { SortKeySpec } from './key-spec.js';
-import { SortOrder } from './order.js';
+import { Comparator as SortComparator } from './comparator.js';
+import type { Input as SortInput } from './input.js';
+import type { KeySpec as SortKeySpec } from './key-spec.js';
+import { Order as SortOrder } from './order.js';
 
-import type { TextInputOpener } from '@/core/text/input/opener.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const NUL = '\0';
 const NEWLINE = '\n';
 
 /** Executes sort requests by reading, ordering, and checking records. */
-export class SortHandler implements ToolHandler<SortInput> {
+export class Handler implements ToolHandler<SortInput> {
   private readonly opener: TextInputOpener;
 
   private readonly order: SortOrder;
@@ -68,7 +68,7 @@ export class SortHandler implements ToolHandler<SortInput> {
     );
     const separator: string = input.zeroTerminated ?? false ? NUL : NEWLINE;
     const rows: string[] = await this.order.readRecords(opened.stream, separator);
-    if (SortHandler.checkRequested(input)) {
+    if (Handler.checkRequested(input)) {
       return this.order.checkRows(
         rows,
         input,
@@ -80,6 +80,6 @@ export class SortHandler implements ToolHandler<SortInput> {
       input,
       keys,
     );
-    return this.results.text(SortHandler.renderRows(result, separator), { lines: result.length });
+    return this.results.text(Handler.renderRows(result, separator), { lines: result.length });
   }
 }

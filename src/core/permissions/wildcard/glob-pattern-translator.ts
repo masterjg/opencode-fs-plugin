@@ -12,7 +12,7 @@ const ALL_STARS: RegExp = /^\*+$/u;
 const ESCAPED_LITERALS: RegExp = /[\\[\]{}]/gu;
 
 /** Translates OpenCode external-directory patterns to procage globs. */
-export class WildcardGlobPatternTranslator {
+export class GlobPatternTranslator {
   private readonly allStars: RegExp = ALL_STARS;
 
   private readonly dot: string = DOT;

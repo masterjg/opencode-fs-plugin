@@ -1,7 +1,7 @@
 
-import type { IdentityGroup } from './group.js';
-import type { IdentityState } from './state.js';
-import type { IdInput } from '../input.js';
+import type { Group as IdentityGroup } from './group.js';
+import type { State as IdentityState } from './state.js';
+import type { Input as IdInput } from '../input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const GROUP_ONLY = 'group';
@@ -9,7 +9,7 @@ const NEWLINE = '\n';
 const USER_ONLY = 'user';
 
 /** Formats identity states into GNU `id`-compatible output. */
-export class IdentityTextFormatter {
+export class TextFormatter {
   private readonly groupOnly: string = GROUP_ONLY;
 
   private readonly newline: string = NEWLINE;

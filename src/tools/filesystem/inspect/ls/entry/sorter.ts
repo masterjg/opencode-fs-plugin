@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
-import type { LsEntry } from './entry.js';
-import type { LsOptions } from '../options.js';
+import type { Entry as LsEntry } from './entry.js';
+import type { Options as LsOptions } from '../options.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
@@ -9,7 +9,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 type LsSortKey = NonNullable<LsOptions['sortBy']>;
 
 /** Sorts ls entries by the selected key with reverse, extension, version, and directory grouping. */
-export class LsEntrySorter {
+export class Sorter {
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
   private readonly version: CompareSortValues = new CompareSortValues();
@@ -33,14 +33,14 @@ export class LsEntrySorter {
   public sort(entries: readonly Ro<LsEntry>[], options: Ro<LsOptions>): LsEntry[] {
     const sortBy: LsSortKey = options.sortBy ?? 'name';
     const sorted: LsEntry[] = [...entries];
-    if (LsEntrySorter.needsSorting(options, sortBy)) {
+    if (Sorter.needsSorting(options, sortBy)) {
       sorted.sort(this.sortComparator(options, sortBy));
     }
     if (options.reverse ?? false) {
       sorted.reverse();
     }
     if (options.groupDirectoriesFirst ?? false) {
-      sorted.sort((left: Ro<LsEntry>, right: Ro<LsEntry>): number => LsEntrySorter.directoryRank(left, right));
+      sorted.sort((left: Ro<LsEntry>, right: Ro<LsEntry>): number => Sorter.directoryRank(left, right));
     }
     return sorted;
   }
@@ -71,7 +71,7 @@ export class LsEntrySorter {
   ): (left: Ro<LsEntry>, right: Ro<LsEntry>) => number {
     return (left: Ro<LsEntry>, right: Ro<LsEntry>): number => {
       if (options.extensionSort ?? false) {
-        const extension: number = LsEntrySorter.compareByExtension(left, right);
+        const extension: number = Sorter.compareByExtension(left, right);
         if (extension !== ZERO) {
           return extension;
         }

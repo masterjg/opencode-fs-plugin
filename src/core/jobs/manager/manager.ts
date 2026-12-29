@@ -1,10 +1,10 @@
-import type { JobStatus } from '../persistence/status.js';
-import type { JobWait } from '../waiting/wait.js';
+import type { Status as JobStatus } from '../persistence/status.js';
+import type { Wait as JobWait } from '../waiting/wait.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
 /** Owns background job lifecycle, status persistence, and result retention. */
-export interface JobManager {
+export interface Manager {
   cancel: (id: string, owner?: string) => JobStatus;
   dispose: () => Promise<void>;
   list: (owner?: string) => JobStatus[];

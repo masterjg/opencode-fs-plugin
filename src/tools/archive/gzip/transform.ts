@@ -1,12 +1,12 @@
 import type { Buf } from '@/core/support/readonly/buf.js';
 
 import { NodeGzipCompressor } from '@/core/archive/gzip/node-gzip-compressor.js';
-import type { TransformMode } from '@/core/archive/gzip/transform/mode.js';
+import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 
 const SUFFIX = '.gz';
 
 /** Gzip transform mode adding `.gz` destinations and compression. */
-export class GzipTransform implements TransformMode {
+export class Transform implements TransformMode {
   private readonly compressor: NodeGzipCompressor;
 
   private readonly level: number;

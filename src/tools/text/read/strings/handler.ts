@@ -6,14 +6,14 @@ import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { StringsInput } from './input.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as StringsInput } from './input.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes strings requests over files or stdin. */
-export class StringsHandler extends TextToolHandler<StringsInput> implements ToolHandler<StringsInput> {
+export class Handler extends TextToolHandler<StringsInput> implements ToolHandler<StringsInput> {
   /** Executes one strings request and joins extracted runs. */
   public async execute(
     ctx: Ro<RunContext>,

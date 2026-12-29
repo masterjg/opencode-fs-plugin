@@ -1,7 +1,7 @@
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
 
 /** Parameters for one scripted HTTP fetch loop. */
-export interface CurlHttpJob {
+export interface Job {
   readonly body: string | undefined;
   readonly errors: FsErrorMapper;
   readonly followRedirects: boolean;

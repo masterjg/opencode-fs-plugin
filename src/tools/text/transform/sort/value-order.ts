@@ -1,10 +1,10 @@
 import type { CompareSortValues } from './compare-sort-values.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SortComparator } from './comparator.js';
-import type { SortCompareRequest } from './compare-request.js';
-import type { SortInput } from './input.js';
-import type { SortKeySpec } from './key-spec.js';
+import type { Comparator as SortComparator } from './comparator.js';
+import type { CompareRequest as SortCompareRequest } from './compare-request.js';
+import type { Input as SortInput } from './input.js';
+import type { KeySpec as SortKeySpec } from './key-spec.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface UniqueRowsRequest {
@@ -14,7 +14,7 @@ interface UniqueRowsRequest {
 }
 
 /** Compares and deduplicates sort rows by primary keys and value modes. */
-export class SortValueOrder {
+export class ValueOrder {
   private readonly comparator: Ro<SortComparator>;
 
   private readonly values: Ro<CompareSortValues>;
@@ -146,7 +146,7 @@ export class SortValueOrder {
     if (value === this.zero) {
       return this.zero;
     }
-    return SortValueOrder.reverseFor(spec, input) ? -value : value;
+    return ValueOrder.reverseFor(spec, input) ? -value : value;
   }
 
   private uniqueRows(request: Ro<UniqueRowsRequest>): string[] {

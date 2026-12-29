@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
-import type { LinkSource } from './source.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Source as LinkSource } from './source.js';
 
-import type { LnInput } from '../input.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Input as LnInput } from '../input.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -13,14 +13,14 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed link destination and source resolver. */
-export class LinkPathResolver {
+export class PathResolver {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly nodePath: typeof path = path;
 
   /** Creates a resolver backed by the supplied runtime. */
   public constructor(runtime: Ro<Runtime>) {
-    this.metadata = LinkPathResolver.createMetadata(runtime);
+    this.metadata = PathResolver.createMetadata(runtime);
   }
 
   /** Builds a metadata reader from the runtime and an errno normalizer. */

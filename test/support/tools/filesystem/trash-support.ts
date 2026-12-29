@@ -4,10 +4,10 @@ import { expect } from 'vitest';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { TrashInput } from '@/tools/filesystem/modify/trash/input.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as TrashInput } from '@/tools/filesystem/modify/trash/input.js';
 import { TrashTool } from '@/tools/filesystem/modify/trash-tool.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const dataDir = (root: string): string => path.join(path.dirname(root), 'data');
 const trashRoot = (root: string): string => path.join(dataDir(root), 'Trash');

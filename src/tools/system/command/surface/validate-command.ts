@@ -1,5 +1,5 @@
 
-import type { CommandInput } from './input.js';
+import type { Input as CommandInput } from './input.js';
 
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IsSafeExecName } from './is-safe-exec-name.js';

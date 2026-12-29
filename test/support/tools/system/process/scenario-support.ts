@@ -1,4 +1,4 @@
-import { processValues } from './values.js';
+import { values as processValues } from './values.js';
 
 const standardProcConfig = {
   passwd: processValues.passwdMain,
@@ -30,6 +30,6 @@ const standardProcConfig = {
 };
 
 /** Shared synthetic proc scenarios used across process tool suites. */
-export const processScenarioSupport = {
+export const scenarioSupport = {
   standardProcConfig,
 };

@@ -10,18 +10,18 @@ import { RewriteSedFiles } from './rewrite-sed-files.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { SedInput } from './input.js';
+import type { Input as SedInput } from './input.js';
 
-import type { SedSubstitution } from './substitution.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Substitution as SedSubstitution } from './substitution.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';
 
 /** Executes sed substitution requests over files or stdin. */
-export class SedHandler extends TextToolHandler<SedInput> implements ToolHandler<SedInput> {
+export class Handler extends TextToolHandler<SedInput> implements ToolHandler<SedInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly fileRewriter: RewriteSedFiles = new RewriteSedFiles();
@@ -48,7 +48,7 @@ export class SedHandler extends TextToolHandler<SedInput> implements ToolHandler
   ): Promise<ToolResult> {
     const substitutions: SedSubstitution[] = this.parseScripts(input);
     const paths: string[] = this.aliases.pathsFrom(input) ?? [];
-    SedHandler.assertInPlacePaths(input, paths);
+    Handler.assertInPlacePaths(input, paths);
     const targets: InputTarget[] = await this.inputs.resolver.resolve(ctx, paths);
     const quiet: boolean = input.quiet ?? false;
     if (input.inPlace ?? false) {

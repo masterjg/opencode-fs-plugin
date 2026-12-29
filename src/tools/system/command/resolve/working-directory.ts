@@ -1,4 +1,4 @@
-import type { CommandInput } from '../surface/input.js';
+import type { Input as CommandInput } from '../surface/input.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { IsAborted } from '../guards/is-aborted.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
@@ -7,7 +7,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
 /** Resolves, validates, and authorizes the command working directory. */
-export class ResolveWorkingDirectory {
+export class WorkingDirectory {
   private readonly aborts: IsAborted;
 
   public constructor(aborts: IsAborted) {

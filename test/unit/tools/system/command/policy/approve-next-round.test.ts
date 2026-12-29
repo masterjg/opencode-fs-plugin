@@ -1,13 +1,13 @@
 import { expect, it } from 'vitest';
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import { ApproveNextRound } from '@/tools/system/command/approval/approve-next-round.js';
-import type { AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
-import type { CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
-import type { NetworkApprovals } from '@/tools/system/command/network/approvals.js';
-import type { NetworkAttempt } from '@/tools/system/command/network/attempt.js';
+import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
+import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

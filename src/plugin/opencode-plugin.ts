@@ -1,6 +1,8 @@
 import type { AgentInfoSource } from '../core/permissions/agent-info-source.js';
-import { BackgroundFlagDetector } from '../core/execution/background/flag-detector.js';
-import { BackgroundFlagSchemaDecorator } from '../core/execution/background/flag-schema-decorator.js';
+import { FlagDetector as BackgroundFlagDetector } from '../core/execution/background/flag-detector.js';
+import {
+  FlagSchemaDecorator as BackgroundFlagSchemaDecorator,
+} from '../core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '../core/execution/binary-aware-result-renderer.js';
 import { BundledToolCatalog } from './bundled-tool-catalog.js';
 import { CanonicalSandboxFactory } from '../core/sandbox/lifecycle/canonical-sandbox-factory.js';
@@ -12,21 +14,21 @@ import { ErrnoErrorNormalizer } from '../core/support/errors/errno-error-normali
 import { FsPlugin } from './fs-plugin.js';
 import { NormalizingErrorMapper } from '../core/execution/normalizing-error-mapper.js';
 import type { OptionsContext } from './options-context.js';
-import type { PermissionAssert } from '../core/permissions/assert.js';
-import type { PermissionAssertInput } from '../core/permissions/assert-input.js';
+import type { Assert as PermissionAssert } from '../core/permissions/assert.js';
+import type { AssertInput as PermissionAssertInput } from '../core/permissions/assert-input.js';
 import type { Plugin } from '@opencode/plugin';
 import type { PluginEntrypoint } from './plugin-entrypoint.js';
 import { ProjectSandboxRootResolver } from './project-sandbox-root-resolver.js';
 import type { Ro } from '../core/support/readonly/ro.js';
-import { RuntimeJobManagerFactory } from '../core/jobs/runtime/job-manager-factory.js';
+import { JobManagerFactory as RuntimeJobManagerFactory } from '../core/jobs/runtime/job-manager-factory.js';
 import { RuntimeRegistrationContextFactory } from './runtime-registration-context-factory.js';
 import type { SessionInfoSource } from '../core/permissions/session-info-source.js';
 import type { SetupContext } from './setup-context.js';
 import { ShellEnvNameValidator } from '../core/environment/env-vars/shell-env-name-validator.js';
 import { StrictOptionEntryParser } from '../core/environment/strict-option-entry-parser.js';
 import { SystemRuntime } from '../core/runtime/system-runtime.js';
-import type { ToolEditorHost } from './tool/editor-host.js';
-import type { ToolEditorWriter } from './tool/editor-writer.js';
+import type { EditorHost as ToolEditorHost } from './tool/editor-host.js';
+import type { EditorWriter as ToolEditorWriter } from './tool/editor-writer.js';
 import { TrustedCommandPathResolver } from '../core/environment/trusted-command-path-resolver.js';
 import { TypeBoxSchemaBuilder } from '../core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '../core/schema/type-box-schema-parser.js';

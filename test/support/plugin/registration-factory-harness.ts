@@ -1,11 +1,11 @@
 import type { CommandOptionResolver } from '@/core/environment/command-option-resolver.js';
-import type { ConcurrencyResolver } from '@/core/runtime/concurrency/resolver.js';
+import type { Resolver as ConcurrencyResolver } from '@/core/runtime/concurrency/resolver.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
-import type { EnvFileSource } from '@/core/environment/env-file/source.js';
-import type { JobManagerFactory } from '@/core/jobs/manager/factory.js';
-import type { JobManagerOptions } from '@/core/jobs/manager/options.js';
-import type { PermissionAssert } from '@/core/permissions/assert.js';
-import type { PermissionAssertInput } from '@/core/permissions/assert-input.js';
+import type { Source as EnvFileSource } from '@/core/environment/env-file/source.js';
+import type { Factory as JobManagerFactory } from '@/core/jobs/manager/factory.js';
+import type { Options as JobManagerOptions } from '@/core/jobs/manager/options.js';
+import type { Assert as PermissionAssert } from '@/core/permissions/assert.js';
+import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
 import type { ProjectRootLocator } from '@/core/sandbox/workspace/project-root-locator.js';
 import { RecordingPermissionAssert } from '@support/permissions/recording-permission-assert.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';

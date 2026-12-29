@@ -1,4 +1,4 @@
-import type { PermissionGate } from '../permissions/gate/gate.js';
+import type { Gate as PermissionGate } from '../permissions/gate/gate.js';
 import type { RegistrationContext } from './registration-context.js';
 
 /** Immutable per-call dependencies and request state for a tool run. */

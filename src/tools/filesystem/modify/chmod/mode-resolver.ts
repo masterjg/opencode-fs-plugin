@@ -1,10 +1,10 @@
-import type { ChmodInput } from './input.js';
+import type { Input as ChmodInput } from './input.js';
 
-import type { ChmodTarget } from './target.js';
+import type { Target as ChmodTarget } from './target.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -19,7 +19,7 @@ import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
 /** Runtime-backed chmod target walker and reference mode reader. */
-export class ChmodModeResolver extends RuntimeService {
+export class ModeResolver extends RuntimeService {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly numbers: NumericStatConverter;

@@ -6,12 +6,12 @@ import type { SourceMember } from '@/core/archive/members/source-member.js';
 
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
-import type { ZipWriter } from './writer.js';
+import type { Writer as ZipWriter } from './writer.js';
 
 const OCTAL_120777 = 0o120777;
 
 /** Adds directories, symlinks, and regular files to a yazl ZIP writer. */
-export class ZipMemberAppender {
+export class MemberAppender {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();

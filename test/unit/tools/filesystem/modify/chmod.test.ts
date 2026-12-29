@@ -3,7 +3,7 @@ import { ChmodTool } from '@/tools/filesystem/modify/chmod-tool.js';
 import { errorSupport } from '@support/error-support.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { modeSupport } from '@support/fs/mode-support.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const MODE_600 = 0o600;
 const MODE_744 = 0o744;

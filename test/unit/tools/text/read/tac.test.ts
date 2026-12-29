@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { TacTool } from '@/tools/text/read/tac-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 
 const TWO_LINES = 2;
 

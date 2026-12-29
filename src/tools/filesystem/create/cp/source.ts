@@ -1,5 +1,5 @@
 /** Resolved copy source metadata used for planning and safety checks. */
-export interface CpSource {
+export interface Source {
   readonly dev: number;
   readonly full: string;
   readonly ino: number;

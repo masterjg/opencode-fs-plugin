@@ -1,4 +1,4 @@
-import type { PermissionInfoSnapshot } from './info-snapshot.js';
+import type { InfoSnapshot as PermissionInfoSnapshot } from './info-snapshot.js';
 
 /** Host lookup source for a session's effective permissions. */
 export interface SessionInfoSource {

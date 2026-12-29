@@ -1,4 +1,4 @@
-import type { ArchiveEntryKind } from '../shared/entry-kind.js';
+import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
 
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';

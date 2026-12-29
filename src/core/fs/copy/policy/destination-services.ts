@@ -5,7 +5,7 @@ import type { Runtime } from '../../../runtime/runtime.js';
 import type { SafeCopyPolicy } from './safe-copy-policy.js';
 
 /** Shared collaborators for copy destination guards and metadata preservation. */
-export interface CopyDestinationServices {
+export interface DestinationServices {
   readonly optionalLstat: Ro<LimitedOptionalLstatReader>;
   readonly policy: Ro<SafeCopyPolicy>;
   readonly preserver: Ro<ModeTimeMetadataPreserver>;

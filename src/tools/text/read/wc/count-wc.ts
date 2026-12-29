@@ -4,7 +4,7 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
-import type { WcCounts } from './counts.js';
+import type { Counts as WcCounts } from './counts.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';

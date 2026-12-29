@@ -2,9 +2,9 @@
 import type { CredentialReader } from './credential-reader.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
-import type { IdentityGroup } from './identity/group.js';
-import type { IdentityReader } from './identity/reader.js';
-import type { IdentityState } from './identity/state.js';
+import type { Group as IdentityGroup } from './identity/group.js';
+import type { Reader as IdentityReader } from './identity/reader.js';
+import type { State as IdentityState } from './identity/state.js';
 import { NodeCredentialReader } from './node-credential-reader.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
 import type { ProcessCredentials } from './process-credentials.js';

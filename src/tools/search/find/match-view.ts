@@ -1,8 +1,8 @@
-import type { FindOptions } from './options.js';
+import type { Options as FindOptions } from './options.js';
 import type { Stats } from 'node:fs';
 
 /** Render-time view of one matched find entry. */
-export interface FindMatchView extends FindOptions {
+export interface MatchView extends FindOptions {
   readonly depth: number;
   readonly display: string;
   readonly full: string;

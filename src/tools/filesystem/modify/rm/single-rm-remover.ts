@@ -2,11 +2,11 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { RmDirectoryRemover } from './directory-remover.js';
+import type { DirectoryRemover as RmDirectoryRemover } from './directory-remover.js';
 
-import type { RmInput } from './input.js';
-import type { RmPathResolver } from './path-resolver.js';
-import type { RmTarget } from './target.js';
+import type { Input as RmInput } from './input.js';
+import type { PathResolver as RmPathResolver } from './path-resolver.js';
+import type { Target as RmTarget } from './target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';

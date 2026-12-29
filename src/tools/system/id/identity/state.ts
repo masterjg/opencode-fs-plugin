@@ -1,7 +1,7 @@
-import type { IdentityGroup } from './group.js';
+import type { Group as IdentityGroup } from './group.js';
 
 /** Resolved POSIX identity state for the current process. */
-export interface IdentityState {
+export interface State {
   readonly gid: number;
   readonly group: string;
   readonly groups: readonly IdentityGroup[];

@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { SortTool } from '@/tools/text/transform/sort-tool.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 
 it('sorts stdin and NUL-separated records', async (): Promise<void> => {

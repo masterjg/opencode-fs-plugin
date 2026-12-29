@@ -1,12 +1,12 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { ArchiveExtractionRootResolver } from '@/core/archive/extraction/root-resolver.js';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
-import { ArchiveTargetModeResolver } from '@/core/archive/extraction/target-mode-resolver.js';
+import { RootResolver as ArchiveExtractionRootResolver } from '@/core/archive/extraction/root-resolver.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { TargetModeResolver as ArchiveTargetModeResolver } from '@/core/archive/extraction/target-mode-resolver.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
-import { SafeArchiveTargetPlanner } from '@/core/archive/safe/archive-target-planner.js';
+import { ArchiveTargetPlanner as SafeArchiveTargetPlanner } from '@/core/archive/safe/archive-target-planner.js';
 import { SandboxArchiveRequestResolver } from '@/core/archive/extraction/sandbox-archive-request-resolver.js';
 import { SandboxArchiveTargetResolver } from '@/core/archive/extraction/sandbox-archive-target-resolver.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';

@@ -1,21 +1,21 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import type { LsInput } from './input.js';
-import { LsListingService } from './listing-service.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Input as LsInput } from './input.js';
+import { ListingService as LsListingService } from './listing-service.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { ResolveOptions as SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_PATH = '.';
 
 /** Handles ls path resolution, permission assertions, and output assembly. */
-export class LsHandler implements ToolHandler<LsInput> {
+export class Handler implements ToolHandler<LsInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -31,7 +31,7 @@ export class LsHandler implements ToolHandler<LsInput> {
     const paths: readonly string[] = this.aliases.pathsFrom(input) ?? [DEFAULT_PATH];
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: paths,
-      mapper: async (requested: string): Promise<ResolvedTarget> => await LsHandler.resolveTarget(
+      mapper: async (requested: string): Promise<ResolvedTarget> => await Handler.resolveTarget(
         ctx,
         requested,
       ),

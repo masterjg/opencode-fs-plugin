@@ -8,7 +8,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import { ValidateZipEntryOpener } from './validate-zip-entry-opener.js';
 
 /** Reads ZIP symlink targets and rejects unsafe link destinations. */
-export class ZipLinkTargetReader {
+export class LinkTargetReader {
   private readonly guard: RelativeLinkTargetChecker;
 
   private readonly opener: ValidateZipEntryOpener;

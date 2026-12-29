@@ -1,6 +1,6 @@
 import { constants as fsConstants, type Stats } from 'node:fs';
-import type { CopyDestinationServices } from '../policy/destination-services.js';
-import type { ErrorNormalizer } from '../../../support/errors/normalizer.js';
+import type { DestinationServices as CopyDestinationServices } from '../policy/destination-services.js';
+import type { Normalizer as ErrorNormalizer } from '../../../support/errors/normalizer.js';
 import type { FileJob } from './file-job.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import { ONE } from '../../../support/numbers/digits/one.js';

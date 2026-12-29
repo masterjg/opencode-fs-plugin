@@ -1,19 +1,19 @@
 
-import { ArArchiveExtractor } from './archive-extractor.js';
-import { ArArchiveWriter } from './archive-writer.js';
-import type { ArchiveMember } from '@/core/archive/members/member.js';
-import type { ArchiveMemberExtracting } from '../../../core/archive/members/member-extracting.js';
-import { ArchiveModeHandler } from '@/core/archive/mode/handler.js';
-import type { ArInput } from './input.js';
-import { ArMemberDecoder } from './member-decoder.js';
+import { ArchiveExtractor as ArArchiveExtractor } from './archive-extractor.js';
+import { ArchiveWriter as ArArchiveWriter } from './archive-writer.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import type { MemberExtracting as ArchiveMemberExtracting } from '../../../core/archive/members/member-extracting.js';
+import { Handler as ArchiveModeHandler } from '@/core/archive/mode/handler.js';
+import type { Input as ArInput } from './input.js';
+import { MemberDecoder as ArMemberDecoder } from './member-decoder.js';
 
-import { ArMemberLister } from './member-lister.js';
+import { MemberLister as ArMemberLister } from './member-lister.js';
 
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 interface ReadResultRequest {
   readonly archive: ResolvedTarget;
@@ -21,7 +21,7 @@ interface ReadResultRequest {
 }
 
 /** Handler implementing the `ar` tool. */
-export class ArHandler extends ArchiveModeHandler implements ToolHandler<ArInput> {
+export class Handler extends ArchiveModeHandler implements ToolHandler<ArInput> {
   private readonly creator: ArArchiveWriter = new ArArchiveWriter();
 
   private readonly decoder: ArMemberDecoder = new ArMemberDecoder();

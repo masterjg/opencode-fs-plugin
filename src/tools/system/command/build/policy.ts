@@ -1,19 +1,19 @@
 import * as path from 'node:path';
-import { AddCommandRoots } from '../add/command-roots.js';
-import { AddExternalRoots } from '../add/external-roots.js';
-import { AddRule } from '../add/rule.js';
-import { AddRules } from '../add/rules.js';
-import type { CagedInput } from '../caged/input.js';
+import { CommandRoots as AddCommandRoots } from '../add/command-roots.js';
+import { ExternalRoots as AddExternalRoots } from '../add/external-roots.js';
+import { Rule as AddRule } from '../add/rule.js';
+import { Rules as AddRules } from '../add/rules.js';
+import type { Input as CagedInput } from '../caged/input.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { HardDenyClasses } from '../guards/hard-deny-classes.js';
 import { IsPolicyDocument } from '../guards/is-policy-document.js';
 
-import type { ProcagePolicyDocument } from '../procage/policy/document.js';
-import type { ProcagePolicyRootsAdding } from '../procage/policy/roots-adding.js';
+import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
+import type { RootsAdding as ProcagePolicyRootsAdding } from '../procage/policy/roots-adding.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Builds the procage policy document for one command input. */
-export class BuildPolicy {
+export class Policy {
   private readonly commandRoots: Ro<ProcagePolicyRootsAdding>;
 
   private readonly externalRoots: AddExternalRoots;
@@ -52,13 +52,13 @@ export class BuildPolicy {
     doc = this.rules.add(
       doc,
       'exec',
-      BuildPolicy.execRoots(input),
+      Policy.execRoots(input),
     );
     doc = this.commandRoots.add(doc, input.commandPaths);
     doc = this.rules.add(
       doc,
       'write',
-      BuildPolicy.writeRoots(input),
+      Policy.writeRoots(input),
     );
     const rooted: ProcagePolicyDocument = this.externalRoots.add(doc, input.externalRoots);
     return this.externalRoots.addGlobs(rooted, input.externalGlobs);

@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { PgrepHandler } from '@/tools/system/pgrep/handler.js';
+import { Handler as PgrepHandler } from '@/tools/system/pgrep/handler.js';
 import { PgrepTool } from '@/tools/system/pgrep-tool.js';
-import { processScenarioSupport } from '@support/tools/system/process/scenario-support.js';
-import { processValues } from '@support/tools/system/process/values.js';
-import { procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
+import { scenarioSupport as processScenarioSupport } from '@support/tools/system/process/scenario-support.js';
+import { values as processValues } from '@support/tools/system/process/values.js';
+import { fixtureSupport as procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const pgrepLine = (pid: number): string => `${String(pid)}\n`;

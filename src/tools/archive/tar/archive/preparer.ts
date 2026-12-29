@@ -1,19 +1,21 @@
 
-import { ArchivePathPermissionGranter } from '@/core/archive/checks/path-permission-granter.js';
-import { ArchiveTargetModeResolver } from '@/core/archive/extraction/target-mode-resolver.js';
+import {
+  PathPermissionGranter as ArchivePathPermissionGranter,
+} from '@/core/archive/checks/path-permission-granter.js';
+import { TargetModeResolver as ArchiveTargetModeResolver } from '@/core/archive/extraction/target-mode-resolver.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import picomatch from 'picomatch';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TarArchivePlan } from './plan.js';
+import type { Plan as TarArchivePlan } from './plan.js';
 
-import type { TarInput } from '../input.js';
+import type { Input as TarInput } from '../input.js';
 
 const GZIP_ARCHIVE: RegExp = /\.(?:tgz|tar\.gz)$/iu;
 
 /** Prepares tar archive resolution, compression inference, excludes, and grants. */
-export class TarArchivePreparer {
+export class Preparer {
   private readonly gzipArchive: RegExp = GZIP_ARCHIVE;
 
   private readonly inputs: ArchiveTargetModeResolver = new ArchiveTargetModeResolver();

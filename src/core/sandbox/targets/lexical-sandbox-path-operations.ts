@@ -3,7 +3,7 @@ import { FsError } from '../../support/errors/fs-error.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
-import type { SandboxRoots } from '../workspace/roots.js';
+import type { Roots as SandboxRoots } from '../workspace/roots.js';
 import { ZERO } from '../../support/numbers/digits/zero.js';
 
 const NUL_BYTE = '\0';

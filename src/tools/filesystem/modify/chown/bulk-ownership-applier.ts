@@ -1,4 +1,4 @@
-import type { ChownEntry } from './entry.js';
+import type { Entry as ChownEntry } from './entry.js';
 import type { FileOwnerChanger } from './file-owner-changer.js';
 import type { OwnershipApplication } from './ownership-application.js';
 

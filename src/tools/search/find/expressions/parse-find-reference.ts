@@ -1,11 +1,11 @@
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
-import type { FindInput } from '../input.js';
-import type { FindNewerXY } from './newer-xy.js';
-import type { FindPatterns } from '../patterns.js';
-import type { FindTimeLetter } from './time-letter.js';
+import type { Input as FindInput } from '../input.js';
+import type { NewerXy as FindNewerXY } from './newer-xy.js';
+import type { Patterns as FindPatterns } from '../patterns.js';
+import type { TimeLetter as FindTimeLetter } from './time-letter.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { MatchFindTime } from '../match/find-time.js';
+import type { FindTime as MatchFindTime } from '../match/find-time.js';
 import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';

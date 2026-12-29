@@ -5,12 +5,14 @@ import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-ent
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ZipContents } from '@/core/archive/zip/reading/contents.js';
+import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 
-import { ZipEntryStreamMaterializer } from '@/core/archive/zip/writing/entry-stream-materializer.js';
+import {
+  EntryStreamMaterializer as ZipEntryStreamMaterializer,
+} from '@/core/archive/zip/writing/entry-stream-materializer.js';
 
 /** Extracts planned ZIP entries with materialization and directory modes. */
-export class ZipArchiveExtractor {
+export class ArchiveExtractor {
   private readonly directories: NormalizingArchiveDirectoryMaker = new NormalizingArchiveDirectoryMaker();
 
   private readonly extraction: PlannedExtractionRunner = new PlannedExtractionRunner();

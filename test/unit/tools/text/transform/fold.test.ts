@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
-import { FoldLineWrapper } from '@/tools/text/transform/fold/line-wrapper.js';
+import { LineWrapper as FoldLineWrapper } from '@/tools/text/transform/fold/line-wrapper.js';
 import { FoldTool } from '@/tools/text/transform/fold-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 
 const WIDTH_TEN = 10;
 const WIDTH_THREE = 3;

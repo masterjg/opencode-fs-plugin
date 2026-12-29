@@ -1,6 +1,6 @@
 
 /** Input for the diff tool. */
-export interface DiffInput {
+export interface Input {
   readonly brief?: boolean;
   readonly exclude?: readonly string[];
   readonly ignoreCase?: boolean;

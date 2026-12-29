@@ -1,4 +1,4 @@
-import type { FindmntInput } from '@/tools/search/findmnt/input.js';
+import type { Input as FindmntInput } from '@/tools/search/findmnt/input.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -9,7 +9,7 @@ const SLASH = '/';
 const TRAILING_SLASHES: RegExp = /\/+$/u;
 
 /** Applies filesystem type and path filters to parsed mount rows. */
-export class FindmntFilter {
+export class Filter {
   private readonly root: string = ROOT;
 
   private readonly slash: string = SLASH;

@@ -1,22 +1,22 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import type { ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
-import { ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
-import type { ArchivePlan } from '@/core/archive/extraction/plan.js';
-import { ArchivePlanPermissionChecker } from '@/core/archive/checks/plan-permission-checker.js';
+import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
+import { ArchiveEntryKindResolver } from '@/core/archive/mode/archive-entry-kind-resolver.js';
+import { InputByteReader as ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
+import { ArchiveMemberNameNormalizer } from '@/core/archive/safe/archive-member-name-normalizer.js';
+import { ArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-path-resolver.js';
+import type { Plan as ArchivePlan } from '@/core/archive/extraction/plan.js';
 import { chunkStream } from '@support/chunk-stream.js';
 import { DeepestDirectoryPlanSelector } from '@/core/archive/extraction/deepest-directory-plan-selector.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
-import { ModeArchiveEntryKindResolver } from '@/core/archive/mode/archive-entry-kind-resolver.js';
 import { NameFilterSelector } from '@/core/archive/members/name-filter-selector.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
+import { PlanPermissionChecker } from '@/core/archive/checks/plan-permission-checker.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import { RelativeArchiveSourceNamer } from '@/core/archive/members/relative-archive-source-namer.js';
 import { RelativeLinkTargetChecker } from '@/core/archive/checks/relative-link-target-checker.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import { SafeArchiveMemberNameNormalizer } from '@/core/archive/safe/archive-member-name-normalizer.js';
-import { SafeArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-path-resolver.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import { SymlinkCollisionChecker } from '@/core/archive/checks/symlink-collision-checker.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
@@ -36,7 +36,7 @@ const target = (full: string): ResolvedTarget => ({
 const plan = (full: string, kind: ArchiveEntryKind): ArchivePlan => ({ kind, target: target(full) });
 
 it('resolves archive kinds and filters names', (): void => {
-  const kinds = new ModeArchiveEntryKindResolver();
+  const kinds = new ArchiveEntryKindResolver();
   expect(kinds.resolve(OCTAL_DIR)).toBe('directory');
   expect(kinds.resolve(OCTAL_LINK)).toBe('symlink');
   expect(kinds.resolve(OCTAL_FILE)).toBe('file');
@@ -93,11 +93,11 @@ it('keeps relative source requests and strips escaping paths', (): void => {
 });
 
 it('normalizes safe member names and rejects unsafe paths', (): void => {
-  const names = new SafeArchiveMemberNameNormalizer();
+  const names = new ArchiveMemberNameNormalizer();
   expect(names.normalize('/a\\b/./c')).toBe('a/b/c');
   expect(() => names.normalize('')).toThrow('Unsafe archive member');
   expect(() => names.normalize('../escape')).toThrow('Unsafe archive member');
-  const paths = new SafeArchiveMemberPathResolver();
+  const paths = new ArchiveMemberPathResolver();
   expect(paths.resolve('a//b.txt')).toBe(path.join('a', 'b.txt'));
   expect(paths.resolve('a/b', ONE)).toBe('b');
   expect(paths.resolve('a', TWO)).toBeUndefined();
@@ -163,7 +163,7 @@ it('rejects symlink collisions and nested entries', (): void => {
 
 it('checks plan permissions with ancestor boundaries', async (): Promise<void> => {
   const gate = new RecordingPermissionGate();
-  const checker = new ArchivePlanPermissionChecker();
+  const checker = new PlanPermissionChecker();
   await checker.check(gate, [
     plan('/r/dir', 'directory'),
     plan('/r/dir/file', 'file'),

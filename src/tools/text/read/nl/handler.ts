@@ -1,19 +1,19 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { NlInput } from './input.js';
-import { NlLineFormatter } from './line-formatter.js';
+import type { Input as NlInput } from './input.js';
+import { LineFormatter as NlLineFormatter } from './line-formatter.js';
 
 import { ONE } from '@/core/support/numbers/digits/one.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextLine } from '@/core/text/line/line.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Executes nl calls by numbering decoded input lines. */
-export class NlHandler extends TextToolHandler<NlInput> implements ToolHandler<NlInput> {
+export class Handler extends TextToolHandler<NlInput> implements ToolHandler<NlInput> {
   private readonly formatter: NlLineFormatter = new NlLineFormatter();
 
   private readonly one: number = ONE;

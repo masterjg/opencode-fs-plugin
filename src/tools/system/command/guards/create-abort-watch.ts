@@ -1,4 +1,4 @@
-import type { AbortWatch } from '../../../../core/runtime/abort/watch.js';
+import type { Watch as AbortWatch } from '../../../../core/runtime/abort/watch.js';
 import type { IsAborted } from './is-aborted.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';

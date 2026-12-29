@@ -3,16 +3,16 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import { SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
+import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
-import type { ZipWriter } from '@/core/archive/zip/writing/writer.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
+import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 
-import { ZipWriterFinisher } from './writer-finisher.js';
+import { WriterFinisher as ZipWriterFinisher } from './writer-finisher.js';
 
 /** Finishes ZIP output streams, writes them, and builds creation tool results. */
-export class ZipArchiveCompleter {
+export class ArchiveCompleter {
   private readonly finisher: ZipWriterFinisher = new ZipWriterFinisher();
 
   private readonly output: SafeArchiveOutputWriter = new SafeArchiveOutputWriter();

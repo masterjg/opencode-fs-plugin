@@ -1,15 +1,15 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import type { ChmodInput } from './input.js';
-import { ChmodModeApplier } from './mode-applier.js';
-import { ChmodModeResolver } from './mode-resolver.js';
+import type { Input as ChmodInput } from './input.js';
+import { ModeApplier as ChmodModeApplier } from './mode-applier.js';
+import { ModeResolver as ChmodModeResolver } from './mode-resolver.js';
 
-import type { ChmodTarget } from './target.js';
+import type { Target as ChmodTarget } from './target.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 interface ChmodTools {
   readonly applier: ChmodModeApplier;
@@ -18,7 +18,7 @@ interface ChmodTools {
 }
 
 /** Handler implementing the `chmod` tool. */
-export class ChmodHandler implements ToolHandler<ChmodInput> {
+export class Handler implements ToolHandler<ChmodInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private static async applyTargets(
@@ -60,8 +60,8 @@ export class ChmodHandler implements ToolHandler<ChmodInput> {
         requested,
         input,
       );
-      await ChmodHandler.assertPermissions(ctx, targets);
-      return await ChmodHandler.applyTargets(
+      await Handler.assertPermissions(ctx, targets);
+      return await Handler.applyTargets(
         ctx,
         input,
         tools,
@@ -96,13 +96,13 @@ export class ChmodHandler implements ToolHandler<ChmodInput> {
       resolver,
     };
     await ctx.tasks.eachSequential(input.paths, async (requested: string): Promise<void> => {
-      changed.push(...await ChmodHandler.process(
+      changed.push(...await Handler.process(
         ctx,
         input,
         requested,
         tools,
       ));
     });
-    return this.results.text(ChmodHandler.report(changed, input), { changed });
+    return this.results.text(Handler.report(changed, input), { changed });
   }
 }

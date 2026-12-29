@@ -3,18 +3,18 @@ import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
-import type { MvJob } from './job.js';
-import type { MvPlan } from './plan.js';
-import type { MvSource } from './source.js';
+import type { Job as MvJob } from './job.js';
+import type { Plan as MvPlan } from './plan.js';
+import type { Source as MvSource } from './source.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { PermissionEntry } from '@/core/permissions/entry.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
 /** Metadata-backed mv source collector and destination job planner. */
-export class MvPlanBuilder {
+export class PlanBuilder {
   private readonly dependencies: Ro<MvPlanBuilderDependencies>;
 
   public constructor(dependencies: Ro<MvPlanBuilderDependencies>) {
@@ -70,7 +70,7 @@ export class MvPlanBuilder {
         : destTarget.full,
     }));
     await this.validateJobs(ctx, jobs);
-    await MvPlanBuilder.assertJobAccess(ctx, jobs);
+    await PlanBuilder.assertJobAccess(ctx, jobs);
     return { jobs };
   }
 

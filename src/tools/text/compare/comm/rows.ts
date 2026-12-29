@@ -1,5 +1,5 @@
 /** Sorted line rows read from both comm input files. */
-export interface CommRows {
+export interface Rows {
   readonly left: readonly string[];
   readonly right: readonly string[];
 }

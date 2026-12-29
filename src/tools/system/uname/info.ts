@@ -1,5 +1,5 @@
 /** One system identification snapshot reported by uname. */
-export interface UnameInfo {
+export interface Info {
   readonly kernel: string;
   readonly machine: string;
   readonly nodename: string;

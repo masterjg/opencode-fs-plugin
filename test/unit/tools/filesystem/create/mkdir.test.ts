@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { MkdirTool } from '@/tools/filesystem/create/mkdir-tool.js';
 import { modeSupport } from '@support/fs/mode-support.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 it('creates directories with modes and verbose summaries', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {

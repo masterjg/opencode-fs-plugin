@@ -1,12 +1,12 @@
 
-import type { WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
+import type { RootPatternExtractor as WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
 import { ZERO } from '../../support/numbers/digits/zero.js';
 
 const ROOT_PATH = '/';
 const GLOB_SUFFIX: RegExp = /[?*][\s\S]*$/u;
 
 /** Resolves overlapping roots and resource patterns for rule invalidation. */
-export class RuleRootOverlapResolver {
+export class RootOverlapResolver {
   private readonly extractor: WildcardRootPatternExtractor;
 
   public constructor(extractor: WildcardRootPatternExtractor) {
@@ -35,20 +35,20 @@ export class RuleRootOverlapResolver {
   public globOverlaps(pattern: string, resource: string): boolean {
     const extracted: string | undefined = this.extractor.extract(resource);
     const compared: string = typeof extracted === 'undefined' ? resource : extracted;
-    return RuleRootOverlapResolver.prefixOverlap(
-      RuleRootOverlapResolver.literalPrefix(pattern),
-      RuleRootOverlapResolver.literalPrefix(compared),
+    return RootOverlapResolver.prefixOverlap(
+      RootOverlapResolver.literalPrefix(pattern),
+      RootOverlapResolver.literalPrefix(compared),
     );
   }
 
   public overlaps(root: string, resource: string): boolean {
     const other: string | undefined = this.extractor.extract(resource);
     if (typeof other === 'undefined') {
-      return RuleRootOverlapResolver.prefixOverlap(
-        RuleRootOverlapResolver.literalPrefix(resource),
+      return RootOverlapResolver.prefixOverlap(
+        RootOverlapResolver.literalPrefix(resource),
         root,
       );
     }
-    return RuleRootOverlapResolver.pathOverlap(root, other);
+    return RootOverlapResolver.pathOverlap(root, other);
   }
 }

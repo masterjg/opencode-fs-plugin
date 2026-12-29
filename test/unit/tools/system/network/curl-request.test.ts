@@ -1,10 +1,10 @@
 import * as crypto from 'node:crypto';
 import { expect, it } from 'vitest';
-import { CurlAbortErrorMapper } from '@/tools/system/curl/transfer/abort-error-mapper.js';
-import { CurlChecksumBodyHasher } from '@/tools/system/curl/checksum/body-hasher.js';
+import { AbortErrorMapper as CurlAbortErrorMapper } from '@/tools/system/curl/transfer/abort-error-mapper.js';
+import { BodyHasher as CurlChecksumBodyHasher } from '@/tools/system/curl/checksum/body-hasher.js';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
-import { CurlPermissionFailure } from '@/tools/system/curl/transfer/permission-failure.js';
-import { CurlRequestBuilder } from '@/tools/system/curl/request-builder.js';
+import { PermissionFailure as CurlPermissionFailure } from '@/tools/system/curl/transfer/permission-failure.js';
+import { RequestBuilder as CurlRequestBuilder } from '@/tools/system/curl/request-builder.js';
 import { CurlTool } from '@/tools/system/curl-tool.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -141,7 +141,7 @@ it('uses injectable error messages and wraps permission failures', (): void => {
   const original = new Error('denied');
   const failure = new CurlPermissionFailure(original);
   expect(failure).toBeInstanceOf(Error);
-  expect(failure.name).toBe('CurlPermissionFailure');
+  expect(failure.name).toBe('PermissionFailure');
   expect(failure.message).toBe('permission denied');
   expect(failure.original).toBe(original);
 });

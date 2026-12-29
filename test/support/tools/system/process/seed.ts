@@ -1,5 +1,5 @@
 /** Synthetic process seed for proc runtime fixtures. */
-export interface ProcSeed {
+export interface Seed {
   readonly cmdline?: string;
   readonly comm: string;
   readonly noStats?: boolean;

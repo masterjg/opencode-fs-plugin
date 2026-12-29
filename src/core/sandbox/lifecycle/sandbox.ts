@@ -1,7 +1,7 @@
 import type { Dirent, Stats } from 'node:fs';
 import type { ResolvedTarget } from '../targets/resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';
-import type { SandboxResolveOptions } from '../workspace/resolve-options.js';
+import type { ResolveOptions as SandboxResolveOptions } from '../workspace/resolve-options.js';
 
 /** Resolves targets and performs guarded metadata reads within a workspace. */
 export interface Sandbox {

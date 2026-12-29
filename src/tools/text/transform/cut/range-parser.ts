@@ -1,4 +1,4 @@
-import type { CutRange } from './range.js';
+import type { Range as CutRange } from './range.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
 import type { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
@@ -9,7 +9,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const RANGE_PATTERN = /^(?<start>\d+)(?:-(?<end>\d*))?$/u;
 
 /** Parses comma-separated cut ranges and validates their bounds. */
-export class CutRangeParser {
+export class RangeParser {
   private readonly one: number = ONE;
 
   private readonly pattern: RegExp = RANGE_PATTERN;
@@ -53,7 +53,7 @@ export class CutRangeParser {
     }
     const groups: Record<string, string> = this.regexGroups.match(match);
     const start: number = Number(groups.start);
-    const end: number = CutRangeParser.rangeEnd(start, groups.end);
+    const end: number = RangeParser.rangeEnd(start, groups.end);
     if (start < this.one || end < start) {
       throw new FsError(`Invalid field range: ${part}`, 'invalid');
     }

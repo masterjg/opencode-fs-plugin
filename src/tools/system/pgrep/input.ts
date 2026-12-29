@@ -1,6 +1,6 @@
 
 /** Validated input for the pgrep tool. */
-export interface PgrepInput {
+export interface Input {
   readonly count?: boolean;
   readonly delimiter?: string;
   readonly full?: boolean;

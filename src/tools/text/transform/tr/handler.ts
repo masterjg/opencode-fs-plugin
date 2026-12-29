@@ -6,19 +6,19 @@ import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NewlineResultBuilder } from '@/core/text/newline-result-builder.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextLine } from '@/core/text/line/line.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { TrInput } from './input.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as TrInput } from './input.js';
 
-import { TrSetParser } from './set-parser.js';
+import { SetParser as TrSetParser } from './set-parser.js';
 
-import { TrTextTranslator } from './text-translator.js';
+import { TextTranslator as TrTextTranslator } from './text-translator.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 /** Executes tr calls by translating or deleting characters per line. */
-export class TrHandler extends TextToolHandler<TrInput> implements ToolHandler<TrInput> {
+export class Handler extends TextToolHandler<TrInput> implements ToolHandler<TrInput> {
   private readonly results: FactoryResultBuilder = new NewlineResultBuilder(new BufferResultFactory());
 
   private readonly sets: TrSetParser = new TrSetParser();
@@ -42,7 +42,7 @@ export class TrHandler extends TextToolHandler<TrInput> implements ToolHandler<T
     input: Ro<TrInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
-    TrHandler.assertMode(input);
+    Handler.assertMode(input);
     const source: readonly string[] = input.complement ?? false
       ? this.sets.complement(this.sets.expand(input.set1))
       : this.sets.expand(input.set1);

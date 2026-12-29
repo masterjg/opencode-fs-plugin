@@ -2,15 +2,15 @@
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import { EvalFindExpression } from '../expressions/eval-find-expression.js';
 
-import type { FindInput } from '../input.js';
+import type { Input as FindInput } from '../input.js';
 
-import type { FindOptions } from '../options.js';
+import type { Options as FindOptions } from '../options.js';
 
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-import { MatchFindName } from '../match/find-name.js';
-import { MatchFindSize } from '../match/find-size.js';
-import { MatchFindTime } from '../match/find-time.js';
-import { MatchFindType } from '../match/find-type.js';
+import { FindName as MatchFindName } from '../match/find-name.js';
+import { FindSize as MatchFindSize } from '../match/find-size.js';
+import { FindTime as MatchFindTime } from '../match/find-time.js';
+import { FindType as MatchFindType } from '../match/find-type.js';
 import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

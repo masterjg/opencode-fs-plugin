@@ -7,7 +7,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const HEX_FFFFFFFF = 0xffffffff;
 
 /** Formats cpio fields as eight-digit uppercase-free hexadecimal text. */
-export class CpioHexFieldFormatter {
+export class HexFieldFormatter {
   private readonly maximum: number = HEX_FFFFFFFF;
 
   private readonly minimum: number = ZERO;

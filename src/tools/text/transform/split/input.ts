@@ -1,6 +1,6 @@
 
 /** Input for the split tool. */
-export interface SplitInput {
+export interface Input {
   readonly additionalSuffix?: string;
   readonly bytes?: number;
   readonly input?: string;

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
-import type { LsInput } from '@/tools/filesystem/inspect/ls/input.js';
+import type { Input as LsInput } from '@/tools/filesystem/inspect/ls/input.js';
 import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';

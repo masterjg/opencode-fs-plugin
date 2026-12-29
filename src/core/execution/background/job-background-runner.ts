@@ -1,7 +1,7 @@
 import type { BackgroundRequest } from '../background-request.js';
 import type { BackgroundResult } from '../background-result.js';
-import type { JobManager } from '../../jobs/manager/manager.js';
-import type { JobStatus } from '../../jobs/persistence/status.js';
+import type { Manager as JobManager } from '../../jobs/manager/manager.js';
+import type { Status as JobStatus } from '../../jobs/persistence/status.js';
 import type { RenderedResult } from '../../contracts/rendered-result.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { TWO } from '../../support/numbers/digits/two.js';

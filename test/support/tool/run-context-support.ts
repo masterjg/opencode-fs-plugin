@@ -2,7 +2,7 @@ import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded
 import type { CommandContextOptions } from './command-context-options.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

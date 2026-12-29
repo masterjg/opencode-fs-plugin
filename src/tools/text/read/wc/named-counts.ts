@@ -1,7 +1,7 @@
-import type { WcCounts } from './counts.js';
+import type { Counts as WcCounts } from './counts.js';
 
 /** One wc row pairing counts with its display name. */
-export interface WcNamedCounts {
+export interface NamedCounts {
   readonly counts: WcCounts;
   readonly name: string;
 }

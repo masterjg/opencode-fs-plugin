@@ -1,6 +1,6 @@
-import type { ProcageModule } from './module.js';
+import type { Module as ProcageModule } from './module.js';
 
 /** Lazily supplies the procage module API. */
-export interface ProcageApiSource {
+export interface ApiSource {
   readonly load: () => Promise<ProcageModule>;
 }

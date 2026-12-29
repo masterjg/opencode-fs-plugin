@@ -7,12 +7,12 @@ import { ConfiguredJobLimitsResolver } from '@/core/jobs/capacity/configured-job
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
-import { jobSupport } from '@support/jobs/support.js';
+import { support as jobSupport } from '@support/jobs/support.js';
 import { KIBIBYTE } from '@/core/support/numbers/values/kibibyte.js';
 import { LimitJobAdmissionPolicy } from '@/core/jobs/capacity/limit-job-admission-policy.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { RuntimeJobDirectoryResolver } from '@/core/jobs/runtime/job-directory-resolver.js';
-import { RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
+import { JobDirectoryResolver as RuntimeJobDirectoryResolver } from '@/core/jobs/runtime/job-directory-resolver.js';
+import { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 import { SIXTY } from '@/core/support/numbers/values/sixty.js';

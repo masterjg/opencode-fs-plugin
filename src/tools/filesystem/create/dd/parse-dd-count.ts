@@ -1,6 +1,6 @@
 
-import type { DdCopyBudget } from './copy/budget.js';
-import type { DdInput } from './input.js';
+import type { Budget as DdCopyBudget } from './copy/budget.js';
+import type { Input as DdInput } from './input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

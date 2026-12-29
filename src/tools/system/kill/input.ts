@@ -1,6 +1,6 @@
 
 /** Validated input for the kill tool. */
-export interface KillInput {
+export interface Input {
   readonly dryRun?: boolean;
   readonly pids: readonly number[];
   readonly signal?:

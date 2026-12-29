@@ -1,4 +1,4 @@
-import { processValues } from '@support/tools/system/process/values.js';
+import { values as processValues } from '@support/tools/system/process/values.js';
 
 /** Builds a synthetic /proc stat row for parser tests. */
 export const starterRow = function starterRow(pid: number, comm: string): string {

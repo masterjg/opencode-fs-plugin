@@ -1,6 +1,6 @@
 import type * as Procage from 'procage';
-import type { NetworkDecider } from '../network/decider.js';
-import type { NetworkDeciderFactory } from '../network/decider-factory.js';
+import type { Decider as NetworkDecider } from '../network/decider.js';
+import type { DeciderFactory as NetworkDeciderFactory } from '../network/decider-factory.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const ALLOW: boolean = true;

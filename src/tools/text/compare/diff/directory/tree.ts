@@ -1,8 +1,8 @@
 import * as path from 'node:path';
-import type { AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
-import type { DiffDirectoryEntry } from './entry.js';
-import type { DiffEntry } from '../entry.js';
-import type { DiffInput } from '../input.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import type { Entry as DiffDirectoryEntry } from './entry.js';
+import type { Entry as DiffEntry } from '../entry.js';
+import type { Input as DiffInput } from '../input.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 
 import { NO_VALUE } from '@/core/support/no-value.js';
@@ -22,7 +22,7 @@ interface PairStats {
 }
 
 /** Recursively collects diff entries for a directory pair. */
-export class DiffDirectoryTree {
+export class Tree {
   private readonly entries: DiffDirectoryEntry;
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
@@ -43,8 +43,8 @@ export class DiffDirectoryTree {
     ctx: Ro<RunContext>,
     paths: Ro<PathPair>,
   ): Promise<OptionalPairStats> {
-    const left: Stats | undefined = await DiffDirectoryTree.optionalLstat(ctx, paths.left);
-    const right: Stats | undefined = await DiffDirectoryTree.optionalLstat(ctx, paths.right);
+    const left: Stats | undefined = await Tree.optionalLstat(ctx, paths.left);
+    const right: Stats | undefined = await Tree.optionalLstat(ctx, paths.right);
     return {
       left,
       right,
@@ -86,7 +86,7 @@ export class DiffDirectoryTree {
       left: path.join(pair.left, name),
       right: path.join(pair.right, name),
     };
-    const stats: OptionalPairStats = await DiffDirectoryTree.statsFor(ctx, paths);
+    const stats: OptionalPairStats = await Tree.statsFor(ctx, paths);
     if (typeof stats.left === 'undefined' || typeof stats.right === 'undefined') {
       return [this.entries.missingItem(
         pair,

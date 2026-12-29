@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import type { CommandViolation } from '@/tools/system/command/guards/violation.js';
+import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';
 import { runCagedSupport } from '@support/tools/system/command/run-caged-support.js';

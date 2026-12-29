@@ -1,4 +1,4 @@
-import type { EnvFileParser } from './parser.js';
+import type { Parser as EnvFileParser } from './parser.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { NO_VALUE } from '../../support/no-value.js';
 import { ONE } from '../../support/numbers/digits/one.js';

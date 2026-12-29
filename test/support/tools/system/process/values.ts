@@ -24,7 +24,7 @@ const COMMAND_THIRD = 'worker';
 const PASSWD_MAIN = 'root:x:0:0:root:/root:/bin/bash\nmarius:x:1000:1000::/home/marius:/bin/bash\n';
 
 /** Shared numeric and textual process-test constants. */
-export const processValues = {
+export const values = {
   commandMain: COMMAND_MAIN,
   commandSecond: COMMAND_SECOND,
   commandThird: COMMAND_THIRD,

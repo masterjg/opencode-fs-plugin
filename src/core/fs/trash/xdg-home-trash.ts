@@ -7,8 +7,8 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { TrashBatch } from './batch.js';
-import type { TrashPaths } from './paths.js';
+import type { Batch as TrashBatch } from './batch.js';
+import type { Paths as TrashPaths } from './paths.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DATA_SEGMENTS: readonly string[] = ['.local', 'share'];

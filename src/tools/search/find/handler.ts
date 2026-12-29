@@ -4,20 +4,20 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { BuildFindPatterns } from './build-find-patterns.js';
 import { CheckFindEntry } from './traversal/check-find-entry.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
-import type { FindAction } from './action.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Action as FindAction } from './action.js';
 
-import type { FindEntry } from './entry.js';
+import type { Entry as FindEntry } from './entry.js';
 
-import type { FindInput } from './input.js';
-import type { FindOptions } from './options.js';
+import type { Input as FindInput } from './input.js';
+import type { Options as FindOptions } from './options.js';
 
-import type { FindPatterns } from './patterns.js';
+import type { Patterns as FindPatterns } from './patterns.js';
 
 import { FormatFindPrintf } from './expressions/format-find-printf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
-import { MatchFindTime } from './match/find-time.js';
+import { FindTime as MatchFindTime } from './match/find-time.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
@@ -28,13 +28,13 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { ScanFindDirectory } from './traversal/scan-find-directory.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WalkFindTree } from './traversal/walk-find-tree.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes find scans, printing, and destructive actions. */
-export class FindHandler implements ToolHandler<FindInput> {
+export class Handler implements ToolHandler<FindInput> {
   private readonly absent: undefined = NO_VALUE;
 
   private readonly aliases: AliasInputResolver = new AliasInputResolver();

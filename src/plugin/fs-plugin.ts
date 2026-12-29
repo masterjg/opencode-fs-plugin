@@ -4,10 +4,10 @@ import type { RegistrationContext } from '../core/contracts/registration-context
 import type { RegistrationContextFactory } from './registration-context-factory.js';
 import type { Ro } from '../core/support/readonly/ro.js';
 import type { Sandbox } from '../core/sandbox/lifecycle/sandbox.js';
-import type { SandboxFactory } from '../core/sandbox/lifecycle/factory.js';
+import type { Factory as SandboxFactory } from '../core/sandbox/lifecycle/factory.js';
 import type { SandboxRootResolver } from './sandbox-root-resolver.js';
 import type { SetupContext } from './setup-context.js';
-import type { ToolBatchRegistrar } from './tool/batch-registrar.js';
+import type { BatchRegistrar as ToolBatchRegistrar } from './tool/batch-registrar.js';
 
 const PLUGIN_ID = 'opencode-fs-plugin';
 

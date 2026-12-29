@@ -1,5 +1,5 @@
-import type { BackgroundFlagDetector } from './background/flag-detector.js';
-import type { BackgroundSchemaDecorator } from './background/schema-decorator.js';
+import type { FlagDetector as BackgroundFlagDetector } from './background/flag-detector.js';
+import type { SchemaDecorator as BackgroundSchemaDecorator } from './background/schema-decorator.js';
 import type { BinaryAwareResultRenderer } from './binary-aware-result-renderer.js';
 import type { ErrorMapper } from './error-mapper.js';
 import type { Ro } from '../support/readonly/ro.js';

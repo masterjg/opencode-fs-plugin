@@ -2,9 +2,9 @@ import { lsSupport } from './ls-support.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { StatFileStats } from '@/tools/filesystem/inspect/stat/file-stats.js';
-import type { StatInput } from '@/tools/filesystem/inspect/stat/input.js';
-import type { StatView } from '@/tools/filesystem/inspect/stat/view.js';
+import type { FileStats as StatFileStats } from '@/tools/filesystem/inspect/stat/file-stats.js';
+import type { Input as StatInput } from '@/tools/filesystem/inspect/stat/input.js';
+import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { statViewSupport } from '@support/fs/stat-view-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

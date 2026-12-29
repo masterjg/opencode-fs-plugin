@@ -4,20 +4,20 @@ import type { IO } from '@/core/contracts/io.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ShufDelimiter } from './delimiter.js';
+import type { Delimiter as ShufDelimiter } from './delimiter.js';
 import { ShuffleShufLines } from './shuffle-shuf-lines.js';
-import type { ShufInput } from './input.js';
+import type { Input as ShufInput } from './input.js';
 
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NUL = '\0';
 const NEWLINE = '\n';
 
 /** Executes shuf requests by reading records and shuffling them. */
-export class ShufHandler extends TextToolHandler<ShufInput> implements ToolHandler<ShufInput> {
+export class Handler extends TextToolHandler<ShufInput> implements ToolHandler<ShufInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly shuffler: ShuffleShufLines = new ShuffleShufLines();

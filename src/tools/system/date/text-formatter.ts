@@ -1,4 +1,4 @@
-import type { DateOptions } from './options.js';
+import type { Options as DateOptions } from './options.js';
 
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -13,7 +13,7 @@ const RFC_FORMAT = 'rfc';
 const UNIX_FORMAT = 'unix';
 
 /** Formats a Date using the selected output style and timezone. */
-export class DateTextFormatter {
+export class TextFormatter {
   private readonly offsetFor: (date: Ro<Date>) => number;
 
   public constructor(offsetFor: (date: Ro<Date>) => number = (date: Ro<Date>): number => date.getTimezoneOffset()) {
@@ -37,14 +37,14 @@ export class DateTextFormatter {
   private localIso(date: Ro<Date>): string {
     const offset: number = -this.offsetFor(date);
     const sign: '-' | '+' = offset >= ZERO ? '+' : '-';
-    const hours: string = DateTextFormatter.padded(Math.floor(Math.abs(offset) / SIXTY));
-    const minutes: string = DateTextFormatter.padded(Math.abs(offset) % SIXTY);
+    const hours: string = TextFormatter.padded(Math.floor(Math.abs(offset) / SIXTY));
+    const minutes: string = TextFormatter.padded(Math.abs(offset) % SIXTY);
     const year: string = String(date.getFullYear());
-    const month: string = DateTextFormatter.padded(date.getMonth() + ONE);
-    const day: string = DateTextFormatter.padded(date.getDate());
-    const hoursText: string = DateTextFormatter.padded(date.getHours());
-    const minutesText: string = DateTextFormatter.padded(date.getMinutes());
-    const secondsText: string = DateTextFormatter.padded(date.getSeconds());
+    const month: string = TextFormatter.padded(date.getMonth() + ONE);
+    const day: string = TextFormatter.padded(date.getDate());
+    const hoursText: string = TextFormatter.padded(date.getHours());
+    const minutesText: string = TextFormatter.padded(date.getMinutes());
+    const secondsText: string = TextFormatter.padded(date.getSeconds());
     const time: string = `${hoursText}:${minutesText}:${secondsText}`;
     return `${year}-${month}-${day}T${time}${sign}${hours}:${minutes}`;
   }

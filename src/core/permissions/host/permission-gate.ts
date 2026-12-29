@@ -1,11 +1,11 @@
 import * as path from 'node:path';
+import type { Gate as BasePermissionGate } from '../gate/gate.js';
 import { ONE } from '../../support/numbers/digits/one.js';
-import type { PermissionAssertInput } from '../assert-input.js';
-import type { PermissionContext } from '../context.js';
-import type { PermissionEntry } from '../entry.js';
-import type { PermissionGate } from '../gate/gate.js';
-import type { PermissionGateServices } from '../gate/services.js';
-import type { PermissionRules } from '../rule/rules.js';
+import type { AssertInput as PermissionAssertInput } from '../assert-input.js';
+import type { Context as PermissionContext } from '../context.js';
+import type { Entry as PermissionEntry } from '../entry.js';
+import type { Services as PermissionGateServices } from '../gate/services.js';
+import type { Rules as PermissionRules } from '../rule/rules.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { ZERO } from '../../support/numbers/digits/zero.js';
 
@@ -20,7 +20,7 @@ interface PermissionCaller {
 }
 
 /** Permission gate that delegates assertions to the OpenCode host. */
-export class HostPermissionGate implements PermissionGate {
+export class PermissionGate implements BasePermissionGate {
   private readonly action: string;
 
   private readonly context: Ro<PermissionContext>;
@@ -95,8 +95,8 @@ export class HostPermissionGate implements PermissionGate {
     const [dir, roots] = entry;
     await this.request(
       'external_directory',
-      [`${HostPermissionGate.slash(dir)}/*`],
-      roots.map((root: string): string => `${HostPermissionGate.slash(root)}/*`),
+      [`${PermissionGate.slash(dir)}/*`],
+      roots.map((root: string): string => `${PermissionGate.slash(root)}/*`),
     );
     await this.assertBoundaries(entries, index + ONE);
   }
@@ -137,7 +137,7 @@ export class HostPermissionGate implements PermissionGate {
 
   private entryResource(entry: Ro<PermissionEntry>): string {
     if (entry.target.outside) {
-      return HostPermissionGate.slash(entry.target.full);
+      return PermissionGate.slash(entry.target.full);
     }
     return entry.resource ?? this.services.sandboxResource(entry.target.full);
   }

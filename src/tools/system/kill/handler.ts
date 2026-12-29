@@ -1,21 +1,21 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { KillInput } from '@/tools/system/kill/input.js';
-import { KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
+import type { Input as KillInput } from '@/tools/system/kill/input.js';
+import { SignalResolver as KillSignalResolver } from '@/tools/system/kill/signal-resolver.js';
 
-import { KillTargetValidator } from '@/tools/system/kill/target-validator.js';
+import { TargetValidator as KillTargetValidator } from '@/tools/system/kill/target-validator.js';
 import { NodeSignalSender } from '@/core/process/node-signal-sender.js';
 import type { ResolvedSignal } from '@/core/process/resolved-signal.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const EMPTY_TEXT = '';
 
 /** Validates targets, authorizes pids, and delivers process signals. */
-export class KillHandler implements ToolHandler<KillInput> {
+export class Handler implements ToolHandler<KillInput> {
   private readonly emptyText: string = EMPTY_TEXT;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();

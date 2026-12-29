@@ -1,5 +1,5 @@
 /** Counts computed for one wc input unit. */
-export interface WcCounts {
+export interface Counts {
   readonly bytes: number;
   readonly chars: number;
   readonly lines: number;

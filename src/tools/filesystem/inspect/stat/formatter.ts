@@ -7,23 +7,23 @@ import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
-import { PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
+import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { StatFormatParser } from './format-parser.js';
+import { FormatParser as StatFormatParser } from './format-parser.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
-import type { StatMountPointResolver } from './mount-point-resolver.js';
+import type { MountPointResolver as StatMountPointResolver } from './mount-point-resolver.js';
 
-import { StatTerseFormatter } from './terse-formatter.js';
-import { StatTokenBuilder } from './token-builder.js';
-import type { StatView } from './view.js';
+import { TerseFormatter as StatTerseFormatter } from './terse-formatter.js';
+import { TokenBuilder as StatTokenBuilder } from './token-builder.js';
+import type { View as StatView } from './view.js';
 
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Formats stat targets using default, terse, or printf-style output. */
-export class StatFormatter {
+export class Formatter {
   private readonly identity: FileIdentityResolver;
 
   private readonly modeCodec: FileModeCodec;

@@ -1,7 +1,7 @@
-import type { CurlChecksumAlgorithm } from './algorithm.js';
+import type { Algorithm as CurlChecksumAlgorithm } from './algorithm.js';
 
 /** Parsed expected checksum for a curl response body. */
-export interface CurlChecksum {
+export interface Checksum {
   readonly algorithm: CurlChecksumAlgorithm;
   readonly digest: string;
 }

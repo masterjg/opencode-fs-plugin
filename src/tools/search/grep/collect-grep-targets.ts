@@ -1,10 +1,10 @@
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { GrepInput } from './input.js';
-import type { GrepTarget } from './target.js';
+import type { Input as GrepInput } from './input.js';
+import type { Target as GrepTarget } from './target.js';
 
 import { NO_VALUE } from '@/core/support/no-value.js';
 import picomatch from 'picomatch';

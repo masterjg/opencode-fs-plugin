@@ -4,20 +4,20 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SIXTY } from '@/core/support/numbers/values/sixty.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TWENTY_FOUR } from '@/core/support/numbers/values/twenty-four.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
-import type { UptimeInput } from './input.js';
-import type { UptimeMetrics } from './metrics.js';
-import type { UptimeReader } from './reader.js';
+import type { Input as UptimeInput } from './input.js';
+import type { Metrics as UptimeMetrics } from './metrics.js';
+import type { Reader as UptimeReader } from './reader.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const SECONDS_PER_HOUR = SIXTY * SIXTY;
 const SECONDS_PER_DAY = SECONDS_PER_HOUR * TWENTY_FOUR;
 
 /** Executes the `uptime` tool against an injectable metrics reader. */
-export class UptimeHandler implements ToolHandler<UptimeInput> {
+export class Handler implements ToolHandler<UptimeInput> {
   private readonly reader: Ro<UptimeReader>;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -42,12 +42,12 @@ export class UptimeHandler implements ToolHandler<UptimeInput> {
     const minutes: number = Math.floor(hourRemainder / SIXTY);
     const parts: string[] = [];
     if (days > ZERO) {
-      parts.push(UptimeHandler.plural(days, 'day'));
+      parts.push(Handler.plural(days, 'day'));
     }
     if (hours > ZERO) {
-      parts.push(UptimeHandler.plural(hours, 'hour'));
+      parts.push(Handler.plural(hours, 'hour'));
     }
-    parts.push(UptimeHandler.plural(minutes, 'minute'));
+    parts.push(Handler.plural(minutes, 'minute'));
     return `up ${parts.join(', ')}`;
   }
 
@@ -57,10 +57,10 @@ export class UptimeHandler implements ToolHandler<UptimeInput> {
     const pretty: boolean = input.pretty ?? false;
     const loadAverage: boolean = input.loadAverage ?? false;
     const base: string = pretty
-      ? UptimeHandler.pretty(metrics.seconds)
+      ? Handler.pretty(metrics.seconds)
       : `${metrics.seconds.toFixed(TWO)} seconds`;
     const load: string = loadAverage
-      ? ` load average: ${UptimeHandler.formattedLoad(metrics.load)}`
+      ? ` load average: ${Handler.formattedLoad(metrics.load)}`
       : '';
     return this.results.text(`${base}${load}\n`, { load: metrics.load, seconds: metrics.seconds });
   }

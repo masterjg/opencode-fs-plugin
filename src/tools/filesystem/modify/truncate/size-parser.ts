@@ -7,7 +7,7 @@ import { ZERO } from '@/core/support/numbers/digits/zero.js';
 const NEGATIVE_ONE: number = -ONE;
 
 /** Parses absolute and relative truncate size strings. */
-export class TruncateSizeParser {
+export class SizeParser {
   private readonly text: Ro<UnicodeTextUtilities>;
 
   public constructor(text: Ro<UnicodeTextUtilities>) {

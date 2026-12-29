@@ -1,9 +1,9 @@
-import type { CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
+import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
 
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { MvInput } from './input.js';
-import type { MvJob } from './job.js';
+import type { Input as MvInput } from './input.js';
+import type { Job as MvJob } from './job.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -16,7 +16,7 @@ import { TreeCopyAssembler } from '@/core/fs/copy/operations/tree-copy-assembler
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Cross-device mv fallback using copy-then-remove with skip guards. */
-export class MvCopyFallback extends RuntimeService {
+export class CopyFallback extends RuntimeService {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly tree: Ro<TreeCopier>;
@@ -66,7 +66,7 @@ export class MvCopyFallback extends RuntimeService {
       signal: ctx.signal,
       update: input.update ?? false,
     });
-    MvCopyFallback.assertTransferred(job, {
+    CopyFallback.assertTransferred(job, {
       copied,
       skipped: skipped.count,
     });

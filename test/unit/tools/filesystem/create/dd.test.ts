@@ -1,15 +1,15 @@
 import { expect, it } from 'vitest';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import { CopyDdData } from '@/tools/filesystem/create/dd/copy/dd-data.js';
+import { DdData as CopyDdData } from '@/tools/filesystem/create/dd/copy/dd-data.js';
 import { ddSupport } from '@support/tools/filesystem/dd-support.js';
 import { DdTool } from '@/tools/filesystem/create/dd-tool.js';
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { ParseDdCount } from '@/tools/filesystem/create/dd/parse-dd-count.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

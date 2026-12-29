@@ -1,5 +1,5 @@
 import type { BigIntStats, Stats } from 'node:fs';
-import type { CopyOptions } from './options.js';
+import type { Options as CopyOptions } from './options.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { LimitedOptionalLstatReader } from './limited-optional-lstat-reader.js';
 import type { NumericStatConverter } from '../../paths/metadata/numeric-stat-converter.js';

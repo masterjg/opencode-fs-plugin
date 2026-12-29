@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { GrepInput } from '@/tools/search/grep/input.js';
+import type { Input as GrepInput } from '@/tools/search/grep/input.js';
 import { grepSupport } from '@support/tools/search/grep-support.js';
 import { GrepTool } from '@/tools/search/grep-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';

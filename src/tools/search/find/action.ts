@@ -1,2 +1,2 @@
 /** Action performed on find matches. */
-export type FindAction = 'delete' | 'print' | 'trash';
+export type Action = 'delete' | 'print' | 'trash';

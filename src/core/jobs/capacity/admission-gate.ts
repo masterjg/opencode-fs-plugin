@@ -1,7 +1,7 @@
 import { NO_VALUE } from '../../support/no-value.js';
 
 /** Serializes background job admission work without overlapping capacity checks. */
-export class JobAdmissionGate {
+export class AdmissionGate {
   private pending: Promise<void> = Promise.resolve();
 
   public async run<T>(task: () => Promise<T>): Promise<T> {

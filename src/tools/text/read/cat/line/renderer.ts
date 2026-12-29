@@ -1,10 +1,10 @@
-import type { CatInput } from '../input.js';
-import type { CatLineFormatter } from './formatter.js';
-import type { CatLineNumberer } from './numberer.js';
+import type { Input as CatInput } from '../input.js';
+import type { Formatter as CatLineFormatter } from './formatter.js';
+import type { Numberer as CatLineNumberer } from './numberer.js';
 
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextLine } from '@/core/text/line/line.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const NEWLINE = '\n';
@@ -15,7 +15,7 @@ interface RenderedLine {
 }
 
 /** Renders cat lines with optional numbering and blank-line squeezing. */
-export class CatLineRenderer {
+export class Renderer {
   private readonly formatter: CatLineFormatter;
 
   private readonly newline: string = NEWLINE;

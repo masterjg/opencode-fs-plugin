@@ -1,5 +1,5 @@
 /** One sandbox violation normalized for command result reporting. */
-export interface CommandViolation {
+export interface Violation {
   readonly deniedBy: string;
   readonly kind: string;
   readonly message: string;

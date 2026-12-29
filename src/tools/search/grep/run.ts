@@ -1,5 +1,5 @@
 /** Mutable search accumulator carried across rows of one buffer. */
-export interface GrepRun {
+export interface Run {
   readonly count: number;
   readonly lastPrinted: number;
   readonly lines: readonly string[];

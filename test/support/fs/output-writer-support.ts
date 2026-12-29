@@ -14,7 +14,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-opener.js';
 import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';

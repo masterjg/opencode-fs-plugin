@@ -1,5 +1,5 @@
 /** Optional configuration for constructing a job manager. */
-export interface JobManagerOptions {
+export interface Options {
   readonly dir?: string;
   readonly limit?: number;
   readonly maxResultBytes?: number;

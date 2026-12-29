@@ -21,7 +21,7 @@ interface ExpandedElement {
 }
 
 /** Expands simple ranges, escapes, and POSIX-like tr character classes. */
-export class TrSetParser {
+export class SetParser {
   private readonly byteCount: number = BYTE_COUNT;
 
   private readonly digitEnd: number = DIGIT_END;

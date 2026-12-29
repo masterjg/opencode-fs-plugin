@@ -1,7 +1,7 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the wc tool. */
-export interface WcInput extends PathsInput {
+export interface Input extends PathsInput {
   readonly bytes?: boolean;
   readonly chars?: boolean;
   readonly lines?: boolean;

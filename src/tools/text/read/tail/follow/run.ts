@@ -1,10 +1,10 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { TailFollowOptions } from './options.js';
-import type { TailRange } from '../range.js';
+import type { Options as TailFollowOptions } from './options.js';
+import type { Range as TailRange } from '../range.js';
 
 /** One follow invocation's deadline, target, options, and signal. */
-export interface TailFollowRun {
+export interface Run {
   readonly deadline: number;
   readonly full: string;
   readonly options: Ro<TailFollowOptions>;

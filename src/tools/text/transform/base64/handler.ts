@@ -1,19 +1,19 @@
-import { Base64Decoder } from './decoder.js';
+import { Decoder as Base64Decoder } from './decoder.js';
 
-import { Base64Encoder } from './encoder.js';
+import { Encoder as Base64Encoder } from './encoder.js';
 
-import type { Base64Input } from './input.js';
-import { Base64LineWrapper } from './line-wrapper.js';
+import type { Input as Base64Input } from './input.js';
+import { LineWrapper as Base64LineWrapper } from './line-wrapper.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_WRAP = 76;
 
 /** Executes base64 calls by encoding or decoding file and stdin input. */
-export class Base64Handler extends TextToolHandler<Base64Input> implements ToolHandler<Base64Input> {
+export class Handler extends TextToolHandler<Base64Input> implements ToolHandler<Base64Input> {
   private readonly decoder: Base64Decoder = new Base64Decoder(new BufferResultFactory());
 
   private readonly encoder: Base64Encoder = new Base64Encoder(

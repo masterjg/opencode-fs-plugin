@@ -1,2 +1,2 @@
 /** One cut selection unit mode. */
-export type CutMode = 'fields' | 'chars' | 'bytes';
+export type Mode = 'fields' | 'chars' | 'bytes';

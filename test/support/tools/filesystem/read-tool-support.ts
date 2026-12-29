@@ -1,11 +1,11 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { SandboxFixture } from '@support/sandbox/fixture.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import type { Fixture as SandboxFixture } from '@support/sandbox/fixture.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 
 interface ReadToolFixture extends SandboxFixture<Runtime> {
   readonly ctx: Ro<RunContext>;

@@ -1,14 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
-import { DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
+import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
 
-import type { DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
-import type { DuInput } from '@/tools/filesystem/inspect/du/input.js';
-import type { DuMeasurement } from '@/tools/filesystem/inspect/du/measurement.js';
+import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
+import type { Input as DuInput } from '@/tools/filesystem/inspect/du/input.js';
+import type { Measurement as DuMeasurement } from '@/tools/filesystem/inspect/du/measurement.js';
 
-import { DuOptionResolver } from '@/tools/filesystem/inspect/du/option-resolver.js';
-import type { DuOptions } from '@/tools/filesystem/inspect/du/options.js';
-import { DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
+import { OptionResolver as DuOptionResolver } from '@/tools/filesystem/inspect/du/option-resolver.js';
+import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
+import { Walker as DuWalker } from '@/tools/filesystem/inspect/du/walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
@@ -21,14 +21,14 @@ import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-reso
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { RootDuMeasurer } from '@/tools/filesystem/inspect/du/root-du-measurer.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_PATH = '.';
 
 /** Executes du requests by measuring roots and formatting usage rows. */
-export class DuHandler implements ToolHandler<DuInput> {
+export class Handler implements ToolHandler<DuInput> {
   private readonly formats: DfSizeFormatter = new DfSizeFormatter();
 
   private readonly optionResolver: DuOptionResolver = new DuOptionResolver();
@@ -74,8 +74,8 @@ export class DuHandler implements ToolHandler<DuInput> {
     const options: DuOptions = this.optionResolver.resolve(input);
     const resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver(options.follow);
     const targets: InputTarget[] = await resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
-    const measurer: RootDuMeasurer = DuHandler.measurer(ctx);
-    const measurements: DuMeasurement[] = await DuHandler.measureTargets(
+    const measurer: RootDuMeasurer = Handler.measurer(ctx);
+    const measurements: DuMeasurement[] = await Handler.measureTargets(
       ctx,
       targets,
       options,

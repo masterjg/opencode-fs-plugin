@@ -1,8 +1,8 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import type { HeadInput } from './input.js';
-import { HeadRangeSelector } from './range-selector.js';
+import type { Input as HeadInput } from './input.js';
+import { RangeSelector as HeadRangeSelector } from './range-selector.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
@@ -10,13 +10,13 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes head calls over resolved files or stdin. */
-export class HeadHandler extends TextToolHandler<HeadInput> implements ToolHandler<HeadInput> {
+export class Handler extends TextToolHandler<HeadInput> implements ToolHandler<HeadInput> {
   private readonly resolver: ReadTargetResolver = this.inputs.resolver;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -60,7 +60,7 @@ export class HeadHandler extends TextToolHandler<HeadInput> implements ToolHandl
       const stream: Ro<AsyncIterable<Buffer>> = this.stream.inputStream([], io.stdin);
       return [await this.selector.select(stream, input)];
     }
-    const header: boolean = HeadHandler.needsHeader(targets.length, input);
+    const header: boolean = Handler.needsHeader(targets.length, input);
     const select = async (stream: Ro<AsyncIterable<Buffer>>): Promise<Buffer> => await this.selector.select(
       stream,
       input,

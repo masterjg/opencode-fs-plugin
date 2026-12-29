@@ -1,11 +1,11 @@
 
-import type { Base64LineWrapper } from './line-wrapper.js';
+import type { LineWrapper as Base64LineWrapper } from './line-wrapper.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Encodes base64 input data and reports byte metadata. */
-export class Base64Encoder {
+export class Encoder {
   private readonly results: BufferResultFactory;
 
   private readonly wrapper: Base64LineWrapper;

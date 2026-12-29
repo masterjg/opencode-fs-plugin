@@ -5,7 +5,7 @@ import { SignalCatalog } from '@/core/process/signal-catalog.js';
 const DEFAULT_SIGNAL = 'TERM';
 
 /** Resolves kill signal names using an injected signal catalog. */
-export class KillSignalResolver {
+export class SignalResolver {
   private readonly lookup: SignalCatalog;
 
   public constructor(lookup: SignalCatalog = new SignalCatalog()) {

@@ -29,7 +29,7 @@ const SIZE_UNITS: ReadonlyMap<string, number> = new Map<string, number>([
 ]);
 
 /** Parses and evaluates GNU `-size` expressions against entry sizes. */
-export class MatchFindSize {
+export class FindSize {
   private readonly matcher: SignedNumberMatcher = new SignedNumberMatcher();
 
   private readonly regexGroups: NamedRegexGroups;

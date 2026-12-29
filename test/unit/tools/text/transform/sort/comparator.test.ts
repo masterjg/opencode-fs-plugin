@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { SortComparator } from '@/tools/text/transform/sort/comparator.js';
+import { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';

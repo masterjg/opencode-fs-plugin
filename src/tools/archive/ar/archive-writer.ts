@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 
-import type { ArchiveMember } from '@/core/archive/members/member.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 
-import type { ArInput } from './input.js';
+import type { Input as ArInput } from './input.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
@@ -14,12 +14,12 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
+import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 import { ShortNameArHeaderFormatter } from './short-name-ar-header-formatter.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 import type { Stats } from 'node:fs';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
@@ -28,7 +28,7 @@ const MAGIC = '!<arch>\n';
 const PADDING_BYTE = '\n';
 
 /** Creates Unix ar archives with GNU short names, modes, and mtimes. */
-export class ArArchiveWriter {
+export class ArchiveWriter {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();

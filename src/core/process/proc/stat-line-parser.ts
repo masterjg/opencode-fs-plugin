@@ -14,7 +14,7 @@ const START_TIME_INDEX = 19;
 const THREADS_INDEX = 17;
 
 /** Parses one /proc/[pid]/stat row and optional command line. */
-export class ProcStatLineParser {
+export class StatLineParser {
   private readonly pageSize: number = PAGE_SIZE;
 
   private readonly zero: number = ZERO;

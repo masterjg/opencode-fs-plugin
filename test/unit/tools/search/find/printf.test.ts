@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
-import { findPrintfSupport } from '@support/tools/search/printf-support.js';
-import { MatchFindType } from '@/tools/search/find/match/find-type.js';
+import { printfSupport as findPrintfSupport } from '@support/tools/search/printf-support.js';
+import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
 
 it('formats path directives, escapes, unknown directives, and time fields', async (): Promise<void> => {
   await findPrintfSupport.withAlpha(async ({

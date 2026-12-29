@@ -3,23 +3,23 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
-import type { PipeStageInput } from '@/tools/system/pipe/stage/input.js';
+import type { Input as PipeStageInput } from '@/tools/system/pipe/stage/input.js';
 
-import type { PipeStageOutcome } from '@/tools/system/pipe/stage/outcome.js';
-import type { PipeStageSummary } from '@/tools/system/pipe/stage/summary.js';
+import type { Outcome as PipeStageOutcome } from '@/tools/system/pipe/stage/outcome.js';
+import type { Summary as PipeStageSummary } from '@/tools/system/pipe/stage/summary.js';
 
-import { PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
-import type { PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
+import { ToolResolver as PipeStageToolResolver } from '@/tools/system/pipe/stage/tool-resolver.js';
+import type { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SchemaParser } from '@/core/contracts/schema-parser.js';
 
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes one pipe stage by parsing its arguments and running the tool. */
-export class PipeStageExecutor {
+export class Executor {
   private readonly aborts: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly catalog: PipeToolRegistry;
@@ -58,7 +58,7 @@ export class PipeStageExecutor {
     const io = typeof data === 'undefined'
       ? { piped: true }
       : { piped: true, stdin: this.reader.singleChunk(data) };
-    const stageContext: Ro<RunContext> = PipeStageExecutor.stageContext(ctx, tool);
+    const stageContext: Ro<RunContext> = Executor.stageContext(ctx, tool);
     const result: ToolResult = await tool.run(
       stageContext,
       parsed,

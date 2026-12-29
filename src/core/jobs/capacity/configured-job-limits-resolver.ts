@@ -1,8 +1,8 @@
 import { EIGHT } from '../../support/numbers/digits/eight.js';
 import { FOUR } from '../../support/numbers/digits/four.js';
-import type { JobLimits } from './limits.js';
+import type { Limits as JobLimits } from './limits.js';
 
-import type { JobManagerOptions } from '../manager/options.js';
+import type { Options as JobManagerOptions } from '../manager/options.js';
 import { KIBIBYTE } from '../../support/numbers/values/kibibyte.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import { SIXTEEN } from '../../support/numbers/values/sixteen.js';

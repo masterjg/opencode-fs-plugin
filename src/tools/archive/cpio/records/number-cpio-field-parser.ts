@@ -1,5 +1,5 @@
 
-import type { CpioRadix } from './radix.js';
+import type { Radix as CpioRadix } from './radix.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
 

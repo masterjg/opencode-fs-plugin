@@ -1,17 +1,17 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { ReadlinkInput } from './input.js';
-import type { ReadlinkMode } from './mode.js';
-import { ReadlinkResolver } from './resolver.js';
+import type { Input as ReadlinkInput } from './input.js';
+import type { Mode as ReadlinkMode } from './mode.js';
+import { Resolver as ReadlinkResolver } from './resolver.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_MODE: ReadlinkMode = 'raw';
 
 /** Handler implementing the `readlink` tool. */
-export class ReadlinkHandler implements ToolHandler<ReadlinkInput> {
+export class Handler implements ToolHandler<ReadlinkInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   public async execute(ctx: Ro<RunContext>, input: Ro<ReadlinkInput>): Promise<ToolResult> {

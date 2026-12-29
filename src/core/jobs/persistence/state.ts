@@ -1,2 +1,2 @@
 /** Lifecycle state of a background job. */
-export type JobState = 'cancelled' | 'completed' | 'failed' | 'running';
+export type State = 'cancelled' | 'completed' | 'failed' | 'running';

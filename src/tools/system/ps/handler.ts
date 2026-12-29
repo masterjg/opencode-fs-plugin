@@ -4,18 +4,18 @@ import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-import { ProcProcessLister } from '@/core/process/proc/process-lister.js';
-import { ProcProcessReader } from '@/core/process/proc/process-reader.js';
-import { ProcStatLineParser } from '@/core/process/proc/stat-line-parser.js';
-import { PsEntrySorter } from '@/tools/system/ps/entry-sorter.js';
-import type { PsInput } from '@/tools/system/ps/input.js';
-import type { PsRow } from '@/tools/system/ps/row.js';
-import { PsRowFormatter } from '@/tools/system/ps/row-formatter.js';
+import { ProcessLister as ProcProcessLister } from '@/core/process/proc/process-lister.js';
+import { ProcessReader as ProcProcessReader } from '@/core/process/proc/process-reader.js';
+import { StatLineParser as ProcStatLineParser } from '@/core/process/proc/stat-line-parser.js';
+import { EntrySorter as PsEntrySorter } from '@/tools/system/ps/entry-sorter.js';
+import type { Input as PsInput } from '@/tools/system/ps/input.js';
+import type { Row as PsRow } from '@/tools/system/ps/row.js';
+import { RowFormatter as PsRowFormatter } from '@/tools/system/ps/row-formatter.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
@@ -30,7 +30,7 @@ interface PsFilters {
 }
 
 /** Executes ps filters, sorting, owner lookup, and result formatting. */
-export class PsHandler implements ToolHandler<PsInput> {
+export class Handler implements ToolHandler<PsInput> {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly formatter: PsRowFormatter = new PsRowFormatter();
@@ -64,7 +64,7 @@ export class PsHandler implements ToolHandler<PsInput> {
       .filter((row: ProcessInfo): boolean => typeof filters.uid === 'undefined' || row.uid === filters.uid)
       .filter((row: ProcessInfo): boolean => typeof filters.regex === 'undefined' || filters.regex.test(row.command));
     const sorted: ProcessInfo[] = this.sorter.sort(selected, input.sortBy ?? SORT_DEFAULT);
-    const limited: ProcessInfo[] = PsHandler.limitRows(sorted, input.limit);
+    const limited: ProcessInfo[] = Handler.limitRows(sorted, input.limit);
     const withUsers: PsRow[] = await ctx.tasks.map({
       items: limited,
       mapper: async (row: Ro<ProcessInfo>): Promise<PsRow> => ({
@@ -93,7 +93,7 @@ export class PsHandler implements ToolHandler<PsInput> {
       )}\n`, { processes: rows.length });
     }
     const lines: string[] = this.formatter.format(rows, input.noHeader ?? false);
-    const text: string = PsHandler.joinLines(lines);
+    const text: string = Handler.joinLines(lines);
     return this.results.text(text, { processes: rows.length });
   }
 

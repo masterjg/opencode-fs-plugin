@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
-import { archiveToolSupport } from '@support/tools/archive/tool-support.js';
+import { fixtureSupport as archiveFixtureSupport } from '@support/tools/archive/fixture-support.js';
+import { toolSupport as archiveToolSupport } from '@support/tools/archive/tool-support.js';
 import { CpioTool } from '@/tools/archive/cpio-tool.js';
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';

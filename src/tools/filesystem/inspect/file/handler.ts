@@ -1,18 +1,18 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { DetectFileType } from './detect-file-type.js';
-import type { FileInput } from './input.js';
-import { FileTypeLineRenderer } from './type-line-renderer.js';
+import type { Input as FileInput } from './input.js';
+import { TypeLineRenderer as FileTypeLineRenderer } from './type-line-renderer.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Handler implementing the `file` tool. */
-export class FileHandler implements ToolHandler<FileInput> {
+export class Handler implements ToolHandler<FileInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private static async lines(ctx: Ro<RunContext>, input: Ro<FileInput>): Promise<string[]> {
@@ -31,7 +31,7 @@ export class FileHandler implements ToolHandler<FileInput> {
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<FileInput>): Promise<ToolResult> {
-    const lines: string[] = await FileHandler.lines(ctx, input);
+    const lines: string[] = await Handler.lines(ctx, input);
     return this.results.text(`${lines.join('\n')}\n`, { files: lines.length });
   }
 }

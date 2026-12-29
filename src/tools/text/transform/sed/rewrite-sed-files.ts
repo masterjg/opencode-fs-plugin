@@ -12,8 +12,8 @@ import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { SedRewriteRequest } from './rewrite-request.js';
-import type { SedSubstitution } from './substitution.js';
+import type { RewriteRequest as SedRewriteRequest } from './rewrite-request.js';
+import type { Substitution as SedSubstitution } from './substitution.js';
 import { SIX } from '@/core/support/numbers/digits/six.js';
 
 const TEMP_PREFIX = '.opencode-sed-';

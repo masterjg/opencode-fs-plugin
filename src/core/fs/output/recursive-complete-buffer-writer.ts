@@ -1,4 +1,4 @@
-import type { AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
+import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
 import type { Buf } from '../../support/readonly/buf.js';
 import type { ChunkWriter } from './chunk-writer.js';
 import type { FileHandle } from 'node:fs/promises';

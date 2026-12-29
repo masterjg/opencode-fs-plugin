@@ -1,5 +1,5 @@
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
-import type { LsOptions } from './options.js';
+import type { Options as LsOptions } from './options.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Stats } from 'node:fs';
@@ -16,7 +16,7 @@ interface OwnerFormatterServices {
 }
 
 /** Formats ls owner, group, and block-size columns. */
-export class LsOwnerFormatter {
+export class OwnerFormatter {
   private readonly services: OwnerFormatterServices;
 
   /** Creates an owner formatter from identity and text services. */
@@ -25,7 +25,7 @@ export class LsOwnerFormatter {
     numbers: NumericStatConverter,
     text: Ro<UnicodeTextUtilities>,
   ) {
-    this.services = LsOwnerFormatter.composeServices(
+    this.services = OwnerFormatter.composeServices(
       identity,
       numbers,
       text,
@@ -81,17 +81,17 @@ export class LsOwnerFormatter {
   /** Resolves owner and group columns for one entry. */
   public async columns(stats: Ro<OwnerStats>, options: Ro<LsOptions>): Promise<string[]> {
     const numeric: boolean = options.numericIds ?? false;
-    const owner: string = await LsOwnerFormatter.identityName(
+    const owner: string = await OwnerFormatter.identityName(
       this.services.numbers.toNumber(stats.uid),
       numeric,
       async (value: number): Promise<string> => await this.services.identity.lookupUser(value),
     );
-    const group: string = await LsOwnerFormatter.identityName(
+    const group: string = await OwnerFormatter.identityName(
       this.services.numbers.toNumber(stats.gid),
       numeric,
       async (value: number): Promise<string> => await this.services.identity.lookupGroup(value),
     );
-    return LsOwnerFormatter.identityColumns(
+    return OwnerFormatter.identityColumns(
       options,
       owner,
       group,

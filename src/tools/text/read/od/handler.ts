@@ -5,15 +5,15 @@ import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js
 
 import { FormatOdDump } from './format-od-dump.js';
 
-import type { OdInput } from './input.js';
+import type { Input as OdInput } from './input.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes od requests by reading bytes and formatting dump lines. */
-export class OdHandler extends TextToolHandler<OdInput> implements ToolHandler<OdInput> {
+export class Handler extends TextToolHandler<OdInput> implements ToolHandler<OdInput> {
   private readonly dumper: FormatOdDump = new FormatOdDump();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();

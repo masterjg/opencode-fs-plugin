@@ -1,16 +1,16 @@
+import type { Handler as BaseToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
 import type { CollectedTextInput } from './collected-text-input.js';
 import { CollectingTextLineMapper } from './collecting-text-line-mapper.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { LineTextInput } from './line/text-input.js';
+import type { TextInput as LineTextInput } from './line/text-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TextInputEnvironment } from './input/environment.js';
-import type { TextLine } from './line/line.js';
+import { Environment as TextInputEnvironment } from './input/environment.js';
 
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Line as TextLine } from './line/line.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface TextToolRequest {
@@ -19,7 +19,7 @@ interface TextToolRequest {
 }
 
 /** Shared sandbox readers and line mapper for text tool handlers. */
-export abstract class TextToolHandler<I> implements ToolHandler<I> {
+export abstract class ToolHandler<I> implements BaseToolHandler<I> {
   protected readonly inputs: TextInputEnvironment = new TextInputEnvironment();
 
   protected readonly mapper: CollectingTextLineMapper = new CollectingTextLineMapper();
@@ -80,7 +80,7 @@ export abstract class TextToolHandler<I> implements ToolHandler<I> {
       },
       signal: ctx.signal,
     });
-    return TextToolHandler.joinTargetGroups(groups, header);
+    return ToolHandler.joinTargetGroups(groups, header);
   }
 
   /** Opens line-oriented text input from files or stdin. */

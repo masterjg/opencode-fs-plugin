@@ -3,13 +3,13 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 
-import type { GzipTransformInput } from './transform-input.js';
+import type { TransformInput as GzipTransformInput } from './transform-input.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
-import type { TransformMode } from '@/core/archive/gzip/transform/mode.js';
-import type { TransformTask } from './transform/task.js';
+import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
+import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
+import type { Task as TransformTask } from './transform/task.js';
 
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

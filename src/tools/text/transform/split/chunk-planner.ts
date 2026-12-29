@@ -5,7 +5,7 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { SplitOptions } from './options.js';
+import type { Options as SplitOptions } from './options.js';
 
 import { TEN } from '@/core/support/numbers/values/ten.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
@@ -15,7 +15,7 @@ const ASCII_LOWER_A = 97;
 const NEWLINE = '\n';
 
 /** Splits buffers into byte or line chunks and derives output names. */
-export class SplitChunkPlanner {
+export class ChunkPlanner {
   private readonly alphabetLength: number = ALPHABET_LENGTH;
 
   private readonly asciiLowerA: number = ASCII_LOWER_A;

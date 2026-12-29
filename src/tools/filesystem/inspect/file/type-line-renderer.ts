@@ -1,7 +1,7 @@
 import type { FileType } from '@/core/fs/file-type.js';
 
 /** Renders one `file` tool output line for a detected file type. */
-export class FileTypeLineRenderer {
+export class TypeLineRenderer {
   private readonly mime: boolean;
 
   public constructor(mime: boolean) {

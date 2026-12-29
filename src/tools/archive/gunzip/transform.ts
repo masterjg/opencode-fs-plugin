@@ -2,11 +2,11 @@ import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
 import { NodeGzipDecompressor } from '@/core/archive/gzip/node-gzip-decompressor.js';
-import type { TransformMode } from '@/core/archive/gzip/transform/mode.js';
+import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Gunzip transform mode stripping a suffix and decompressing gzip data. */
-export class GunzipTransform implements TransformMode {
+export class Transform implements TransformMode {
   private readonly decompressor: NodeGzipDecompressor;
 
   private readonly suffix: string;

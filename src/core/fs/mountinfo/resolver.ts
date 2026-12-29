@@ -1,5 +1,5 @@
 import type { MountInfo } from './mount-info.js';
-import { MountInfoLineParser } from './line-parser.js';
+import { LineParser as MountInfoLineParser } from './line-parser.js';
 import { ProcMountInfoReader } from './proc-mount-info-reader.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -11,7 +11,7 @@ const ROOT = '/';
 const SPACE = ' ';
 
 /** Resolves the best matching mountinfo entry for absolute paths. */
-export class MountInfoResolver {
+export class Resolver {
   private readonly cache: WeakMap<Ro<Runtime>, Promise<readonly MountInfo[]>> = new WeakMap<
     Ro<Runtime>,
     Promise<readonly MountInfo[]>
@@ -34,7 +34,7 @@ export class MountInfoResolver {
     const mounts: readonly MountInfo[] = await this.load(runtime);
     let best: MountInfo | undefined;
     for (const mount of mounts) {
-      if (MountInfoResolver.matches(full, mount.target)
+      if (Resolver.matches(full, mount.target)
         && (typeof best === 'undefined' || mount.target.length > best.target.length)) {
         best = mount;
       }

@@ -5,17 +5,17 @@ import { SIX } from '@/core/support/numbers/digits/six.js';
 
 import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import { ZipArchiveCompleter } from './archive-completer.js';
-import type { ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import { ArchiveCompleter as ZipArchiveCompleter } from './archive-completer.js';
+import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
 
 import { ZipFile } from 'yazl';
-import { ZipMemberAppender } from './member-appender.js';
+import { MemberAppender as ZipMemberAppender } from './member-appender.js';
 
-import type { ZipWriter } from './writer.js';
+import type { Writer as ZipWriter } from './writer.js';
 
 /** Creates ZIP archives from collected filesystem members with permission checks. */
-export class ZipPathArchiveCreator {
+export class PathArchiveCreator {
   private readonly appender: ZipMemberAppender = new ZipMemberAppender();
 
   private readonly completer: ZipArchiveCompleter = new ZipArchiveCompleter();

@@ -3,11 +3,11 @@ import { NodeUnameReader } from './node-uname-reader.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { UnameInfo } from './info.js';
-import type { UnameInput } from './input.js';
-import type { UnameReader } from './reader.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Info as UnameInfo } from './info.js';
+import type { Input as UnameInput } from './input.js';
+import type { Reader as UnameReader } from './reader.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 type UnameColumn = readonly [keyof UnameInput, string];
@@ -21,7 +21,7 @@ const COLUMN_FLAGS: readonly (keyof UnameInput)[] = [
 ];
 
 /** Executes the `uname` tool against an injectable OS info reader. */
-export class UnameHandler implements ToolHandler<UnameInput> {
+export class Handler implements ToolHandler<UnameInput> {
   private readonly reader: Ro<UnameReader>;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -45,8 +45,8 @@ export class UnameHandler implements ToolHandler<UnameInput> {
   }
 
   private static values(info: Ro<UnameInfo>, input: Ro<UnameInput>): string[] {
-    const all: boolean = UnameHandler.allFalse(input);
-    return UnameHandler.columns(info)
+    const all: boolean = Handler.allFalse(input);
+    return Handler.columns(info)
       .filter((entry: Ro<UnameColumn>): boolean => all || (input[entry[ZERO]] ?? false))
       .map((entry: Ro<UnameColumn>): string => entry[ONE]);
   }
@@ -54,6 +54,6 @@ export class UnameHandler implements ToolHandler<UnameInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<UnameInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const info: UnameInfo = this.reader.read();
-    return this.results.text(`${UnameHandler.values(info, input).join(' ')}\n`, {});
+    return this.results.text(`${Handler.values(info, input).join(' ')}\n`, {});
   }
 }

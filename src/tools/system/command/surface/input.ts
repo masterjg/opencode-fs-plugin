@@ -1,6 +1,6 @@
 
 /** Input for the `command` tool. */
-export interface CommandInput {
+export interface Input {
   readonly args?: readonly string[];
   readonly command: string;
   readonly cwd?: string;

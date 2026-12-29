@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { DiffTool } from '@/tools/text/compare/diff-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('compares recursive directories with excludes and patches', async (): Promise<void> => {

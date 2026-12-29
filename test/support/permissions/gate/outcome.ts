@@ -1,7 +1,7 @@
-import type { PermissionAssertInput } from '@/core/permissions/assert-input.js';
+import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
 
 /** Summarized permission request output for gate scenario assertions. */
-export interface GateOutcome {
+export interface Outcome {
   readonly expected: readonly {
     readonly action: string;
     readonly resources: readonly string[];

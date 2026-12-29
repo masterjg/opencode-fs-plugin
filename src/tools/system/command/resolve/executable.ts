@@ -8,7 +8,7 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Resolves an executable name through command paths and the runtime PATH. */
-export class ResolveExecutable extends RuntimeService {
+export class Executable extends RuntimeService {
   private readonly probe: ProbeExecutable;
 
   public constructor(runtime: Ro<Runtime>, probe: ProbeExecutable) {

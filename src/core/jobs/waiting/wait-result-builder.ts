@@ -1,10 +1,10 @@
-import type { JobRecord } from '../persistence/record.js';
-import type { JobRecordSnapshotter } from '../persistence/record-snapshotter.js';
-import type { JobWait } from './wait.js';
+import type { JobRecord } from '../persistence/job-record.js';
+import type { RecordSnapshotter as JobRecordSnapshotter } from '../persistence/record-snapshotter.js';
+import type { Wait as JobWait } from './wait.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
 /** Builds job wait outcomes with optional results and snapshots. */
-export class JobWaitResultBuilder {
+export class WaitResultBuilder {
   private readonly snapshotter: JobRecordSnapshotter;
 
   public constructor(snapshotter: JobRecordSnapshotter) {

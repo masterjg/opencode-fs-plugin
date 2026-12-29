@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest';
-import type { AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
-import type { CagedInput } from '@/tools/system/command/caged/input.js';
-import type { CagedPlan } from '@/tools/system/command/caged/plan.js';
-import type { CagedRunner } from '@/tools/system/command/caged/runner.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Plan as CagedPlan } from '@/tools/system/command/caged/plan.js';
+import type { Runner as CagedRunner } from '@/tools/system/command/caged/runner.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
-import type { NetworkDecider } from '@/tools/system/command/network/decider.js';
-import type { NetworkDeciderFactory } from '@/tools/system/command/network/decider-factory.js';
-import { ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
+import type { Decider as NetworkDecider } from '@/tools/system/command/network/decider.js';
+import type { DeciderFactory as NetworkDeciderFactory } from '@/tools/system/command/network/decider-factory.js';
+import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { RunAttempt } from '@/tools/system/command/run/attempt.js';
+import { Attempt as RunAttempt } from '@/tools/system/command/run/attempt.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const base: CagedInput = commandFixtures.cagedInput();

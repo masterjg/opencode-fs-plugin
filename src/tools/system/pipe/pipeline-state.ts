@@ -1,4 +1,4 @@
-import type { PipeStageSummary } from '@/tools/system/pipe/stage/summary.js';
+import type { Summary as PipeStageSummary } from '@/tools/system/pipe/stage/summary.js';
 
 /** Running pipeline data and completed stage summaries. */
 export interface PipelineState {

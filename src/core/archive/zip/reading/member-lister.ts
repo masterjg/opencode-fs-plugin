@@ -3,11 +3,11 @@ import type * as yauzl from 'yauzl';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
 /** Lists ZIP archive member names with abort checks. */
-export class ZipMemberLister {
+export class MemberLister {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();

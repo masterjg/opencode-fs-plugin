@@ -1,8 +1,8 @@
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
-import type { MvCopyFallback } from './copy-fallback.js';
-import type { MvInput } from './input.js';
-import type { MvJob } from './job.js';
+import type { CopyFallback as MvCopyFallback } from './copy-fallback.js';
+import type { Input as MvInput } from './input.js';
+import type { Job as MvJob } from './job.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -12,7 +12,7 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed mv path mover with no-clobber/update checks and fallback. */
-export class MvPathMover extends RuntimeService {
+export class PathMover extends RuntimeService {
   private readonly ensureParent: RuntimeParentDirectoryEnsurer;
 
   private readonly errors: Ro<ErrorNormalizer>;

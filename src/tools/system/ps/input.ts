@@ -1,6 +1,6 @@
 
 /** Validated input for the ps tool. */
-export interface PsInput {
+export interface Input {
   readonly command?: string;
   readonly format?: 'json' | 'table';
   readonly limit?: number;

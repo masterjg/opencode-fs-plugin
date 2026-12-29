@@ -1,30 +1,32 @@
 import * as path from 'node:path';
-import { BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
-import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/flag-schema-decorator.js';
+import { FlagDetector as BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
+import {
+  FlagSchemaDecorator as BackgroundFlagSchemaDecorator,
+} from '@/core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { InvokerFixture } from './invoker-fixture.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
-import type { JobManager } from '@/core/jobs/manager/manager.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { PermissionGateFactory } from '@/core/permissions/gate/factory.js';
+import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/factory.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingInvocationLog } from '@support/execution/recording-invocation-log.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { RuntimeJobManagerFactory } from '@/core/jobs/runtime/job-manager-factory.js';
+import { JobManagerFactory as RuntimeJobManagerFactory } from '@/core/jobs/runtime/job-manager-factory.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SpecToolInvoker } from '@/core/execution/spec-tool-invoker.js';
-import type { ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import type { ToolSpec } from '@/core/contracts/tool/spec.js';
+import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 

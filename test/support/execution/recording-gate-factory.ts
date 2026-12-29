@@ -1,5 +1,5 @@
-import type { PermissionContext } from '@/core/permissions/context.js';
-import type { PermissionGateFactory } from '@/core/permissions/gate/factory.js';
+import type { Context as PermissionContext } from '@/core/permissions/context.js';
+import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/factory.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 

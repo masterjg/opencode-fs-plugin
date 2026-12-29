@@ -1,18 +1,18 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { DateInput } from './input.js';
-import { DateInputParser } from './input-parser.js';
-import type { DateOptions } from './options.js';
-import { DateTextFormatter } from './text-formatter.js';
+import type { Input as DateInput } from './input.js';
+import { InputParser as DateInputParser } from './input-parser.js';
+import type { Options as DateOptions } from './options.js';
+import { TextFormatter as DateTextFormatter } from './text-formatter.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_FORMAT = 'iso';
 
 /** Executes the `date` tool using the runtime clock and formatter. */
-export class DateHandler implements ToolHandler<DateInput> {
+export class Handler implements ToolHandler<DateInput> {
   private readonly formatter: DateTextFormatter;
 
   private readonly parser: DateInputParser;

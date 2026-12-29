@@ -1,5 +1,5 @@
 import { createReadStream } from 'node:fs';
-import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';

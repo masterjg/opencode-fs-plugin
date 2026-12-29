@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { CagedChild } from '@/tools/system/command/caged/child.js';
+import type { Child as CagedChild } from '@/tools/system/command/caged/child.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';

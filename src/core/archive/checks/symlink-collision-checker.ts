@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import type { ArchiveEntryKind } from '../shared/entry-kind.js';
-import type { ArchivePlan } from '../extraction/plan.js';
+import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
+import type { Plan as ArchivePlan } from '../extraction/plan.js';
 
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

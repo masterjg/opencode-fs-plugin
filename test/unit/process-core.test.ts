@@ -3,11 +3,11 @@ import { EtcPasswdUserDirectory } from '@/core/process/etc-passwd-user-directory
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { processValues } from '@support/tools/system/process/values.js';
-import { procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
-import { ProcProcessLister } from '@/core/process/proc/process-lister.js';
-import { ProcProcessReader } from '@/core/process/proc/process-reader.js';
-import { ProcStatLineParser } from '@/core/process/proc/stat-line-parser.js';
+import { values as processValues } from '@support/tools/system/process/values.js';
+import { fixtureSupport as procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
+import { ProcessLister as ProcProcessLister } from '@/core/process/proc/process-lister.js';
+import { ProcessReader as ProcProcessReader } from '@/core/process/proc/process-reader.js';
+import { StatLineParser as ProcStatLineParser } from '@/core/process/proc/stat-line-parser.js';
 import { SignalCatalog } from '@/core/process/signal-catalog.js';
 import { starterRow } from '@support/tools/system/process/starter-row.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';

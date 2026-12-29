@@ -1,7 +1,7 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the tail tool. */
-export interface TailInput extends PathsInput {
+export interface Input extends PathsInput {
   readonly bytes?: number;
   readonly follow?: boolean;
   readonly fromStart?: boolean;

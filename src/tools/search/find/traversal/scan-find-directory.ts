@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 
 import type { CheckFindEntry } from './check-find-entry.js';
-import type { FindEntry } from '../entry.js';
-import type { FindInput } from '../input.js';
-import type { FindOptions } from '../options.js';
+import type { Entry as FindEntry } from '../entry.js';
+import type { Input as FindInput } from '../input.js';
+import type { Options as FindOptions } from '../options.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

@@ -1,7 +1,9 @@
 import { expect, it } from 'vitest';
 import type { AnyTool } from '@/core/contracts/any-tool.js';
-import { BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
-import { BackgroundFlagSchemaDecorator } from '@/core/execution/background/flag-schema-decorator.js';
+import { FlagDetector as BackgroundFlagDetector } from '@/core/execution/background/flag-detector.js';
+import {
+  FlagSchemaDecorator as BackgroundFlagSchemaDecorator,
+} from '@/core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { CatalogToolBatchRegistrar } from '@/plugin/catalog-tool-batch-registrar.js';
 import type { Disposable } from '@/core/contracts/disposable.js';
@@ -13,12 +15,12 @@ import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mappe
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
-import { RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
+import { ToolEditor as RecordingToolEditor } from '@support/plugin/recording/tool-editor.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { schema } from '@support/schema.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
-import type { ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
+import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';

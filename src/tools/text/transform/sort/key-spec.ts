@@ -1,5 +1,5 @@
 /** Parsed sort key range and modifiers. */
-export interface SortKeySpec {
+export interface KeySpec {
   readonly endChar?: number;
   readonly endField?: number;
   readonly modifiers: ReadonlySet<string>;

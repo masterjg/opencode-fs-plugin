@@ -1,5 +1,5 @@
-import { ERROR_CODE_PROPERTY } from './code-property.js';
-import type { ErrorNormalizer } from './normalizer.js';
+import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from './code-property.js';
+import type { Normalizer as ErrorNormalizer } from './normalizer.js';
 import { FsError } from './fs-error.js';
 import type { FsErrorCode } from './fs-error-code.js';
 import { NO_VALUE } from '../no-value.js';

@@ -1,5 +1,5 @@
-import type { PermissionContext } from '@/core/permissions/context.js';
-import type { PermissionRules } from '@/core/permissions/rule/rules.js';
+import type { Context as PermissionContext } from '@/core/permissions/context.js';
+import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 
 const CONTEXT: PermissionContext = {
   agent: 'a',
@@ -16,7 +16,7 @@ const EXPECTED_RULES: PermissionRules = [
 ];
 
 /** Shared permission gate caller identity and expected rules. */
-export const permissionGateDefaults = {
+export const defaults = {
   context: CONTEXT,
   expectedRules: EXPECTED_RULES,
 };

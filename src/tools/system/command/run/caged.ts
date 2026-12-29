@@ -1,17 +1,17 @@
-import type { AbortWatch } from '../../../../core/runtime/abort/watch.js';
-import type { BuildChildEnv } from '../build/child-env.js';
-import type { CagedCage } from '../caged/cage.js';
-import type { CagedChild } from '../caged/child.js';
-import type { CagedInput } from '../caged/input.js';
-import type { CagedPlan } from '../caged/plan.js';
-import type { CagedRunner } from '../caged/runner.js';
-import type { CageFactory } from '../cage/factory.js';
+import type { Watch as AbortWatch } from '../../../../core/runtime/abort/watch.js';
+import type { ChildEnv as BuildChildEnv } from '../build/child-env.js';
+import type { Cage as CagedCage } from '../caged/cage.js';
+import type { Child as CagedChild } from '../caged/child.js';
+import type { Input as CagedInput } from '../caged/input.js';
+import type { Plan as CagedPlan } from '../caged/plan.js';
+import type { Runner as CagedRunner } from '../caged/runner.js';
+import type { Factory as CageFactory } from '../cage/factory.js';
 import type { CreateAbortWatch } from '../guards/create-abort-watch.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import type { ExecOutcome } from '../execution/exec-outcome.js';
 import type { FilterViolations } from '../guards/filter-violations.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import type { NetworkMode } from '../network/mode.js';
+import type { Mode as NetworkMode } from '../network/mode.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -22,7 +22,7 @@ const ABORTED_EXIT_CODE: number = 130;
 const TIMEOUT_EXIT_CODE: number = 124;
 
 /** Spawns, watches, and collects one caged child process. */
-export class RunCaged implements CagedRunner {
+export class Caged implements CagedRunner {
   private readonly cages: Ro<CageFactory>;
 
   private readonly env: Ro<BuildChildEnv>;
@@ -82,7 +82,7 @@ export class RunCaged implements CagedRunner {
     input: Ro<CagedInput>,
     watch: Ro<AbortWatch>,
   ): Promise<ExecOutcome> {
-    const mode: NetworkMode = RunCaged.networkMode(input);
+    const mode: NetworkMode = Caged.networkMode(input);
     try {
       const out: SpawnOutcome = await child.output({
         timeout: input.timeoutMs,
@@ -98,7 +98,7 @@ export class RunCaged implements CagedRunner {
       );
     } catch (error: unknown) {
       if (watch.aborted()) {
-        return RunCaged.failedOutcome(mode);
+        return Caged.failedOutcome(mode);
       }
       throw new FsError(`exec failed: ${this.errors.message(error)}`, 'unsupported');
     } finally {

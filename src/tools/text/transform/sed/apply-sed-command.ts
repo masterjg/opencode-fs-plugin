@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/support/readonly/ro.js';
 
-import type { SedSubstitution } from './substitution.js';
+import type { Substitution as SedSubstitution } from './substitution.js';
 
 const NEWLINE = '\n';
 const GLOBAL_FLAG = 'g';

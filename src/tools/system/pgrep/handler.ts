@@ -4,19 +4,19 @@ import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 
-import type { PgrepInput } from '@/tools/system/pgrep/input.js';
+import type { Input as PgrepInput } from '@/tools/system/pgrep/input.js';
 
-import type { PgrepMatchOptions } from '@/tools/system/pgrep/match-options.js';
-import { PgrepProcessMatcher } from '@/tools/system/pgrep/process-matcher.js';
+import type { MatchOptions as PgrepMatchOptions } from '@/tools/system/pgrep/match-options.js';
+import { ProcessMatcher as PgrepProcessMatcher } from '@/tools/system/pgrep/process-matcher.js';
 import type { ProcessInfo } from '@/core/process/process-info.js';
-import { ProcProcessLister } from '@/core/process/proc/process-lister.js';
-import { ProcProcessReader } from '@/core/process/proc/process-reader.js';
-import { ProcStatLineParser } from '@/core/process/proc/stat-line-parser.js';
+import { ProcessLister as ProcProcessLister } from '@/core/process/proc/process-lister.js';
+import { ProcessReader as ProcProcessReader } from '@/core/process/proc/process-reader.js';
+import { StatLineParser as ProcStatLineParser } from '@/core/process/proc/stat-line-parser.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ValidatedPatternCompiler } from '@/tools/search/grep/criteria/validated-pattern-compiler.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
@@ -24,7 +24,7 @@ const DEFAULT_DELIMITER = '\n';
 const ORDERING_MESSAGE = 'newest and oldest are mutually exclusive.';
 
 /** Executes pgrep matching, ordering, and output formatting. */
-export class PgrepHandler implements ToolHandler<PgrepInput> {
+export class Handler implements ToolHandler<PgrepInput> {
   private readonly compiler: ValidatedPatternCompiler = new ValidatedPatternCompiler();
 
   private readonly matcher: PgrepProcessMatcher = new PgrepProcessMatcher();
@@ -52,7 +52,7 @@ export class PgrepHandler implements ToolHandler<PgrepInput> {
       return this.results.text(`${String(matches.length)}\n`, { matched: matches.length });
     }
     return this.results.text(
-      PgrepHandler.matchText(matches, input.delimiter ?? DEFAULT_DELIMITER),
+      Handler.matchText(matches, input.delimiter ?? DEFAULT_DELIMITER),
       { matched: matches.length },
       matches.length > ZERO ? ZERO : ONE,
     );

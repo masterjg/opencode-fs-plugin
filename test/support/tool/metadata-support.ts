@@ -29,4 +29,4 @@ const assert = (
 };
 
 /** Shared tool metadata assertions for fs tool tests. */
-export const toolMetadataSupport = { assert };
+export const metadataSupport = { assert };

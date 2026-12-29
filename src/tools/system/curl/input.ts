@@ -1,7 +1,7 @@
-import type { CurlMethod } from './method.js';
+import type { Method as CurlMethod } from './method.js';
 
 /** Input for the `curl` tool. */
-export interface CurlInput {
+export interface Input {
   readonly body?: string;
   readonly checksum?: string;
   readonly failOnError?: boolean;

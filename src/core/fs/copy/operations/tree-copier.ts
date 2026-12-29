@@ -1,4 +1,4 @@
-import type { CopyOptions } from '../policy/options.js';
+import type { Options as CopyOptions } from '../policy/options.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 
 /** Copies filesystem trees with permission checks and bounded parallelism. */

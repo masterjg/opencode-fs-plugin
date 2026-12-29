@@ -1,11 +1,11 @@
 import { expect, it } from 'vitest';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { TailBufferSlicer } from '@/tools/text/read/tail/buffer-slicer.js';
-import { TailRangeSelector } from '@/tools/text/read/tail/range-selector.js';
+import { BufferSlicer as TailBufferSlicer } from '@/tools/text/read/tail/buffer-slicer.js';
+import { RangeSelector as TailRangeSelector } from '@/tools/text/read/tail/range-selector.js';
 import { TailTool } from '@/tools/text/read/tail-tool.js';
 import { TEN } from '@/core/support/numbers/values/ten.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 
 const THREE_LINES = 3;

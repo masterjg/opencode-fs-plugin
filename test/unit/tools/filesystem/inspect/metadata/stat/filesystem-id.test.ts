@@ -3,7 +3,9 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { StatFilesystemFormatter } from '@/tools/filesystem/inspect/stat/filesystem-formatter.js';
+import {
+  FilesystemFormatter as StatFilesystemFormatter,
+} from '@/tools/filesystem/inspect/stat/filesystem-formatter.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
 const EXT4_MAGIC = 0xef53;

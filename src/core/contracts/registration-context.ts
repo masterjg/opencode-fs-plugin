@@ -1,7 +1,7 @@
-import type { ConcurrencyController } from '../runtime/concurrency/controller.js';
-import type { EnvFileSource } from '../environment/env-file/source.js';
-import type { JobManager } from '../jobs/manager/manager.js';
-import type { PermissionGateFactory } from '../permissions/gate/factory.js';
+import type { Controller as ConcurrencyController } from '../runtime/concurrency/controller.js';
+import type { Source as EnvFileSource } from '../environment/env-file/source.js';
+import type { Manager as JobManager } from '../jobs/manager/manager.js';
+import type { Factory as PermissionGateFactory } from '../permissions/gate/factory.js';
 import type { Runtime } from '../runtime/runtime.js';
 import type { Sandbox } from '../sandbox/lifecycle/sandbox.js';
 

@@ -1,7 +1,7 @@
-import { CatalogTool } from '@/core/schema/catalog/tool.js';
-import { DdHandler } from '@/tools/filesystem/create/dd/handler.js';
-import type { DdInput } from '@/tools/filesystem/create/dd/input.js';
-import { DdSchema } from '@/tools/filesystem/create/dd/schema.js';
+import { Tool as CatalogTool } from '@/core/schema/catalog/tool.js';
+import { Handler as DdHandler } from '@/tools/filesystem/create/dd/handler.js';
+import type { Input as DdInput } from '@/tools/filesystem/create/dd/input.js';
+import { Schema as DdSchema } from '@/tools/filesystem/create/dd/schema.js';
 
 /** Tool specification for the `dd` tool. */
 export class DdTool extends CatalogTool<DdInput> {

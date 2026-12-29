@@ -1,8 +1,8 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
-import type { MkdirInput } from './input.js';
-import type { MkdirOutcome } from './outcome.js';
+import type { Input as MkdirInput } from './input.js';
+import type { Outcome as MkdirOutcome } from './outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -16,7 +16,7 @@ interface PathState {
 }
 
 /** Runtime-backed mkdir creator with existing-target checks. */
-export class MkdirDirectoryCreator extends RuntimeService {
+export class DirectoryCreator extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer>;
 
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
@@ -47,7 +47,7 @@ export class MkdirDirectoryCreator extends RuntimeService {
   ): Promise<MkdirOutcome> {
     const state: PathState = await this.pathState(target.full);
     if (state.exists && state.isDirectory) {
-      return MkdirDirectoryCreator.existing(requested, input);
+      return DirectoryCreator.existing(requested, input);
     }
     if (state.exists) {
       throw new FsError(`Already exists and is not a directory: "${requested}"`, 'exists');

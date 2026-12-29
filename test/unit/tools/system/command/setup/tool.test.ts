@@ -1,9 +1,9 @@
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import { CommandHandler } from '@/tools/system/command/surface/handler.js';
-import type { CommandInput } from '@/tools/system/command/surface/input.js';
-import type { CommandResult } from '@/tools/system/command/execution/result.js';
-import { CommandSchema } from '@/tools/system/command/surface/schema.js';
+import { Handler as CommandHandler } from '@/tools/system/command/surface/handler.js';
+import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
+import type { Result as CommandResult } from '@/tools/system/command/execution/result.js';
+import { Schema as CommandSchema } from '@/tools/system/command/surface/schema.js';
 import { CommandTool } from '@/tools/system/command-tool.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -11,7 +11,7 @@ import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { TEN } from '@/core/support/numbers/values/ten.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 
 const MIN_TIMEOUT_MS = TEN * TEN;

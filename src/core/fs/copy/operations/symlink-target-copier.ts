@@ -1,5 +1,5 @@
 
-import type { ErrorNormalizer } from '../../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../../support/errors/normalizer.js';
 import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
 import type { LinkJob } from '../entries/link-job.js';
 import { ONE } from '../../../support/numbers/digits/one.js';

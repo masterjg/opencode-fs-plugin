@@ -2,28 +2,28 @@ import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
-import { MvCopyFallback } from './copy-fallback.js';
-import type { MvInput } from './input.js';
-import type { MvJob } from './job.js';
+import { CopyFallback as MvCopyFallback } from './copy-fallback.js';
+import type { Input as MvInput } from './input.js';
+import type { Job as MvJob } from './job.js';
 
-import { MvPathMover } from './path-mover.js';
-import type { MvPlan } from './plan.js';
-import { MvPlanBuilder } from './plan-builder.js';
+import { PathMover as MvPathMover } from './path-mover.js';
+import type { Plan as MvPlan } from './plan.js';
+import { PlanBuilder as MvPlanBuilder } from './plan-builder.js';
 
-import type { MvSource } from './source.js';
+import type { Source as MvSource } from './source.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/runtime-parent-directory-ensurer.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface MvServices {
@@ -32,7 +32,7 @@ interface MvServices {
 }
 
 /** Handler implementing the `mv` tool. */
-export class MvHandler implements ToolHandler<MvInput> {
+export class Handler implements ToolHandler<MvInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -81,7 +81,7 @@ export class MvHandler implements ToolHandler<MvInput> {
     if (requestedSources.length === ZERO) {
       throw new FsError('mv needs sources: [...]', 'invalid');
     }
-    const services: MvServices = MvHandler.createServices(ctx.runtime);
+    const services: MvServices = Handler.createServices(ctx.runtime);
     const sources: MvSource[] = await services.planner.collect(ctx, requestedSources);
     const plan: MvPlan = await services.planner.plan(
       ctx,
@@ -94,7 +94,7 @@ export class MvHandler implements ToolHandler<MvInput> {
       input,
     );
     return this.results.text(
-      MvHandler.report(
+      Handler.report(
         plan.jobs,
         moved,
         input.verbose ?? false,

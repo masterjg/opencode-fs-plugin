@@ -1,4 +1,4 @@
-import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Ro } from '../../support/readonly/ro.js';
 

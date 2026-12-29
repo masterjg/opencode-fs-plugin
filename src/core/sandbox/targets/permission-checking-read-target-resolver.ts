@@ -1,5 +1,5 @@
 import type { InputTarget } from './input-target.js';
-import type { PermissionEntry } from '../../permissions/entry.js';
+import type { Entry as PermissionEntry } from '../../permissions/entry.js';
 import type { ReadTargetResolver } from './read-target-resolver.js';
 import type { ResolvedTarget } from './resolved-target.js';
 import type { Ro } from '../../support/readonly/ro.js';

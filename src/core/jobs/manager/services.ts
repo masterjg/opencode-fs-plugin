@@ -1,16 +1,16 @@
 import type { AtomicJobStore } from '../persistence/atomic-job-store.js';
 import type { BoundedBackgroundJobExecutor } from '../capacity/bounded-background-job-executor.js';
 import type { CleanupErrorTolerator } from '../waiting/cleanup-error-tolerator.js';
-import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
-import type { JobLimits } from '../capacity/limits.js';
-import type { JobRecordSnapshotter } from '../persistence/record-snapshotter.js';
-import type { JobWaitResultBuilder } from '../waiting/wait-result-builder.js';
+import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Limits as JobLimits } from '../capacity/limits.js';
+import type { RecordSnapshotter as JobRecordSnapshotter } from '../persistence/record-snapshotter.js';
+import type { WaitResultBuilder as JobWaitResultBuilder } from '../waiting/wait-result-builder.js';
 import type { LimitJobAdmissionPolicy } from '../capacity/limit-job-admission-policy.js';
 import type { RetainedJobCapacityPolicy } from '../capacity/retained-job-capacity-policy.js';
 import type { Ro } from '../../support/readonly/ro.js';
 import type { RunningJobCounter } from '../capacity/running-job-counter.js';
-import type { RuntimeJobCompletionWaiter } from '../runtime/job-completion-waiter.js';
-import type { RuntimeJobTimer } from '../runtime/job-timer.js';
+import type { JobCompletionWaiter as RuntimeJobCompletionWaiter } from '../runtime/job-completion-waiter.js';
+import type { JobTimer as RuntimeJobTimer } from '../runtime/job-timer.js';
 
 interface JobManagerDependencies {
   readonly admission: Ro<LimitJobAdmissionPolicy>;
@@ -28,7 +28,7 @@ interface JobManagerDependencies {
 }
 
 /** Collaborators required by the persistent job manager. */
-export class JobManagerServices {
+export class Services {
   public readonly admission: Ro<LimitJobAdmissionPolicy>;
 
   public readonly cleaner: Ro<CleanupErrorTolerator>;

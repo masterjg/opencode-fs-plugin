@@ -1,7 +1,7 @@
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { ProcConfig } from './config.js';
-import type { ProcSeed } from './seed.js';
+import type { Config as ProcConfig } from './config.js';
+import type { Seed as ProcSeed } from './seed.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
@@ -171,7 +171,7 @@ const makeOverrides = function makeOverrides(
 };
 
 /** Shared synthetic /proc filesystem overrides for process tool tests. */
-export const procRuntimeSupport = {
+export const runtimeSupport = {
   makeOverrides,
   makeStatRow,
 };

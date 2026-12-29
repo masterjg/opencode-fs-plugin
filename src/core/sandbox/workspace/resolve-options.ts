@@ -1,4 +1,4 @@
 /** Options controlling sandbox target resolution. */
-export interface SandboxResolveOptions {
+export interface ResolveOptions {
   readonly allowRoot?: boolean;
 }

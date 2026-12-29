@@ -1,6 +1,6 @@
 import type { Buf } from '../../support/readonly/buf.js';
 
-import type { EnvFileReader } from './reader.js';
+import type { Reader as EnvFileReader } from './reader.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import { ONE } from '../../support/numbers/digits/one.js';
 import type { Ro } from '../../support/readonly/ro.js';

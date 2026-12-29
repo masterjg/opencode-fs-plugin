@@ -6,7 +6,7 @@ const LEADING_SPACES = /^ +/u;
 const SPACE = ' ';
 
 /** Wraps fold lines at a fixed width and optionally breaks at spaces. */
-export class FoldLineWrapper {
+export class LineWrapper {
   private readonly leadingSpaces: RegExp = LEADING_SPACES;
 
   private readonly one: number = ONE;

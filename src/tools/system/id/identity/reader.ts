@@ -1,6 +1,6 @@
-import type { IdentityState } from './state.js';
+import type { State as IdentityState } from './state.js';
 
 /** Reads the current process identity and group memberships. */
-export interface IdentityReader {
+export interface Reader {
   readonly read: () => Promise<IdentityState>;
 }

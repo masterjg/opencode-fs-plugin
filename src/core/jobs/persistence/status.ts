@@ -1,7 +1,7 @@
-import type { JobState } from './state.js';
+import type { State as JobState } from './state.js';
 
 /** Public snapshot of a background job. */
-export interface JobStatus {
+export interface Status {
   readonly error?: string;
   readonly finishedAt?: number;
   readonly id: string;

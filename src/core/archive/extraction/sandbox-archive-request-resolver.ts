@@ -1,5 +1,5 @@
-import type { AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
-import type { ArchiveRequest } from '../shared/request.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import type { Request as ArchiveRequest } from '../shared/request.js';
 
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

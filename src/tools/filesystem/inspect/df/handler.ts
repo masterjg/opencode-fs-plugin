@@ -1,14 +1,14 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { DfInput } from '@/tools/filesystem/inspect/df/input.js';
-import { DfRowFormatter } from '@/tools/filesystem/inspect/df/row-formatter.js';
-import { DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
+import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
+import { RowFormatter as DfRowFormatter } from '@/tools/filesystem/inspect/df/row-formatter.js';
+import { SizeFormatter as DfSizeFormatter } from '@/tools/filesystem/inspect/df/size-formatter.js';
 
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
-import { MountInfoResolver } from '@/core/fs/mountinfo/resolver.js';
+import { Resolver as MountInfoResolver } from '@/core/fs/mountinfo/resolver.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
@@ -17,15 +17,15 @@ import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-reso
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { StatsFs } from 'node:fs';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const ACCESS_FALLBACK = 'access';
 const DEFAULT_PATH = '.';
 
 /** Executes df requests by resolving targets, reading statfs, and formatting rows. */
-export class DfHandler implements ToolHandler<DfInput> {
+export class Handler implements ToolHandler<DfInput> {
   private readonly formatter: DfRowFormatter;
 
   private readonly mounts: MountInfoResolver = new MountInfoResolver();

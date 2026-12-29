@@ -1,14 +1,14 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
-import type { JobManager } from '@/core/jobs/manager/manager.js';
-import type { JobManagerOptions } from '@/core/jobs/manager/options.js';
-import { jobTaskSupport } from '@support/jobs/task-support.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
+import type { Options as JobManagerOptions } from '@/core/jobs/manager/options.js';
+import { taskSupport as jobTaskSupport } from '@support/jobs/task-support.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { RuntimeJobManagerFactory } from '@/core/jobs/runtime/job-manager-factory.js';
+import { JobManagerFactory as RuntimeJobManagerFactory } from '@/core/jobs/runtime/job-manager-factory.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/persistence/symlink-safe-job-directory-preparer.js';
 
 interface JobFixture {
@@ -110,7 +110,7 @@ const withManagerAt = async (
 };
 
 /** Shared background job manager fixtures. */
-export const jobSupport = {
+export const support = {
   ...jobTaskSupport,
   withFaultyManager,
   withManager,

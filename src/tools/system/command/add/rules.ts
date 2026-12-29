@@ -1,10 +1,10 @@
-import type { AddRule } from './rule.js';
-import type { ProcagePolicyDocument } from '../procage/policy/document.js';
+import type { Rule as AddRule } from './rule.js';
+import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 /** Adds a list of targets as access rules through one rule writer. */
-export class AddRules {
+export class Rules {
   private readonly rule: AddRule;
 
   public constructor(rule: AddRule) {

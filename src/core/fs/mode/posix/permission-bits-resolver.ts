@@ -19,7 +19,7 @@ const PERMISSION_BITS: ReadonlyMap<string, number> = new Map<string, number>([
 ]);
 
 /** POSIX permission-letter resolver with special execute, setid, and sticky bits. */
-export class PosixPermissionBitsResolver {
+export class PermissionBitsResolver {
   private readonly bitwise: IntegerBitwiseOperations;
 
   private readonly permissionBits: ReadonlyMap<string, number> = PERMISSION_BITS;

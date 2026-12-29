@@ -1,9 +1,9 @@
-import type { FindmntInput } from '@/tools/search/findmnt/input.js';
+import type { Input as FindmntInput } from '@/tools/search/findmnt/input.js';
 import { FindmntTool } from '@/tools/search/findmnt-tool.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 
 const MOUNT_INFO = `${[
   '36 25 0:32 / / rw - ext4 /dev/sda1 rw',

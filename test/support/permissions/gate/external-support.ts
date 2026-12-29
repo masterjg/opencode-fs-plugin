@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import type { GateOutcome } from './outcome.js';
-import { permissionGateFixtures } from './fixtures.js';
+import type { Outcome as GateOutcome } from './outcome.js';
+import { fixtures as permissionGateFixtures } from './fixtures.js';
 
 const externalScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withOutsideGate(
   'fs_rm',
@@ -53,4 +53,4 @@ const runCases = async (): Promise<readonly GateOutcome[]> => [
 ];
 
 /** Shared external-boundary permission gate scenarios. */
-export const permissionGateExternalSupport = { runCases };
+export const externalSupport = { runCases };

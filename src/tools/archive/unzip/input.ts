@@ -1,6 +1,6 @@
 
 /** Input for the `unzip` tool. */
-export interface UnzipInput {
+export interface Input {
   readonly archive: string;
   readonly directory?: string;
   readonly mode?: 'extract' | 'list';

@@ -2,12 +2,12 @@ import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TransformMode } from './mode.js';
+import type { Mode as TransformMode } from './mode.js';
 
-import type { TransformTask } from './task.js';
+import type { Task as TransformTask } from './task.js';
 
 /** Resolves transform task sources and write destinations inside the sandbox. */
-export class TransformTargetPlanner {
+export class TargetPlanner {
   private readonly absent: undefined = NO_VALUE;
 
   public async plan(

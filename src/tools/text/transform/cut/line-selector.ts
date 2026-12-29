@@ -1,16 +1,16 @@
-import type { CutInput } from './input.js';
-import type { CutMode } from './mode.js';
-import type { CutRange } from './range.js';
+import type { Input as CutInput } from './input.js';
+import type { Mode as CutMode } from './mode.js';
+import type { Range as CutRange } from './range.js';
 
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { TextLine } from '@/core/text/line/line.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 const DEFAULT_DELIMITER = '\t';
 
 /** Selects cut fields, code points, or bytes from decoded input lines. */
-export class CutLineSelector {
+export class LineSelector {
   private readonly one: number = ONE;
 
   private readonly text: Ro<UnicodeTextUtilities>;
@@ -74,7 +74,7 @@ export class CutLineSelector {
     const output: string[] = [];
     let position: number = this.one;
     for (const item of items) {
-      const selected: boolean = CutLineSelector.isSelected(position, ranges);
+      const selected: boolean = LineSelector.isSelected(position, ranges);
       if (selected !== complement) {
         output.push(item);
       }

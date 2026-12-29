@@ -1,5 +1,5 @@
 /** One filesystem entry selected for chown. */
-export interface ChownEntry {
+export interface Entry {
   readonly directory: boolean;
   readonly full: string;
   readonly outside: boolean;

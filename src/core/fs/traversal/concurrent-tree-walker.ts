@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
-import type { AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
+import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
 import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { ConcurrencyController } from '../../runtime/concurrency/controller.js';
-import type { ConcurrencyResolver } from '../../runtime/concurrency/resolver.js';
-import type { ErrorNormalizer } from '../../support/errors/normalizer.js';
+import type { Controller as ConcurrencyController } from '../../runtime/concurrency/controller.js';
+import type { Resolver as ConcurrencyResolver } from '../../runtime/concurrency/resolver.js';
+import type { Normalizer as ErrorNormalizer } from '../../support/errors/normalizer.js';
 import { FsAbortSignalChecker } from './fs-abort-signal-checker.js';
 import type { Limiter } from '../../runtime/concurrency/limiter.js';
 import { NO_VALUE } from '../../support/no-value.js';

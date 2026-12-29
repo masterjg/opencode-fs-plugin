@@ -1,5 +1,5 @@
-import type { GrepInput } from './input.js';
-import type { GrepOptions } from './options.js';
+import type { Input as GrepInput } from './input.js';
+import type { Options as GrepOptions } from './options.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { ValidatedPatternCompiler } from './criteria/validated-pattern-compiler.js';

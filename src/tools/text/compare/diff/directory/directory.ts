@@ -1,9 +1,9 @@
 import type { ComputeTextDiff } from '../compute-text-diff.js';
-import type { DiffDirectoryEntry } from './entry.js';
-import { DiffDirectoryTree } from './tree.js';
-import type { DiffEntry } from '../entry.js';
-import type { DiffInput } from '../input.js';
-import type { DiffTargets } from '../targets.js';
+import type { Entry as DiffDirectoryEntry } from './entry.js';
+import { Tree as DiffDirectoryTree } from './tree.js';
+import type { Entry as DiffEntry } from '../entry.js';
+import type { Input as DiffInput } from '../input.js';
+import type { Targets as DiffTargets } from '../targets.js';
 
 import type { FormatDiff } from '../format-diff.js';
 
@@ -12,7 +12,7 @@ import type { PathPair } from '@/core/contracts/path-pair.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 interface RenderedDiffEntry {
   readonly differs: boolean;
@@ -20,7 +20,7 @@ interface RenderedDiffEntry {
 }
 
 /** Compares two directory operands into a diff tool result. */
-export class DiffDirectory {
+export class Directory {
   private readonly differ: Ro<ComputeTextDiff>;
 
   private readonly entries: DiffDirectoryEntry;
@@ -78,8 +78,8 @@ export class DiffDirectory {
       input,
       items,
     );
-    const lines: string[] = DiffDirectory.present(rendered);
-    return this.formatter.result(!DiffDirectory.hasDifferences(rendered), lines.join(''));
+    const lines: string[] = Directory.present(rendered);
+    return this.formatter.result(!Directory.hasDifferences(rendered), lines.join(''));
   }
 
   private mismatchResult(input: Ro<DiffInput>, targets: Ro<DiffTargets>): ToolResult | undefined {

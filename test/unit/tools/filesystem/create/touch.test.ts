@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { TouchTool } from '@/tools/filesystem/create/touch-tool.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const HUNDRED_SECONDS_MS = 100_000;

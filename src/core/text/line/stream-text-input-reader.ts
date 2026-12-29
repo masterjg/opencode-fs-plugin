@@ -1,10 +1,10 @@
 import { CollectingTextInputReader } from '../collecting-text-input-reader.js';
-import type { LineTextInput } from './text-input.js';
+import type { TextInput as LineTextInput } from './text-input.js';
 import type { OpenedTextInput } from '../opened-text-input.js';
-import type { TextLineInputReader } from './input-reader.js';
+import type { InputReader as TextLineInputReader } from './input-reader.js';
 
 /** Decodes opened text-tool input streams into line chunks. */
-export class LineStreamTextInputReader extends CollectingTextInputReader implements TextLineInputReader {
+export class StreamTextInputReader extends CollectingTextInputReader implements TextLineInputReader {
   public readonly readLines: TextLineInputReader['readLines'] = async (
     ctx,
     paths,

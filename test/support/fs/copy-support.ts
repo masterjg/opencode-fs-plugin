@@ -18,7 +18,7 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file
 import { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/runtime-parent-directory-ensurer.js';
 import { RuntimeSourceStatsReader } from '@/core/fs/copy/entries/runtime-source-stats-reader.js';
 import { SafeCopyPolicy } from '@/core/fs/copy/policy/safe-copy-policy.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SymlinkTargetCopier } from '@/core/fs/copy/operations/symlink-target-copier.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

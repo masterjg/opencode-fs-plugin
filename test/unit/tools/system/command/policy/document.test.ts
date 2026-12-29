@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest';
-import { AddCommandRoots } from '@/tools/system/command/add/command-roots.js';
-import { AddExternalRoots } from '@/tools/system/command/add/external-roots.js';
-import { AddRule } from '@/tools/system/command/add/rule.js';
-import { AddRules } from '@/tools/system/command/add/rules.js';
+import { CommandRoots as AddCommandRoots } from '@/tools/system/command/add/command-roots.js';
+import { ExternalRoots as AddExternalRoots } from '@/tools/system/command/add/external-roots.js';
+import { Rule as AddRule } from '@/tools/system/command/add/rule.js';
+import { Rules as AddRules } from '@/tools/system/command/add/rules.js';
 import { BlockedHint } from '@/tools/system/command/guards/blocked-hint.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { HardDenyClasses } from '@/tools/system/command/guards/hard-deny-classes.js';
 import { IsPolicyDocument } from '@/tools/system/command/guards/is-policy-document.js';
 import { IsSafeExecName } from '@/tools/system/command/surface/is-safe-exec-name.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
-import { ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
+import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
+import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 
 const ruleAdder = new AddRules(new AddRule());
 
@@ -132,6 +132,6 @@ it('builds mode-specific blocked hints', (): void => {
   expect(hints.build('proxy')).toContain('fs_command_network');
   expect(hints.build('disabled')).toContain('Networking is disabled');
   const error = new ProxyUnsupportedError('proxy gap');
-  expect(error.name).toBe('ProxyUnsupportedError');
+  expect(error.name).toBe('UnsupportedError');
   expect(error.message).toBe('proxy gap');
 });

@@ -2,8 +2,8 @@ import { expect, it } from 'vitest';
 import { FormatOdDump } from '@/tools/text/read/od/format-od-dump.js';
 import { OdTool } from '@/tools/text/read/od-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

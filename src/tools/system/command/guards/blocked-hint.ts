@@ -1,5 +1,5 @@
 
-import type { NetworkMode } from '../network/mode.js';
+import type { Mode as NetworkMode } from '../network/mode.js';
 
 const DISABLED_HINT: string = [
   'Networking is disabled in this sandbox. Approve the denied external path in',

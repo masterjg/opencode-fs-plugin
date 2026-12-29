@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
-import { BuildPolicy } from '@/tools/system/command/build/policy.js';
-import { CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
+import { Policy as BuildPolicy } from '@/tools/system/command/build/policy.js';
+import { OptionsFor as CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { SIXTY } from '@/core/support/numbers/values/sixty.js';

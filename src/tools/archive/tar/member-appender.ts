@@ -20,7 +20,7 @@ interface MemberHeaderFields {
 }
 
 /** Appends files, directories, and symlinks as tar pack entries. */
-export class TarMemberAppender {
+export class MemberAppender {
   private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
   private readonly zero: number = ZERO;
@@ -78,7 +78,7 @@ export class TarMemberAppender {
       mtime: member.stats.mtime,
       name: this.sources.name(member.name),
       size: member.stats.isFile() ? member.stats.size : this.zero,
-      type: TarMemberAppender.memberKind(member.stats),
+      type: MemberAppender.memberKind(member.stats),
       uid: member.stats.uid,
     });
   }

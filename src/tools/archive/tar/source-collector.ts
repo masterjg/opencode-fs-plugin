@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 
-import type { ArchiveWalkOptions } from '@/core/archive/members/walk-options.js';
+import type { WalkOptions as ArchiveWalkOptions } from '@/core/archive/members/walk-options.js';
 import { ConcurrentArchiveMemberWalker } from '@/core/archive/members/concurrent-archive-member-walker.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { RelativeArchiveSourceNamer } from '@/core/archive/members/relative-archive-source-namer.js';
@@ -8,7 +8,7 @@ import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Stats } from 'node:fs';
-import { TarExcludeFilter } from './exclude-filter.js';
+import { ExcludeFilter as TarExcludeFilter } from './exclude-filter.js';
 
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
@@ -19,7 +19,7 @@ interface CollectionRequest {
 }
 
 /** Collects requested sources with exclude globs and excluded-directory pruning. */
-export class TarSourceCollector {
+export class SourceCollector {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly namer: RelativeArchiveSourceNamer = new RelativeArchiveSourceNamer();

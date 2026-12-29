@@ -3,7 +3,7 @@ import { ComputeTextDiff } from '@/tools/text/compare/diff/compute-text-diff.js'
 import { FormatDiff } from '@/tools/text/compare/diff/format-diff.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { textToolSupport } from '@support/tools/text/tool-runner-support.js';
+import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

@@ -18,7 +18,7 @@ import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-det
 const OCTAL_666 = 0o666;
 
 /** Writes pipe output files using safe no-follow output services. */
-export class PipeOutputWriter {
+export class OutputWriter {
   private readonly errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
 
   public async write(

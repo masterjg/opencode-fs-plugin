@@ -1,20 +1,20 @@
-import { CurlAbortErrorMapper } from './transfer/abort-error-mapper.js';
-import { CurlHttpStatusChecker } from './http/status-checker.js';
-import type { CurlInput } from './input.js';
-import { CurlPermissionFailure } from './transfer/permission-failure.js';
-import { CurlRedirectFollower } from './redirect/follower.js';
+import { AbortErrorMapper as CurlAbortErrorMapper } from './transfer/abort-error-mapper.js';
+import { StatusChecker as CurlHttpStatusChecker } from './http/status-checker.js';
+import type { Input as CurlInput } from './input.js';
+import { PermissionFailure as CurlPermissionFailure } from './transfer/permission-failure.js';
+import { Follower as CurlRedirectFollower } from './redirect/follower.js';
 
-import { CurlRedirectResolver } from './redirect/resolver.js';
-import type { CurlRequest } from './request.js';
-import { CurlRequestBuilder } from './request-builder.js';
-import { CurlRequester } from './requester.js';
+import { Resolver as CurlRedirectResolver } from './redirect/resolver.js';
+import type { Request as CurlRequest } from './request.js';
+import { RequestBuilder as CurlRequestBuilder } from './request-builder.js';
+import { Requester as CurlRequester } from './requester.js';
 
-import { CurlResponseDeliverer } from './response/deliverer.js';
+import { Deliverer as CurlResponseDeliverer } from './response/deliverer.js';
 import type { FsErrorMapper } from '../../../core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_TIMEOUT_MS = 30_000;
 
@@ -25,7 +25,7 @@ interface TimeoutGuard {
 }
 
 /** Executes the `curl` tool with timeout, redirects, and delivery. */
-export class CurlHandler implements ToolHandler<CurlInput> {
+export class Handler implements ToolHandler<CurlInput> {
   private readonly builder: CurlRequestBuilder = new CurlRequestBuilder();
 
   private readonly redirects: CurlRedirectResolver = new CurlRedirectResolver();
@@ -66,7 +66,7 @@ export class CurlHandler implements ToolHandler<CurlInput> {
     const url: URL = this.redirects.parseUrl(input.url);
     const prepared: CurlRequest = this.builder.prepare(input);
     const timeoutMs: number = input.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-    const guard: TimeoutGuard = CurlHandler.startTimeout(ctx, timeoutMs);
+    const guard: TimeoutGuard = Handler.startTimeout(ctx, timeoutMs);
     const errors: FsErrorMapper = new CurlAbortErrorMapper(
       guard.controller,
       guard.isTimedOut,
@@ -81,7 +81,7 @@ export class CurlHandler implements ToolHandler<CurlInput> {
         url,
       });
     } catch (error: unknown) {
-      throw CurlHandler.failureFor(error, errors);
+      throw Handler.failureFor(error, errors);
     } finally {
       guard.stop();
     }

@@ -1,9 +1,9 @@
-import type { BackgroundSchemaDecorator } from '@/core/execution/background/schema-decorator.js';
+import type { SchemaDecorator as BackgroundSchemaDecorator } from '@/core/execution/background/schema-decorator.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { TSchema } from '@sinclair/typebox';
 
 /** Schema decorator double recording inputs and returning a fixed schema. */
-export class RecordingSchemaDecorator implements BackgroundSchemaDecorator {
+export class SchemaDecorator implements BackgroundSchemaDecorator {
   public readonly seen: Ro<TSchema>[] = [];
 
   private readonly decorated: Ro<TSchema>;

@@ -1,5 +1,5 @@
 /** Metadata and payload of one stored archive member. */
-export interface ArchiveMember {
+export interface Member {
   readonly data: Buffer;
   readonly gid: number;
   readonly mode: number;

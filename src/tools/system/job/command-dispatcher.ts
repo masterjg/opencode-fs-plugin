@@ -1,14 +1,14 @@
 import { FsError } from '@/core/support/errors/fs-error.js';
 
-import type { JobInput } from '@/tools/system/job/input.js';
-import { JobJsonResultBuilder } from '@/tools/system/job/json-result-builder.js';
-import type { JobManager } from '@/core/jobs/manager/manager.js';
+import type { Input as JobInput } from '@/tools/system/job/input.js';
+import { JsonResultBuilder as JobJsonResultBuilder } from '@/tools/system/job/json-result-builder.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 
-import type { JobStatus } from '@/core/jobs/persistence/status.js';
-import type { JobWait } from '@/core/jobs/waiting/wait.js';
+import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
+import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 const DEFAULT_TIMEOUT_MS = 600000;
@@ -21,7 +21,7 @@ interface WaitCall {
 }
 
 /** Dispatches job status, wait, cancel, and list commands. */
-export class JobCommandDispatcher {
+export class CommandDispatcher {
   private readonly results: JobJsonResultBuilder = new JobJsonResultBuilder();
 
   private readonly zero: number = ZERO;

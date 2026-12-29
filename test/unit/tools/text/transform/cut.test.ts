@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import { CutLineSelector } from '@/tools/text/transform/cut/line-selector.js';
-import { CutRangeParser } from '@/tools/text/transform/cut/range-parser.js';
+import { LineSelector as CutLineSelector } from '@/tools/text/transform/cut/line-selector.js';
+import { RangeParser as CutRangeParser } from '@/tools/text/transform/cut/range-parser.js';
 import { CutTool } from '@/tools/text/transform/cut-tool.js';
 import { FIVE } from '@/core/support/numbers/digits/five.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { SEVEN } from '@/core/support/numbers/digits/seven.js';
-import { textToolSupport } from '@support/tools/text/tool-fixture-support.js';
+import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';

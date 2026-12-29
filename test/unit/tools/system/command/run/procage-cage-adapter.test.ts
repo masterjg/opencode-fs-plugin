@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { ProcageCageAdapter } from '@/tools/system/command/procage/cage-adapter.js';
+import { CageAdapter as ProcageCageAdapter } from '@/tools/system/command/procage/cage-adapter.js';
 import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 

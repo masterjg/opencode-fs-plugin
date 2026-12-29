@@ -6,16 +6,16 @@ import type { IO } from '@/core/contracts/io.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TeeInput } from './input.js';
+import type { Input as TeeInput } from './input.js';
 
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WriteTeeOutput } from './write-tee-output.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes tee calls by resolving data and writing outputs. */
-export class TeeHandler extends TextToolHandler<TeeInput> implements ToolHandler<TeeInput> {
+export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<TeeInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly outputs: WriteTeeOutput = new WriteTeeOutput();

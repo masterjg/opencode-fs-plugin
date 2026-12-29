@@ -1,5 +1,5 @@
 import { BoundedLimiter } from './bounded-limiter.js';
-import type { ConcurrencyController } from './controller.js';
+import type { Controller as ConcurrencyController } from './controller.js';
 import { FsError } from '../../support/errors/fs-error.js';
 import type { Limiter } from './limiter.js';
 import { ONE } from '../../support/numbers/digits/one.js';

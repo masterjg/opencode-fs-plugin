@@ -3,20 +3,20 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 
-import type { PipeInput } from '@/tools/system/pipe/input.js';
+import type { Input as PipeInput } from '@/tools/system/pipe/input.js';
 import type { PipelineState } from '@/tools/system/pipe/pipeline-state.js';
-import { PipeOutputWriter } from '@/tools/system/pipe/output-writer.js';
+import { OutputWriter as PipeOutputWriter } from '@/tools/system/pipe/output-writer.js';
 
-import { PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
+import { ToolRegistry as PipeToolRegistry } from '@/tools/system/pipe/tool-registry.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-stages-runner.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Runs pipe stages, optional output file tee, and result formatting. */
-export class PipeHandler implements ToolHandler<PipeInput> {
+export class Handler implements ToolHandler<PipeInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private readonly stageRunner: SequentialPipeStagesRunner;

@@ -1,4 +1,4 @@
-import { ErrorNormalizingService } from '@/core/support/errors/normalizing-service.js';
+import { NormalizingService as ErrorNormalizingService } from '@/core/support/errors/normalizing-service.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 
 const INVALID_MESSAGE = 'Invalid pattern: ';

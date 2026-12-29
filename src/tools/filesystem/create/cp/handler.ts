@@ -1,15 +1,15 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import type { CpFlags } from './flags.js';
-import type { CpInput } from './input.js';
-import type { CpJobOutcome } from './job-outcome.js';
-import { CpPathResolver } from './path-resolver.js';
-import type { CpPlan } from './plan/plan.js';
-import { CpPlanBuilder } from './plan/builder.js';
-import { CpPlanExecutor } from './plan/executor.js';
+import type { Flags as CpFlags } from './flags.js';
+import type { Input as CpInput } from './input.js';
+import type { JobOutcome as CpJobOutcome } from './job-outcome.js';
+import { PathResolver as CpPathResolver } from './path-resolver.js';
+import type { Plan as CpPlan } from './plan/plan.js';
+import { Builder as CpPlanBuilder } from './plan/builder.js';
+import { Executor as CpPlanExecutor } from './plan/executor.js';
 
-import { CpSourceCopier } from './source-copier.js';
+import { SourceCopier as CpSourceCopier } from './source-copier.js';
 
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
@@ -18,8 +18,8 @@ import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-conv
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 interface CpServices {
@@ -29,7 +29,7 @@ interface CpServices {
 }
 
 /** Handler implementing the `cp` tool. */
-export class CpHandler implements ToolHandler<CpInput> {
+export class Handler implements ToolHandler<CpInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
   private static createServices(ctx: Ro<RunContext>): CpServices {
@@ -70,7 +70,7 @@ export class CpHandler implements ToolHandler<CpInput> {
   }
 
   public async execute(ctx: Ro<RunContext>, input: Ro<CpInput>): Promise<ToolResult> {
-    const services: CpServices = CpHandler.createServices(ctx);
+    const services: CpServices = Handler.createServices(ctx);
     const flags: CpFlags = services.planner.flags(input);
     const sources = await services.resolver.resolve(
       ctx,
@@ -92,7 +92,7 @@ export class CpHandler implements ToolHandler<CpInput> {
       (sum: number, outcome: CpJobOutcome): number => sum + outcome.copied,
       ZERO,
     );
-    return this.results.text(CpHandler.report(outcomes, input), {
+    return this.results.text(Handler.report(outcomes, input), {
       copied: total,
       force: input.force ?? false,
       jobs: plan.jobs.length,

@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
-import type { ErrorNormalizer } from '../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../support/errors/normalizer.js';
 import { FsError } from '../support/errors/fs-error.js';
 import type { Ro } from '../support/readonly/ro.js';
 import type { Runtime } from '../runtime/runtime.js';

@@ -1,15 +1,15 @@
-import type { ArchiveMember } from '@/core/archive/members/member.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type { Buf } from '@/core/support/readonly/buf.js';
-import type { CpioDecodedMember } from '../decoded-member.js';
-import type { CpioFieldRecord } from '../records/field-record.js';
-import { CpioFieldRecordParser } from '../records/field-record-parser.js';
+import type { DecodedMember as CpioDecodedMember } from '../decoded-member.js';
+import type { FieldRecord as CpioFieldRecord } from '../records/field-record.js';
+import { FieldRecordParser as CpioFieldRecordParser } from '../records/field-record-parser.js';
 
-import type { CpioHeader } from '../header/header.js';
-import { CpioHeaderPartReader } from '../header/part-reader.js';
+import type { Header as CpioHeader } from '../header/header.js';
+import { PartReader as CpioHeaderPartReader } from '../header/part-reader.js';
 
-import type { CpioHeaderParts } from '../header/parts.js';
+import type { Parts as CpioHeaderParts } from '../header/parts.js';
 
-import type { CpioRadix } from '../records/radix.js';
+import type { Radix as CpioRadix } from '../records/radix.js';
 import { FIVE } from '@/core/support/numbers/digits/five.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
@@ -29,7 +29,7 @@ const TRAILER = 'TRAILER!!!';
 const FILE_TYPE_MASK = 0o170000;
 
 /** Decodes cpio member headers, trailers, and payload records. */
-export class CpioMemberRecordDecoder {
+export class RecordDecoder {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly fields: CpioFieldRecordParser = new CpioFieldRecordParser();

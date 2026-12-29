@@ -1,10 +1,10 @@
 import * as path from 'node:path';
-import type { CurlBodyDigests } from '../body/digests.js';
-import type { CurlDigestingStream } from './digesting-stream.js';
-import type { CurlDownloaded } from './downloaded.js';
-import type { CurlDownloadRequest } from './download-request.js';
+import type { Digests as CurlBodyDigests } from '../body/digests.js';
+import type { DigestingStream as CurlDigestingStream } from './digesting-stream.js';
+import type { Downloaded as CurlDownloaded } from './downloaded.js';
+import type { DownloadRequest as CurlDownloadRequest } from './download-request.js';
 
-import { CurlResponseBodyReader } from '../response/body-reader.js';
+import { BodyReader as CurlResponseBodyReader } from '../response/body-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -21,7 +21,7 @@ interface DownloadFailureSink {
 }
 
 /** Downloads response bodies through a temp file and atomic rename. */
-export class CurlFileDownloader extends RuntimeService {
+export class FileDownloader extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly mapper: Ro<NormalizingErrorMapper> = new NormalizingErrorMapper(this.errors);
@@ -86,7 +86,7 @@ export class CurlFileDownloader extends RuntimeService {
       maxBytes: request.maxBytes,
       response: request.response,
     });
-    const sink: DownloadFailureSink = CurlFileDownloader.sink();
+    const sink: DownloadFailureSink = FileDownloader.sink();
     await this.writer.writeAll(
       temp,
       this.guardedChunks(digesting.stream, sink),

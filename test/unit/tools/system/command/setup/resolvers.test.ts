@@ -4,7 +4,7 @@ import { chunkStream } from '@support/chunk-stream.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
-import { ResolveInputData } from '@/tools/system/command/resolve/input-data.js';
+import { InputData as ResolveInputData } from '@/tools/system/command/resolve/input-data.js';
 import { ValidateCommand } from '@/tools/system/command/surface/validate-command.js';
 
 it('validates commands, arguments, and environment overlays', (): void => {

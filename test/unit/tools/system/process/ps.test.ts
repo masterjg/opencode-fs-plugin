@@ -1,16 +1,16 @@
 import { expect, it } from 'vitest';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import { processScenarioSupport } from '@support/tools/system/process/scenario-support.js';
-import { processValues } from '@support/tools/system/process/values.js';
-import { procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
-import { PsEntrySorter } from '@/tools/system/ps/entry-sorter.js';
-import { PsHandler } from '@/tools/system/ps/handler.js';
-import type { PsRow } from '@/tools/system/ps/row.js';
-import { PsRowFormatter } from '@/tools/system/ps/row-formatter.js';
+import { scenarioSupport as processScenarioSupport } from '@support/tools/system/process/scenario-support.js';
+import { values as processValues } from '@support/tools/system/process/values.js';
+import { fixtureSupport as procFixtureSupport } from '@support/tools/system/process/fixture-support.js';
+import { EntrySorter as PsEntrySorter } from '@/tools/system/ps/entry-sorter.js';
+import { Handler as PsHandler } from '@/tools/system/ps/handler.js';
+import type { Row as PsRow } from '@/tools/system/ps/row.js';
+import { RowFormatter as PsRowFormatter } from '@/tools/system/ps/row-formatter.js';
 import { PsTool } from '@/tools/system/ps-tool.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
-import { toolMetadataSupport } from '@support/tool/metadata-support.js';
+import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 

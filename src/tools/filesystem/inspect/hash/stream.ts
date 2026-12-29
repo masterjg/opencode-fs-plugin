@@ -1,11 +1,11 @@
 import { createHash, type Hash } from 'node:crypto';
-import type { HashAlgorithm } from './algorithm.js';
+import type { Algorithm as HashAlgorithm } from './algorithm.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 
 const DIGEST_ENCODING = 'hex';
 
 /** Computes streaming hexadecimal digests over async byte sources. */
-export class HashStream {
+export class Stream {
   private readonly encoding: 'hex' = DIGEST_ENCODING;
 
   /** Hashes every chunk of a stream with the requested algorithm. */

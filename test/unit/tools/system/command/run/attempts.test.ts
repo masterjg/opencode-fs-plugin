@@ -1,12 +1,12 @@
 import { expect, it } from 'vitest';
-import type { AttemptApprover } from '@/tools/system/command/attempt/approver.js';
-import type { AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
-import type { CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Approver as AttemptApprover } from '@/tools/system/command/attempt/approver.js';
+import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { FIVE } from '@/core/support/numbers/digits/five.js';
-import type { NetworkAttempt } from '@/tools/system/command/network/attempt.js';
-import { RunAttempts } from '@/tools/system/command/run/attempts.js';
+import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
+import { Attempts as RunAttempts } from '@/tools/system/command/run/attempts.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
 
 const base: CagedInput = commandFixtures.cagedInput();

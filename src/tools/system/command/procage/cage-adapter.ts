@@ -1,18 +1,18 @@
 import type * as Procage from 'procage';
-import type { CagedCage } from '../caged/cage.js';
-import type { CagedChild } from '../caged/child.js';
-import type { CommandViolation } from '../guards/violation.js';
-import type { ProcageSpawnOptions } from './spawn-options.js';
+import type { Cage as CagedCage } from '../caged/cage.js';
+import type { Child as CagedChild } from '../caged/child.js';
+import type { Violation as CommandViolation } from '../guards/violation.js';
+import type { SpawnOptions as ProcageSpawnOptions } from './spawn-options.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { SpawnOutcome } from '../execution/spawn-outcome.js';
 
 /** Adapts the procage Cage surface to the command tool's minimal contracts. */
-export class ProcageCageAdapter implements CagedCage {
+export class CageAdapter implements CagedCage {
   private readonly cage: Ro<Procage.Cage>;
 
   /** Wraps one constructed procage cage. */
   public constructor(cage: unknown) {
-    if (!ProcageCageAdapter.isProcageCage(cage)) {
+    if (!CageAdapter.isProcageCage(cage)) {
       throw new Error('procage did not return a cage instance.');
     }
     this.cage = cage;

@@ -1,5 +1,5 @@
-import type { CurlHttpResult } from './result.js';
-import type { CurlInput } from '../input.js';
+import type { Result as CurlHttpResult } from './result.js';
+import type { Input as CurlInput } from '../input.js';
 
 import { FsError } from '@/core/support/errors/fs-error.js';
 import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
@@ -11,7 +11,7 @@ const HTTP_REDIRECT_MIN = 300;
 const SNIPPET_BYTES = 4096;
 
 /** Rejects non-success HTTP statuses with a bounded body snippet. */
-export class CurlHttpStatusChecker {
+export class StatusChecker {
   private readonly redirectMax: number = HTTP_REDIRECT_MAX;
 
   private readonly redirectMin: number = HTTP_REDIRECT_MIN;

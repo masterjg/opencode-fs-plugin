@@ -5,9 +5,9 @@ import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat
 import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SIXTEEN } from '@/core/support/numbers/values/sixteen.js';
-import type { StatFileStats } from './file-stats.js';
+import type { FileStats as StatFileStats } from './file-stats.js';
 import type { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
-import type { StatView } from './view.js';
+import type { View as StatView } from './view.js';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
@@ -22,7 +22,7 @@ interface StatTokenServices {
 }
 
 /** Builds the printf token value map for one stat target. */
-export class StatTokenBuilder {
+export class TokenBuilder {
   private readonly services: StatTokenServices;
 
   /** Creates a token builder from formatting services. */
@@ -88,7 +88,7 @@ export class StatTokenBuilder {
       ['i', String(numbers.toNumber(view.stats.ino))],
       ['L', view.full],
       ['n', view.requested],
-      ['N', StatTokenBuilder.linkName(view)],
+      ['N', TokenBuilder.linkName(view)],
       ['o', String(numbers.toNumber(view.stats.blksize))],
       ['r', numbers.toNumber(view.stats.rdev).toString(SIXTEEN)],
       ['s', String(numbers.toNumber(view.stats.size))],

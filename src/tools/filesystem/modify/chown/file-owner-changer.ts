@@ -1,6 +1,6 @@
-import type { ChownEntry } from './entry.js';
+import type { Entry as ChownEntry } from './entry.js';
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
-import type { ErrorNormalizer } from '@/core/support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/support/errors/normalizer.js';
 
 import type { Ownership } from './ownership.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

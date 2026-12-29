@@ -9,7 +9,7 @@ const SLASH = '/';
 const PARENT_SEGMENT = '..';
 
 /** Resolves archive member names to safe relative paths with optional stripping. */
-export class SafeArchiveMemberPathResolver {
+export class ArchiveMemberPathResolver {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
   private readonly zero: number = ZERO;

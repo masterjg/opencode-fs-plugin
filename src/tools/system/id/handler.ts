@@ -1,20 +1,20 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import type { IdentityReader } from './identity/reader.js';
-import type { IdentityState } from './identity/state.js';
-import { IdentityTextFormatter } from './identity/text-formatter.js';
-import type { IdInput } from './input.js';
+import type { Reader as IdentityReader } from './identity/reader.js';
+import type { State as IdentityState } from './identity/state.js';
+import { TextFormatter as IdentityTextFormatter } from './identity/text-formatter.js';
+import type { Input as IdInput } from './input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SystemIdentityReader } from './system-identity-reader.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const GROUP_ONLY = 'group';
 const USER_ONLY = 'user';
 
 /** Executes the `id` tool using an injectable identity reader. */
-export class IdHandler implements ToolHandler<IdInput> {
+export class Handler implements ToolHandler<IdInput> {
   private readonly formatter: IdentityTextFormatter = new IdentityTextFormatter();
 
   private readonly reader: Ro<IdentityReader> | undefined;
@@ -53,7 +53,7 @@ export class IdHandler implements ToolHandler<IdInput> {
     }
     return this.results.text(
       this.formatter.only(input.only, state),
-      IdHandler.onlyMetadata(input.only, state),
+      Handler.onlyMetadata(input.only, state),
     );
   }
 

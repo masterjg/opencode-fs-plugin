@@ -66,7 +66,7 @@ const DEFAULT_PIPE_TOOL_FACTORIES: readonly (() => AnyTool)[] = [
 ];
 
 /** Name-indexed catalog of pipeable tool specifications. */
-export class PipeToolRegistry {
+export class ToolRegistry {
   private readonly copies: SchemaRefreshingToolCopier = new SchemaRefreshingToolCopier();
 
   private readonly tools: ReadonlyMap<string, AnyTool>;

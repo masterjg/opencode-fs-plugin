@@ -10,15 +10,15 @@ import { runContextSupport } from '@support/tool/run-context-support.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import type { SandboxFixture } from '@support/sandbox/fixture.js';
+import type { Fixture as SandboxFixture } from '@support/sandbox/fixture.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
-import { sandboxSupport } from '@support/sandbox/support.js';
+import { support as sandboxSupport } from '@support/sandbox/support.js';
 import type { Stats } from 'node:fs';
 import { TestRuntime } from '@support/test-runtime.js';
-import { toolInvoker } from '@support/tool/invoker.js';
-import type { ToolSpec } from '@/core/contracts/tool/spec.js';
-import type { WriteFixture } from './fixture.js';
-import { writeToolBinder } from './tool-binder.js';
+import { invoker as toolInvoker } from '@support/tool/invoker.js';
+import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
+import type { Fixture as WriteFixture } from './fixture.js';
+import { toolBinder as writeToolBinder } from './tool-binder.js';
 
 const PERMISSION_MASK = 4096;
 
@@ -184,7 +184,7 @@ const rejectsInAlpha = async <I>(
 }, options);
 
 /** Shared fixture, context, and invocation helpers for filesystem write tool tests. */
-export const writeFixtureSupport = {
+export const fixtureSupport = {
   bind: writeToolBinder.bind,
   invoke: toolInvoker.invoke,
   mode: async (fixture: Ro<WriteFixture>, relative: string): Promise<number> => (await fixture.stat(relative)).mode

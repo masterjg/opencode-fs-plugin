@@ -1,7 +1,7 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input for the `touch` tool. */
-export interface TouchInput extends PathsInput {
+export interface Input extends PathsInput {
   readonly accessOnly?: boolean;
   readonly date?: string;
   readonly modifyOnly?: boolean;

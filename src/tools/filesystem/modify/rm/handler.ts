@@ -1,20 +1,20 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
 import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.js';
-import { RmDirectoryRemover } from './directory-remover.js';
-import type { RmInput } from './input.js';
+import { DirectoryRemover as RmDirectoryRemover } from './directory-remover.js';
+import type { Input as RmInput } from './input.js';
 
-import { RmPathResolver } from './path-resolver.js';
+import { PathResolver as RmPathResolver } from './path-resolver.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequentialPathRemovalCollector } from './sequential-path-removal-collector.js';
 import { SingleRmRemover } from './single-rm-remover.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Handler implementing the `rm` tool. */
-export class RmHandler implements ToolHandler<RmInput> {
+export class Handler implements ToolHandler<RmInput> {
   private readonly removals: SequentialPathRemovalCollector = new SequentialPathRemovalCollector();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
@@ -35,7 +35,7 @@ export class RmHandler implements ToolHandler<RmInput> {
       input,
       remover,
     );
-    return this.results.text(RmHandler.report(outcome.warnings, input.verbose), {
+    return this.results.text(Handler.report(outcome.warnings, input.verbose), {
       removed: outcome.removed,
     });
   }

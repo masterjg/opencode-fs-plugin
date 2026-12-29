@@ -1,12 +1,12 @@
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
-import { MountInfoResolver } from '@/core/fs/mountinfo/resolver.js';
+import { Resolver as MountInfoResolver } from '@/core/fs/mountinfo/resolver.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
 const ROOT = '/';
 
 /** Resolves the best matching mount point for stat paths from mountinfo. */
-export class StatMountPointResolver {
+export class MountPointResolver {
   private readonly mounts: MountInfoResolver = new MountInfoResolver();
 
   /** Returns the longest mount point containing the path. */

@@ -2,7 +2,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Builds archive results with optional newline-separated member listing. */
 export class WorkspaceArchiveResultBuilder {

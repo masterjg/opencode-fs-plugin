@@ -6,15 +6,15 @@ import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { TacInput } from './input.js';
-import { TacLineReverser } from './line-reverser.js';
-import type { TextLine } from '@/core/text/line/line.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Input as TacInput } from './input.js';
+import { LineReverser as TacLineReverser } from './line-reverser.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Executes tac calls by collecting input lines and reversing their order. */
-export class TacHandler extends TextToolHandler<TacInput> implements ToolHandler<TacInput> {
+export class Handler extends TextToolHandler<TacInput> implements ToolHandler<TacInput> {
   private readonly results: FactoryResultBuilder = new BlockResultBuilder(new BufferResultFactory());
 
   private readonly reverser: TacLineReverser = new TacLineReverser();

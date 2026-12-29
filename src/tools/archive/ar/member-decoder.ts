@@ -1,6 +1,6 @@
-import type { ArchiveMember } from '@/core/archive/members/member.js';
-import type { ArHeader } from './header.js';
-import { ArHeaderParser } from './header-parser.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
+import type { Header as ArHeader } from './header.js';
+import { HeaderParser as ArHeaderParser } from './header-parser.js';
 
 import type { Buf } from '@/core/support/readonly/buf.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
@@ -19,7 +19,7 @@ interface DecodedRecord {
 }
 
 /** Decodes Unix ar archives with GNU short names and two-byte padding. */
-export class ArMemberDecoder {
+export class MemberDecoder {
   private readonly headerLength: number = HEADER_LENGTH;
 
   private readonly headers: ArHeaderParser = new ArHeaderParser();
@@ -82,7 +82,7 @@ export class ArMemberDecoder {
       throw new FsError('Truncated ar member.', 'archive');
     }
     return {
-      member: ArMemberDecoder.memberFor(
+      member: MemberDecoder.memberFor(
         header,
         data,
         dataStart,

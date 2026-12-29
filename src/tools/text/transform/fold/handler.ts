@@ -1,23 +1,23 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
-import type { FoldInput } from './input.js';
+import type { Input as FoldInput } from './input.js';
 
-import { FoldLineWrapper } from './line-wrapper.js';
+import { LineWrapper as FoldLineWrapper } from './line-wrapper.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
-import type { LineTextInput } from '@/core/text/line/text-input.js';
+import type { TextInput as LineTextInput } from '@/core/text/line/text-input.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { TextLine } from '@/core/text/line/line.js';
-import { TextToolHandler } from '@/core/text/tool-handler.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
+import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_WIDTH = 80;
 const NEWLINE = '\n';
 
 /** Executes fold calls by wrapping decoded input lines. */
-export class FoldHandler extends TextToolHandler<FoldInput> implements ToolHandler<FoldInput> {
+export class Handler extends TextToolHandler<FoldInput> implements ToolHandler<FoldInput> {
   private readonly results: FactoryResultBuilder = new JoinedResultBuilder(new BufferResultFactory());
 
   private readonly wrapper: FoldLineWrapper = new FoldLineWrapper();

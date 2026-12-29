@@ -1,18 +1,18 @@
 
-import type { ArchiveExtractionRequest } from '../extraction/request.js';
-import { ArchiveExtractionRootResolver } from '../extraction/root-resolver.js';
+import type { Request as ArchiveExtractionRequest } from '../extraction/request.js';
+import { RootResolver as ArchiveExtractionRootResolver } from '../extraction/root-resolver.js';
 
-import type { ArchivePlan } from '../extraction/plan.js';
+import type { Plan as ArchivePlan } from '../extraction/plan.js';
 
 import { PlannedExtractionRunner } from '../extraction/planned-extraction-runner.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveMemberNameNormalizer } from './archive-member-name-normalizer.js';
-import { SafeArchiveTargetPlanner } from './archive-target-planner.js';
+import { ArchiveMemberNameNormalizer as SafeArchiveMemberNameNormalizer } from './archive-member-name-normalizer.js';
+import { ArchiveTargetPlanner as SafeArchiveTargetPlanner } from './archive-target-planner.js';
 
 /** Extraction planning and execution collaborators with safe names and targets. */
-export class SafeArchiveExtractionPipeline {
+export class ArchiveExtractionPipeline {
   public readonly extraction: PlannedExtractionRunner = new PlannedExtractionRunner();
 
   public readonly names: SafeArchiveMemberNameNormalizer = new SafeArchiveMemberNameNormalizer();

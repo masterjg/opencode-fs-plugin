@@ -2,7 +2,7 @@ import type { Limiter } from './limiter.js';
 import type { ParallelMapRequest } from './parallel-map-request.js';
 
 /** Bounded parallel and sequential task execution for one configured concurrency limit. */
-export interface ConcurrencyController {
+export interface Controller {
   readonly createLimiter: () => Limiter;
   readonly eachSequential: <T>(
     items: readonly T[],

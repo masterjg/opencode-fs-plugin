@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
-import { NetworkApprovals } from '@/tools/system/command/network/approvals.js';
+import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { PrepareCommand } from '@/tools/system/command/execution/prepare-command.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';

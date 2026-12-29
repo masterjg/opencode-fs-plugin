@@ -1,14 +1,14 @@
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
-import type { LsEntry } from './entry.js';
-import { LsNameClassifier } from '../name-classifier.js';
-import type { LsOptions } from '../options.js';
-import { LsOwnerFormatter } from '../owner-formatter.js';
-import { LsTimeFormatter } from '../time-formatter.js';
+import type { Entry as LsEntry } from './entry.js';
+import { NameClassifier as LsNameClassifier } from '../name-classifier.js';
+import type { Options as LsOptions } from '../options.js';
+import { OwnerFormatter as LsOwnerFormatter } from '../owner-formatter.js';
+import { TimeFormatter as LsTimeFormatter } from '../time-formatter.js';
 
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
-import { PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
+import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
@@ -18,7 +18,7 @@ import { TWO } from '@/core/support/numbers/digits/two.js';
 import { UnicodeTextUtilities } from '@/core/support/unicode-text-utilities.js';
 
 /** Formats ls entries in short or long form with classified names and owner columns. */
-export class LsEntryFormatter {
+export class Formatter {
   private readonly classifier: LsNameClassifier = new LsNameClassifier();
 
   private readonly modeFormatter: StatModeStringFormatter;
@@ -72,16 +72,16 @@ export class LsEntryFormatter {
 
   /** Reports whether the short single-line format applies. */
   private static simpleFormat(options: Ro<LsOptions>): boolean {
-    return !LsEntryFormatter.flag(options.long)
-      && !LsEntryFormatter.flag(options.numericIds)
-      && !LsEntryFormatter.flag(options.noOwner)
-      && !LsEntryFormatter.flag(options.noGroup);
+    return !Formatter.flag(options.long)
+      && !Formatter.flag(options.numericIds)
+      && !Formatter.flag(options.noOwner)
+      && !Formatter.flag(options.noGroup);
   }
 
   /** Formats one entry in short or long form. */
   public async format(entry: Ro<LsEntry>, options: Ro<LsOptions>): Promise<string> {
     const name: string = this.displayName(entry, options);
-    if (LsEntryFormatter.simpleFormat(options)) {
+    if (Formatter.simpleFormat(options)) {
       return `${this.inlinePrefix(entry, options)}${name}`;
     }
     return await this.longEntry(
@@ -107,11 +107,11 @@ export class LsEntryFormatter {
   /** Builds the displayed name with classification, quoting, and slashes. */
   private displayName(entry: Ro<LsEntry>, options: Ro<LsOptions>): string {
     const classified: string = this.classifier.classify(
-      LsEntryFormatter.quotedName(entry, options),
+      Formatter.quotedName(entry, options),
       entry.stats,
       options.classify ?? false,
     );
-    if (LsEntryFormatter.needsSlash(
+    if (Formatter.needsSlash(
       entry,
       options,
       classified,
@@ -153,7 +153,7 @@ export class LsEntryFormatter {
       this.displaySize(entry, options).padStart(EIGHT),
       this.time.format(entry.stats.mtime, options),
     );
-    return `${parts.join(' ')} ${name}${LsEntryFormatter.linkSuffix(entry)}`;
+    return `${parts.join(' ')} ${name}${Formatter.linkSuffix(entry)}`;
   }
 
   /** Builds the optional block-count and inode long columns. */

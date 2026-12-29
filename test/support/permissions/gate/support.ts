@@ -1,7 +1,7 @@
-import type { GateOutcome } from './outcome.js';
-import { permissionGateExternalSupport } from './external-support.js';
-import { permissionGateFixtures } from './fixtures.js';
-import { permissionGateInternalSupport } from './internal-support.js';
+import type { Outcome as GateOutcome } from './outcome.js';
+import { externalSupport as permissionGateExternalSupport } from './external-support.js';
+import { fixtures as permissionGateFixtures } from './fixtures.js';
+import { internalSupport as permissionGateInternalSupport } from './internal-support.js';
 
 const runAll = async (): Promise<readonly GateOutcome[]> => [
   ...await permissionGateInternalSupport.runCases(),
@@ -9,7 +9,7 @@ const runAll = async (): Promise<readonly GateOutcome[]> => [
 ];
 
 /** Shared permission gate scenarios and rule-reader cases. */
-export const permissionGateSupport = {
+export const support = {
   context: permissionGateFixtures.context,
   expectedRules: permissionGateFixtures.expectedRules,
   readRules: permissionGateInternalSupport.readRules,

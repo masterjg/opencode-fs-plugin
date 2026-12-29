@@ -1,6 +1,6 @@
 
 /** Validated input for the background job control tool. */
-export interface JobInput {
+export interface Input {
   readonly cancel?: boolean;
   readonly id?: string;
   readonly list?: boolean;

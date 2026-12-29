@@ -3,17 +3,17 @@ import * as path from 'node:path';
 import { EIGHT } from '@/core/support/numbers/digits/eight.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 
-import type { FindMatchView } from '../match-view.js';
+import type { MatchView as FindMatchView } from '../match-view.js';
 
 import { IntegerBitwiseOperations } from '@/core/support/integer-bitwise-operations.js';
-import { MatchFindType } from '../match/find-type.js';
+import { FindType as MatchFindType } from '../match/find-type.js';
 
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { OCTAL_7777 } from '@/core/support/numbers/values/octal-7777.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
-import { PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
+import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { PrintfValues } from './printf-values.js';
 import { RenderFindPrintfTemplate } from './render-find-printf-template.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

@@ -1,5 +1,5 @@
 /** Input for the `mktemp` tool. */
-export interface MktempInput {
+export interface Input {
   readonly directory?: boolean;
   readonly suffix?: string;
   readonly template?: string;

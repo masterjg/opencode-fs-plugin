@@ -7,7 +7,7 @@ import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import { ExistingBoundary } from '@/tools/system/command/surface/existing-boundary.js';
 import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/existing-boundary-resolving.js';
-import type { NetworkApprovals } from '@/tools/system/command/network/approvals.js';
+import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

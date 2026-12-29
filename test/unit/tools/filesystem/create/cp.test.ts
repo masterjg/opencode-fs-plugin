@@ -3,8 +3,8 @@ import { CpTool } from '@/tools/filesystem/create/cp-tool.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import { THREE } from '@/core/support/numbers/digits/three.js';
 import { TWO } from '@/core/support/numbers/digits/two.js';
-import { writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
-import { writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
+import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { toolSupport as writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 it('copies files with verbose reporting', async (): Promise<void> => {

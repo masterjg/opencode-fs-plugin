@@ -1,15 +1,17 @@
 
-import { ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
-import type { ArchiveMember } from '@/core/archive/members/member.js';
+import { InputByteReader as ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
+import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 
-import type { CpioInput } from '../input.js';
+import type { Input as CpioInput } from '../input.js';
 
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeArchiveMemberNameNormalizer } from '@/core/archive/safe/archive-member-name-normalizer.js';
+import {
+  ArchiveMemberNameNormalizer as SafeArchiveMemberNameNormalizer,
+} from '@/core/archive/safe/archive-member-name-normalizer.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import type { Stats } from 'node:fs';
 import { THOUSAND } from '@/core/support/numbers/values/thousand.js';
@@ -19,7 +21,7 @@ const DEFAULT_MEMBER = 'stdin';
 const STDIN_MODE = 0o100644;
 
 /** Builds cpio members from filesystem paths or stdin bytes. */
-export class CpioMemberFactory {
+export class Factory {
   private readonly defaultMember: string = DEFAULT_MEMBER;
 
   private readonly defaultMode: number = STDIN_MODE;

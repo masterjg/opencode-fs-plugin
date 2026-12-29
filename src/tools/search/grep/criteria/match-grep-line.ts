@@ -1,5 +1,5 @@
-import type { GrepLine } from '../line.js';
-import type { GrepRun } from '../run.js';
+import type { Line as GrepLine } from '../line.js';
+import type { Run as GrepRun } from '../run.js';
 import { NO_VALUE } from '@/core/support/no-value.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { Ro } from '@/core/support/readonly/ro.js';

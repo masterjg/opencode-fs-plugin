@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import type { DfInput } from '@/tools/filesystem/inspect/df/input.js';
+import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { dfSupport } from '@support/tools/filesystem/df-support.js';
 import { errorSupport } from '@support/error-support.js';
 import { resultCaseSupport } from '@support/tool/result-case-support.js';

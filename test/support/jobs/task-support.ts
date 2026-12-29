@@ -1,6 +1,6 @@
 import { errorSupport } from '@support/error-support.js';
-import type { JobManager } from '@/core/jobs/manager/manager.js';
-import type { JobWait } from '@/core/jobs/waiting/wait.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
+import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
@@ -102,7 +102,7 @@ const settle = async function settle(
 };
 
 /** Shared background job body, timing, abort, and fault-injection helpers. */
-export const jobTaskSupport = {
+export const taskSupport = {
   abortOnSignal,
   codedError: errorSupport.codedError,
   failing,

@@ -1,15 +1,15 @@
-import type { AbortSignalChecking } from '../../../../core/runtime/abort/signal-checking.js';
-import type { AttemptExecutor } from '../attempt/executor.js';
-import type { CagedInput } from '../caged/input.js';
-import type { CagedRunner } from '../caged/runner.js';
-import type { NetworkAttempt } from '../network/attempt.js';
-import type { NetworkDeciderFactory } from '../network/decider-factory.js';
-import { ProxyUnsupportedError } from '../proxy/unsupported-error.js';
+import type { SignalChecking as AbortSignalChecking } from '../../../../core/runtime/abort/signal-checking.js';
+import type { Executor as AttemptExecutor } from '../attempt/executor.js';
+import type { Input as CagedInput } from '../caged/input.js';
+import type { Runner as CagedRunner } from '../caged/runner.js';
+import type { Attempt as NetworkAttempt } from '../network/attempt.js';
+import type { DeciderFactory as NetworkDeciderFactory } from '../network/decider-factory.js';
+import { UnsupportedError as ProxyUnsupportedError } from '../proxy/unsupported-error.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Executes one proxied attempt and falls back to networking off on proxy gaps. */
-export class RunAttempt implements AttemptExecutor {
+export class Attempt implements AttemptExecutor {
   private readonly caged: Ro<CagedRunner>;
 
   private readonly decision: {

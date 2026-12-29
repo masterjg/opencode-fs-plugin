@@ -1,6 +1,6 @@
 
 /** Input for the dd tool. */
-export interface DdInput {
+export interface Input {
   readonly blockSize?: number;
   readonly count?: number;
   readonly input?: string;

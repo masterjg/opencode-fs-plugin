@@ -1,5 +1,5 @@
 import type * as yauzl from 'yauzl';
-import type { ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
+import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
 

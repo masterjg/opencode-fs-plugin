@@ -4,14 +4,14 @@ import type { BufferResultFactory } from '@/core/execution/buffer-result-factory
 import { FOUR } from '@/core/support/numbers/digits/four.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const BASE64_PATTERN = /^[A-Za-z0-9+/]*={0,2}$/u;
 const GARBAGE_PATTERN = /[^A-Za-z0-9+/=]/gu;
 const WHITESPACE_PATTERN = /\s+/gu;
 
 /** Decodes base64 text while validating length and alphabet. */
-export class Base64Decoder {
+export class Decoder {
   private readonly four: number = FOUR;
 
   private readonly one: number = ONE;

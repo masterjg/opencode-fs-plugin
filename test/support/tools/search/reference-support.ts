@@ -1,7 +1,7 @@
 import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normalizer.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import { FsError } from '@/core/support/errors/fs-error.js';
-import { MatchFindTime } from '@/tools/search/find/match/find-time.js';
+import { FindTime as MatchFindTime } from '@/tools/search/find/match/find-time.js';
 import { NamedRegexGroups } from '@/core/support/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { ParseFindReference } from '@/tools/search/find/expressions/parse-find-reference.js';
@@ -34,4 +34,4 @@ const resolverFor = (
 });
 
 /** Shared find reference resolver fixtures. */
-export const findReferenceSupport = { resolverFor };
+export const referenceSupport = { resolverFor };

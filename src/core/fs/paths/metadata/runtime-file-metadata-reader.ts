@@ -1,10 +1,10 @@
 import type { CodedError } from '../../../support/errors/coded-error.js';
-import type { ErrorNormalizer } from '../../../support/errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '../../../support/errors/normalizer.js';
 import type { FileMetadataReader } from './file-metadata-reader.js';
 import { FsError } from '../../../support/errors/fs-error.js';
 import type { FsErrorCode } from '../../../support/errors/fs-error-code.js';
 import { NO_VALUE } from '../../../support/no-value.js';
-import type { PermissionGate } from '../../../permissions/gate/gate.js';
+import type { Gate as PermissionGate } from '../../../permissions/gate/gate.js';
 import type { Ro } from '../../../support/readonly/ro.js';
 import type { Runtime } from '../../../runtime/runtime.js';
 import type { Sandbox } from '../../../sandbox/lifecycle/sandbox.js';

@@ -1,9 +1,9 @@
-import type { JobRecord } from './record.js';
-import type { JobStatus } from './status.js';
+import type { JobRecord } from './job-record.js';
+import type { Status as JobStatus } from './status.js';
 import type { Ro } from '../../support/readonly/ro.js';
 
 /** Builds public job status snapshots while omitting internal fields. */
-export class JobRecordSnapshotter {
+export class RecordSnapshotter {
   private readonly absentFields: Readonly<Partial<JobStatus>> = {};
 
   public snapshot(job: Ro<JobRecord>): JobStatus {

@@ -1,8 +1,8 @@
 import type { AnyTool } from '@/core/contracts/any-tool.js';
+import type { Invoker as BaseToolInvoker } from '@/core/contracts/tool/invoker.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/support/readonly/ro.js';
-import type { ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
-import type { ToolInvoker } from '@/core/contracts/tool/invoker.js';
+import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
 
 interface InvocationRecord {
   readonly context: Ro<ToolExecutionContext>;
@@ -11,7 +11,7 @@ interface InvocationRecord {
 }
 
 /** Tool invoker double recording calls and returning a fixed result. */
-export class RecordingToolInvoker implements ToolInvoker {
+export class ToolInvoker implements BaseToolInvoker {
   public readonly invocations: InvocationRecord[] = [];
 
   public result: RenderedResult = { content: '', metadata: {} };

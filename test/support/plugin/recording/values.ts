@@ -1,6 +1,6 @@
 
 /** Recording container for captured callback arguments. */
-export class RecordingValues {
+export class Values {
   public readonly values: unknown[] = [];
 
   public add(value: unknown): void {

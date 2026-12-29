@@ -3,8 +3,8 @@ import { ErrnoErrorNormalizer } from '@/core/support/errors/errno-error-normaliz
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 
 import { MountPointDetector } from '@/core/fs/mount-point-detector.js';
-import type { MountpointInput } from '@/tools/filesystem/inspect/mountpoint/input.js';
-import type { MountpointStatus } from '@/tools/filesystem/inspect/mountpoint/status.js';
+import type { Input as MountpointInput } from '@/tools/filesystem/inspect/mountpoint/input.js';
+import type { Status as MountpointStatus } from '@/tools/filesystem/inspect/mountpoint/status.js';
 import { ONE } from '@/core/support/numbers/digits/one.js';
 import {
   PermissionCheckingReadTargetResolver,
@@ -13,12 +13,12 @@ import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-reso
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { ToolHandler } from '@/core/contracts/tool/handler.js';
-import type { ToolResult } from '@/core/contracts/tool/result.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { ZERO } from '@/core/support/numbers/digits/zero.js';
 
 /** Executes mountpoint checks and reports mount status with quiet support. */
-export class MountpointHandler implements ToolHandler<MountpointInput> {
+export class Handler implements ToolHandler<MountpointInput> {
   private readonly checker: MountPointDetector;
 
   private readonly resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver();
@@ -49,7 +49,7 @@ export class MountpointHandler implements ToolHandler<MountpointInput> {
       signal: ctx.signal,
     });
     const allMounted: boolean = checked.every((item: Ro<MountpointStatus>): boolean => item.mounted);
-    const lines: string[] = input.quiet ?? false ? [] : MountpointHandler.lines(checked);
+    const lines: string[] = input.quiet ?? false ? [] : Handler.lines(checked);
     const text: string = lines.length > ZERO ? `${lines.join('\n')}\n` : '';
     return this.results.text(
       text,

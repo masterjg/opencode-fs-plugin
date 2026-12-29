@@ -1,5 +1,5 @@
-import type { FindInput } from '../input.js';
-import type { FindPatterns } from '../patterns.js';
+import type { Input as FindInput } from '../input.js';
+import type { Patterns as FindPatterns } from '../patterns.js';
 
 import type { Ro } from '@/core/support/readonly/ro.js';
 import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
@@ -22,7 +22,7 @@ const TIME_FIELDS: ReadonlyMap<string, TimeFieldKey> = new Map<string, TimeField
 ]);
 
 /** Evaluates find age windows, `-newer` references, and time-field values. */
-export class MatchFindTime {
+export class FindTime {
   private readonly clock: () => number;
 
   private readonly matcher: SignedNumberMatcher = new SignedNumberMatcher();
