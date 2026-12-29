@@ -18,7 +18,7 @@ it('creates symbolic links with verbose reporting', async (): Promise<void> => {
   });
 });
 
-it('creates relative, quiet, and dangling symbolic links', async (): Promise<void> => {
+it('creates relative, default-silent, quiet, and dangling symbolic links', async (): Promise<void> => {
   await writeFixtureSupport.withAlpha(async (fixture): Promise<void> => {
     await fixture.mkdir('sub');
     const relative = await writeFixtureSupport.invoke(new LnTool(), fixture, {
@@ -28,7 +28,7 @@ it('creates relative, quiet, and dangling symbolic links', async (): Promise<voi
       symbolic: true,
     });
     expect(await fixture.readlink('sub/link')).toBe('../alpha.txt');
-    expect(writeFixtureSupport.text(relative)).toContain("' created");
+    expect(writeFixtureSupport.text(relative)).toBe('');
     const quiet = await writeFixtureSupport.invoke(new LnTool(), fixture, {
       destination: 'quiet',
       source: 'alpha.txt',

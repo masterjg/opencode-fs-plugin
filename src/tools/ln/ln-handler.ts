@@ -19,7 +19,7 @@ export class LnHandler implements ToolHandler<LnInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private static report(created: readonly string[], verbose: boolean = true): string {
+  private static report(created: readonly string[], verbose: boolean = false): string {
     return verbose
       ? created.map((item: string): string => `'${item}' created`).join('\n')
       : '';
