@@ -1,6 +1,6 @@
-import type { Outcome as GateOutcome } from './outcome.js';
+import type { Outcome as GateOutcome } from '@support/permissions/gate/outcome.js';
 import type { Context as PermissionContext } from '@/core/permissions/context.js';
-import { fixtures as permissionGateFixtures } from './fixtures.js';
+import { fixtures as permissionGateFixtures } from '@support/permissions/gate/fixtures.js';
 import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 import type { Reader as PermissionRulesReader } from '@/core/permissions/rule/reader.js';
 import type { Ro } from '@/core/readonly/ro.js';

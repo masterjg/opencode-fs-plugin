@@ -1,4 +1,4 @@
-import { OpencodePlugin } from './plugin/opencode-plugin.js';
+import { OpencodePlugin } from '@/plugin/opencode-plugin.js';
 import { Plugin } from '@opencode/plugin';
 
 /**

@@ -1,6 +1,6 @@
-import type { Context as PermissionContext } from '../context.js';
-import type { Gate as PermissionGate } from './gate.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { Context as PermissionContext } from '@/core/permissions/context.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Creates permission gates scoped to one tool-call identity and action. */
 export interface Factory {

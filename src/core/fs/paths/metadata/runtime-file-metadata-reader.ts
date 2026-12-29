@@ -1,13 +1,13 @@
-import type { CodedError } from '../../../errors/coded-error.js';
-import type { Normalizer as ErrorNormalizer } from '../../../errors/normalizer.js';
-import type { FileMetadataReader } from './file-metadata-reader.js';
-import { FsError } from '../../../errors/fs-error.js';
-import type { FsErrorCode } from '../../../errors/fs-error-code.js';
-import { NO_VALUE } from '../../../no-value.js';
-import type { Gate as PermissionGate } from '../../../permissions/gate/gate.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { Runtime } from '../../../runtime/runtime.js';
-import type { Sandbox } from '../../../sandbox/lifecycle/sandbox.js';
+import type { CodedError } from '@/core/errors/coded-error.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
 const BOUNDARY_KIND = 'file';

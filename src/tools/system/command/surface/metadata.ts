@@ -1,4 +1,4 @@
-import type { Mode as NetworkMode } from '../network/mode.js';
+import type { Mode as NetworkMode } from '@/tools/system/command/network/mode.js';
 
 /** Tool metadata describing one command outcome. */
 export interface Metadata {

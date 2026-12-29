@@ -1,9 +1,9 @@
-import type { AnyTool } from '../contracts/any-tool.js';
-import type { IO } from '../contracts/io.js';
-import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
-import type { Ro } from '../readonly/ro.js';
-import type { RunContext } from '../contracts/run-context.js';
-import type { Result as ToolResult } from '../contracts/tool/result.js';
+import type { AnyTool } from '@/core/contracts/any-tool.js';
+import type { IO } from '@/core/contracts/io.js';
+import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Copies tool specifications while replacing schemas with mutable deep copies. */
 export class SchemaRefreshingToolCopier {

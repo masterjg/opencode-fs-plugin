@@ -2,8 +2,8 @@ import { ByteUnits } from '@/core/byte-units.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { Input as SortInput } from './input.js';
-import type { KeySpec as SortKeySpec } from './key-spec.js';
+import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
+import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
 
 const EARLIER_VERSION_ORDER = -1;
 const EARLY_NON_PRINTING_END = 8;

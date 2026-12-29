@@ -1,8 +1,8 @@
-import type { FileIdentityResolver } from './file-identity-resolver.js';
-import { FsError } from '../../errors/fs-error.js';
-import { NO_VALUE } from '../../no-value.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 const ID_FIELD_INDEX: number = 2;

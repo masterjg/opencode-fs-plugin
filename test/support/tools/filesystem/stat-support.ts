@@ -1,4 +1,4 @@
-import { lsSupport } from './ls-support.js';
+import { lsSupport } from '@support/tools/filesystem/ls-support.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { FileStats as StatFileStats } from '@/tools/filesystem/inspect/stat/file-stats.js';

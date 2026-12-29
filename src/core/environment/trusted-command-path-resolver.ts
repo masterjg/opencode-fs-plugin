@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
+import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Normalizer as ErrorNormalizer } from '../errors/normalizer.js';
-import { FsError } from '../errors/fs-error.js';
-import type { Ro } from '../readonly/ro.js';
-import type { Runtime } from '../runtime/runtime.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Stats } from 'node:fs';
-import type { StrictOptionEntryParser } from './strict-option-entry-parser.js';
+import type { StrictOptionEntryParser } from '@/core/environment/strict-option-entry-parser.js';
 
 interface CommandPathFailure {
   readonly error: FsError;

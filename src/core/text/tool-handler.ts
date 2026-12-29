@@ -1,15 +1,15 @@
 import type { Handler as BaseToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Buf } from '@/core/readonly/buf.js';
-import type { CollectedTextInput } from './collected-text-input.js';
-import { CollectingTextLineMapper } from './collecting-text-line-mapper.js';
+import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
+import { CollectingTextLineMapper } from '@/core/text/collecting-text-line-mapper.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { TextInput as LineTextInput } from './line/text-input.js';
+import type { TextInput as LineTextInput } from '@/core/text/line/text-input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import { Environment as TextInputEnvironment } from './input/environment.js';
-import type { Line as TextLine } from './line/line.js';
+import { Environment as TextInputEnvironment } from '@/core/text/input/environment.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 interface TextToolRequest {

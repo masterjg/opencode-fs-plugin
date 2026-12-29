@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import { BoundedConcurrencyController } from '../../../runtime/concurrency/bounded-concurrency-controller.js';
+import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { DestinationServices as CopyDestinationServices } from '../policy/destination-services.js';
-import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
-import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
-import { FsError } from '../../../errors/fs-error.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
+import type { DestinationServices as CopyDestinationServices } from '@/core/fs/copy/policy/destination-services.js';
+import type { DirectoryRequest as CopyDirectoryRequest } from '@/core/fs/copy/operations/directory-request.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/runtime-parent-directory-ensurer.js';
 import type { Stats } from 'node:fs';
 
 /** Copies directories recursively with bounded parallel child copies. */

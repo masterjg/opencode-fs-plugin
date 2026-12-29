@@ -4,8 +4,8 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { FileOperator as TruncateFileOperator } from './file-operator.js';
-import type { Input as TruncateInput } from './input.js';
+import { FileOperator as TruncateFileOperator } from '@/tools/filesystem/modify/truncate/file-operator.js';
+import type { Input as TruncateInput } from '@/tools/filesystem/modify/truncate/input.js';
 
 const DEFAULT_REFERENCE_SIZE = 0;
 

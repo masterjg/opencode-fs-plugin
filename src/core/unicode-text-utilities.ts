@@ -1,9 +1,9 @@
 import { ByteUnits } from '@/core/byte-units.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { FsError } from './errors/fs-error.js';
-import type { NamedRegexGroups } from './regex/named-regex-groups.js';
-import { NamedRegexMatcher } from './regex/named-regex-matcher.js';
-import type { Ro } from './readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import { NamedRegexMatcher } from '@/core/regex/named-regex-matcher.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BACKSLASH = '\\';

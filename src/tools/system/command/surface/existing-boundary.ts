@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { ExistingBoundaryResolving } from './existing-boundary-resolving.js';
+import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/existing-boundary-resolving.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

@@ -1,4 +1,4 @@
-import { values as processValues } from './values.js';
+import { values as processValues } from '@support/tools/system/process/values.js';
 
 const standardProcConfig = {
   passwd: processValues.passwdMain,

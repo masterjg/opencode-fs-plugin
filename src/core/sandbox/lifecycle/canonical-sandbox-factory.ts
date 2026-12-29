@@ -1,13 +1,13 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import type { Sandbox } from './sandbox.js';
-import type { Factory as SandboxFactory } from './factory.js';
-import { SymlinkAwareSandbox } from './symlink-aware-sandbox.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import type { Factory as SandboxFactory } from '@/core/sandbox/lifecycle/factory.js';
+import { SymlinkAwareSandbox } from '@/core/sandbox/lifecycle/symlink-aware-sandbox.js';
 
 /** Factory that canonicalizes an existing sandbox root. */
 export class CanonicalSandboxFactory extends RuntimeService implements SandboxFactory {

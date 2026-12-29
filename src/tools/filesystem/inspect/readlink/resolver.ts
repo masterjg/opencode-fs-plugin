@@ -1,5 +1,5 @@
-import type { Mode as ReadlinkMode } from './mode.js';
-import { Target as ReadLinkTarget } from './target.js';
+import type { Mode as ReadlinkMode } from '@/tools/filesystem/inspect/readlink/mode.js';
+import { Target as ReadLinkTarget } from '@/tools/filesystem/inspect/readlink/target.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

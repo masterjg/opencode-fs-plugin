@@ -1,4 +1,4 @@
-import type { JobRecord } from './job-record.js';
+import type { JobRecord } from '@/core/jobs/persistence/job-record.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Encapsulated collection of tracked background jobs. */

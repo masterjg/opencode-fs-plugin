@@ -1,6 +1,6 @@
-import type { InputTarget } from './input-target.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { RunContext } from '../../contracts/run-context.js';
+import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Resolves and authorizes filesystem read targets for tool input paths. */
 export interface ReadTargetResolver {

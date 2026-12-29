@@ -1,10 +1,10 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Normalizer as ErrorNormalizer } from '../../../errors/normalizer.js';
-import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
-import type { LinkJob } from '../entries/link-job.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { Runtime } from '../../../runtime/runtime.js';
-import type { RuntimeParentDirectoryEnsurer } from './runtime-parent-directory-ensurer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import type { LinkJob } from '@/core/fs/copy/entries/link-job.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/runtime-parent-directory-ensurer.js';
 
 /** Copies symbolic links by recreating their targets and handling existing links. */
 export class SymlinkTargetCopier {

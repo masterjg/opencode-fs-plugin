@@ -1,6 +1,6 @@
-import type { Column as CommColumn } from './column.js';
-import type { Options as CommOptions } from './options.js';
-import type { Rows as CommRows } from './rows.js';
+import type { Column as CommColumn } from '@/tools/text/compare/comm/column.js';
+import type { Options as CommOptions } from '@/tools/text/compare/comm/options.js';
+import type { Rows as CommRows } from '@/tools/text/compare/comm/rows.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import { ArHeaderLayout } from './ar-header-layout.js';
-import type { Input as ArInput } from './input.js';
+import { ArHeaderLayout } from '@/tools/archive/ar/ar-header-layout.js';
+import type { Input as ArInput } from '@/tools/archive/ar/input.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
@@ -13,7 +13,7 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
-import { ShortNameArHeaderFormatter } from './short-name-ar-header-formatter.js';
+import { ShortNameArHeaderFormatter } from '@/tools/archive/ar/short-name-ar-header-formatter.js';
 import type { Stats } from 'node:fs';
 import { TimeUnits } from '@/core/time-units.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

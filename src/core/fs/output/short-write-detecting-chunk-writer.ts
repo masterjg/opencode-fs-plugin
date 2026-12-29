@@ -1,11 +1,11 @@
-import type { Buf } from '../../readonly/buf.js';
-import type { ChunkWriter } from './chunk-writer.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import type { ChunkWriter } from '@/core/fs/output/chunk-writer.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { FileHandle } from 'node:fs/promises';
-import type { FsCallRunner } from '../paths/operations/fs-call-runner.js';
-import { FsError } from '../../errors/fs-error.js';
-import { NO_VALUE } from '../../no-value.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Chunk writer that maps errors and rejects zero-byte writes. */
 export class ShortWriteDetectingChunkWriter implements ChunkWriter {

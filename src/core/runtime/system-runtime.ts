@@ -1,10 +1,10 @@
 import * as fsPromises from 'node:fs/promises';
 import * as os from 'node:os';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
-import { LinuxFilesystemIdReader } from '../fs/paths/metadata/linux-filesystem-id-reader.js';
+import { LinuxFilesystemIdReader } from '@/core/fs/paths/metadata/linux-filesystem-id-reader.js';
 import { randomBytes as nodeRandomBytes } from 'node:crypto';
-import type { Ro } from '../readonly/ro.js';
-import type { Runtime } from './runtime.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 
 /** Platform runtime backed by Node.js filesystem, OS, clock, and crypto APIs. */
 export class SystemRuntime implements Runtime {

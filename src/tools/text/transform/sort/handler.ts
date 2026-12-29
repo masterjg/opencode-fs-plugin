@@ -1,10 +1,10 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { CompareSortValues } from './compare-sort-values.js';
+import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { OpenedTextInput } from '@/core/text/opened-text-input.js';
-import { ParseSortKey } from './parse-sort-key.js';
+import { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
@@ -12,10 +12,10 @@ import {
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
-import { Comparator as SortComparator } from './comparator.js';
-import type { Input as SortInput } from './input.js';
-import type { KeySpec as SortKeySpec } from './key-spec.js';
-import { Order as SortOrder } from './order.js';
+import { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
+import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
+import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
+import { Order as SortOrder } from '@/tools/text/transform/sort/order.js';
 
 import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

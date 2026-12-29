@@ -1,7 +1,7 @@
 import type { Buf } from '@/core/readonly/buf.js';
-import type { Violation as CommandViolation } from '../guards/violation.js';
+import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { SpawnOutcome } from '../execution/spawn-outcome.js';
+import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
 
 /** Minimal procage run surface used by the caged child runner. */
 export interface Child {

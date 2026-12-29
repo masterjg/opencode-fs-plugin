@@ -1,4 +1,4 @@
-import { BirthTimeMarkers } from './birth-time-markers.js';
+import { BirthTimeMarkers } from '@/tools/filesystem/inspect/stat/birth-time-markers.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
@@ -9,12 +9,14 @@ import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { FormatParser as StatFormatParser } from './format-parser.js';
+import { FormatParser as StatFormatParser } from '@/tools/filesystem/inspect/stat/format-parser.js';
 import { StatModeStringFormatter } from '@/core/fs/paths/metadata/stat-mode-string-formatter.js';
-import type { MountPointResolver as StatMountPointResolver } from './mount-point-resolver.js';
-import { TerseFormatter as StatTerseFormatter } from './terse-formatter.js';
-import { TokenBuilder as StatTokenBuilder } from './token-builder.js';
-import type { View as StatView } from './view.js';
+import type {
+  MountPointResolver as StatMountPointResolver,
+} from '@/tools/filesystem/inspect/stat/mount-point-resolver.js';
+import { TerseFormatter as StatTerseFormatter } from '@/tools/filesystem/inspect/stat/terse-formatter.js';
+import { TokenBuilder as StatTokenBuilder } from '@/tools/filesystem/inspect/stat/token-builder.js';
+import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 /** Formats stat targets using default, terse, or printf-style output. */

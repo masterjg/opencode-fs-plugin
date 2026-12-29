@@ -1,9 +1,9 @@
-import type { BackgroundRequest } from '../background-request.js';
-import type { BackgroundResult } from '../background-result.js';
-import type { Manager as JobManager } from '../../jobs/manager/manager.js';
-import type { Status as JobStatus } from '../../jobs/persistence/status.js';
-import type { RenderedResult } from '../../contracts/rendered-result.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { BackgroundRequest } from '@/core/execution/background-request.js';
+import type { BackgroundResult } from '@/core/execution/background-result.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
+import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
+import type { RenderedResult } from '@/core/contracts/rendered-result.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const JSON_INDENT_SPACES = 2;
 

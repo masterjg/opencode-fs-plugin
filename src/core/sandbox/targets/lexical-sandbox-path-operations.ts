@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { ResolvedTarget } from './resolved-target.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Roots as SandboxRoots } from '../workspace/roots.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Roots as SandboxRoots } from '@/core/sandbox/workspace/roots.js';
 
 const NUL_BYTE = '\0';
 

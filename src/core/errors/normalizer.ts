@@ -1,5 +1,5 @@
-import type { FsError } from './fs-error.js';
-import type { FsErrorCode } from './fs-error-code.js';
+import type { FsError } from '@/core/errors/fs-error.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
 
 /** Normalizes unknown failures into stable coded filesystem errors. */
 export interface Normalizer {

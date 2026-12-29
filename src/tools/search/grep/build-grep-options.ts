@@ -1,8 +1,8 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Input as GrepInput } from './input.js';
-import type { Options as GrepOptions } from './options.js';
+import type { Input as GrepInput } from '@/tools/search/grep/input.js';
+import type { Options as GrepOptions } from '@/tools/search/grep/options.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import { ValidatedPatternCompiler } from './criteria/validated-pattern-compiler.js';
+import { ValidatedPatternCompiler } from '@/tools/search/grep/criteria/validated-pattern-compiler.js';
 
 const EMPTY = '';
 const FIXED_META: RegExp = /[.*+?^${}()|[\]\\]/gu;

@@ -1,4 +1,4 @@
-import type { Group as IdentityGroup } from './group.js';
+import type { Group as IdentityGroup } from '@/tools/system/id/identity/group.js';
 
 /** Resolved POSIX identity state for the current process. */
 export interface State {

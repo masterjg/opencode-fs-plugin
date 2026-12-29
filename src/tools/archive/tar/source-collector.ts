@@ -8,7 +8,7 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Stats } from 'node:fs';
-import { ExcludeFilter as TarExcludeFilter } from './exclude-filter.js';
+import { ExcludeFilter as TarExcludeFilter } from '@/tools/archive/tar/exclude-filter.js';
 
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 

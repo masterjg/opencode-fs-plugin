@@ -1,7 +1,7 @@
-import type { IO } from '../io.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { RunContext } from '../run-context.js';
-import type { Result as ToolResult } from './result.js';
+import type { IO } from '@/core/contracts/io.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Executes one validated tool input. */
 export interface Handler<I> {

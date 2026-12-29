@@ -1,19 +1,19 @@
-import type { SignalChecking as AbortSignalChecking } from '../../../runtime/abort/signal-checking.js';
-import type { BoundedDirectoryCopier } from './bounded-directory-copier.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import type { BoundedDirectoryCopier } from '@/core/fs/copy/operations/bounded-directory-copier.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { DirectoryRequest as CopyDirectoryRequest } from './directory-request.js';
-import type { Limiter as CopyLimiter } from '../policy/limiter.js';
-import type { Options as CopyOptions } from '../policy/options.js';
-import type { FileJob } from '../entries/file-job.js';
-import type { GuardedFileCopier } from '../entries/guarded-file-copier.js';
-import type { LinkJob } from '../entries/link-job.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { RuntimeSourceStatsReader } from '../entries/runtime-source-stats-reader.js';
-import type { SafeCopyPolicy } from '../policy/safe-copy-policy.js';
-import type { SkipRequest } from '../policy/skip-request.js';
+import type { DirectoryRequest as CopyDirectoryRequest } from '@/core/fs/copy/operations/directory-request.js';
+import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
+import type { Options as CopyOptions } from '@/core/fs/copy/policy/options.js';
+import type { FileJob } from '@/core/fs/copy/entries/file-job.js';
+import type { GuardedFileCopier } from '@/core/fs/copy/entries/guarded-file-copier.js';
+import type { LinkJob } from '@/core/fs/copy/entries/link-job.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RuntimeSourceStatsReader } from '@/core/fs/copy/entries/runtime-source-stats-reader.js';
+import type { SafeCopyPolicy } from '@/core/fs/copy/policy/safe-copy-policy.js';
+import type { SkipRequest } from '@/core/fs/copy/policy/skip-request.js';
 import type { Stats } from 'node:fs';
-import type { SymlinkTargetCopier } from './symlink-target-copier.js';
-import type { TreeCopier } from './tree-copier.js';
+import type { SymlinkTargetCopier } from '@/core/fs/copy/operations/symlink-target-copier.js';
+import type { TreeCopier } from '@/core/fs/copy/operations/tree-copier.js';
 
 interface TreeEntryRequest extends SkipRequest {
   readonly src: string;

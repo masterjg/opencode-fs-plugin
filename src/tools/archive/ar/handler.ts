@@ -1,13 +1,13 @@
 
-import { ArchiveExtractor as ArArchiveExtractor } from './archive-extractor.js';
-import { ArchiveWriter as ArArchiveWriter } from './archive-writer.js';
+import { ArchiveExtractor as ArArchiveExtractor } from '@/tools/archive/ar/archive-extractor.js';
+import { ArchiveWriter as ArArchiveWriter } from '@/tools/archive/ar/archive-writer.js';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import type { MemberExtracting as ArchiveMemberExtracting } from '../../../core/archive/members/member-extracting.js';
+import type { MemberExtracting as ArchiveMemberExtracting } from '@/core/archive/members/member-extracting.js';
 import { Handler as ArchiveModeHandler } from '@/core/archive/mode/handler.js';
-import type { Input as ArInput } from './input.js';
-import { MemberDecoder as ArMemberDecoder } from './member-decoder.js';
+import type { Input as ArInput } from '@/tools/archive/ar/input.js';
+import { MemberDecoder as ArMemberDecoder } from '@/tools/archive/ar/member-decoder.js';
 
-import { MemberLister as ArMemberLister } from './member-lister.js';
+import { MemberLister as ArMemberLister } from '@/tools/archive/ar/member-lister.js';
 
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

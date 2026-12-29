@@ -1,12 +1,12 @@
 import * as path from 'node:path';
-import type { Gate as BasePermissionGate } from '../gate/gate.js';
+import type { Gate as BasePermissionGate } from '@/core/permissions/gate/gate.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { AssertInput as PermissionAssertInput } from '../assert-input.js';
-import type { Context as PermissionContext } from '../context.js';
-import type { Entry as PermissionEntry } from '../entry.js';
-import type { Services as PermissionGateServices } from '../gate/services.js';
-import type { Rules as PermissionRules } from '../rule/rules.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
+import type { Context as PermissionContext } from '@/core/permissions/context.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
+import type { Services as PermissionGateServices } from '@/core/permissions/gate/services.js';
+import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 interface PermissionCaller {

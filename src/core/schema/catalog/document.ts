@@ -1,4 +1,4 @@
-import type { NodeData as CatalogNodeData } from './node-data.js';
+import type { NodeData as CatalogNodeData } from '@/core/schema/catalog/node-data.js';
 
 /** Serializable JSON document describing one tool schema and its metadata. */
 export interface Document {

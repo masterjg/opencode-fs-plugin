@@ -1,4 +1,4 @@
-import type { Budget as DdCopyBudget } from './copy/budget.js';
+import type { Budget as DdCopyBudget } from '@/tools/filesystem/create/dd/copy/budget.js';
 
 /** Completed dd transfer details. */
 export interface Run {

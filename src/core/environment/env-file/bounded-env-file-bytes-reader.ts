@@ -1,8 +1,8 @@
-import type { Buf } from '../../readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Reader as EnvFileReader } from './reader.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { Reader as EnvFileReader } from '@/core/environment/env-file/reader.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const OVERFLOW_PROBE_BYTES = 1;

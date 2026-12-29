@@ -1,4 +1,4 @@
-import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
+import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
 
 const SOCKETS_KEY = 'unix_sockets';
 

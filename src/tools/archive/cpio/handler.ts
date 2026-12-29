@@ -1,17 +1,17 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import type { MemberExtracting as ArchiveMemberExtracting } from '../../../core/archive/members/member-extracting.js';
+import type { MemberExtracting as ArchiveMemberExtracting } from '@/core/archive/members/member-extracting.js';
 import { Handler as ArchiveModeHandler } from '@/core/archive/mode/handler.js';
-import type { Archive as CpioArchive } from './archive/archive.js';
+import type { Archive as CpioArchive } from '@/tools/archive/cpio/archive/archive.js';
 
-import { Extractor as CpioArchiveExtractor } from './archive/extractor.js';
-import { Writer as CpioArchiveWriter } from './archive/writer.js';
+import { Extractor as CpioArchiveExtractor } from '@/tools/archive/cpio/archive/extractor.js';
+import { Writer as CpioArchiveWriter } from '@/tools/archive/cpio/archive/writer.js';
 
-import type { Input as CpioInput } from './input.js';
-import { Lister as CpioMemberLister } from './member/lister.js';
+import type { Input as CpioInput } from '@/tools/archive/cpio/input.js';
+import { Lister as CpioMemberLister } from '@/tools/archive/cpio/member/lister.js';
 
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import type { IO } from '@/core/contracts/io.js';
-import { CpioDecoder as NewcCpioDecoder } from './newc/cpio-decoder.js';
+import { CpioDecoder as NewcCpioDecoder } from '@/tools/archive/cpio/newc/cpio-decoder.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

@@ -1,9 +1,9 @@
 import * as os from 'node:os';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Resolver as ConcurrencyResolver } from './resolver.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../runtime.js';
+import type { Resolver as ConcurrencyResolver } from '@/core/runtime/concurrency/resolver.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 
 /** Resolves concurrency from the runtime environment or available CPU parallelism. */
 export class EnvironmentConcurrencyResolver implements ConcurrencyResolver {

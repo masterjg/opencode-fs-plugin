@@ -1,6 +1,6 @@
 import { NO_VALUE } from '@/core/no-value.js';
-import type { Config as ProcConfig } from './config.js';
-import type { Seed as ProcSeed } from './seed.js';
+import type { Config as ProcConfig } from '@support/tools/system/process/config.js';
+import type { Seed as ProcSeed } from '@support/tools/system/process/seed.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 

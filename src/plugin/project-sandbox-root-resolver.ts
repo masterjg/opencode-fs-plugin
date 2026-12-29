@@ -1,8 +1,8 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { FsError } from '../core/errors/fs-error.js';
-import type { Ro } from '../core/readonly/ro.js';
-import type { RootContext } from './root-context.js';
-import type { SandboxRootResolver } from './sandbox-root-resolver.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RootContext } from '@/plugin/root-context.js';
+import type { SandboxRootResolver } from '@/plugin/sandbox-root-resolver.js';
 
 /** Resolves the canonical project root, falling back to the location directory. */
 export class ProjectSandboxRootResolver implements SandboxRootResolver {

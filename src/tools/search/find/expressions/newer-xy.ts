@@ -1,4 +1,4 @@
-import type { TimeLetter as FindTimeLetter } from './time-letter.js';
+import type { TimeLetter as FindTimeLetter } from '@/tools/search/find/expressions/time-letter.js';
 
 /** Parsed GNU `-newerXY` reference and time-field selection. */
 export interface NewerXy {

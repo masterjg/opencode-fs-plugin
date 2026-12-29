@@ -1,11 +1,11 @@
-import type { CredentialReader } from './credential-reader.js';
+import type { CredentialReader } from '@/tools/system/id/credential-reader.js';
 import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
-import type { Group as IdentityGroup } from './identity/group.js';
-import type { Reader as IdentityReader } from './identity/reader.js';
-import type { State as IdentityState } from './identity/state.js';
-import { NodeCredentialReader } from './node-credential-reader.js';
+import type { Group as IdentityGroup } from '@/tools/system/id/identity/group.js';
+import type { Reader as IdentityReader } from '@/tools/system/id/identity/reader.js';
+import type { State as IdentityState } from '@/tools/system/id/identity/state.js';
+import { NodeCredentialReader } from '@/tools/system/id/node-credential-reader.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
-import type { ProcessCredentials } from './process-credentials.js';
+import type { ProcessCredentials } from '@/tools/system/id/process-credentials.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';

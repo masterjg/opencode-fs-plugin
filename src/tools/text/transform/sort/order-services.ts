@@ -1,8 +1,8 @@
 import type { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { CompareSortValues } from './compare-sort-values.js';
-import type { ParseSortKey } from './parse-sort-key.js';
+import type { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
+import type { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { Comparator as SortComparator } from './comparator.js';
+import type { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
 
 /** Collaborators required to order and check sort records. */
 export interface OrderServices {

@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { curlFetchSupport } from './curl-fetch-support.js';
+import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
 import { expect } from 'vitest';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/readonly/ro.js';

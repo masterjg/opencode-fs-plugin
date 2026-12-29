@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import type { Outcome as GateOutcome } from './outcome.js';
-import { fixtures as permissionGateFixtures } from './fixtures.js';
+import type { Outcome as GateOutcome } from '@support/permissions/gate/outcome.js';
+import { fixtures as permissionGateFixtures } from '@support/permissions/gate/fixtures.js';
 
 const externalScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withOutsideGate(
   'fs_rm',

@@ -1,5 +1,5 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Limiter } from '../../../runtime/concurrency/limiter.js';
+import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
 
 /** Limiter that runs each copy task immediately without queueing. */
 export class ImmediateLimiter implements Limiter {

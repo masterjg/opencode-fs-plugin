@@ -1,12 +1,12 @@
-import type { TransformInput as GzipTransformInput } from './transform-input.js';
-import { TransformRunner as GzipTransformRunner } from './transform-runner.js';
+import type { TransformInput as GzipTransformInput } from '@/core/archive/gzip/transform-input.js';
+import { TransformRunner as GzipTransformRunner } from '@/core/archive/gzip/transform-runner.js';
 
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Mode as TransformMode } from './transform/mode.js';
+import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 
 /** Shared gzip-style handler that resolves a transform mode and runs it. */
 export abstract class StyleHandler<I extends GzipTransformInput> implements ToolHandler<I> {

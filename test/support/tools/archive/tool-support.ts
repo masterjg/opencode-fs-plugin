@@ -1,4 +1,4 @@
-import type { Fixture as ArchiveFixture } from './fixture.js';
+import type { Fixture as ArchiveFixture } from '@support/tools/archive/fixture.js';
 import type { BoundTool } from '@support/tool/bound-tool.js';
 import { expect } from 'vitest';
 import type { Ro } from '@/core/readonly/ro.js';

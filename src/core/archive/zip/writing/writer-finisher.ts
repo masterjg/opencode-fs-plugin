@@ -2,7 +2,7 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-import type { Writer as ZipWriter } from './writer.js';
+import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 
 /** Finalizes yazl writers and collects their output stream into a buffer. */
 export class WriterFinisher {

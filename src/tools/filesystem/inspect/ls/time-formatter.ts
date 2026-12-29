@@ -1,4 +1,4 @@
-import type { Options as LsOptions } from './options.js';
+import type { Options as LsOptions } from '@/tools/filesystem/inspect/ls/options.js';
 import { RelativeDateFormatter } from '@/core/fs/paths/metadata/relative-date-formatter.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

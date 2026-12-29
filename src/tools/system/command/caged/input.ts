@@ -1,8 +1,8 @@
-import type { ApprovedPath } from '../approval/approved-path.js';
+import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import type { Buf } from '@/core/readonly/buf.js';
-import type { Decider as NetworkDecider } from '../network/decider.js';
-import type { PathDecider } from '../approval/path-decider.js';
-import type { ResolvedExecutable } from '../execution/resolved-executable.js';
+import type { Decider as NetworkDecider } from '@/tools/system/command/network/decider.js';
+import type { PathDecider } from '@/tools/system/command/approval/path-decider.js';
+import type { ResolvedExecutable } from '@/tools/system/command/execution/resolved-executable.js';
 
 /** Complete caged child launch input for one network mode attempt. */
 export interface Input {

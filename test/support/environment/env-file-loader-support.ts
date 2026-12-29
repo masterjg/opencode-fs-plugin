@@ -8,7 +8,7 @@ import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeEnvFileLoader } from '@/core/environment/env-file/runtime-env-file-loader.js';
-import { runtimeOverrideSupport } from './runtime-override-support.js';
+import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 import { StrictEnvFileParser } from '@/core/environment/env-file/strict-env-file-parser.js';
 import type { TestRuntime } from '@support/test-runtime.js';

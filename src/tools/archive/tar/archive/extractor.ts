@@ -14,9 +14,9 @@ import {
 import {
   ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,
 } from '@/core/archive/safe/archive-member-path-resolver.js';
-import { EntryIterator as TarEntryIterator } from '../entry-iterator.js';
-import type { Input as TarInput } from '../input.js';
-import type { PlannedEntry as TarPlannedEntry } from '../planned-entry.js';
+import { EntryIterator as TarEntryIterator } from '@/tools/archive/tar/entry-iterator.js';
+import type { Input as TarInput } from '@/tools/archive/tar/input.js';
+import type { PlannedEntry as TarPlannedEntry } from '@/tools/archive/tar/planned-entry.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 

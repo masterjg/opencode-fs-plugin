@@ -1,7 +1,7 @@
 import * as os from 'node:os';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { Info as UnameInfo } from './info.js';
-import type { Reader as UnameReader } from './reader.js';
+import type { Info as UnameInfo } from '@/tools/system/uname/info.js';
+import type { Reader as UnameReader } from '@/tools/system/uname/reader.js';
 
 type OsSource = Pick<typeof os, 'hostname' | 'machine' | 'release' | 'type' | 'version'>;
 

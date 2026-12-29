@@ -2,7 +2,7 @@
 import type { Request as ArchiveExtractionRequest } from '@/core/archive/extraction/request.js';
 
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import type { MemberExtracting as ArchiveMemberExtracting } from '../../../core/archive/members/member-extracting.js';
+import type { MemberExtracting as ArchiveMemberExtracting } from '@/core/archive/members/member-extracting.js';
 import type { Run as ExtractionRun } from '@/core/archive/extraction/run.js';
 import {
   ApplyingArchiveFileWriter as ModeApplyingArchiveFileWriter,

@@ -1,10 +1,10 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { Input as CpioInput } from '../input.js';
-import { SourceCollector as CpioSourceCollector } from '../source-collector.js';
+import type { Input as CpioInput } from '@/tools/archive/cpio/input.js';
+import { SourceCollector as CpioSourceCollector } from '@/tools/archive/cpio/source-collector.js';
 import type { IO } from '@/core/contracts/io.js';
 
-import { CpioEncoder as NewcCpioEncoder } from '../newc/cpio-encoder.js';
+import { CpioEncoder as NewcCpioEncoder } from '@/tools/archive/cpio/newc/cpio-encoder.js';
 
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

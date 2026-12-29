@@ -1,4 +1,4 @@
-import type { Method as CurlMethod } from '../method.js';
+import type { Method as CurlMethod } from '@/tools/system/curl/method.js';
 
 /** Response metadata reported after a curl request completes. */
 export interface Metadata {

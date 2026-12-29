@@ -1,9 +1,9 @@
 import type { Buf } from '@/core/readonly/buf.js';
-import { FieldRecordParser as CpioFieldRecordParser } from '../records/field-record-parser.js';
-import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
-import type { Parts as CpioHeaderParts } from './parts.js';
-import type { Span as CpioMemberSpan } from '../member/span.js';
-import { FourByteCpioPadding } from '../records/four-byte-cpio-padding.js';
+import { FieldRecordParser as CpioFieldRecordParser } from '@/tools/archive/cpio/records/field-record-parser.js';
+import { CpioHeaderLayout } from '@/tools/archive/cpio/header/cpio-header-layout.js';
+import type { Parts as CpioHeaderParts } from '@/tools/archive/cpio/header/parts.js';
+import type { Span as CpioMemberSpan } from '@/tools/archive/cpio/member/span.js';
+import { FourByteCpioPadding } from '@/tools/archive/cpio/records/four-byte-cpio-padding.js';
 import { FsError } from '@/core/errors/fs-error.js';
 
 /** Reads cpio header names and computes GNU or legacy member spans. */

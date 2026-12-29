@@ -1,7 +1,7 @@
-import type { CodedError } from '../../../errors/coded-error.js';
-import type { Gate as PermissionGate } from '../../../permissions/gate/gate.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { Sandbox } from '../../../sandbox/lifecycle/sandbox.js';
+import type { CodedError } from '@/core/errors/coded-error.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
 /** Reads existence, link, reference, and metadata facts for paths. */

@@ -1,11 +1,13 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Parser as EnvFileParser } from './parser.js';
-import { FsError } from '../../errors/fs-error.js';
-import { NO_VALUE } from '../../no-value.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { Parser as EnvFileParser } from '@/core/environment/env-file/parser.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { ShellEnvNameValidator } from '../env-vars/shell-env-name-validator.js';
-import type { ValidatedCommandEnvVarsResolver } from '../env-vars/validated-command-env-vars-resolver.js';
+import type { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
+import type {
+  ValidatedCommandEnvVarsResolver,
+} from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
 
 interface LineReference {
   readonly label: string;

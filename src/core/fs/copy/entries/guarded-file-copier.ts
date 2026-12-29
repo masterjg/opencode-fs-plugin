@@ -1,11 +1,11 @@
 import { constants as fsConstants, type Stats } from 'node:fs';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { DestinationServices as CopyDestinationServices } from '../policy/destination-services.js';
-import type { Normalizer as ErrorNormalizer } from '../../../errors/normalizer.js';
-import type { FileJob } from './file-job.js';
-import { FsError } from '../../../errors/fs-error.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { RuntimeParentDirectoryEnsurer } from '../operations/runtime-parent-directory-ensurer.js';
+import type { DestinationServices as CopyDestinationServices } from '@/core/fs/copy/policy/destination-services.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import type { FileJob } from '@/core/fs/copy/entries/file-job.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/runtime-parent-directory-ensurer.js';
 
 const EXCLUSIVE_COPY_FLAGS: number = fsConstants.COPYFILE_EXCL;
 const OVERWRITE_COPY_FLAGS: number = 0;

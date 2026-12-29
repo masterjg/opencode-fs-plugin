@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { NO_VALUE } from '../../no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const ROOT = '/';

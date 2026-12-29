@@ -1,4 +1,4 @@
-import type { ResolvedTarget } from '../sandbox/targets/resolved-target.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 
 /** One filesystem or trusted resource that must be authorized. */
 export interface Entry {

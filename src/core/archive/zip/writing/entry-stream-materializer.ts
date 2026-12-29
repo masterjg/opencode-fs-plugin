@@ -3,12 +3,12 @@ import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-read
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
 import { NO_VALUE } from '@/core/no-value.js';
-import type { PlannedZipEntry } from './planned-zip-entry.js';
+import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-entry.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import { ValidateZipEntryOpener } from '../reading/validate-zip-entry-opener.js';
-import type { Contents as ZipContents } from '../reading/contents.js';
+import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
+import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 
 /** Reads ZIP entry payloads and materializes their filesystem entries. */
 export class EntryStreamMaterializer {

@@ -1,7 +1,7 @@
 import { ByteUnits } from '@/core/byte-units.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
+import { SignedNumberMatcher } from '@/tools/search/find/expressions/signed-number-matcher.js';
 import type { Stats } from 'node:fs';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 

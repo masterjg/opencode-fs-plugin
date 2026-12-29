@@ -6,11 +6,11 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-import type { Input as TouchInput } from './input.js';
-import { Operator as TouchOperator } from './operator.js';
-import { TimeParser as TouchTimeParser } from './time-parser.js';
+import type { Input as TouchInput } from '@/tools/filesystem/create/touch/input.js';
+import { Operator as TouchOperator } from '@/tools/filesystem/create/touch/operator.js';
+import { TimeParser as TouchTimeParser } from '@/tools/filesystem/create/touch/time-parser.js';
 
-import type { Times as TouchTimes } from './times.js';
+import type { Times as TouchTimes } from '@/tools/filesystem/create/touch/times.js';
 
 /** Handler implementing the `touch` tool. */
 export class Handler extends PathChangeToolHandler<TouchInput> implements ToolHandler<TouchInput> {

@@ -1,4 +1,4 @@
-import type { Input as CatInput } from '../input.js';
+import type { Input as CatInput } from '@/tools/text/read/cat/input.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

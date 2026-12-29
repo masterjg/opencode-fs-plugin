@@ -1,6 +1,6 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { Limiter } from './limiter.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
 
 /** FIFO limiter allowing at most a fixed number of concurrent tasks. */
 export class BoundedLimiter implements Limiter {

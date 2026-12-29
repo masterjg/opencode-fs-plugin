@@ -1,7 +1,7 @@
-import type { Outcome as GateOutcome } from './outcome.js';
-import { externalSupport as permissionGateExternalSupport } from './external-support.js';
-import { fixtures as permissionGateFixtures } from './fixtures.js';
-import { internalSupport as permissionGateInternalSupport } from './internal-support.js';
+import type { Outcome as GateOutcome } from '@support/permissions/gate/outcome.js';
+import { externalSupport as permissionGateExternalSupport } from '@support/permissions/gate/external-support.js';
+import { fixtures as permissionGateFixtures } from '@support/permissions/gate/fixtures.js';
+import { internalSupport as permissionGateInternalSupport } from '@support/permissions/gate/internal-support.js';
 
 const runAll = async (): Promise<readonly GateOutcome[]> => [
   ...await permissionGateInternalSupport.runCases(),

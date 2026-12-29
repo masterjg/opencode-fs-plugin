@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Destination as CpDestination } from '../destination.js';
-import type { Entry as CpEntry } from '../entry.js';
-import type { Flags as CpFlags } from '../flags.js';
-import type { Input as CpInput } from '../input.js';
-import type { Plan as CpPlan } from './plan.js';
-import type { Source as CpSource } from '../source.js';
+import type { Destination as CpDestination } from '@/tools/filesystem/create/cp/destination.js';
+import type { Entry as CpEntry } from '@/tools/filesystem/create/cp/entry.js';
+import type { Flags as CpFlags } from '@/tools/filesystem/create/cp/flags.js';
+import type { Input as CpInput } from '@/tools/filesystem/create/cp/input.js';
+import type { Plan as CpPlan } from '@/tools/filesystem/create/cp/plan/plan.js';
+import type { Source as CpSource } from '@/tools/filesystem/create/cp/source.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

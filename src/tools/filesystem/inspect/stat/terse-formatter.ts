@@ -1,7 +1,7 @@
 import { NumberRadices } from '@/core/number-radices.js';
 import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { View as StatView } from './view.js';
+import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 /** Formats stat output as one terse space-separated line. */

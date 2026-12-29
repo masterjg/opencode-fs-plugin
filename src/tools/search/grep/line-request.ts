@@ -1,4 +1,4 @@
-import type { Options as GrepOptions } from './options.js';
+import type { Options as GrepOptions } from '@/tools/search/grep/options.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Captured buffer identity, options, and rows for one grep scan. */

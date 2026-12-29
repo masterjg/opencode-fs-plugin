@@ -1,9 +1,9 @@
 import { BlockResultBuilder } from '@/core/text/block-result-builder.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { Input as CommInput } from './input.js';
+import type { Input as CommInput } from '@/tools/text/compare/comm/input.js';
 
-import type { Rows as CommRows } from './rows.js';
-import { CompareCommLines } from './compare-comm-lines.js';
+import type { Rows as CommRows } from '@/tools/text/compare/comm/rows.js';
+import { CompareCommLines } from '@/tools/text/compare/comm/compare-comm-lines.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';

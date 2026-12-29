@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { DetectFileType } from './detect-file-type.js';
-import type { Input as FileInput } from './input.js';
-import { TypeLineRenderer as FileTypeLineRenderer } from './type-line-renderer.js';
+import { DetectFileType } from '@/tools/filesystem/inspect/file/detect-file-type.js';
+import type { Input as FileInput } from '@/tools/filesystem/inspect/file/input.js';
+import { TypeLineRenderer as FileTypeLineRenderer } from '@/tools/filesystem/inspect/file/type-line-renderer.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import {
   PermissionCheckingReadTargetResolver,

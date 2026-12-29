@@ -5,7 +5,7 @@ import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
-import type { Fixture as SandboxFixture } from './fixture.js';
+import type { Fixture as SandboxFixture } from '@support/sandbox/fixture.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 

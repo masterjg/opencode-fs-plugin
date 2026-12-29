@@ -1,5 +1,5 @@
 import { NO_VALUE } from '@/core/no-value.js';
-import type { PrintfValues } from './printf-values.js';
+import type { PrintfValues } from '@/tools/search/find/expressions/printf-values.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';

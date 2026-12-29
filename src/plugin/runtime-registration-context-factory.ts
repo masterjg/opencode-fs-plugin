@@ -1,24 +1,24 @@
-import type { AgentInfoSource } from '../core/permissions/agent-info-source.js';
-import { BoundedConcurrencyController } from '../core/runtime/concurrency/bounded-concurrency-controller.js';
-import type { CommandOptionResolver } from '../core/environment/command-option-resolver.js';
-import type { Resolver as ConcurrencyResolver } from '../core/runtime/concurrency/resolver.js';
+import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
+import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import type { CommandOptionResolver } from '@/core/environment/command-option-resolver.js';
+import type { Resolver as ConcurrencyResolver } from '@/core/runtime/concurrency/resolver.js';
 import {
   PermissionGateFactory as HostPermissionGateFactory,
-} from '../core/permissions/host/permission-gate-factory.js';
+} from '@/core/permissions/host/permission-gate-factory.js';
 import {
   PermissionRulesReader as HostPermissionRulesReader,
-} from '../core/permissions/host/permission-rules-reader.js';
-import type { Factory as JobManagerFactory } from '../core/jobs/manager/factory.js';
-import { Services as PermissionGateServices } from '../core/permissions/gate/services.js';
-import type { Sources as PermissionRuleSources } from '../core/permissions/rule/sources.js';
-import type { ProjectRootLocator } from '../core/sandbox/workspace/project-root-locator.js';
-import type { RegistrationContext } from '../core/contracts/registration-context.js';
-import type { RegistrationContextFactory } from './registration-context-factory.js';
-import type { Ro } from '../core/readonly/ro.js';
-import type { Runtime } from '../core/runtime/runtime.js';
-import type { Sandbox } from '../core/sandbox/lifecycle/sandbox.js';
-import type { SessionInfoSource } from '../core/permissions/session-info-source.js';
-import type { SetupContext } from './setup-context.js';
+} from '@/core/permissions/host/permission-rules-reader.js';
+import type { Factory as JobManagerFactory } from '@/core/jobs/manager/factory.js';
+import { Services as PermissionGateServices } from '@/core/permissions/gate/services.js';
+import type { Sources as PermissionRuleSources } from '@/core/permissions/rule/sources.js';
+import type { ProjectRootLocator } from '@/core/sandbox/workspace/project-root-locator.js';
+import type { RegistrationContext } from '@/core/contracts/registration-context.js';
+import type { RegistrationContextFactory } from '@/plugin/registration-context-factory.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
+import type { SetupContext } from '@/plugin/setup-context.js';
 
 /** Builds plugin-scoped registrations from validated host configuration. */
 export class RuntimeRegistrationContextFactory implements RegistrationContextFactory {

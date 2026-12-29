@@ -1,4 +1,4 @@
-import type { EntryKind as ArchiveEntryKind } from '../shared/entry-kind.js';
+import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-kind.js';
 
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 

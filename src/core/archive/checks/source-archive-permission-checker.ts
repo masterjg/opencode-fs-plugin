@@ -4,7 +4,7 @@ import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SourceMember } from '../members/source-member.js';
+import type { SourceMember } from '@/core/archive/members/source-member.js';
 
 /** Asserts permissions for all archive source members and the output archive. */
 export class SourceArchivePermissionChecker {

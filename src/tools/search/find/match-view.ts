@@ -1,4 +1,4 @@
-import type { Options as FindOptions } from './options.js';
+import type { Options as FindOptions } from '@/tools/search/find/options.js';
 import type { Stats } from 'node:fs';
 
 /** Render-time view of one matched find entry. */

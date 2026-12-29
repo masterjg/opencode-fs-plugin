@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { BasedExternalDirectoryPolicy } from '@/core/permissions/rule/based-external-directory-policy.js';
 import { ExternalActionMatcher } from '@/core/permissions/wildcard/external-action-matcher.js';
-import { externalDirectoryPolicyCaseTable } from './external-directory-policy-case-table.js';
+import { externalDirectoryPolicyCaseTable } from '@support/permissions/external-directory-policy-case-table.js';
 import { GlobPatternTranslator } from '@/core/permissions/wildcard/glob-pattern-translator.js';
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';

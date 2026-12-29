@@ -6,10 +6,12 @@ import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { FilesystemFormatter as StatFilesystemFormatter } from './filesystem-formatter.js';
-import { Formatter as StatFormatter } from './formatter.js';
-import type { Input as StatInput } from './input.js';
-import { MountPointResolver as StatMountPointResolver } from './mount-point-resolver.js';
+import {
+  FilesystemFormatter as StatFilesystemFormatter,
+} from '@/tools/filesystem/inspect/stat/filesystem-formatter.js';
+import { Formatter as StatFormatter } from '@/tools/filesystem/inspect/stat/formatter.js';
+import type { Input as StatInput } from '@/tools/filesystem/inspect/stat/input.js';
+import { MountPointResolver as StatMountPointResolver } from '@/tools/filesystem/inspect/stat/mount-point-resolver.js';
 import type { Stats } from 'node:fs';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

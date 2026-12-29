@@ -1,5 +1,5 @@
-import type { LineRequest as GrepLineRequest } from './line-request.js';
-import type { Options as GrepOptions } from './options.js';
+import type { LineRequest as GrepLineRequest } from '@/tools/search/grep/line-request.js';
+import type { Options as GrepOptions } from '@/tools/search/grep/options.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 

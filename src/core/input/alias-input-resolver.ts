@@ -1,11 +1,11 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { ExpressionsInput } from './expressions-input.js';
-import type { FilesInput } from './files-input.js';
-import { FsError } from '../errors/fs-error.js';
-import { NO_VALUE } from '../no-value.js';
-import type { PathInput } from './path-input.js';
-import type { Ro } from '../readonly/ro.js';
-import type { SourcesInput } from './sources-input.js';
+import type { ExpressionsInput } from '@/core/input/expressions-input.js';
+import type { FilesInput } from '@/core/input/files-input.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { PathInput } from '@/core/input/path-input.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { SourcesInput } from '@/core/input/sources-input.js';
 
 /** Resolves singular and plural input aliases with Linux-style validation. */
 export class AliasInputResolver {

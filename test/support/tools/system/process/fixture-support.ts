@@ -1,6 +1,6 @@
-import type { Config as ProcConfig } from './config.js';
-import { runtimeSupport as procRuntimeSupport } from './runtime-support.js';
-import type { Seed as ProcSeed } from './seed.js';
+import type { Config as ProcConfig } from '@support/tools/system/process/config.js';
+import { runtimeSupport as procRuntimeSupport } from '@support/tools/system/process/runtime-support.js';
+import type { Seed as ProcSeed } from '@support/tools/system/process/seed.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

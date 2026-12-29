@@ -1,9 +1,9 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { FileModeMasks } from '../file-mode-masks.js';
-import { FsError } from '../../../errors/fs-error.js';
-import type { IntegerBitwiseOperations } from '../../../integer-bitwise-operations.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import { NumberRadices } from '@/core/number-radices.js';
-import type { ModeClauseApplier as PosixModeClauseApplier } from './mode-clause-applier.js';
+import type { ModeClauseApplier as PosixModeClauseApplier } from '@/core/fs/mode/posix/mode-clause-applier.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const MODE_OCTAL_PATTERN: RegExp = /^[0-7]{3,4}$/u;

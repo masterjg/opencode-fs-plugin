@@ -1,15 +1,15 @@
 import * as path from 'node:path';
-import { CommandRoots as AddCommandRoots } from '../add/command-roots.js';
-import { ExternalRoots as AddExternalRoots } from '../add/external-roots.js';
-import { Rule as AddRule } from '../add/rule.js';
-import { Rules as AddRules } from '../add/rules.js';
-import type { Input as CagedInput } from '../caged/input.js';
+import { CommandRoots as AddCommandRoots } from '@/tools/system/command/add/command-roots.js';
+import { ExternalRoots as AddExternalRoots } from '@/tools/system/command/add/external-roots.js';
+import { Rule as AddRule } from '@/tools/system/command/add/rule.js';
+import { Rules as AddRules } from '@/tools/system/command/add/rules.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import { HardDenyClasses } from '../guards/hard-deny-classes.js';
-import { IsPolicyDocument } from '../guards/is-policy-document.js';
+import { HardDenyClasses } from '@/tools/system/command/guards/hard-deny-classes.js';
+import { IsPolicyDocument } from '@/tools/system/command/guards/is-policy-document.js';
 
-import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
-import type { RootsAdding as ProcagePolicyRootsAdding } from '../procage/policy/roots-adding.js';
+import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
+import type { RootsAdding as ProcagePolicyRootsAdding } from '@/tools/system/command/procage/policy/roots-adding.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Builds the procage policy document for one command input. */

@@ -1,8 +1,8 @@
 import * as path from 'node:path';
-import type { Limiter as CopyLimiter } from '../policy/limiter.js';
-import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { Runtime } from '../../../runtime/runtime.js';
+import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 
 /** Creates missing parent directories through the runtime and call runner. */
 export class RuntimeParentDirectoryEnsurer {

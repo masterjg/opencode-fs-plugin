@@ -1,12 +1,12 @@
-import type { Buf } from '../readonly/buf.js';
-import type { CodedError } from '../errors/coded-error.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import type { CodedError } from '@/core/errors/coded-error.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ExitCodes } from '@/core/exit-codes.js';
-import type { RenderedResult } from '../contracts/rendered-result.js';
-import type { Ro } from '../readonly/ro.js';
+import type { RenderedResult } from '@/core/contracts/rendered-result.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { ExitCode as ToolExitCode } from '../contracts/tool/exit-code.js';
-import type { Result as ToolResult } from '../contracts/tool/result.js';
+import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const BINARY_PROBE_LENGTH = 8192;
 const NUL_BYTE_VALUE = 0;

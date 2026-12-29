@@ -1,7 +1,7 @@
-import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
-import type { Roots as SandboxRoots } from '../workspace/roots.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Roots as SandboxRoots } from '@/core/sandbox/workspace/roots.js';
 
 /** Sandbox root metadata plus injected runtime and error-normalizer services. */
 export interface Context extends SandboxRoots {

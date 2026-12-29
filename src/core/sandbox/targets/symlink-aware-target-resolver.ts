@@ -1,18 +1,18 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { ErrorMappingMetadataReader } from './error-mapping-metadata-reader.js';
-import type { ExistingAncestor } from './existing-ancestor.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { LexicalSandboxPathOperations } from './lexical-sandbox-path-operations.js';
-import { NO_VALUE } from '../../no-value.js';
-import type { RealpathExistingAncestorResolver } from './realpath-existing-ancestor-resolver.js';
-import type { ResolvedTarget } from './resolved-target.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Context as SandboxContext } from '../lifecycle/context.js';
-import type { ResolveOptions as SandboxResolveOptions } from '../workspace/resolve-options.js';
+import type { ErrorMappingMetadataReader } from '@/core/sandbox/targets/error-mapping-metadata-reader.js';
+import type { ExistingAncestor } from '@/core/sandbox/targets/existing-ancestor.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { LexicalSandboxPathOperations } from '@/core/sandbox/targets/lexical-sandbox-path-operations.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { RealpathExistingAncestorResolver } from '@/core/sandbox/targets/realpath-existing-ancestor-resolver.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Context as SandboxContext } from '@/core/sandbox/lifecycle/context.js';
+import type { ResolveOptions as SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
-import type { WriteState } from '../lifecycle/write-state.js';
+import type { WriteState } from '@/core/sandbox/lifecycle/write-state.js';
 
 const MAX_SYMLINK_HOPS = 40;
 

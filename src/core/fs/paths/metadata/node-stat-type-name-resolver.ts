@@ -1,6 +1,6 @@
 
-import type { FileTypeStats } from './file-type-stats.js';
-import type { Ro } from '../../../readonly/ro.js';
+import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const BLOCK_NAME = 'block special file';
 const CHARACTER_NAME = 'character special file';

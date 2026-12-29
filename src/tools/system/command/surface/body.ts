@@ -1,5 +1,5 @@
-import type { Metadata as CommandMetadata } from './metadata.js';
-import type { Violation as CommandViolation } from '../guards/violation.js';
+import type { Metadata as CommandMetadata } from '@/tools/system/command/surface/metadata.js';
+import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Direct-call JSON body with decoded output and violation details. */

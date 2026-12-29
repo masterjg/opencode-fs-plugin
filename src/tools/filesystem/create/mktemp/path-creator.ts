@@ -2,11 +2,11 @@ import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { PathRequest as MktempPathRequest } from './path-request.js';
+import type { PathRequest as MktempPathRequest } from '@/tools/filesystem/create/mktemp/path-request.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import { UniqueSuffixMaker } from './unique-suffix-maker.js';
+import { UniqueSuffixMaker } from '@/tools/filesystem/create/mktemp/unique-suffix-maker.js';
 
 const MAX_UNIQUE_ATTEMPTS = 20;
 const PRIVATE_DIRECTORY_MODE = 0o700;

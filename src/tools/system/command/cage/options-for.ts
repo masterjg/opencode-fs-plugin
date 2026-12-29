@@ -1,6 +1,6 @@
-import type { Input as CagedInput } from '../caged/input.js';
-import type { Options as CageOptions } from './options.js';
-import type { Relaxation } from '../guards/relaxation.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Options as CageOptions } from '@/tools/system/command/cage/options.js';
+import type { Relaxation } from '@/tools/system/command/guards/relaxation.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { TimeUnits } from '@/core/time-units.js';
 

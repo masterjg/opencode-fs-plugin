@@ -5,7 +5,7 @@ import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import type { Input as SyncInput } from './input.js';
+import type { Input as SyncInput } from '@/tools/filesystem/create/sync/input.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

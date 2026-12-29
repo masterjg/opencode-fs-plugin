@@ -1,8 +1,8 @@
 import type { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Flags as CpFlags } from './flags.js';
-import type { Input as CpInput } from './input.js';
-import type { Source as CpSource } from './source.js';
+import type { Flags as CpFlags } from '@/tools/filesystem/create/cp/flags.js';
+import type { Input as CpInput } from '@/tools/filesystem/create/cp/input.js';
+import type { Source as CpSource } from '@/tools/filesystem/create/cp/source.js';
 import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-reader.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NO_VALUE } from '@/core/no-value.js';

@@ -1,5 +1,5 @@
-import type { Entry as ChownEntry } from './entry.js';
-import type { Ownership } from './ownership.js';
+import type { Entry as ChownEntry } from '@/tools/filesystem/modify/chown/entry.js';
+import type { Ownership } from '@/tools/filesystem/modify/chown/ownership.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

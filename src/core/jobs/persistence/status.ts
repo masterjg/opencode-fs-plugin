@@ -1,4 +1,4 @@
-import type { State as JobState } from './state.js';
+import type { State as JobState } from '@/core/jobs/persistence/state.js';
 
 /** Public snapshot of a background job. */
 export interface Status {

@@ -12,14 +12,14 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Input as UnzipInput } from './input.js';
+import type { Input as UnzipInput } from '@/tools/archive/unzip/input.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
-import { ArchiveExtractor as ZipArchiveExtractor } from '../../../core/archive/zip/reading/archive-extractor.js';
+import { ArchiveExtractor as ZipArchiveExtractor } from '@/core/archive/zip/reading/archive-extractor.js';
 
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
-import { MemberLister as ZipMemberLister } from '../../../core/archive/zip/reading/member-lister.js';
+import { MemberLister as ZipMemberLister } from '@/core/archive/zip/reading/member-lister.js';
 
 /** Handler implementing the `unzip` tool. */
 export class Handler implements ToolHandler<UnzipInput> {

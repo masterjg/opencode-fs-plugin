@@ -1,4 +1,4 @@
-import type { Seed as ProcSeed } from './seed.js';
+import type { Seed as ProcSeed } from '@support/tools/system/process/seed.js';
 
 /** Synthetic /proc and /etc/passwd fixture configuration. */
 export interface Config {

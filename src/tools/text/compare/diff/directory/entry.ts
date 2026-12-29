@@ -1,6 +1,6 @@
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
-import type { Entry as DiffEntry } from '../entry.js';
-import type { Input as DiffInput } from '../input.js';
+import type { Entry as DiffEntry } from '@/tools/text/compare/diff/entry.js';
+import type { Input as DiffInput } from '@/tools/text/compare/diff/input.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';

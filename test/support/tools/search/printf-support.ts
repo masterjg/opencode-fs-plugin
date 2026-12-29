@@ -1,6 +1,6 @@
 import { BuildFindPatterns } from '@/tools/search/find/build-find-patterns.js';
 import type { MatchView as FindMatchView } from '@/tools/search/find/match-view.js';
-import { findSupport } from './find-support.js';
+import { findSupport } from '@support/tools/search/find-support.js';
 import { FormatFindPrintf } from '@/tools/search/find/expressions/format-find-printf.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';

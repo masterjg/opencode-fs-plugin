@@ -1,7 +1,7 @@
 
-import type { JobRecord } from '../persistence/job-record.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import type { JobRecord } from '@/core/jobs/persistence/job-record.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 
 /** Waits for job completion using runtime timers for bounded waits. */
 export class JobCompletionWaiter {

@@ -1,4 +1,4 @@
-import type { Input as ChmodInput } from './input.js';
+import type { Input as ChmodInput } from '@/tools/filesystem/modify/chmod/input.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';

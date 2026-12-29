@@ -1,11 +1,13 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { FileModeMasks } from '../file-mode-masks.js';
-import { FsError } from '../../../errors/fs-error.js';
-import type { IntegerBitwiseOperations } from '../../../integer-bitwise-operations.js';
-import type { NamedRegexGroups } from '../../../regex/named-regex-groups.js';
-import type { PermissionBitsResolver as PosixPermissionBitsResolver } from './permission-bits-resolver.js';
-import type { WhoMaskResolver as PosixWhoMaskResolver } from './who-mask-resolver.js';
-import type { Ro } from '../../../readonly/ro.js';
+import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
+import type { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type {
+  PermissionBitsResolver as PosixPermissionBitsResolver,
+} from '@/core/fs/mode/posix/permission-bits-resolver.js';
+import type { WhoMaskResolver as PosixWhoMaskResolver } from '@/core/fs/mode/posix/who-mask-resolver.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const CLAUSE_PATTERN: RegExp = /^(?<who>[ugoa]*)(?<op>[+\-=])(?<permissions>.*)$/u;
 

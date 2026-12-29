@@ -6,7 +6,7 @@ import { NodeGzipCompressor } from '@/core/archive/gzip/node-gzip-compressor.js'
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
-import type { Plan as TarArchivePlan } from './plan.js';
+import type { Plan as TarArchivePlan } from '@/tools/archive/tar/archive/plan.js';
 
 /** Collects finalized tar pack output, gzips optionally, and writes it to disk. */
 export class Finalizer {

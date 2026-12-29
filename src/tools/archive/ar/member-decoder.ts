@@ -1,7 +1,7 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import type { Header as ArHeader } from './header.js';
-import { ArHeaderLayout } from './ar-header-layout.js';
-import { HeaderParser as ArHeaderParser } from './header-parser.js';
+import type { Header as ArHeader } from '@/tools/archive/ar/header.js';
+import { ArHeaderLayout } from '@/tools/archive/ar/ar-header-layout.js';
+import { HeaderParser as ArHeaderParser } from '@/tools/archive/ar/header-parser.js';
 import type { Buf } from '@/core/readonly/buf.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NO_VALUE } from '@/core/no-value.js';

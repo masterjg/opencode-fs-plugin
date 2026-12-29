@@ -3,8 +3,8 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
 import type { Stats } from 'node:fs';
 
-import type { Input as TouchInput } from './input.js';
-import type { Times as TouchTimes } from './times.js';
+import type { Input as TouchInput } from '@/tools/filesystem/create/touch/input.js';
+import type { Times as TouchTimes } from '@/tools/filesystem/create/touch/times.js';
 
 /** Runtime-backed touch path preparation and timestamp application. */
 export class Operator extends RuntimePathOperator {

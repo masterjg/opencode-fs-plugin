@@ -3,10 +3,10 @@ import {
   type SchemaOptions,
   type TSchema,
 } from '@sinclair/typebox';
-import type { SchemaDecorator as BackgroundSchemaDecorator } from './schema-decorator.js';
-import { MutableSchemaParameterCopier } from '../../schema/mutable-schema-parameter-copier.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { TypeBoxSchemaBuilder } from '../../schema/type-box-schema-builder.js';
+import type { SchemaDecorator as BackgroundSchemaDecorator } from '@/core/execution/background/schema-decorator.js';
+import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 
 const BACKGROUND_DESCRIPTION: string = [
   'Run this operation as a background job and return a job id immediately.',

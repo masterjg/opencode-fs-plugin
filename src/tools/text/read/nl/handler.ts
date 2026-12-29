@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { IO } from '@/core/contracts/io.js';
-import type { Input as NlInput } from './input.js';
-import { LineFormatter as NlLineFormatter } from './line-formatter.js';
+import type { Input as NlInput } from '@/tools/text/read/nl/input.js';
+import { LineFormatter as NlLineFormatter } from '@/tools/text/read/nl/line-formatter.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

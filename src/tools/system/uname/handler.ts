@@ -1,13 +1,13 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { NodeUnameReader } from './node-uname-reader.js';
+import { NodeUnameReader } from '@/tools/system/uname/node-uname-reader.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Info as UnameInfo } from './info.js';
-import type { Input as UnameInput } from './input.js';
-import type { Reader as UnameReader } from './reader.js';
+import type { Info as UnameInfo } from '@/tools/system/uname/info.js';
+import type { Input as UnameInput } from '@/tools/system/uname/input.js';
+import type { Reader as UnameReader } from '@/tools/system/uname/reader.js';
 
 type UnameColumn = readonly [keyof UnameInput, string];
 

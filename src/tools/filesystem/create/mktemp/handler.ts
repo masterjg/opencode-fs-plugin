@@ -1,9 +1,9 @@
 import * as path from 'node:path';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Input as MktempInput } from './input.js';
-import { PathCreator as MktempPathCreator } from './path-creator.js';
-import type { PathRequest as MktempPathRequest } from './path-request.js';
+import type { Input as MktempInput } from '@/tools/filesystem/create/mktemp/input.js';
+import { PathCreator as MktempPathCreator } from '@/tools/filesystem/create/mktemp/path-creator.js';
+import type { PathRequest as MktempPathRequest } from '@/tools/filesystem/create/mktemp/path-request.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

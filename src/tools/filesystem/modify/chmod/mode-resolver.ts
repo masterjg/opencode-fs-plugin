@@ -1,5 +1,5 @@
-import type { Input as ChmodInput } from './input.js';
-import type { Target as ChmodTarget } from './target.js';
+import type { Input as ChmodInput } from '@/tools/filesystem/modify/chmod/input.js';
+import type { Target as ChmodTarget } from '@/tools/filesystem/modify/chmod/target.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';

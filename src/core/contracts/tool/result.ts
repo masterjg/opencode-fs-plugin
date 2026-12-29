@@ -1,4 +1,4 @@
-import type { ExitCode as ToolExitCode } from './exit-code.js';
+import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 
 /** Raw result produced by a tool before host rendering. */
 export interface Result {

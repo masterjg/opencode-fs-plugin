@@ -1,5 +1,5 @@
 
-import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
+import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

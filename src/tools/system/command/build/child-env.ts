@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { Plan as CagedPlan } from '../caged/plan.js';
+import type { Plan as CagedPlan } from '@/tools/system/command/caged/plan.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Ro } from '@/core/readonly/ro.js';
 

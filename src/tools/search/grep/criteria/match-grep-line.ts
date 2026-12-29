@@ -1,6 +1,6 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Line as GrepLine } from '../line.js';
-import type { Run as GrepRun } from '../run.js';
+import type { Line as GrepLine } from '@/tools/search/grep/line.js';
+import type { Run as GrepRun } from '@/tools/search/grep/run.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

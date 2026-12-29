@@ -1,7 +1,7 @@
 
-import type { ResolvedTarget } from '../../sandbox/targets/resolved-target.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Sandbox } from '../../sandbox/lifecycle/sandbox.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 
 /** Output target resolver delegating to a bound sandbox write resolver. */
 export class SandboxOutputTargetResolver {

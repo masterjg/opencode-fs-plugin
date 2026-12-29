@@ -1,8 +1,8 @@
-import type { Limiter as CopyLimiter } from '../policy/limiter.js';
-import type { Options as CopyOptions } from '../policy/options.js';
-import type { FsCallRunner } from '../../paths/operations/fs-call-runner.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { Runtime } from '../../../runtime/runtime.js';
+import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
+import type { Options as CopyOptions } from '@/core/fs/copy/policy/options.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Stats } from 'node:fs';
 
 /** Runtime-backed source metadata reader using lstat or stat by option. */

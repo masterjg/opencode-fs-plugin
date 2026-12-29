@@ -1,6 +1,6 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { DedupeUniqLines } from './dedupe-uniq-lines.js';
+import { DedupeUniqLines } from '@/tools/text/transform/uniq/dedupe-uniq-lines.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -20,7 +20,7 @@ import type { InputReader as TextLineInputReader } from '@/core/text/line/input-
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-import type { Input as UniqInput } from './input.js';
+import type { Input as UniqInput } from '@/tools/text/transform/uniq/input.js';
 
 /** Executes uniq requests over decoded line inputs. */
 export class Handler implements ToolHandler<UniqInput> {

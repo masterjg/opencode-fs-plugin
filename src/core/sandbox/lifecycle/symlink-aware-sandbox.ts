@@ -1,19 +1,19 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
-import { ErrorMappingMetadataReader } from '../targets/error-mapping-metadata-reader.js';
-import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
-import { FsError } from '../../errors/fs-error.js';
-import { LexicalSandboxPathOperations } from '../targets/lexical-sandbox-path-operations.js';
-import { RealpathExistingAncestorResolver } from '../targets/realpath-existing-ancestor-resolver.js';
-import type { ResolvedTarget } from '../targets/resolved-target.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
-import type { Sandbox } from './sandbox.js';
-import type { Context as SandboxContext } from './context.js';
+import { ErrorMappingMetadataReader } from '@/core/sandbox/targets/error-mapping-metadata-reader.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { LexicalSandboxPathOperations } from '@/core/sandbox/targets/lexical-sandbox-path-operations.js';
+import { RealpathExistingAncestorResolver } from '@/core/sandbox/targets/realpath-existing-ancestor-resolver.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import type { Context as SandboxContext } from '@/core/sandbox/lifecycle/context.js';
 
-import type { ResolveOptions as SandboxResolveOptions } from '../workspace/resolve-options.js';
+import type { ResolveOptions as SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
 
-import { SymlinkAwareTargetResolver } from '../targets/symlink-aware-target-resolver.js';
+import { SymlinkAwareTargetResolver } from '@/core/sandbox/targets/symlink-aware-target-resolver.js';
 
 const CRITICAL_PATHS: ReadonlySet<string> = new Set(
   '/ /bin /boot /dev /etc /home /lib /lib64 /proc /root /run /sbin /sys /usr /var'.split(' '),

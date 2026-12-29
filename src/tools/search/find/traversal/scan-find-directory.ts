@@ -1,18 +1,18 @@
 import * as path from 'node:path';
-import type { CheckFindEntry } from './check-find-entry.js';
+import type { CheckFindEntry } from '@/tools/search/find/traversal/check-find-entry.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Entry as FindEntry } from '../entry.js';
-import type { Input as FindInput } from '../input.js';
-import type { Options as FindOptions } from '../options.js';
+import type { Entry as FindEntry } from '@/tools/search/find/entry.js';
+import type { Input as FindInput } from '@/tools/search/find/input.js';
+import type { Options as FindOptions } from '@/tools/search/find/options.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { RootMatchRequest } from './root-match-request.js';
+import type { RootMatchRequest } from '@/tools/search/find/traversal/root-match-request.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
-import type { WalkedMatchRequest } from './walked-match-request.js';
+import type { WalkedMatchRequest } from '@/tools/search/find/traversal/walked-match-request.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
-import type { WalkFindTree } from './walk-find-tree.js';
+import type { WalkFindTree } from '@/tools/search/find/traversal/walk-find-tree.js';
 
 interface EntryMatchRequest {
   readonly entry: WalkEntry;

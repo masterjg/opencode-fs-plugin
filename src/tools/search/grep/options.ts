@@ -1,4 +1,4 @@
-import type { Input as GrepInput } from './input.js';
+import type { Input as GrepInput } from '@/tools/search/grep/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Resolved search options shared by every grep buffer. */

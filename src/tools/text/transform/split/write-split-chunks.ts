@@ -8,7 +8,7 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
 
-import type { WriteRequest as SplitWriteRequest } from './write-request.js';
+import type { WriteRequest as SplitWriteRequest } from '@/tools/text/transform/split/write-request.js';
 
 const DEFAULT_SPLIT_FILE_MODE = 0o666;
 

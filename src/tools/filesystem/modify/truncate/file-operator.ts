@@ -7,8 +7,8 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import { RuntimePathOperator } from '@/core/fs/path-tools/runtime-path-operator.js';
-import type { Input as TruncateInput } from './input.js';
-import { SizeParser as TruncateSizeParser } from './size-parser.js';
+import type { Input as TruncateInput } from '@/tools/filesystem/modify/truncate/input.js';
+import { SizeParser as TruncateSizeParser } from '@/tools/filesystem/modify/truncate/size-parser.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const MINIMUM_FILE_SIZE = 0;

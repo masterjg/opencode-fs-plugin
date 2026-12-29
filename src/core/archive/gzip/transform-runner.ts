@@ -8,12 +8,12 @@ import type { IO } from '@/core/contracts/io.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SingleTransformExecutor } from './single-transform-executor.js';
+import { SingleTransformExecutor } from '@/core/archive/gzip/single-transform-executor.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Mode as TransformMode } from './transform/mode.js';
-import type { Request as TransformRequest } from './transform/request.js';
-import { TargetPlanner as TransformTargetPlanner } from './transform/target-planner.js';
-import type { Task as TransformTask } from './transform/task.js';
+import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
+import type { Request as TransformRequest } from '@/core/archive/gzip/transform/request.js';
+import { TargetPlanner as TransformTargetPlanner } from '@/core/archive/gzip/transform/target-planner.js';
+import type { Task as TransformTask } from '@/core/archive/gzip/transform/task.js';
 
 interface FileResults {
   readonly results: readonly Buffer[];

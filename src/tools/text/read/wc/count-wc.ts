@@ -3,7 +3,7 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
-import type { Counts as WcCounts } from './counts.js';
+import type { Counts as WcCounts } from '@/tools/text/read/wc/counts.js';
 
 const NEWLINE = '\n';
 const WORD_SEPARATOR: RegExp = /\s+/u;

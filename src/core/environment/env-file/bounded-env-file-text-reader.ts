@@ -1,9 +1,9 @@
-import type { BoundedEnvFileBytesReader } from './bounded-env-file-bytes-reader.js';
-import type { TextReader as EnvFileTextReader } from './text-reader.js';
+import type { BoundedEnvFileBytesReader } from '@/core/environment/env-file/bounded-env-file-bytes-reader.js';
+import type { TextReader as EnvFileTextReader } from '@/core/environment/env-file/text-reader.js';
 import type { FileHandle } from 'node:fs/promises';
-import { FsError } from '../../errors/fs-error.js';
-import { MAX_ENV_FILE_BYTES } from './max-env-file-bytes.js';
-import type { Ro } from '../../readonly/ro.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { MAX_ENV_FILE_BYTES } from '@/core/environment/env-file/max-env-file-bytes.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import { TextDecoder } from 'node:util';
 

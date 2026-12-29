@@ -1,5 +1,5 @@
-import type { Header as ArHeader } from './header.js';
-import { ArHeaderLayout } from './ar-header-layout.js';
+import type { Header as ArHeader } from '@/tools/archive/ar/header.js';
+import { ArHeaderLayout } from '@/tools/archive/ar/ar-header-layout.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NumberRadices } from '@/core/number-radices.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import * as yauzl from 'yauzl';
-import type { Fixture as ArchiveFixture } from './fixture.js';
+import type { Fixture as ArchiveFixture } from '@support/tools/archive/fixture.js';
 import { BufferZipOpener } from '@/core/archive/zip/reading/buffer-zip-opener.js';
 import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-entry.js';
 import type { Ro } from '@/core/readonly/ro.js';

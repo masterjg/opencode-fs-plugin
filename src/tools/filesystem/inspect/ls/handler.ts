@@ -1,8 +1,8 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Input as LsInput } from './input.js';
-import { ListingService as LsListingService } from './listing-service.js';
+import type { Input as LsInput } from '@/tools/filesystem/inspect/ls/input.js';
+import { ListingService as LsListingService } from '@/tools/filesystem/inspect/ls/listing-service.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

@@ -1,10 +1,10 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { DirectoryCreator as MkdirDirectoryCreator } from './directory-creator.js';
-import type { Input as MkdirInput } from './input.js';
-import type { Outcome as MkdirOutcome } from './outcome.js';
-import { PathResolver as MkdirPathResolver } from './path-resolver.js';
+import { DirectoryCreator as MkdirDirectoryCreator } from '@/tools/filesystem/create/mkdir/directory-creator.js';
+import type { Input as MkdirInput } from '@/tools/filesystem/create/mkdir/input.js';
+import type { Outcome as MkdirOutcome } from '@/tools/filesystem/create/mkdir/outcome.js';
+import { PathResolver as MkdirPathResolver } from '@/tools/filesystem/create/mkdir/path-resolver.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/readonly/ro.js';

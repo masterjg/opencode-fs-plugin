@@ -1,7 +1,7 @@
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
+import type { FsErrorMapper } from '@/core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Maps curl failures using timeout and abort state from the request guard. */

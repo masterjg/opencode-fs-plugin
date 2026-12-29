@@ -1,21 +1,21 @@
 import * as path from 'node:path';
 import type { Dirent, Stats } from 'node:fs';
-import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
-import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { Controller as ConcurrencyController } from '../../runtime/concurrency/controller.js';
-import type { Resolver as ConcurrencyResolver } from '../../runtime/concurrency/resolver.js';
-import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
-import { FsAbortSignalChecker } from './fs-abort-signal-checker.js';
-import type { Limiter } from '../../runtime/concurrency/limiter.js';
-import { NO_VALUE } from '../../no-value.js';
-import { OrderedWalkEntryMerger } from './ordered-walk-entry-merger.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import type { Controller as ConcurrencyController } from '@/core/runtime/concurrency/controller.js';
+import type { Resolver as ConcurrencyResolver } from '@/core/runtime/concurrency/resolver.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
+import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import { OrderedWalkEntryMerger } from '@/core/fs/traversal/ordered-walk-entry-merger.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { TreeWalker } from './tree-walker.js';
-import type { WalkEntry } from './walk-entry.js';
-import type { WalkOptions } from './walk-options.js';
+import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
+import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
+import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
 
 interface WalkState {
   readonly controller: ConcurrencyController;

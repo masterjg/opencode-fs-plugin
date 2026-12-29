@@ -1,8 +1,8 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Job as CurlHttpJob } from '../http/job.js';
-import type { Result as CurlHttpResult } from '../http/result.js';
-import { PermissionFailure as CurlPermissionFailure } from '../transfer/permission-failure.js';
-import type { Resolver as CurlRedirectResolver } from './resolver.js';
+import type { Job as CurlHttpJob } from '@/tools/system/curl/http/job.js';
+import type { Result as CurlHttpResult } from '@/tools/system/curl/http/result.js';
+import { PermissionFailure as CurlPermissionFailure } from '@/tools/system/curl/transfer/permission-failure.js';
+import type { Resolver as CurlRedirectResolver } from '@/tools/system/curl/redirect/resolver.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';

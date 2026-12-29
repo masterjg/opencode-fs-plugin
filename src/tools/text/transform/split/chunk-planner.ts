@@ -6,7 +6,7 @@ import { FsError } from '@/core/errors/fs-error.js';
 import { NumberRadices } from '@/core/number-radices.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { Options as SplitOptions } from './options.js';
+import type { Options as SplitOptions } from '@/tools/text/transform/split/options.js';
 
 const ALPHABET_LENGTH = 26;
 const ASCII_LOWER_A = 97;

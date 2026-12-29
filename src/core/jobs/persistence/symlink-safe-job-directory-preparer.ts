@@ -1,8 +1,8 @@
 import * as path from 'node:path';
-import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';
 

@@ -1,6 +1,6 @@
-import type { Input as CommandInput } from '../surface/input.js';
+import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { IsAborted } from '../guards/is-aborted.js';
+import type { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

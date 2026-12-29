@@ -1,6 +1,6 @@
-import type { AgentInfoSource } from '../agent-info-source.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { SessionInfoSource } from '../session-info-source.js';
+import type { AgentInfoSource } from '@/core/permissions/agent-info-source.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
 
 /** Host sources used to read agent and session permission rules. */
 export interface Sources {

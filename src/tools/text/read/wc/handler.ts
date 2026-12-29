@@ -4,19 +4,19 @@ import type { Buf } from '@/core/readonly/buf.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { CountWc } from './count-wc.js';
+import { CountWc } from '@/tools/text/read/wc/count-wc.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TextColumnWidths } from '../../shared/text-column-widths.js';
+import { TextColumnWidths } from '@/tools/text/shared/text-column-widths.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Counts as WcCounts } from './counts.js';
-import type { Input as WcInput } from './input.js';
-import type { NamedCounts as WcNamedCounts } from './named-counts.js';
+import type { Counts as WcCounts } from '@/tools/text/read/wc/counts.js';
+import type { Input as WcInput } from '@/tools/text/read/wc/input.js';
+import type { NamedCounts as WcNamedCounts } from '@/tools/text/read/wc/named-counts.js';
 
 const COUNT_FLAGS: readonly (keyof WcInput)[] = [
   'bytes',

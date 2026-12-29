@@ -1,5 +1,5 @@
 import { createHash, type Hash } from 'node:crypto';
-import type { Algorithm as HashAlgorithm } from './algorithm.js';
+import type { Algorithm as HashAlgorithm } from '@/tools/filesystem/inspect/hash/algorithm.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const DIGEST_ENCODING = 'hex';

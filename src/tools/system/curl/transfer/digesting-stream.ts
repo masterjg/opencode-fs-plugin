@@ -1,4 +1,4 @@
-import type { Digests as CurlBodyDigests } from '../body/digests.js';
+import type { Digests as CurlBodyDigests } from '@/tools/system/curl/body/digests.js';
 
 /** Response chunk stream with progressive byte count and final digests. */
 export interface DigestingStream {

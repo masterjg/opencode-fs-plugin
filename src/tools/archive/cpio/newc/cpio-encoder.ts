@@ -1,9 +1,9 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
-import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
-import { FourByteCpioPadding } from '../records/four-byte-cpio-padding.js';
-import { CpioHeaderEncoder as NewcCpioHeaderEncoder } from './cpio-header-encoder.js';
+import { CpioHeaderDefaults } from '@/tools/archive/cpio/header/cpio-header-defaults.js';
+import { CpioHeaderLayout } from '@/tools/archive/cpio/header/cpio-header-layout.js';
+import { FourByteCpioPadding } from '@/tools/archive/cpio/records/four-byte-cpio-padding.js';
+import { CpioHeaderEncoder as NewcCpioHeaderEncoder } from '@/tools/archive/cpio/newc/cpio-header-encoder.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TimeUnits } from '@/core/time-units.js';

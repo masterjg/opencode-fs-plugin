@@ -1,4 +1,4 @@
-import type { FsErrorCode } from '../../../errors/fs-error-code.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
 
 /** Runs filesystem calls while mapping failures to stable FsError values. */
 export interface FsCallRunner {

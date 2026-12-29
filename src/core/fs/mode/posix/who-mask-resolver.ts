@@ -1,6 +1,6 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { IntegerBitwiseOperations } from '../../../integer-bitwise-operations.js';
-import { PermissionBits } from './permission-bits.js';
+import type { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
+import { PermissionBits } from '@/core/fs/mode/posix/permission-bits.js';
 
 const WHO_BITS: ReadonlyMap<string, number> = new Map<string, number>([
   ['a', PermissionBits.all],

@@ -1,7 +1,7 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { DdBlocks as CopyDdBlocks } from './copy/dd-blocks.js';
-import type { Input as DdInput } from './input.js';
-import type { Run as DdRun } from './run.js';
+import { DdBlocks as CopyDdBlocks } from '@/tools/filesystem/create/dd/copy/dd-blocks.js';
+import type { Input as DdInput } from '@/tools/filesystem/create/dd/input.js';
+import type { Run as DdRun } from '@/tools/filesystem/create/dd/run.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

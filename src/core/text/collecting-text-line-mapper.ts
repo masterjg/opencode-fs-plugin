@@ -1,5 +1,5 @@
 import type { Ro } from '@/core/readonly/ro.js';
-import type { Line as TextLine } from './line/line.js';
+import type { Line as TextLine } from '@/core/text/line/line.js';
 
 /** Collects rendered rows from an async stream of text lines. */
 export class CollectingTextLineMapper {

@@ -1,13 +1,13 @@
 import type { Disposable } from '@/core/contracts/disposable.js';
-import type { PluginEntrypoint } from './plugin-entrypoint.js';
-import type { RegistrationContext } from '../core/contracts/registration-context.js';
-import type { RegistrationContextFactory } from './registration-context-factory.js';
-import type { Ro } from '../core/readonly/ro.js';
-import type { Sandbox } from '../core/sandbox/lifecycle/sandbox.js';
-import type { Factory as SandboxFactory } from '../core/sandbox/lifecycle/factory.js';
-import type { SandboxRootResolver } from './sandbox-root-resolver.js';
-import type { SetupContext } from './setup-context.js';
-import type { BatchRegistrar as ToolBatchRegistrar } from './tool/batch-registrar.js';
+import type { PluginEntrypoint } from '@/plugin/plugin-entrypoint.js';
+import type { RegistrationContext } from '@/core/contracts/registration-context.js';
+import type { RegistrationContextFactory } from '@/plugin/registration-context-factory.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
+import type { Factory as SandboxFactory } from '@/core/sandbox/lifecycle/factory.js';
+import type { SandboxRootResolver } from '@/plugin/sandbox-root-resolver.js';
+import type { SetupContext } from '@/plugin/setup-context.js';
+import type { BatchRegistrar as ToolBatchRegistrar } from '@/plugin/tool/batch-registrar.js';
 
 const PLUGIN_ID = 'opencode-fs-plugin';
 

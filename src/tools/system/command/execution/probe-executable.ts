@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { constants as fsConstants, type Stats } from 'node:fs';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { ResolvedExecutable } from './resolved-executable.js';
+import type { ResolvedExecutable } from '@/tools/system/command/execution/resolved-executable.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 

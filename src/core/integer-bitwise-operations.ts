@@ -1,5 +1,5 @@
 import { NumberRadices } from '@/core/number-radices.js';
-import type { Ro } from './readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const ACCUMULATOR_START = 0;
 const BIT_SET = 1;

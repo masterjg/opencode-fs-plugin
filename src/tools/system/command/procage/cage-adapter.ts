@@ -1,10 +1,10 @@
 import type * as Procage from 'procage';
-import type { Cage as CagedCage } from '../caged/cage.js';
-import type { Child as CagedChild } from '../caged/child.js';
-import type { Violation as CommandViolation } from '../guards/violation.js';
-import type { SpawnOptions as ProcageSpawnOptions } from './spawn-options.js';
+import type { Cage as CagedCage } from '@/tools/system/command/caged/cage.js';
+import type { Child as CagedChild } from '@/tools/system/command/caged/child.js';
+import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
+import type { SpawnOptions as ProcageSpawnOptions } from '@/tools/system/command/procage/spawn-options.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { SpawnOutcome } from '../execution/spawn-outcome.js';
+import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
 
 /** Adapts the procage Cage surface to the command tool's minimal contracts. */
 export class CageAdapter implements CagedCage {

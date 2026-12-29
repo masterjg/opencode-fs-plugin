@@ -1,8 +1,8 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
-import type { Input as FoldInput } from './input.js';
+import type { Input as FoldInput } from '@/tools/text/transform/fold/input.js';
 
-import { LineWrapper as FoldLineWrapper } from './line-wrapper.js';
+import { LineWrapper as FoldLineWrapper } from '@/tools/text/transform/fold/line-wrapper.js';
 import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import type { TextInput as LineTextInput } from '@/core/text/line/text-input.js';

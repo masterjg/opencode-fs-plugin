@@ -4,7 +4,7 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
-import type { Fixture as WriteFixture } from './fixture.js';
+import type { Fixture as WriteFixture } from '@support/tools/filesystem/write/fixture.js';
 
 const bind = <I>(
   fixture: Ro<WriteFixture>,

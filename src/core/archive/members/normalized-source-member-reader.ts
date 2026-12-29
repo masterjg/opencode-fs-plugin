@@ -1,10 +1,10 @@
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
-import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
+import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { RuntimeArchiveFileReader } from './runtime-archive-file-reader.js';
-import { SlashPathSeparatorNormalizer } from './slash-path-separator-normalizer.js';
+import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
+import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import type { Stats } from 'node:fs';
 
 /** Reads archive source members through shared naming, mode, and I/O services. */

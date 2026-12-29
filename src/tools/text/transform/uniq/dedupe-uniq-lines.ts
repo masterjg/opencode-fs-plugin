@@ -2,9 +2,9 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import { TextColumnWidths } from '../../shared/text-column-widths.js';
+import { TextColumnWidths } from '@/tools/text/shared/text-column-widths.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
-import type { Input as UniqInput } from './input.js';
+import type { Input as UniqInput } from '@/tools/text/transform/uniq/input.js';
 
 const FIELD_SEPARATOR: RegExp = /\s+/u;
 const REPEATED_MINIMUM_COUNT = 2;

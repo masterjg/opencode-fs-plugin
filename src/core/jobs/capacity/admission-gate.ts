@@ -1,4 +1,4 @@
-import { NO_VALUE } from '../../no-value.js';
+import { NO_VALUE } from '@/core/no-value.js';
 
 /** Serializes background job admission work without overlapping capacity checks. */
 export class AdmissionGate {

@@ -1,7 +1,7 @@
-import type { Input as FindInput } from '../input.js';
-import type { Patterns as FindPatterns } from '../patterns.js';
+import type { Input as FindInput } from '@/tools/search/find/input.js';
+import type { Patterns as FindPatterns } from '@/tools/search/find/patterns.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import { SignedNumberMatcher } from '../expressions/signed-number-matcher.js';
+import { SignedNumberMatcher } from '@/tools/search/find/expressions/signed-number-matcher.js';
 import type { Stats } from 'node:fs';
 import { TimeUnits } from '@/core/time-units.js';
 

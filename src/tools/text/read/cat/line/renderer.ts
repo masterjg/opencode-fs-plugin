@@ -1,6 +1,6 @@
-import type { Input as CatInput } from '../input.js';
-import type { Formatter as CatLineFormatter } from './formatter.js';
-import type { Numberer as CatLineNumberer } from './numberer.js';
+import type { Input as CatInput } from '@/tools/text/read/cat/input.js';
+import type { Formatter as CatLineFormatter } from '@/tools/text/read/cat/line/formatter.js';
+import type { Numberer as CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

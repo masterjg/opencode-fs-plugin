@@ -1,11 +1,11 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { CompareSortValues } from './compare-sort-values.js';
+import type { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { Comparator as SortComparator } from './comparator.js';
-import type { CompareRequest as SortCompareRequest } from './compare-request.js';
-import type { Input as SortInput } from './input.js';
-import type { KeySpec as SortKeySpec } from './key-spec.js';
+import type { Comparator as SortComparator } from '@/tools/text/transform/sort/comparator.js';
+import type { CompareRequest as SortCompareRequest } from '@/tools/text/transform/sort/compare-request.js';
+import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
+import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
 
 interface UniqueRowsRequest {
   readonly input: Ro<SortInput>;

@@ -1,16 +1,16 @@
-import { AbortErrorMapper as CurlAbortErrorMapper } from './transfer/abort-error-mapper.js';
-import { StatusChecker as CurlHttpStatusChecker } from './http/status-checker.js';
-import type { Input as CurlInput } from './input.js';
-import { PermissionFailure as CurlPermissionFailure } from './transfer/permission-failure.js';
-import { Follower as CurlRedirectFollower } from './redirect/follower.js';
+import { AbortErrorMapper as CurlAbortErrorMapper } from '@/tools/system/curl/transfer/abort-error-mapper.js';
+import { StatusChecker as CurlHttpStatusChecker } from '@/tools/system/curl/http/status-checker.js';
+import type { Input as CurlInput } from '@/tools/system/curl/input.js';
+import { PermissionFailure as CurlPermissionFailure } from '@/tools/system/curl/transfer/permission-failure.js';
+import { Follower as CurlRedirectFollower } from '@/tools/system/curl/redirect/follower.js';
 
-import { Resolver as CurlRedirectResolver } from './redirect/resolver.js';
-import type { Request as CurlRequest } from './request.js';
-import { RequestBuilder as CurlRequestBuilder } from './request-builder.js';
-import { Requester as CurlRequester } from './requester.js';
+import { Resolver as CurlRedirectResolver } from '@/tools/system/curl/redirect/resolver.js';
+import type { Request as CurlRequest } from '@/tools/system/curl/request.js';
+import { RequestBuilder as CurlRequestBuilder } from '@/tools/system/curl/request-builder.js';
+import { Requester as CurlRequester } from '@/tools/system/curl/requester.js';
 
-import { Deliverer as CurlResponseDeliverer } from './response/deliverer.js';
-import type { FsErrorMapper } from '../../../core/execution/fs-error-mapper.js';
+import { Deliverer as CurlResponseDeliverer } from '@/tools/system/curl/response/deliverer.js';
+import type { FsErrorMapper } from '@/core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

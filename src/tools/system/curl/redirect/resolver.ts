@@ -1,7 +1,7 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Request as CurlRedirectRequest } from './request.js';
+import type { Request as CurlRedirectRequest } from '@/tools/system/curl/redirect/request.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
+import type { FsErrorMapper } from '@/core/execution/fs-error-mapper.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { RedirectStatusRange } from '@/tools/system/shared/redirect-status-range.js';
 import type { Ro } from '@/core/readonly/ro.js';

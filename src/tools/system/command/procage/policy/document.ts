@@ -1,4 +1,4 @@
-import type { Rule as ProcagePolicyRule } from './rule.js';
+import type { Rule as ProcagePolicyRule } from '@/tools/system/command/procage/policy/rule.js';
 
 /** Procage policy document evaluated by the command sandbox builder. */
 export interface Document {

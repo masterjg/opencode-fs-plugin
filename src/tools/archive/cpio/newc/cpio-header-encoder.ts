@@ -1,5 +1,5 @@
 
-import { HexFieldFormatter as CpioHexFieldFormatter } from '../records/hex-field-formatter.js';
+import { HexFieldFormatter as CpioHexFieldFormatter } from '@/tools/archive/cpio/records/hex-field-formatter.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const MAGIC = '070701';

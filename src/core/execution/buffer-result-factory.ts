@@ -1,8 +1,8 @@
-import type { Buf } from '../readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 
-import type { Ro } from '../readonly/ro.js';
-import type { ExitCode as ToolExitCode } from '../contracts/tool/exit-code.js';
-import type { Result as ToolResult } from '../contracts/tool/result.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** In-memory Buffer factory for binary, JSON, and text tool results. */
 export class BufferResultFactory {

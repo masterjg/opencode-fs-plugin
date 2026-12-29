@@ -1,10 +1,10 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import type { CollectedTextInput } from './collected-text-input.js';
-import type { OpenedTextInput } from './opened-text-input.js';
+import type { CollectedTextInput } from '@/core/text/collected-text-input.js';
+import type { OpenedTextInput } from '@/core/text/opened-text-input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { Collector as TextInputCollector } from './input/collector.js';
-import type { Opener as TextInputOpener } from './input/opener.js';
+import type { Collector as TextInputCollector } from '@/core/text/input/collector.js';
+import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
 
 /** Collects complete text-tool input buffers after opening its stream. */
 export class CollectingTextInputReader implements TextInputCollector {

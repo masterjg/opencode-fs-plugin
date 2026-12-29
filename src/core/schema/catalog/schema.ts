@@ -1,5 +1,5 @@
-import type { Document as CatalogDocument } from './document.js';
-import type { NodeData as CatalogNodeData } from './node-data.js';
+import type { Document as CatalogDocument } from '@/core/schema/catalog/document.js';
+import type { NodeData as CatalogNodeData } from '@/core/schema/catalog/node-data.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';

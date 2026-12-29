@@ -1,8 +1,8 @@
 import type { FileHandle } from 'node:fs/promises';
-import { NO_VALUE } from '../../no-value.js';
-import type { NodeBufferGuard } from '../../readonly/node-buffer-guard.js';
-import type { RecursiveCompleteBufferWriter } from './recursive-complete-buffer-writer.js';
-import type { Ro } from '../../readonly/ro.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { NodeBufferGuard } from '@/core/readonly/node-buffer-guard.js';
+import type { RecursiveCompleteBufferWriter } from '@/core/fs/output/recursive-complete-buffer-writer.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Data writer dispatching buffers and async iterables to full-buffer writes. */
 export class BufferOrStreamDataWriter {

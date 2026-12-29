@@ -1,5 +1,5 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { ExecOutcome } from '../execution/exec-outcome.js';
+import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import { ExitCodes } from '@/core/exit-codes.js';
 import type { Ro } from '@/core/readonly/ro.js';
 

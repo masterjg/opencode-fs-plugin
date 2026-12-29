@@ -1,4 +1,4 @@
-import type { Run as CopyRun } from '../operations/run.js';
+import type { Run as CopyRun } from '@/core/fs/copy/operations/run.js';
 
 /** One symbolic-link copy job. */
 export interface LinkJob extends CopyRun {

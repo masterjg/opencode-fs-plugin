@@ -1,5 +1,5 @@
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
-import { ArHeaderLayout } from './ar-header-layout.js';
+import { ArHeaderLayout } from '@/tools/archive/ar/ar-header-layout.js';
 import { NumberRadices } from '@/core/number-radices.js';
 import type { Ro } from '@/core/readonly/ro.js';
 

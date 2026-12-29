@@ -1,8 +1,8 @@
-import type { FileModeCodec } from '../../mode/file-mode-codec.js';
-import type { ModeStatView } from './mode-stat-view.js';
+import type { FileModeCodec } from '@/core/fs/mode/file-mode-codec.js';
+import type { ModeStatView } from '@/core/fs/paths/metadata/mode-stat-view.js';
 
-import type { NumericStatConverter } from './numeric-stat-converter.js';
-import type { Ro } from '../../../readonly/ro.js';
+import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Formats stat modes by combining numeric coercion and a mode codec. */
 export class StatModeStringFormatter {

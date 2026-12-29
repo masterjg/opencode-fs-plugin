@@ -1,8 +1,8 @@
 import type { FileHandle } from 'node:fs/promises';
-import type { FsCallRunner } from '../paths/operations/fs-call-runner.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
 import { constants as fsConstants } from 'node:fs';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 
 /** Runtime-backed output opener using no-follow create flags. */
 export class RuntimeOutputFileOpener {

@@ -6,9 +6,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Input as ZipInput } from './input.js';
+import type { Input as ZipInput } from '@/tools/archive/zip/input.js';
 import { PathArchiveCreator as ZipPathArchiveCreator } from '@/core/archive/zip/writing/path-archive-creator.js';
-import { SourceCollector as ZipSourceCollector } from './source-collector.js';
+import { SourceCollector as ZipSourceCollector } from '@/tools/archive/zip/source-collector.js';
 import { StreamArchiveCreator as ZipStreamArchiveCreator } from '@/core/archive/zip/writing/stream-archive-creator.js';
 
 /** Routes ZIP creation to path collection or stream input handling. */

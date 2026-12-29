@@ -1,9 +1,9 @@
-import type { ApprovedPath } from '../approval/approved-path.js';
-import type { Metadata as BaseCommandMetadata } from '../surface/metadata.js';
+import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
+import type { Metadata as BaseCommandMetadata } from '@/tools/system/command/surface/metadata.js';
 
-import type { Report as CommandReport } from '../execution/report.js';
-import type { ExecOutcome } from '../execution/exec-outcome.js';
-import type { Mode as NetworkMode } from '../network/mode.js';
+import type { Report as CommandReport } from '@/tools/system/command/execution/report.js';
+import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
+import type { Mode as NetworkMode } from '@/tools/system/command/network/mode.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 const PROXY_MODE: NetworkMode = 'proxy';

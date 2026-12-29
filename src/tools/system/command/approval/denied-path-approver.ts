@@ -1,5 +1,5 @@
-import type { ApprovedPath } from './approved-path.js';
-import type { Approvals as NetworkApprovals } from '../network/approvals.js';
+import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
+import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

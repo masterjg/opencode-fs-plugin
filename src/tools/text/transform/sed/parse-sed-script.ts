@@ -1,5 +1,5 @@
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Substitution as SedSubstitution } from './substitution.js';
+import type { Substitution as SedSubstitution } from '@/tools/text/transform/sed/substitution.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const BACKSLASH = '\\';

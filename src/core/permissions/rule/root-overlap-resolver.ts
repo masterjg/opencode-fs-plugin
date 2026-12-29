@@ -1,5 +1,7 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { RootPatternExtractor as WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
+import type {
+  RootPatternExtractor as WildcardRootPatternExtractor,
+} from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
 const ROOT_PATH = '/';
 const GLOB_SUFFIX: RegExp = /[?*][\s\S]*$/u;

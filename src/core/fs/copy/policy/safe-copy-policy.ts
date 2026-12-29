@@ -1,10 +1,10 @@
 import type { BigIntStats, Stats } from 'node:fs';
-import type { Options as CopyOptions } from './options.js';
-import { FsError } from '../../../errors/fs-error.js';
-import type { LimitedOptionalLstatReader } from './limited-optional-lstat-reader.js';
-import type { NumericStatConverter } from '../../paths/metadata/numeric-stat-converter.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { SkipRequest } from './skip-request.js';
+import type { Options as CopyOptions } from '@/core/fs/copy/policy/options.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { LimitedOptionalLstatReader } from '@/core/fs/copy/policy/limited-optional-lstat-reader.js';
+import type { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { SkipRequest } from '@/core/fs/copy/policy/skip-request.js';
 
 const DEFAULT_DEREFERENCE: boolean = true;
 const DEFAULT_DISABLED: boolean = false;

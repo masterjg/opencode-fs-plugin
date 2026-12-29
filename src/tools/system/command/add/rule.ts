@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import type { Document as ProcagePolicyDocument } from '../procage/policy/document.js';
-import type { Rule as ProcagePolicyRule } from '../procage/policy/rule.js';
+import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
+import type { Rule as ProcagePolicyRule } from '@/tools/system/command/procage/policy/rule.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Adds one deduplicated access rule to a policy document. */

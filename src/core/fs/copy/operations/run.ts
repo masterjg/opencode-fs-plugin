@@ -1,6 +1,6 @@
-import type { Limiter as CopyLimiter } from '../policy/limiter.js';
-import type { Options as CopyOptions } from '../policy/options.js';
-import type { Ro } from '../../../readonly/ro.js';
+import type { Limiter as CopyLimiter } from '@/core/fs/copy/policy/limiter.js';
+import type { Options as CopyOptions } from '@/core/fs/copy/policy/options.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Shared limiter and option context for one copy operation. */
 export interface Run {

@@ -1,4 +1,4 @@
-import type { PathsInput } from './paths-input.js';
+import type { PathsInput } from '@/core/input/paths-input.js';
 
 /** Input accepting either one path or a path list. */
 export interface PathInput extends PathsInput {

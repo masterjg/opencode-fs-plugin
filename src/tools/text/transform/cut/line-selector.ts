@@ -1,6 +1,6 @@
-import type { Input as CutInput } from './input.js';
-import type { Mode as CutMode } from './mode.js';
-import type { Range as CutRange } from './range.js';
+import type { Input as CutInput } from '@/tools/text/transform/cut/input.js';
+import type { Mode as CutMode } from '@/tools/text/transform/cut/mode.js';
+import type { Range as CutRange } from '@/tools/text/transform/cut/range.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';

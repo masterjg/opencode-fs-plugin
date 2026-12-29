@@ -1,4 +1,4 @@
-import type { Schema as CatalogSchema } from './schema.js';
+import type { Schema as CatalogSchema } from '@/core/schema/catalog/schema.js';
 import type { IO } from '@/core/contracts/io.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import type { PipeMode } from '@/core/contracts/pipe-mode.js';

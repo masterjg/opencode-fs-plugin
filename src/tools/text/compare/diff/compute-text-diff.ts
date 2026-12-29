@@ -1,7 +1,7 @@
 import { type CreatePatchOptionsNonabortable, createTwoFilesPatch } from 'diff';
 import type { Buf } from '@/core/readonly/buf.js';
-import type { Input as DiffInput } from './input.js';
-import type { PatchRequest as DiffPatchRequest } from './patch-request.js';
+import type { Input as DiffInput } from '@/tools/text/compare/diff/input.js';
+import type { PatchRequest as DiffPatchRequest } from '@/tools/text/compare/diff/patch-request.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

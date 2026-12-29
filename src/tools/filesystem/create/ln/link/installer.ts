@@ -1,11 +1,11 @@
 import * as path from 'node:path';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
-import type { CreationRequest as LinkCreationRequest } from './creation-request.js';
+import type { CreationRequest as LinkCreationRequest } from '@/tools/filesystem/create/ln/link/creation-request.js';
 
-import type { PathResolver as LinkPathResolver } from './path-resolver.js';
-import type { Source as LinkSource } from './source.js';
-import type { Input as LnInput } from '../input.js';
+import type { PathResolver as LinkPathResolver } from '@/tools/filesystem/create/ln/link/path-resolver.js';
+import type { Source as LinkSource } from '@/tools/filesystem/create/ln/link/source.js';
+import type { Input as LnInput } from '@/tools/filesystem/create/ln/input.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

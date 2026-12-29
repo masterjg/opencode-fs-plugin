@@ -1,5 +1,5 @@
-import type { Executor as CommandExecutor } from '../execution/executor.js';
-import type { Input as CommandInput } from './input.js';
+import type { Executor as CommandExecutor } from '@/tools/system/command/execution/executor.js';
+import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

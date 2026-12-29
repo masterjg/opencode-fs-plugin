@@ -6,12 +6,12 @@ import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js'
 import type { FileHandle } from 'node:fs/promises';
 import type { FileType } from '@/core/fs/file-type.js';
 import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
-import { MagicFileMatcher } from './magic-file-matcher.js';
+import { MagicFileMatcher } from '@/tools/filesystem/inspect/file/magic-file-matcher.js';
 import { MagicFileTypeDetector } from '@/core/fs/magic-file-type-detector.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import { TarFileMatcher } from './tar-file-matcher.js';
+import { TarFileMatcher } from '@/tools/filesystem/inspect/file/tar-file-matcher.js';
 
 const OPEN_READ = 'r';
 

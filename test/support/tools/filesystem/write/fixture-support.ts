@@ -17,8 +17,8 @@ import type { Stats } from 'node:fs';
 import { TestRuntime } from '@support/test-runtime.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
-import type { Fixture as WriteFixture } from './fixture.js';
-import { toolBinder as writeToolBinder } from './tool-binder.js';
+import type { Fixture as WriteFixture } from '@support/tools/filesystem/write/fixture.js';
+import { toolBinder as writeToolBinder } from '@support/tools/filesystem/write/tool-binder.js';
 
 const PERMISSION_MASK = 4096;
 

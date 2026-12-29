@@ -1,16 +1,18 @@
 
-import type { InputRequest as ArchiveInputRequest } from '../members/input-request.js';
+import type { InputRequest as ArchiveInputRequest } from '@/core/archive/members/input-request.js';
 
-import { PathPermissionGranter as ArchivePathPermissionGranter } from '../checks/path-permission-granter.js';
-import { TargetModeResolver as ArchiveTargetModeResolver } from '../extraction/target-mode-resolver.js';
+import {
+  PathPermissionGranter as ArchivePathPermissionGranter,
+} from '@/core/archive/checks/path-permission-granter.js';
+import { TargetModeResolver as ArchiveTargetModeResolver } from '@/core/archive/extraction/target-mode-resolver.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import { NameFilterSelector } from '../members/name-filter-selector.js';
+import { NameFilterSelector } from '@/core/archive/members/name-filter-selector.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { RuntimeArchiveFileReader } from '../members/runtime-archive-file-reader.js';
+import { RuntimeArchiveFileReader } from '@/core/archive/members/runtime-archive-file-reader.js';
 
 /** Shared archive mode handler services for reading, selection, and results. */
 export abstract class Handler {

@@ -1,6 +1,6 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import type { Algorithm as HashAlgorithm } from './algorithm.js';
-import type { Stream as HashStream } from './stream.js';
+import type { Algorithm as HashAlgorithm } from '@/tools/filesystem/inspect/hash/algorithm.js';
+import type { Stream as HashStream } from '@/tools/filesystem/inspect/hash/stream.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Streams one resolved file through a digest implementation. */

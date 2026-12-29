@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Entry as LsEntry } from './entry/entry.js';
-import { Formatter as LsEntryFormatter } from './entry/formatter.js';
-import { Reader as LsEntryReader } from './entry/reader.js';
-import type { Input as LsInput } from './input.js';
-import type { ListingPath as LsListingPath } from './listing-path.js';
+import type { Entry as LsEntry } from '@/tools/filesystem/inspect/ls/entry/entry.js';
+import { Formatter as LsEntryFormatter } from '@/tools/filesystem/inspect/ls/entry/formatter.js';
+import { Reader as LsEntryReader } from '@/tools/filesystem/inspect/ls/entry/reader.js';
+import type { Input as LsInput } from '@/tools/filesystem/inspect/ls/input.js';
+import type { ListingPath as LsListingPath } from '@/tools/filesystem/inspect/ls/listing-path.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

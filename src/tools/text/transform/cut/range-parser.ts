@@ -1,5 +1,5 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Range as CutRange } from './range.js';
+import type { Range as CutRange } from '@/tools/text/transform/cut/range.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import type { Ro } from '@/core/readonly/ro.js';

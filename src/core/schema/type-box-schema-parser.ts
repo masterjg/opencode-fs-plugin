@@ -1,7 +1,7 @@
-import { FsError } from '../errors/fs-error.js';
-import { MutableSchemaParameterCopier } from './mutable-schema-parameter-copier.js';
-import type { Ro } from '../readonly/ro.js';
-import type { SchemaParser } from '../contracts/schema-parser.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { SchemaParser } from '@/core/contracts/schema-parser.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { TSchema } from '@sinclair/typebox';
 import { Value } from '@sinclair/typebox/value';

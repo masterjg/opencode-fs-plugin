@@ -2,9 +2,9 @@ import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CommandRangeOptionValidator } from '@/core/text/command-range-option-validator.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Input as HeadInput } from './input.js';
+import type { Input as HeadInput } from '@/tools/text/read/head/input.js';
 import { NO_VALUE } from '@/core/no-value.js';
-import { RangeDefaults } from '../../shared/range-defaults.js';
+import { RangeDefaults } from '@/tools/text/shared/range-defaults.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 

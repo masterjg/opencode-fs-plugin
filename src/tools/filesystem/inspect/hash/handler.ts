@@ -4,12 +4,12 @@ import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ExitCodes } from '@/core/exit-codes.js';
-import { FormatHash } from './format-hash.js';
+import { FormatHash } from '@/tools/filesystem/inspect/hash/format-hash.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Algorithm as HashAlgorithm } from './algorithm.js';
-import { File as HashFile } from './file.js';
-import type { Input as HashInput } from './input.js';
-import { Stream as HashStream } from './stream.js';
+import type { Algorithm as HashAlgorithm } from '@/tools/filesystem/inspect/hash/algorithm.js';
+import { File as HashFile } from '@/tools/filesystem/inspect/hash/file.js';
+import type { Input as HashInput } from '@/tools/filesystem/inspect/hash/input.js';
+import { Stream as HashStream } from '@/tools/filesystem/inspect/hash/stream.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import {

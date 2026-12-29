@@ -1,7 +1,7 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Input as NlInput } from './input.js';
+import type { Input as NlInput } from '@/tools/text/read/nl/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import { TextColumnWidths } from '../../shared/text-column-widths.js';
+import { TextColumnWidths } from '@/tools/text/shared/text-column-widths.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 
 const BLANK = ' ';

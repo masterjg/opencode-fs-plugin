@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { ProjectRootLocator } from './project-root-locator.js';
+import type { ProjectRootLocator } from '@/core/sandbox/workspace/project-root-locator.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 const PROJECT_MARKERS: readonly string[] = ['.git', '.hg'];

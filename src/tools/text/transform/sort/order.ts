@@ -2,14 +2,14 @@ import type { BufferResultFactory } from '@/core/execution/buffer-result-factory
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ExitCodes } from '@/core/exit-codes.js';
 import { NO_VALUE } from '@/core/no-value.js';
-import type { ParseSortKey } from './parse-sort-key.js';
+import type { ParseSortKey } from '@/tools/text/transform/sort/parse-sort-key.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { Input as SortInput } from './input.js';
-import type { KeySpec as SortKeySpec } from './key-spec.js';
-import type { OrderServices as SortOrderServices } from './order-services.js';
-import type { RowsFunction as SortRowsFunction } from './rows-function.js';
-import { ValueOrder as SortValueOrder } from './value-order.js';
+import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
+import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
+import type { OrderServices as SortOrderServices } from '@/tools/text/transform/sort/order-services.js';
+import type { RowsFunction as SortRowsFunction } from '@/tools/text/transform/sort/rows-function.js';
+import { ValueOrder as SortValueOrder } from '@/tools/text/transform/sort/value-order.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const EQUAL_ORDER = 0;

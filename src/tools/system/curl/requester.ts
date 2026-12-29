@@ -1,9 +1,9 @@
-import type { Job as CurlHttpJob } from './http/job.js';
-import type { Result as CurlHttpResult } from './http/result.js';
-import type { StatusChecker as CurlHttpStatusChecker } from './http/status-checker.js';
-import type { PerformSetup as CurlPerformSetup } from './transfer/perform-setup.js';
-import type { Follower as CurlRedirectFollower } from './redirect/follower.js';
-import type { Deliverer as CurlResponseDeliverer } from './response/deliverer.js';
+import type { Job as CurlHttpJob } from '@/tools/system/curl/http/job.js';
+import type { Result as CurlHttpResult } from '@/tools/system/curl/http/result.js';
+import type { StatusChecker as CurlHttpStatusChecker } from '@/tools/system/curl/http/status-checker.js';
+import type { PerformSetup as CurlPerformSetup } from '@/tools/system/curl/transfer/perform-setup.js';
+import type { Follower as CurlRedirectFollower } from '@/tools/system/curl/redirect/follower.js';
+import type { Deliverer as CurlResponseDeliverer } from '@/tools/system/curl/response/deliverer.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';

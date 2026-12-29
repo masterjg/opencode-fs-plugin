@@ -7,13 +7,13 @@ import { ParentDirectoryBoundaryResolver } from '@/core/fs/output/parent-directo
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { ChunkPlanner as SplitChunkPlanner } from './chunk-planner.js';
-import type { Input as SplitInput } from './input.js';
-import type { Options as SplitOptions } from './options.js';
+import { ChunkPlanner as SplitChunkPlanner } from '@/tools/text/transform/split/chunk-planner.js';
+import type { Input as SplitInput } from '@/tools/text/transform/split/input.js';
+import type { Options as SplitOptions } from '@/tools/text/transform/split/options.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { WriteSplitChunks } from './write-split-chunks.js';
+import { WriteSplitChunks } from '@/tools/text/transform/split/write-split-chunks.js';
 
 const DEFAULT_PREFIX = 'x';
 const DEFAULT_SUFFIX_LENGTH = 2;

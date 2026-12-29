@@ -1,8 +1,8 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Input as HeadInput } from './input.js';
-import { RangeSelector as HeadRangeSelector } from './range-selector.js';
+import type { Input as HeadInput } from '@/tools/text/read/head/input.js';
+import { RangeSelector as HeadRangeSelector } from '@/tools/text/read/head/range-selector.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';

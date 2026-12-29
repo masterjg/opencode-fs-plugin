@@ -1,4 +1,4 @@
-import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
+import { CpioHeaderLayout } from '@/tools/archive/cpio/header/cpio-header-layout.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NumberRadices } from '@/core/number-radices.js';
 

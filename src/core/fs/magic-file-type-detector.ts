@@ -1,7 +1,7 @@
-import type { Buf } from '../readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { FileType } from './file-type.js';
-import { NO_VALUE } from '../no-value.js';
+import type { FileType } from '@/core/fs/file-type.js';
+import { NO_VALUE } from '@/core/no-value.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 interface MagicSignature {

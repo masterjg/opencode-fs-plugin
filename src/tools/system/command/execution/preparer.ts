@@ -1,5 +1,5 @@
-import type { Input as CommandInput } from '../surface/input.js';
-import type { PreparedCagedCommand } from './prepared-caged-command.js';
+import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
+import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

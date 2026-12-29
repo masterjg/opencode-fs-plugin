@@ -1,10 +1,10 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { InputTarget } from './input-target.js';
-import type { Entry as PermissionEntry } from '../../permissions/entry.js';
-import type { ReadTargetResolver } from './read-target-resolver.js';
-import type { ResolvedTarget } from './resolved-target.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { RunContext } from '../../contracts/run-context.js';
+import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
+import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
+import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-resolver.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
 
 /** Resolves read targets through the sandbox and asserts permission entries. */
 export class PermissionCheckingReadTargetResolver implements ReadTargetResolver {

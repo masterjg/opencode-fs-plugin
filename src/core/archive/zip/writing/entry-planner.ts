@@ -7,7 +7,7 @@ import {
   ArchiveEntryKindResolver as ModeArchiveEntryKindResolver,
 } from '@/core/archive/mode/archive-entry-kind-resolver.js';
 import { NO_VALUE } from '@/core/no-value.js';
-import type { PlannedZipEntry } from './planned-zip-entry.js';
+import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -15,10 +15,10 @@ import {
   ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,
 } from '@/core/archive/safe/archive-member-path-resolver.js';
 import { ArchiveTargetPlanner as SafeArchiveTargetPlanner } from '@/core/archive/safe/archive-target-planner.js';
-import type { Contents as ZipContents } from '../reading/contents.js';
-import { LinkTargetReader as ZipLinkTargetReader } from '../reading/link-target-reader.js';
-import type { OverwriteOptions as ZipOverwriteOptions } from './overwrite-options.js';
-import { OverwritePolicy as ZipOverwritePolicy } from './overwrite-policy.js';
+import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
+import { LinkTargetReader as ZipLinkTargetReader } from '@/core/archive/zip/reading/link-target-reader.js';
+import type { OverwriteOptions as ZipOverwriteOptions } from '@/core/archive/zip/writing/overwrite-options.js';
+import { OverwritePolicy as ZipOverwritePolicy } from '@/core/archive/zip/writing/overwrite-policy.js';
 
 const DIRECTORY: ArchiveEntryKind = 'directory';
 const EXTERNAL_ATTRIBUTE_MODE_SHIFT: number = 16;

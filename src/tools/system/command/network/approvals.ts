@@ -1,4 +1,4 @@
-import type { ApprovedPath } from '../approval/approved-path.js';
+import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Ro } from '@/core/readonly/ro.js';
 

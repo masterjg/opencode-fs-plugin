@@ -1,6 +1,6 @@
 import * as path from 'node:path';
-import type { Source as EnvFileSource } from './env-file/source.js';
-import type { StrictOptionEntryParser } from './strict-option-entry-parser.js';
+import type { Source as EnvFileSource } from '@/core/environment/env-file/source.js';
+import type { StrictOptionEntryParser } from '@/core/environment/strict-option-entry-parser.js';
 
 /** Resolves env-file options against a root and keeps the first index per path. */
 export class DeduplicatedEnvFileSourceResolver {

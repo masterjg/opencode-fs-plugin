@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { Input as TrInput } from './input.js';
+import type { Input as TrInput } from '@/tools/text/transform/tr/input.js';
 import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 /** Translates, deletes, and squeezes tr characters using Unicode code points. */

@@ -1,14 +1,14 @@
 import type * as Procage from 'procage';
-import type { Cage as CagedCage } from '../caged/cage.js';
-import type { Options as CageOptions } from '../cage/options.js';
+import type { Cage as CagedCage } from '@/tools/system/command/caged/cage.js';
+import type { Options as CageOptions } from '@/tools/system/command/cage/options.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NO_VALUE } from '@/core/no-value.js';
-import type { ApiSource as ProcageApiSource } from '../procage/api-source.js';
-import { CageAdapter as ProcageCageAdapter } from '../procage/cage-adapter.js';
-import type { Module as ProcageModule } from '../procage/module.js';
-import type { Policy as ProcagePolicy } from '../procage/policy/policy.js';
+import type { ApiSource as ProcageApiSource } from '@/tools/system/command/procage/api-source.js';
+import { CageAdapter as ProcageCageAdapter } from '@/tools/system/command/procage/cage-adapter.js';
+import type { Module as ProcageModule } from '@/tools/system/command/procage/module.js';
+import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/policy/policy.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /** Lazily imports and caches the procage module API with typed errors. */

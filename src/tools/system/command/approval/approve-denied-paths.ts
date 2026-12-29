@@ -1,8 +1,8 @@
 import * as path from 'node:path';
-import type { ApprovedPath } from './approved-path.js';
-import type { DeniedPathApprover } from './denied-path-approver.js';
-import type { ExistingBoundaryResolving } from '../surface/existing-boundary-resolving.js';
-import type { Approvals as NetworkApprovals } from '../network/approvals.js';
+import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
+import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
+import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/existing-boundary-resolving.js';
+import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

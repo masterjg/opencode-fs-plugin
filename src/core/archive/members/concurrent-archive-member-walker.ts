@@ -1,14 +1,14 @@
 import * as path from 'node:path';
 
-import type { WalkOptions as ArchiveWalkOptions } from './walk-options.js';
+import type { WalkOptions as ArchiveWalkOptions } from '@/core/archive/members/walk-options.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { SlashPathSeparatorNormalizer } from './slash-path-separator-normalizer.js';
-import type { SourceMember } from './source-member.js';
+import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
+import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';

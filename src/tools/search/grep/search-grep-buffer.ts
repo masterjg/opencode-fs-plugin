@@ -1,9 +1,9 @@
 import type { Buf } from '@/core/readonly/buf.js';
-import { Line as GrepLine } from './line.js';
-import type { Match as GrepMatch } from './criteria/match.js';
-import type { Options as GrepOptions } from './options.js';
-import type { Run as GrepRun } from './run.js';
-import { MatchGrepLine } from './criteria/match-grep-line.js';
+import { Line as GrepLine } from '@/tools/search/grep/line.js';
+import type { Match as GrepMatch } from '@/tools/search/grep/criteria/match.js';
+import type { Options as GrepOptions } from '@/tools/search/grep/options.js';
+import type { Run as GrepRun } from '@/tools/search/grep/run.js';
+import { MatchGrepLine } from '@/tools/search/grep/criteria/match-grep-line.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';

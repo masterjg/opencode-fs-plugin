@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import { ApplySedCommand } from './apply-sed-command.js';
+import { ApplySedCommand } from '@/tools/text/transform/sed/apply-sed-command.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { ErrorMappingFsCallRunner } from '@/core/fs/paths/operations/error-mapping-fs-call-runner.js';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
@@ -10,8 +10,8 @@ import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { RewriteRequest as SedRewriteRequest } from './rewrite-request.js';
-import type { Substitution as SedSubstitution } from './substitution.js';
+import type { RewriteRequest as SedRewriteRequest } from '@/tools/text/transform/sed/rewrite-request.js';
+import type { Substitution as SedSubstitution } from '@/tools/text/transform/sed/substitution.js';
 
 const TEMP_PREFIX = '.opencode-sed-';
 const TEMP_SUFFIX_BYTES = 6;

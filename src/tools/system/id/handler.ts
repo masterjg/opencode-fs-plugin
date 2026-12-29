@@ -1,12 +1,12 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 
-import type { Reader as IdentityReader } from './identity/reader.js';
-import type { State as IdentityState } from './identity/state.js';
-import { TextFormatter as IdentityTextFormatter } from './identity/text-formatter.js';
-import type { Input as IdInput } from './input.js';
+import type { Reader as IdentityReader } from '@/tools/system/id/identity/reader.js';
+import type { State as IdentityState } from '@/tools/system/id/identity/state.js';
+import { TextFormatter as IdentityTextFormatter } from '@/tools/system/id/identity/text-formatter.js';
+import type { Input as IdInput } from '@/tools/system/id/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SystemIdentityReader } from './system-identity-reader.js';
+import { SystemIdentityReader } from '@/tools/system/id/system-identity-reader.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 

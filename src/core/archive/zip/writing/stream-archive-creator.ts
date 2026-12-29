@@ -8,10 +8,10 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SlashPathSeparatorNormalizer } from '@/core/archive/members/slash-path-separator-normalizer.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { ArchiveCompleter as ZipArchiveCompleter } from './archive-completer.js';
+import { ArchiveCompleter as ZipArchiveCompleter } from '@/core/archive/zip/writing/archive-completer.js';
 import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writing/creation-input.js';
 import { ZipFile } from 'yazl';
-import type { Writer as ZipWriter } from './writer.js';
+import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 
 /** Creates ZIP archives from inline text or stdin bytes. */
 export class StreamArchiveCreator {

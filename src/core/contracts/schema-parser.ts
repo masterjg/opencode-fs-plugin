@@ -1,4 +1,4 @@
-import type { Ro } from '../readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import type { TSchema } from '@sinclair/typebox';
 
 /** Validates raw host input against a TypeBox schema. */

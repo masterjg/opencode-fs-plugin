@@ -1,8 +1,8 @@
-import type { FsCallRunner } from '../../fs/paths/operations/fs-call-runner.js';
-import type { Status as JobStatus } from './status.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
-import type { SymlinkSafeJobDirectoryPreparer } from './symlink-safe-job-directory-preparer.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/persistence/symlink-safe-job-directory-preparer.js';
 
 const PRIVATE_FILE_MODE = 0o600;
 const RANDOM_SUFFIX_BYTES = 6;

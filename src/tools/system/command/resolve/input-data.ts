@@ -1,6 +1,6 @@
 import type { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import type { Input as CommandInput } from '../surface/input.js';
-import type { InputDataResolver } from '../surface/input-data-resolver.js';
+import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
+import type { InputDataResolver } from '@/tools/system/command/surface/input-data-resolver.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';

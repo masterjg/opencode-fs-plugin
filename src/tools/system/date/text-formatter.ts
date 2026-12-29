@@ -1,4 +1,4 @@
-import type { Options as DateOptions } from './options.js';
+import type { Options as DateOptions } from '@/tools/system/date/options.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TimeUnits } from '@/core/time-units.js';

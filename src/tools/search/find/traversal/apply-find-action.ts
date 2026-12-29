@@ -1,9 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { DeleteFindEntry } from './delete-find-entry.js';
-import type { Action as FindAction } from '../action.js';
-import type { Entry as FindEntry } from '../entry.js';
-import type { Input as FindInput } from '../input.js';
+import { DeleteFindEntry } from '@/tools/search/find/traversal/delete-find-entry.js';
+import type { Action as FindAction } from '@/tools/search/find/action.js';
+import type { Entry as FindEntry } from '@/tools/search/find/entry.js';
+import type { Input as FindInput } from '@/tools/search/find/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';

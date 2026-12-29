@@ -4,8 +4,8 @@ import type { IO } from '@/core/contracts/io.js';
 import { JoinedResultBuilder } from '@/core/text/joined-result-builder.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 
-import type { Input as RevInput } from './input.js';
-import { LineReverser as RevLineReverser } from './line-reverser.js';
+import type { Input as RevInput } from '@/tools/text/transform/rev/input.js';
+import { LineReverser as RevLineReverser } from '@/tools/text/transform/rev/line-reverser.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';

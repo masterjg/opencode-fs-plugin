@@ -1,4 +1,4 @@
-import type { Radix as CpioRadix } from './radix.js';
+import type { Radix as CpioRadix } from '@/tools/archive/cpio/records/radix.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NumberRadices } from '@/core/number-radices.js';
 

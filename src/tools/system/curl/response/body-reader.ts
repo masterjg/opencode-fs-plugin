@@ -1,11 +1,11 @@
 import { Buffer } from 'node:buffer';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { Accumulator as CurlBodyAccumulator } from '../body/accumulator.js';
-import type { Digests as CurlBodyDigests } from '../body/digests.js';
-import type { ReadRequest as CurlBodyReadRequest } from '../body/read-request.js';
-import type { CollectedBody as CurlCollectedBody } from '../collected-body.js';
-import type { DigestingStream as CurlDigestingStream } from '../transfer/digesting-stream.js';
+import { Accumulator as CurlBodyAccumulator } from '@/tools/system/curl/body/accumulator.js';
+import type { Digests as CurlBodyDigests } from '@/tools/system/curl/body/digests.js';
+import type { ReadRequest as CurlBodyReadRequest } from '@/tools/system/curl/body/read-request.js';
+import type { CollectedBody as CurlCollectedBody } from '@/tools/system/curl/collected-body.js';
+import type { DigestingStream as CurlDigestingStream } from '@/tools/system/curl/transfer/digesting-stream.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Ro } from '@/core/readonly/ro.js';

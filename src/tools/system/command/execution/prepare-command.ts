@@ -1,22 +1,22 @@
 import * as path from 'node:path';
 import { BoundedEnvFileBytesReader } from '@/core/environment/env-file/bounded-env-file-bytes-reader.js';
 import { BoundedEnvFileTextReader } from '@/core/environment/env-file/bounded-env-file-text-reader.js';
-import type { Input as CommandInput } from '../surface/input.js';
-import type { Preparer as CommandPreparer } from './preparer.js';
+import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
+import type { Preparer as CommandPreparer } from '@/tools/system/command/execution/preparer.js';
 
-import { DecidePath } from '../approval/decide-path.js';
+import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
-import { IsAborted } from '../guards/is-aborted.js';
-import { Approvals as NetworkApprovals } from '../network/approvals.js';
+import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
+import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 
 import { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
-import type { PathDecider } from '../approval/path-decider.js';
-import type { PreparedCagedCommand } from './prepared-caged-command.js';
-import { ProbeExecutable } from './probe-executable.js';
-import type { ResolvedExecutable } from './resolved-executable.js';
+import type { PathDecider } from '@/tools/system/command/approval/path-decider.js';
+import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
+import { ProbeExecutable } from '@/tools/system/command/execution/probe-executable.js';
+import type { ResolvedExecutable } from '@/tools/system/command/execution/resolved-executable.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import { Executable as ResolveExecutable } from '../resolve/executable.js';
-import { WorkingDirectory as ResolveWorkingDirectory } from '../resolve/working-directory.js';
+import { Executable as ResolveExecutable } from '@/tools/system/command/resolve/executable.js';
+import { WorkingDirectory as ResolveWorkingDirectory } from '@/tools/system/command/resolve/working-directory.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import {
   BasedExternalDirectoryPolicy as RuleBasedExternalDirectoryPolicy,
@@ -29,7 +29,7 @@ import { RuntimeExistingDirectoryRootFilter } from '@/core/permissions/runtime-e
 import { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 import { SortedMinimalRootSelector } from '@/core/permissions/sorted-minimal-root-selector.js';
 import { StrictEnvFileParser } from '@/core/environment/env-file/strict-env-file-parser.js';
-import { ValidateCommand } from '../surface/validate-command.js';
+import { ValidateCommand } from '@/tools/system/command/surface/validate-command.js';
 import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/validated-command-env-vars-resolver.js';
 import {
   ExternalActionMatcher as WildcardExternalActionMatcher,

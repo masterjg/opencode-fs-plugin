@@ -1,4 +1,4 @@
-import { BoundedConcurrencyController } from '../runtime/concurrency/bounded-concurrency-controller.js';
+import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Stats } from 'node:fs';

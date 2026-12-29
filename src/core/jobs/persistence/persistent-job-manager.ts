@@ -1,17 +1,17 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { FsError } from '../../errors/fs-error.js';
-import { AdmissionGate as JobAdmissionGate } from '../capacity/admission-gate.js';
-import type { Manager as JobManager } from '../manager/manager.js';
-import type { Services as JobManagerServices } from '../manager/services.js';
-import { JobRecord } from './job-record.js';
-import { Registry as JobRegistry } from './registry.js';
-import type { Status as JobStatus } from './status.js';
-import type { Wait as JobWait } from '../waiting/wait.js';
-import { LOCAL_OWNER } from './local-owner.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import { AdmissionGate as JobAdmissionGate } from '@/core/jobs/capacity/admission-gate.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
+import type { Services as JobManagerServices } from '@/core/jobs/manager/services.js';
+import { JobRecord } from '@/core/jobs/persistence/job-record.js';
+import { Registry as JobRegistry } from '@/core/jobs/persistence/registry.js';
+import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
+import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
+import { LOCAL_OWNER } from '@/core/jobs/persistence/local-owner.js';
 import { randomUUID } from 'node:crypto';
-import type { RenderedResult } from '../../contracts/rendered-result.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { RenderedResult } from '@/core/contracts/rendered-result.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Persistent job manager owning lifecycle state, persistence, and retention. */
 export class PersistentJobManager implements JobManager {

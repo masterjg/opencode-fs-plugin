@@ -1,10 +1,10 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from './code-property.js';
-import type { Normalizer as ErrorNormalizer } from './normalizer.js';
-import { FsError } from './fs-error.js';
-import type { FsErrorCode } from './fs-error-code.js';
-import { NO_VALUE } from '../no-value.js';
-import type { Ro } from '../readonly/ro.js';
+import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from '@/core/errors/code-property.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Normalizes errno values and arbitrary thrown values into FsError. */
 export class ErrnoErrorNormalizer implements ErrorNormalizer {

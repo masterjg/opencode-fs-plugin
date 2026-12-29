@@ -1,11 +1,11 @@
-import type { AtomicJobStore } from '../persistence/atomic-job-store.js';
-import type { CleanupErrorTolerator } from '../waiting/cleanup-error-tolerator.js';
-import { FsError } from '../../errors/fs-error.js';
-import type { JobRecord } from '../persistence/job-record.js';
-import type { Registry as JobRegistry } from '../persistence/registry.js';
-import { NO_VALUE } from '../../no-value.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { JobTimer as RuntimeJobTimer } from '../runtime/job-timer.js';
+import type { AtomicJobStore } from '@/core/jobs/persistence/atomic-job-store.js';
+import type { CleanupErrorTolerator } from '@/core/jobs/waiting/cleanup-error-tolerator.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { JobRecord } from '@/core/jobs/persistence/job-record.js';
+import type { Registry as JobRegistry } from '@/core/jobs/persistence/registry.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 
 /** Evicts oldest finished jobs and schedules cleanup timers. */
 export class RetainedJobCapacityPolicy {

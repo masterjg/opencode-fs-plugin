@@ -1,13 +1,19 @@
-import { NO_VALUE } from '../../no-value.js';
-import type { OverlapRuleInvalidationChecker } from '../overlap-rule-invalidation-checker.js';
-import type { Rule as PermissionRule } from './rule.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { RuntimeExistingDirectoryRootFilter } from '../runtime-existing-directory-root-filter.js';
+import { NO_VALUE } from '@/core/no-value.js';
+import type { OverlapRuleInvalidationChecker } from '@/core/permissions/overlap-rule-invalidation-checker.js';
+import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RuntimeExistingDirectoryRootFilter } from '@/core/permissions/runtime-existing-directory-root-filter.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { SortedMinimalRootSelector } from '../sorted-minimal-root-selector.js';
-import type { ExternalActionMatcher as WildcardExternalActionMatcher } from '../wildcard/external-action-matcher.js';
-import type { GlobPatternTranslator as WildcardGlobPatternTranslator } from '../wildcard/glob-pattern-translator.js';
-import type { RootPatternExtractor as WildcardRootPatternExtractor } from '../wildcard/root-pattern-extractor.js';
+import type { SortedMinimalRootSelector } from '@/core/permissions/sorted-minimal-root-selector.js';
+import type {
+  ExternalActionMatcher as WildcardExternalActionMatcher,
+} from '@/core/permissions/wildcard/external-action-matcher.js';
+import type {
+  GlobPatternTranslator as WildcardGlobPatternTranslator,
+} from '@/core/permissions/wildcard/glob-pattern-translator.js';
+import type {
+  RootPatternExtractor as WildcardRootPatternExtractor,
+} from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
 /** Translates effective rules into external roots and procage glob patterns. */
 export class BasedExternalDirectoryPolicy {

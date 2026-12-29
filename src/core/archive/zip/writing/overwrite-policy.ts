@@ -2,7 +2,7 @@ import { FsError } from '@/core/errors/fs-error.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { OverwriteOptions as ZipOverwriteOptions } from './overwrite-options.js';
+import type { OverwriteOptions as ZipOverwriteOptions } from '@/core/archive/zip/writing/overwrite-options.js';
 
 const MISSING_RESULT = false;
 

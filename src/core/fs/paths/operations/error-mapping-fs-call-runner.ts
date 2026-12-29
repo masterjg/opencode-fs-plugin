@@ -1,7 +1,7 @@
-import type { Normalizer as ErrorNormalizer } from '../../../errors/normalizer.js';
-import type { FsCallRunner } from './fs-call-runner.js';
-import type { FsErrorCode } from '../../../errors/fs-error-code.js';
-import type { Ro } from '../../../readonly/ro.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const DEFAULT_FALLBACK: FsErrorCode = 'io';
 

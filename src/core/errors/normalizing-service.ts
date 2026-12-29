@@ -1,6 +1,6 @@
-import { ErrnoErrorNormalizer } from './errno-error-normalizer.js';
-import type { Normalizer as ErrorNormalizer } from './normalizer.js';
-import type { Ro } from '../readonly/ro.js';
+import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Base class for services that normalize failures through one shared normalizer. */
 export abstract class NormalizingService {

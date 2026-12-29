@@ -3,8 +3,8 @@ import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type {
   MemberExtracting as ArchiveMemberExtracting,
-} from '../../../../core/archive/members/member-extracting.js';
-import type { Entry as CpioEntry } from '../entry.js';
+} from '@/core/archive/members/member-extracting.js';
+import type { Entry as CpioEntry } from '@/tools/archive/cpio/entry.js';
 import type { Run as ExtractionRun } from '@/core/archive/extraction/run.js';
 import { FileSystemArchiveMaterializer } from '@/core/archive/extraction/file-system-archive-materializer.js';
 import {

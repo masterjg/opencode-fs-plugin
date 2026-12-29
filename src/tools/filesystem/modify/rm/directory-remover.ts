@@ -1,7 +1,7 @@
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Options as RmOptions } from './options.js';
+import type { Options as RmOptions } from '@/tools/filesystem/modify/rm/options.js';
 
-import type { Target as RmTarget } from './target.js';
+import type { Target as RmTarget } from '@/tools/filesystem/modify/rm/target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 

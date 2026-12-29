@@ -7,12 +7,12 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SourceArchivePermissionChecker } from '@/core/archive/checks/source-archive-permission-checker.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
-import { Finalizer as TarArchiveFinalizer } from './finalizer.js';
-import type { Plan as TarArchivePlan } from './plan.js';
-import type { Input as TarInput } from '../input.js';
-import { MemberAppender as TarMemberAppender } from '../member-appender.js';
-import { SourceCollector as TarSourceCollector } from '../source-collector.js';
-import { StreamHeaderFactory as TarStreamHeaderFactory } from '../stream-header-factory.js';
+import { Finalizer as TarArchiveFinalizer } from '@/tools/archive/tar/archive/finalizer.js';
+import type { Plan as TarArchivePlan } from '@/tools/archive/tar/archive/plan.js';
+import type { Input as TarInput } from '@/tools/archive/tar/input.js';
+import { MemberAppender as TarMemberAppender } from '@/tools/archive/tar/member-appender.js';
+import { SourceCollector as TarSourceCollector } from '@/tools/archive/tar/source-collector.js';
+import { StreamHeaderFactory as TarStreamHeaderFactory } from '@/tools/archive/tar/stream-header-factory.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 

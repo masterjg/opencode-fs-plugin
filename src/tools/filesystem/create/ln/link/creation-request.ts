@@ -1,4 +1,4 @@
-import type { Input as LnInput } from '../input.js';
+import type { Input as LnInput } from '@/tools/filesystem/create/ln/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

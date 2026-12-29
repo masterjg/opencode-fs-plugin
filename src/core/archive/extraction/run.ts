@@ -1,4 +1,4 @@
-import type { Plan as ArchivePlan } from './plan.js';
+import type { Plan as ArchivePlan } from '@/core/archive/extraction/plan.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 
 /** Describes one planned archive extraction pipeline. */

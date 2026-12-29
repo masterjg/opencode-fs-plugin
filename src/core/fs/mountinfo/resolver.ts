@@ -1,6 +1,6 @@
-import type { MountInfo } from './mount-info.js';
-import { LineParser as MountInfoLineParser } from './line-parser.js';
-import { ProcMountInfoReader } from './proc-mount-info-reader.js';
+import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
+import { LineParser as MountInfoLineParser } from '@/core/fs/mountinfo/line-parser.js';
+import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

@@ -1,7 +1,7 @@
 import type { Cage as CagedCage } from '@/tools/system/command/caged/cage.js';
 import type { Child as CagedChild } from '@/tools/system/command/caged/child.js';
 import type { Factory as CageFactory } from '@/tools/system/command/cage/factory.js';
-import { commandFixtures } from './command-fixtures.js';
+import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
 import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
 import type { Module as ProcageModule } from '@/tools/system/command/procage/module.js';
 import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/policy/policy.js';

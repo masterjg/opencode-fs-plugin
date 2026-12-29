@@ -1,4 +1,4 @@
-import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
+import type { FsErrorMapper } from '@/core/execution/fs-error-mapper.js';
 
 /** Parameters for one scripted HTTP fetch loop. */
 export interface Job {

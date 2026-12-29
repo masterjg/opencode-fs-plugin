@@ -1,6 +1,6 @@
-import type { Fields as CpioHeaderFields } from './fields.js';
-import type { Span as CpioMemberSpan } from '../member/span.js';
-import type { Radix as CpioRadix } from '../records/radix.js';
+import type { Fields as CpioHeaderFields } from '@/tools/archive/cpio/header/fields.js';
+import type { Span as CpioMemberSpan } from '@/tools/archive/cpio/member/span.js';
+import type { Radix as CpioRadix } from '@/tools/archive/cpio/records/radix.js';
 
 /** Fully parsed cpio member header before payload extraction. */
 export interface Header {

@@ -7,8 +7,8 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { Batch as TrashBatch } from './batch.js';
-import type { Paths as TrashPaths } from './paths.js';
+import type { Batch as TrashBatch } from '@/core/fs/trash/batch.js';
+import type { Paths as TrashPaths } from '@/core/fs/trash/paths.js';
 
 const DATA_SEGMENTS: readonly string[] = ['.local', 'share'];
 const TRASH_INFO_MODE = 0o600;

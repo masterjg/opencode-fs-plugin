@@ -7,12 +7,12 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { Stats } from 'node:fs';
-import type { BufferSlicer as TailBufferSlicer } from './buffer-slicer.js';
-import type { Options as TailFollowOptions } from './follow/options.js';
-import type { Run as TailFollowRun } from './follow/run.js';
-import type { State as TailFollowState } from './follow/state.js';
-import type { Input as TailInput } from './input.js';
-import type { Range as TailRange } from './range.js';
+import type { BufferSlicer as TailBufferSlicer } from '@/tools/text/read/tail/buffer-slicer.js';
+import type { Options as TailFollowOptions } from '@/tools/text/read/tail/follow/options.js';
+import type { Run as TailFollowRun } from '@/tools/text/read/tail/follow/run.js';
+import type { State as TailFollowState } from '@/tools/text/read/tail/follow/state.js';
+import type { Input as TailInput } from '@/tools/text/read/tail/input.js';
+import type { Range as TailRange } from '@/tools/text/read/tail/range.js';
 
 const DEFAULT_INTERVAL_MS = 250;
 const DEFAULT_TIMEOUT_MS = 10000;

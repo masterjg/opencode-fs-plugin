@@ -1,7 +1,7 @@
 import type { Buf } from '@/core/readonly/buf.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { Range as TailRange } from './range.js';
+import type { Range as TailRange } from '@/tools/text/read/tail/range.js';
 
 const NEWLINE = '\n';
 

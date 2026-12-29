@@ -5,7 +5,7 @@ import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SafeOutputWriterFactory } from '../../../../core/fs/output/safe-output-writer-factory.js';
+import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-factory.js';
 
 const DEFAULT_OUTPUT_MODE = 0o666;
 

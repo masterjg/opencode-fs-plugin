@@ -1,6 +1,6 @@
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import type { SignedExpression } from './signed-expression.js';
+import type { SignedExpression } from '@/tools/search/find/expressions/signed-expression.js';
 
 const EXACT_SIGN = 0;
 const NEGATIVE_SIGN = -1;

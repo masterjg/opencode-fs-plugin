@@ -1,9 +1,9 @@
 import * as path from 'node:path';
-import type { Digests as CurlBodyDigests } from '../body/digests.js';
-import type { DigestingStream as CurlDigestingStream } from './digesting-stream.js';
-import type { Downloaded as CurlDownloaded } from './downloaded.js';
-import type { DownloadRequest as CurlDownloadRequest } from './download-request.js';
-import { BodyReader as CurlResponseBodyReader } from '../response/body-reader.js';
+import type { Digests as CurlBodyDigests } from '@/tools/system/curl/body/digests.js';
+import type { DigestingStream as CurlDigestingStream } from '@/tools/system/curl/transfer/digesting-stream.js';
+import type { Downloaded as CurlDownloaded } from '@/tools/system/curl/transfer/downloaded.js';
+import type { DownloadRequest as CurlDownloadRequest } from '@/tools/system/curl/transfer/download-request.js';
+import { BodyReader as CurlResponseBodyReader } from '@/tools/system/curl/response/body-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import { FsError } from '@/core/errors/fs-error.js';

@@ -4,7 +4,7 @@ import { NormalizedSourceMemberReader } from '@/core/archive/members/normalized-
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
-import type { Writer as ZipWriter } from './writer.js';
+import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 
 /** Adds directories, symlinks, and regular files to a yazl ZIP writer. */
 export class MemberAppender {

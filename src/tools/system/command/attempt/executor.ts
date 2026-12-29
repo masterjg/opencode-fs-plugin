@@ -1,5 +1,5 @@
-import type { Input as CagedInput } from '../caged/input.js';
-import type { Attempt as NetworkAttempt } from '../network/attempt.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

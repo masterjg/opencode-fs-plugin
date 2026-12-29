@@ -1,9 +1,9 @@
-import type { Approver as AttemptApprover } from '../attempt/approver.js';
-import type { Executor as AttemptExecutor } from '../attempt/executor.js';
-import type { Sequence as AttemptSequence } from '../attempt/sequence.js';
-import type { Input as CagedInput } from '../caged/input.js';
-import type { Approvals as NetworkApprovals } from '../network/approvals.js';
-import type { Attempt as NetworkAttempt } from '../network/attempt.js';
+import type { Approver as AttemptApprover } from '@/tools/system/command/attempt/approver.js';
+import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
+import type { Sequence as AttemptSequence } from '@/tools/system/command/attempt/sequence.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
+import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

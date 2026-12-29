@@ -1,10 +1,10 @@
 import { constants } from 'node:fs';
-import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
-import { FsError } from '../../errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 const OPEN_FLAGS: number = constants.O_RDONLY + constants.O_DIRECTORY + constants.O_NOFOLLOW;

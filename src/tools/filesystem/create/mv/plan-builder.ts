@@ -4,9 +4,9 @@ import type { FileMetadataReader } from '@/core/fs/paths/metadata/file-metadata-
 import { FsError } from '@/core/errors/fs-error.js';
 import type { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
 import type { MetadataCopyPlanValidator } from '@/core/fs/copy/entries/metadata-copy-plan-validator.js';
-import type { Job as MvJob } from './job.js';
-import type { Plan as MvPlan } from './plan.js';
-import type { Source as MvSource } from './source.js';
+import type { Job as MvJob } from '@/tools/filesystem/create/mv/job.js';
+import type { Plan as MvPlan } from '@/tools/filesystem/create/mv/plan.js';
+import type { Source as MvSource } from '@/tools/filesystem/create/mv/source.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';

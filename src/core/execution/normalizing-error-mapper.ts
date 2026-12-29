@@ -1,6 +1,6 @@
-import type { ErrorMapper } from './error-mapper.js';
-import type { Normalizer as ErrorNormalizer } from '../errors/normalizer.js';
-import { FsError } from '../errors/fs-error.js';
+import type { ErrorMapper } from '@/core/execution/error-mapper.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import { FsError } from '@/core/errors/fs-error.js';
 
 /** Error mapper that preserves coded FsError values and normalizes other failures. */
 export class NormalizingErrorMapper implements ErrorMapper {

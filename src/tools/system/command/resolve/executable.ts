@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { ProbeExecutable } from '../execution/probe-executable.js';
-import type { ResolvedExecutable } from '../execution/resolved-executable.js';
+import type { ProbeExecutable } from '@/tools/system/command/execution/probe-executable.js';
+import type { ResolvedExecutable } from '@/tools/system/command/execution/resolved-executable.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';

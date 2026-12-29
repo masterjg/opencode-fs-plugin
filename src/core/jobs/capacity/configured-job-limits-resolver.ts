@@ -1,7 +1,7 @@
 import { ByteUnits } from '@/core/byte-units.js';
-import type { Limits as JobLimits } from './limits.js';
-import type { Options as JobManagerOptions } from '../manager/options.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { Limits as JobLimits } from '@/core/jobs/capacity/limits.js';
+import type { Options as JobManagerOptions } from '@/core/jobs/manager/options.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { TimeUnits } from '@/core/time-units.js';
 
 const DEFAULT_CONCURRENT_JOB_LIMIT: number = 8;

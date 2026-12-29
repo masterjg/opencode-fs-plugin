@@ -1,4 +1,4 @@
-import type { Candidate as PermissionRuleCandidate } from './rule/candidate.js';
+import type { Candidate as PermissionRuleCandidate } from '@/core/permissions/rule/candidate.js';
 
 /** Host permission lookup result carrying optional effective permission rules. */
 export interface InfoSnapshot {

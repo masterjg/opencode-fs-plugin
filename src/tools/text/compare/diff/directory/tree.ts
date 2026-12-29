@@ -1,8 +1,8 @@
 import * as path from 'node:path';
 import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
-import type { Entry as DiffDirectoryEntry } from './entry.js';
-import type { Entry as DiffEntry } from '../entry.js';
-import type { Input as DiffInput } from '../input.js';
+import type { Entry as DiffDirectoryEntry } from '@/tools/text/compare/diff/directory/entry.js';
+import type { Entry as DiffEntry } from '@/tools/text/compare/diff/entry.js';
+import type { Input as DiffInput } from '@/tools/text/compare/diff/input.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 
 import { NO_VALUE } from '@/core/no-value.js';

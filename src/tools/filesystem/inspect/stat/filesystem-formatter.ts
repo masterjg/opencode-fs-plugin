@@ -8,8 +8,8 @@ import { NumberRadices } from '@/core/number-radices.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
-import { FormatParser as StatFormatParser } from './format-parser.js';
-import type { Input as StatInput } from './input.js';
+import { FormatParser as StatFormatParser } from '@/tools/filesystem/inspect/stat/format-parser.js';
+import type { Input as StatInput } from '@/tools/filesystem/inspect/stat/input.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const NAMELEN = '255';

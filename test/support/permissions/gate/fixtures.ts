@@ -1,11 +1,11 @@
-import type { Outcome as GateOutcome } from './outcome.js';
+import type { Outcome as GateOutcome } from '@support/permissions/gate/outcome.js';
 import { PermissionGate as HostPermissionGate } from '@/core/permissions/host/permission-gate.js';
 import { PermissionGateFactory as HostPermissionGateFactory } from '@/core/permissions/host/permission-gate-factory.js';
 import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
-import { defaults as permissionGateDefaults } from './defaults.js';
+import { defaults as permissionGateDefaults } from '@support/permissions/gate/defaults.js';
 import { Services as PermissionGateServices } from '@/core/permissions/gate/services.js';
 import type { Reader as PermissionRulesReader } from '@/core/permissions/rule/reader.js';
-import { RecordingPermissionAssert } from '../recording-permission-assert.js';
+import { RecordingPermissionAssert } from '@support/permissions/recording-permission-assert.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';

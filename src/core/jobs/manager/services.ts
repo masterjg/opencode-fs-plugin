@@ -1,16 +1,16 @@
-import type { AtomicJobStore } from '../persistence/atomic-job-store.js';
-import type { BoundedBackgroundJobExecutor } from '../capacity/bounded-background-job-executor.js';
-import type { CleanupErrorTolerator } from '../waiting/cleanup-error-tolerator.js';
-import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
-import type { Limits as JobLimits } from '../capacity/limits.js';
-import type { RecordSnapshotter as JobRecordSnapshotter } from '../persistence/record-snapshotter.js';
-import type { WaitResultBuilder as JobWaitResultBuilder } from '../waiting/wait-result-builder.js';
-import type { LimitJobAdmissionPolicy } from '../capacity/limit-job-admission-policy.js';
-import type { RetainedJobCapacityPolicy } from '../capacity/retained-job-capacity-policy.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { RunningJobCounter } from '../capacity/running-job-counter.js';
-import type { JobCompletionWaiter as RuntimeJobCompletionWaiter } from '../runtime/job-completion-waiter.js';
-import type { JobTimer as RuntimeJobTimer } from '../runtime/job-timer.js';
+import type { AtomicJobStore } from '@/core/jobs/persistence/atomic-job-store.js';
+import type { BoundedBackgroundJobExecutor } from '@/core/jobs/capacity/bounded-background-job-executor.js';
+import type { CleanupErrorTolerator } from '@/core/jobs/waiting/cleanup-error-tolerator.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
+import type { Limits as JobLimits } from '@/core/jobs/capacity/limits.js';
+import type { RecordSnapshotter as JobRecordSnapshotter } from '@/core/jobs/persistence/record-snapshotter.js';
+import type { WaitResultBuilder as JobWaitResultBuilder } from '@/core/jobs/waiting/wait-result-builder.js';
+import type { LimitJobAdmissionPolicy } from '@/core/jobs/capacity/limit-job-admission-policy.js';
+import type { RetainedJobCapacityPolicy } from '@/core/jobs/capacity/retained-job-capacity-policy.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RunningJobCounter } from '@/core/jobs/capacity/running-job-counter.js';
+import type { JobCompletionWaiter as RuntimeJobCompletionWaiter } from '@/core/jobs/runtime/job-completion-waiter.js';
+import type { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 
 interface JobManagerDependencies {
   readonly admission: Ro<LimitJobAdmissionPolicy>;

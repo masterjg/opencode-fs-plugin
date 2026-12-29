@@ -1,8 +1,8 @@
-import type { Entry as LsEntry } from './entry.js';
-import { NameClassifier as LsNameClassifier } from '../name-classifier.js';
-import type { Options as LsOptions } from '../options.js';
-import { OwnerFormatter as LsOwnerFormatter } from '../owner-formatter.js';
-import { TimeFormatter as LsTimeFormatter } from '../time-formatter.js';
+import type { Entry as LsEntry } from '@/tools/filesystem/inspect/ls/entry/entry.js';
+import { NameClassifier as LsNameClassifier } from '@/tools/filesystem/inspect/ls/name-classifier.js';
+import type { Options as LsOptions } from '@/tools/filesystem/inspect/ls/options.js';
+import { OwnerFormatter as LsOwnerFormatter } from '@/tools/filesystem/inspect/ls/owner-formatter.js';
+import { TimeFormatter as LsTimeFormatter } from '@/tools/filesystem/inspect/ls/time-formatter.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';

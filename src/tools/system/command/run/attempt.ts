@@ -1,10 +1,10 @@
-import type { SignalChecking as AbortSignalChecking } from '../../../../core/runtime/abort/signal-checking.js';
-import type { Executor as AttemptExecutor } from '../attempt/executor.js';
-import type { Input as CagedInput } from '../caged/input.js';
-import type { Runner as CagedRunner } from '../caged/runner.js';
-import type { Attempt as NetworkAttempt } from '../network/attempt.js';
-import type { DeciderFactory as NetworkDeciderFactory } from '../network/decider-factory.js';
-import { UnsupportedError as ProxyUnsupportedError } from '../proxy/unsupported-error.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
+import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
+import type { Runner as CagedRunner } from '@/tools/system/command/caged/runner.js';
+import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
+import type { DeciderFactory as NetworkDeciderFactory } from '@/tools/system/command/network/decider-factory.js';
+import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 

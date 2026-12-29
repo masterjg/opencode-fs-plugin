@@ -1,8 +1,8 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Result as CurlHttpResult } from './result.js';
-import type { Input as CurlInput } from '../input.js';
+import type { Result as CurlHttpResult } from '@/tools/system/curl/http/result.js';
+import type { Input as CurlInput } from '@/tools/system/curl/input.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { FsErrorMapper } from '../../../../core/execution/fs-error-mapper.js';
+import type { FsErrorMapper } from '@/core/execution/fs-error-mapper.js';
 import { RedirectStatusRange } from '@/tools/system/shared/redirect-status-range.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';

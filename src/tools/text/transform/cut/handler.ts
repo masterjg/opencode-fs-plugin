@@ -1,9 +1,9 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { Input as CutInput } from './input.js';
-import { LineSelector as CutLineSelector } from './line-selector.js';
-import type { Mode as CutMode } from './mode.js';
-import type { Range as CutRange } from './range.js';
-import { RangeParser as CutRangeParser } from './range-parser.js';
+import type { Input as CutInput } from '@/tools/text/transform/cut/input.js';
+import { LineSelector as CutLineSelector } from '@/tools/text/transform/cut/line-selector.js';
+import type { Mode as CutMode } from '@/tools/text/transform/cut/mode.js';
+import type { Range as CutRange } from '@/tools/text/transform/cut/range.js';
+import { RangeParser as CutRangeParser } from '@/tools/text/transform/cut/range-parser.js';
 
 import type { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import { FsError } from '@/core/errors/fs-error.js';

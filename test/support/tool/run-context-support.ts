@@ -1,5 +1,5 @@
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
-import type { CommandContextOptions } from './command-context-options.js';
+import type { CommandContextOptions } from '@support/tool/command-context-options.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';

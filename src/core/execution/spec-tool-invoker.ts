@@ -1,18 +1,18 @@
-import type { AnyTool } from '../contracts/any-tool.js';
-import type { BackgroundRequest } from './background-request.js';
-import type { BackgroundResult } from './background-result.js';
-import type { CodedError } from '../errors/coded-error.js';
-import type { InvocationServices } from './invocation-services.js';
-import type { JobBackgroundRunner } from './background/job-background-runner.js';
-import type { Context as PermissionContext } from '../permissions/context.js';
-import type { Gate as PermissionGate } from '../permissions/gate/gate.js';
-import type { RegistrationContext } from '../contracts/registration-context.js';
-import type { RenderedResult } from '../contracts/rendered-result.js';
-import type { Ro } from '../readonly/ro.js';
-import type { RunContext } from '../contracts/run-context.js';
-import type { ExecutionContext as ToolExecutionContext } from '../contracts/tool/execution-context.js';
-import type { Invoker as ToolInvoker } from '../contracts/tool/invoker.js';
-import type { Result as ToolResult } from '../contracts/tool/result.js';
+import type { AnyTool } from '@/core/contracts/any-tool.js';
+import type { BackgroundRequest } from '@/core/execution/background-request.js';
+import type { BackgroundResult } from '@/core/execution/background-result.js';
+import type { CodedError } from '@/core/errors/coded-error.js';
+import type { InvocationServices } from '@/core/execution/invocation-services.js';
+import type { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
+import type { Context as PermissionContext } from '@/core/permissions/context.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { RegistrationContext } from '@/core/contracts/registration-context.js';
+import type { RenderedResult } from '@/core/contracts/rendered-result.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { RunContext } from '@/core/contracts/run-context.js';
+import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
+import type { Invoker as ToolInvoker } from '@/core/contracts/tool/invoker.js';
+import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Validates, authorizes, executes, and renders one specification tool call. */
 export class SpecToolInvoker implements ToolInvoker {

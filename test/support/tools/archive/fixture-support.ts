@@ -1,5 +1,5 @@
 import * as path from 'node:path';
-import type { Fixture as ArchiveFixture } from './fixture.js';
+import type { Fixture as ArchiveFixture } from '@support/tools/archive/fixture.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';

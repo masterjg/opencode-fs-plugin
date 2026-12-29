@@ -1,5 +1,5 @@
-import type { FileStats as StatFileStats } from './file-stats.js';
-import type { Input as StatInput } from './input.js';
+import type { FileStats as StatFileStats } from '@/tools/filesystem/inspect/stat/file-stats.js';
+import type { Input as StatInput } from '@/tools/filesystem/inspect/stat/input.js';
 
 /** One resolved stat target and the options used to format it. */
 export interface View {

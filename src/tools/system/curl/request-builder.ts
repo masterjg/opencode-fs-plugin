@@ -1,6 +1,6 @@
-import type { Input as CurlInput } from './input.js';
-import type { Method as CurlMethod } from './method.js';
-import type { Request as CurlRequest } from './request.js';
+import type { Input as CurlInput } from '@/tools/system/curl/input.js';
+import type { Method as CurlMethod } from '@/tools/system/curl/method.js';
+import type { Request as CurlRequest } from '@/tools/system/curl/request.js';
 
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Ro } from '@/core/readonly/ro.js';

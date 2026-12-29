@@ -1,6 +1,6 @@
-import type { PipeMode } from '../pipe-mode.js';
-import type { SchemaProvider } from '../schema-provider.js';
-import type { Handler as ToolHandler } from './handler.js';
+import type { PipeMode } from '@/core/contracts/pipe-mode.js';
+import type { SchemaProvider } from '@/core/contracts/schema-provider.js';
+import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 
 /** Public tool definition registered under the fs namespace. */
 export interface Spec<I> extends SchemaProvider {

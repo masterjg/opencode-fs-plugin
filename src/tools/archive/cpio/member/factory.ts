@@ -1,8 +1,8 @@
 import { InputByteReader as ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
 import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
-import type { Input as CpioInput } from '../input.js';
+import { CpioHeaderDefaults } from '@/tools/archive/cpio/header/cpio-header-defaults.js';
+import type { Input as CpioInput } from '@/tools/archive/cpio/input.js';
 import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { IO } from '@/core/contracts/io.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';

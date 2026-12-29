@@ -6,8 +6,8 @@ import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-import type { Input as TacInput } from './input.js';
-import { LineReverser as TacLineReverser } from './line-reverser.js';
+import type { Input as TacInput } from '@/tools/text/read/tac/input.js';
+import { LineReverser as TacLineReverser } from '@/tools/text/read/tac/line-reverser.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';

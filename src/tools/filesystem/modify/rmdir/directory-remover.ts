@@ -5,7 +5,7 @@ import { FsError } from '@/core/errors/fs-error.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
-import type { Input as RmdirInput } from './input.js';
+import type { Input as RmdirInput } from '@/tools/filesystem/modify/rmdir/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';

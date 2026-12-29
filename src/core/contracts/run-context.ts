@@ -1,5 +1,5 @@
-import type { Gate as PermissionGate } from '../permissions/gate/gate.js';
-import type { RegistrationContext } from './registration-context.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 
 /** Immutable per-call dependencies and request state for a tool run. */
 export interface RunContext extends RegistrationContext {

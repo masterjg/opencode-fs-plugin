@@ -1,4 +1,4 @@
-import type { Options as LsOptions } from './options.js';
+import type { Options as LsOptions } from '@/tools/filesystem/inspect/ls/options.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import picomatch from 'picomatch';
 import type { Ro } from '@/core/readonly/ro.js';

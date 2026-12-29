@@ -8,7 +8,7 @@ import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { InvokerFixture } from './invoker-fixture.js';
+import type { InvokerFixture } from '@support/execution/invoker-fixture.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
 import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';

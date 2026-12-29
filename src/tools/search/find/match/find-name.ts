@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 
-import type { Patterns as FindPatterns } from '../patterns.js';
+import type { Patterns as FindPatterns } from '@/tools/search/find/patterns.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 

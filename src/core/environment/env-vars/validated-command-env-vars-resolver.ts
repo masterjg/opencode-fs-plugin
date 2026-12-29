@@ -1,7 +1,7 @@
-import { FsError } from '../../errors/fs-error.js';
+import { FsError } from '@/core/errors/fs-error.js';
 
 import type { Ro } from '@/core/readonly/ro.js';
-import type { ShellEnvNameValidator } from './shell-env-name-validator.js';
+import type { ShellEnvNameValidator } from '@/core/environment/env-vars/shell-env-name-validator.js';
 
 const DEFAULT_LABEL = 'commandEnvVars';
 const MANAGED_NAMES: ReadonlySet<string> = new Set(['PATH', 'TMPDIR']);

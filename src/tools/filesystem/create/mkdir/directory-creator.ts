@@ -1,8 +1,8 @@
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
 
-import type { Input as MkdirInput } from './input.js';
-import type { Outcome as MkdirOutcome } from './outcome.js';
+import type { Input as MkdirInput } from '@/tools/filesystem/create/mkdir/input.js';
+import type { Outcome as MkdirOutcome } from '@/tools/filesystem/create/mkdir/outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';

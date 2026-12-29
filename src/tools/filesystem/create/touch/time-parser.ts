@@ -7,8 +7,8 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TimeUnits } from '@/core/time-units.js';
-import type { Input as TouchInput } from './input.js';
-import type { Times as TouchTimes } from './times.js';
+import type { Input as TouchInput } from '@/tools/filesystem/create/touch/input.js';
+import type { Times as TouchTimes } from '@/tools/filesystem/create/touch/times.js';
 
 const DAY_BEFORE_MONTH_START = 0;
 const EPOCH_MILLISECONDS = 0;

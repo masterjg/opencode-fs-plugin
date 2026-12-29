@@ -2,12 +2,12 @@ import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import { AnyTrueFlagChecker } from '@/core/text/any-true-flag-checker.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import type { Input as CatInput } from './input.js';
-import { Formatter as CatLineFormatter } from './line/formatter.js';
+import type { Input as CatInput } from '@/tools/text/read/cat/input.js';
+import { Formatter as CatLineFormatter } from '@/tools/text/read/cat/line/formatter.js';
 
-import { Numberer as CatLineNumberer } from './line/numberer.js';
+import { Numberer as CatLineNumberer } from '@/tools/text/read/cat/line/numberer.js';
 
-import { Renderer as CatLineRenderer } from './line/renderer.js';
+import { Renderer as CatLineRenderer } from '@/tools/text/read/cat/line/renderer.js';
 
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 

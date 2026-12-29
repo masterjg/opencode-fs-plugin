@@ -1,8 +1,8 @@
-import type { SignalChecking as AbortSignalChecking } from '../../runtime/abort/signal-checking.js';
-import type { Buf } from '../../readonly/buf.js';
-import type { ChunkWriter } from './chunk-writer.js';
+import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort/signal-checking.js';
+import type { Buf } from '@/core/readonly/buf.js';
+import type { ChunkWriter } from '@/core/fs/output/chunk-writer.js';
 import type { FileHandle } from 'node:fs/promises';
-import type { Ro } from '../../readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 /** Writes buffers completely by looping over partial chunk writes. */

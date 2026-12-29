@@ -1,6 +1,6 @@
-import type { Buf } from './buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 
-import type { Ro } from './ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Buffer guard backed by Buffer.isBuffer. */
 export class NodeBufferGuard {

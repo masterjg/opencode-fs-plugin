@@ -1,9 +1,9 @@
 import type { FileHandle } from 'node:fs/promises';
 
-import type { FsCallRunner } from './fs-call-runner.js';
-import type { Ro } from '../../../readonly/ro.js';
-import type { Runtime } from '../../../runtime/runtime.js';
-import type { Sandbox } from '../../../sandbox/lifecycle/sandbox.js';
+import type { FsCallRunner } from '@/core/fs/paths/operations/fs-call-runner.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
+import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
 /** Creates file targets through the injected runtime and fs call runner. */

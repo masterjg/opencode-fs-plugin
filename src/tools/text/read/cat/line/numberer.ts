@@ -1,4 +1,4 @@
-import { TextColumnWidths } from '../../../shared/text-column-widths.js';
+import { TextColumnWidths } from '@/tools/text/shared/text-column-widths.js';
 
 /** Prefixes cat lines with a six-column, right-aligned line number. */
 export class Numberer {

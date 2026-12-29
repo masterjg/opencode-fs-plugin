@@ -1,6 +1,6 @@
-import type { CodedError } from './coded-error.js';
-import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from './code-property.js';
-import type { FsErrorCode } from './fs-error-code.js';
+import type { CodedError } from '@/core/errors/coded-error.js';
+import { CODE_PROPERTY as ERROR_CODE_PROPERTY } from '@/core/errors/code-property.js';
+import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
 
 const ERROR_NAME = 'FsError';
 

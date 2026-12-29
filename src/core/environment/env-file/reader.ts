@@ -1,4 +1,4 @@
-import type { Buf } from '../../readonly/buf.js';
+import type { Buf } from '@/core/readonly/buf.js';
 
 /** Binary reader contract satisfied by async file handles. */
 export interface Reader {

@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { CompareSortValues } from '@/tools/text/transform/sort/compare-sort-values.js';
-import type { Entry as LsEntry } from './entry.js';
-import type { Options as LsOptions } from '../options.js';
+import type { Entry as LsEntry } from '@/tools/filesystem/inspect/ls/entry/entry.js';
+import type { Options as LsOptions } from '@/tools/filesystem/inspect/ls/options.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import type { Ro } from '@/core/readonly/ro.js';
 

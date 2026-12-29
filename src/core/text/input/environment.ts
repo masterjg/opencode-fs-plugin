@@ -1,14 +1,14 @@
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
-import { CollectingTextInputReader } from '../collecting-text-input-reader.js';
+import { CollectingTextInputReader } from '@/core/text/collecting-text-input-reader.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
-import { StreamTextInputReader as LineStreamTextInputReader } from '../line/stream-text-input-reader.js';
+import { StreamTextInputReader as LineStreamTextInputReader } from '@/core/text/line/stream-text-input-reader.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
-import { SandboxTextInputOpener } from '../sandbox-text-input-opener.js';
+import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js';
 
-import type { Collector as TextInputCollector } from './collector.js';
-import type { InputReader as TextLineInputReader } from '../line/input-reader.js';
+import type { Collector as TextInputCollector } from '@/core/text/input/collector.js';
+import type { InputReader as TextLineInputReader } from '@/core/text/line/input-reader.js';
 
 /** Shared sandbox-backed readers for text tool inputs. */
 export class Environment {

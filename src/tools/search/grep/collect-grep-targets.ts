@@ -4,8 +4,8 @@ import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/envir
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Input as GrepInput } from './input.js';
-import type { Target as GrepTarget } from './target.js';
+import type { Input as GrepInput } from '@/tools/search/grep/input.js';
+import type { Target as GrepTarget } from '@/tools/search/grep/target.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import picomatch from 'picomatch';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';

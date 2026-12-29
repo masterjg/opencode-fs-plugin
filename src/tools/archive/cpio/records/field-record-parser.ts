@@ -1,13 +1,13 @@
 import type { Buf } from '@/core/readonly/buf.js';
-import type { FieldRecord as CpioFieldRecord } from './field-record.js';
-import { CpioHeaderDefaults } from '../header/cpio-header-defaults.js';
-import type { Fields as CpioHeaderFields } from '../header/fields.js';
-import { CpioHeaderLayout } from '../header/cpio-header-layout.js';
-import type { Radix as CpioRadix } from './radix.js';
+import type { FieldRecord as CpioFieldRecord } from '@/tools/archive/cpio/records/field-record.js';
+import { CpioHeaderDefaults } from '@/tools/archive/cpio/header/cpio-header-defaults.js';
+import type { Fields as CpioHeaderFields } from '@/tools/archive/cpio/header/fields.js';
+import { CpioHeaderLayout } from '@/tools/archive/cpio/header/cpio-header-layout.js';
+import type { Radix as CpioRadix } from '@/tools/archive/cpio/records/radix.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
 import { NO_VALUE } from '@/core/no-value.js';
-import { NumberCpioFieldParser } from './number-cpio-field-parser.js';
+import { NumberCpioFieldParser } from '@/tools/archive/cpio/records/number-cpio-field-parser.js';
 import { NumberRadices } from '@/core/number-radices.js';
 
 const CHECK_FIELD_INDEX = 12;

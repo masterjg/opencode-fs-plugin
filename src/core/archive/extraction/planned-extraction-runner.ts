@@ -1,15 +1,17 @@
 
-import type { Plan as ArchivePlan } from './plan.js';
-import { PlanPermissionChecker as ArchivePlanPermissionChecker } from '../checks/plan-permission-checker.js';
-import { DeepestDirectoryPlanSelector } from './deepest-directory-plan-selector.js';
+import type { Plan as ArchivePlan } from '@/core/archive/extraction/plan.js';
+import {
+  PlanPermissionChecker as ArchivePlanPermissionChecker,
+} from '@/core/archive/checks/plan-permission-checker.js';
+import { DeepestDirectoryPlanSelector } from '@/core/archive/extraction/deepest-directory-plan-selector.js';
 import { DirectoryHandleModeChanger } from '@/core/fs/mode/directory-handle-mode-changer.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
-import type { Run as ExtractionRun } from './run.js';
+import type { Run as ExtractionRun } from '@/core/archive/extraction/run.js';
 import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checker.js';
 import { FileModeCodec as PosixFileModeCodec } from '@/core/fs/mode/posix/file-mode-codec.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { SymlinkCollisionChecker } from '../checks/symlink-collision-checker.js';
+import { SymlinkCollisionChecker } from '@/core/archive/checks/symlink-collision-checker.js';
 
 /** Runs planned archive extraction with bulk permission checks and mode fixups. */
 export class PlannedExtractionRunner {

@@ -4,7 +4,7 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Batch as TrashBatch } from '@/core/fs/trash/batch.js';
-import type { Input as TrashInput } from './input.js';
+import type { Input as TrashInput } from '@/tools/filesystem/modify/trash/input.js';
 import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 
 /** Handler implementing the `trash` tool. */

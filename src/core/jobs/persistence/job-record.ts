@@ -1,5 +1,5 @@
-import type { State as JobState } from './state.js';
-import type { RenderedResult } from '../../contracts/rendered-result.js';
+import type { State as JobState } from '@/core/jobs/persistence/state.js';
+import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 
 interface JobRecordInit {
   readonly id: string;

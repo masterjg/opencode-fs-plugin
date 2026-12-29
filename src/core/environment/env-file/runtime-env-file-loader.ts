@@ -1,13 +1,13 @@
-import { BoundedConcurrencyController } from '../../runtime/concurrency/bounded-concurrency-controller.js';
-import type { Parser as EnvFileParser } from './parser.js';
-import type { Source as EnvFileSource } from './source.js';
-import type { TextReader as EnvFileTextReader } from './text-reader.js';
-import type { Normalizer as ErrorNormalizer } from '../../errors/normalizer.js';
+import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import type { Parser as EnvFileParser } from '@/core/environment/env-file/parser.js';
+import type { Source as EnvFileSource } from '@/core/environment/env-file/source.js';
+import type { TextReader as EnvFileTextReader } from '@/core/environment/env-file/text-reader.js';
+import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { FileHandle } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
-import { FsError } from '../../errors/fs-error.js';
-import type { Ro } from '../../readonly/ro.js';
-import type { Runtime } from '../../runtime/runtime.js';
+import { FsError } from '@/core/errors/fs-error.js';
+import type { Ro } from '@/core/readonly/ro.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 
 const OPEN_FLAGS: number = fsConstants.O_RDONLY
   + fsConstants.O_NOFOLLOW

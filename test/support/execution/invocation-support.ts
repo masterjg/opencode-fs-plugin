@@ -1,5 +1,5 @@
-import { executionSupport } from './execution-support.js';
-import type { InvokerFixture } from './invoker-fixture.js';
+import { executionSupport } from '@support/execution/execution-support.js';
+import type { InvokerFixture } from '@support/execution/invoker-fixture.js';
 import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';

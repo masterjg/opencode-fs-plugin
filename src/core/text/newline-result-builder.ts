@@ -1,4 +1,4 @@
-import { FactoryResultBuilder } from './factory-result-builder.js';
+import { FactoryResultBuilder } from '@/core/text/factory-result-builder.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 /** Builds newline-terminated text results with a line count. */

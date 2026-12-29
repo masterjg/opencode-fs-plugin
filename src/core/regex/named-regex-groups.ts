@@ -1,5 +1,5 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { Ro } from '../readonly/ro.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 const EMPTY_GROUPS: Record<string, string> = {};
 

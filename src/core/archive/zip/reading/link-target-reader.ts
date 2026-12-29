@@ -5,7 +5,7 @@ import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { RelativeLinkTargetChecker } from '@/core/archive/checks/relative-link-target-checker.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-import { ValidateZipEntryOpener } from './validate-zip-entry-opener.js';
+import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
 
 /** Reads ZIP symlink targets and rejects unsafe link destinations. */
 export class LinkTargetReader {

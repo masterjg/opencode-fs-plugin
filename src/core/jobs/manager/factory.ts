@@ -1,6 +1,6 @@
-import type { Manager as JobManager } from './manager.js';
-import type { Options as JobManagerOptions } from './options.js';
-import type { Ro } from '../../readonly/ro.js';
+import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
+import type { Options as JobManagerOptions } from '@/core/jobs/manager/options.js';
+import type { Ro } from '@/core/readonly/ro.js';
 
 /** Creates isolated job managers from configuration options. */
 export interface Factory {

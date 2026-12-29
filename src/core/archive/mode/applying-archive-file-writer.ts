@@ -1,10 +1,10 @@
 import * as path from 'node:path';
 
 import type { Buf } from '@/core/readonly/buf.js';
-import { FsErrorNormalizingRunner } from '../shared/fs-error-normalizing-runner.js';
+import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '../safe/archive-output-writer.js';
+import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 
 interface ArchiveFileWriterDependencies {
   readonly output: Ro<SafeArchiveOutputWriter>;

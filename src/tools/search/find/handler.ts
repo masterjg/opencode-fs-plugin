@@ -1,32 +1,32 @@
 import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
-import { ApplyFindAction } from './traversal/apply-find-action.js';
+import { ApplyFindAction } from '@/tools/search/find/traversal/apply-find-action.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
-import { BuildFindPatterns } from './build-find-patterns.js';
-import { CheckFindEntry } from './traversal/check-find-entry.js';
+import { BuildFindPatterns } from '@/tools/search/find/build-find-patterns.js';
+import { CheckFindEntry } from '@/tools/search/find/traversal/check-find-entry.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
-import type { Action as FindAction } from './action.js';
-import type { Entry as FindEntry } from './entry.js';
-import type { Input as FindInput } from './input.js';
-import type { Options as FindOptions } from './options.js';
-import type { Patterns as FindPatterns } from './patterns.js';
-import { FormatFindPrintf } from './expressions/format-find-printf.js';
+import type { Action as FindAction } from '@/tools/search/find/action.js';
+import type { Entry as FindEntry } from '@/tools/search/find/entry.js';
+import type { Input as FindInput } from '@/tools/search/find/input.js';
+import type { Options as FindOptions } from '@/tools/search/find/options.js';
+import type { Patterns as FindPatterns } from '@/tools/search/find/patterns.js';
+import { FormatFindPrintf } from '@/tools/search/find/expressions/format-find-printf.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import { FindTime as MatchFindTime } from './match/find-time.js';
+import { FindTime as MatchFindTime } from '@/tools/search/find/match/find-time.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
-import { ParseFindReference } from './expressions/parse-find-reference.js';
+import { ParseFindReference } from '@/tools/search/find/expressions/parse-find-reference.js';
 import { PasswdGroupIdentityResolver } from '@/core/fs/ids/passwd-group-identity-resolver.js';
-import { RenderFindEntry } from './render-find-entry.js';
+import { RenderFindEntry } from '@/tools/search/find/render-find-entry.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
-import { ScanFindDirectory } from './traversal/scan-find-directory.js';
+import { ScanFindDirectory } from '@/tools/search/find/traversal/scan-find-directory.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { WalkFindTree } from './traversal/walk-find-tree.js';
+import { WalkFindTree } from '@/tools/search/find/traversal/walk-find-tree.js';
 
 /** Executes find scans, printing, and destructive actions. */
 export class Handler implements ToolHandler<FindInput> {

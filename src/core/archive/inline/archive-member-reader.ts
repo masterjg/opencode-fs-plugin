@@ -1,15 +1,19 @@
 
-import type { Member as ArchiveInlineMember } from './member.js';
-import { InputByteReader as ArchiveInputByteReader } from '../members/input-byte-reader.js';
+import type { Member as ArchiveInlineMember } from '@/core/archive/inline/member.js';
+import { InputByteReader as ArchiveInputByteReader } from '@/core/archive/members/input-byte-reader.js';
 
-import { PathPermissionGranter as ArchivePathPermissionGranter } from '../checks/path-permission-granter.js';
+import {
+  PathPermissionGranter as ArchivePathPermissionGranter,
+} from '@/core/archive/checks/path-permission-granter.js';
 import { FsError } from '@/core/errors/fs-error.js';
 
-import type { MemberRequest as InlineMemberRequest } from './member-request.js';
+import type { MemberRequest as InlineMemberRequest } from '@/core/archive/inline/member-request.js';
 
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { ArchiveMemberPathResolver as SafeArchiveMemberPathResolver } from '../safe/archive-member-path-resolver.js';
+import {
+  ArchiveMemberPathResolver as SafeArchiveMemberPathResolver,
+} from '@/core/archive/safe/archive-member-path-resolver.js';
 
 const DEFAULT_MEMBER = 'stdin';
 
