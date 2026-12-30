@@ -153,4 +153,8 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     'jsdoc/ts-method-signature-style',
     'off',
   ],
+  [
+    'jsdoc/ts-no-empty-object-type',
+    'off',
+  ],
 ];
