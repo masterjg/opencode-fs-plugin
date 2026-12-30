@@ -135,6 +135,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/reject-function-type',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
