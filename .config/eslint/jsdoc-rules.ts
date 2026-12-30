@@ -91,6 +91,15 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/no-bad-blocks',
+    [
+      'error',
+      {
+        preventAllMultiAsteriskBlocks: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
