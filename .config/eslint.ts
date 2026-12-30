@@ -146,6 +146,7 @@ const eslint = defineConfig([
           protected: false,
           public: false,
           readonly: false,
+          rejects: false,
           requires: false,
           satisfies: false,
           sealed: false,
