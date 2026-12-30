@@ -41,6 +41,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/check-template-names',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
