@@ -108,6 +108,15 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/require-param-description',
+    [
+      'error',
+      {
+        setDefaultDestructuredRootDescription: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-throws',
     'off',
   ],
