@@ -165,4 +165,8 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     'jsdoc/ts-prefer-function-type',
     'off',
   ],
+  [
+    'jsdoc/type-formatting',
+    'off',
+  ],
 ];
