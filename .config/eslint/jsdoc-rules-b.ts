@@ -161,4 +161,8 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     'jsdoc/ts-no-unnecessary-template-expression',
     'off',
   ],
+  [
+    'jsdoc/ts-prefer-function-type',
+    'off',
+  ],
 ];
