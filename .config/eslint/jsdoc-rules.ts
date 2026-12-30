@@ -61,6 +61,16 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/escape-inline-tags',
+    [
+      'error',
+      {
+        enableFixer: true,
+        fixType: 'backticks',
+      },
+    ],
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
