@@ -81,6 +81,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/match-description',
+    'off',
+  ],
+  [
     'jsdoc/multiline-blocks',
     [
       'error',
