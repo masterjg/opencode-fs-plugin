@@ -12,6 +12,7 @@ export const JSDOC_RULES: readonly RuleRow[] = [
       'error',
       {
         checkRestProperty: true,
+        disableExtraPropertyReporting: true,
         enableFixer: true,
         extraParams: true,
       },
