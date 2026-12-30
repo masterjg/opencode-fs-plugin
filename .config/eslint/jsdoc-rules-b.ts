@@ -27,6 +27,7 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     [
       'error',
       {
+        enableFixer: false,
         require: {
           [ARROW_FUNCTION_EXPRESSION]: true,
           [CLASS_DECLARATION]: true,
