@@ -109,6 +109,15 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/no-defaults',
+    [
+      'error',
+      {
+        noOptionalParamNames: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
