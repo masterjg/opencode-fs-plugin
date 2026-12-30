@@ -27,6 +27,20 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/check-tag-names',
+    [
+      'error',
+      {
+        inlineTags: [
+          'link',
+          'linkcode',
+          'linkplain',
+        ],
+        typed: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
