@@ -157,4 +157,8 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     'jsdoc/ts-no-empty-object-type',
     'off',
   ],
+  [
+    'jsdoc/ts-no-unnecessary-template-expression',
+    'off',
+  ],
 ];
