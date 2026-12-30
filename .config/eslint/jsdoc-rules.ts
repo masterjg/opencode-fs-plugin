@@ -151,6 +151,13 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/require-hyphen-before-param-description',
+    [
+      'error',
+      'never',
+    ],
+  ],
+  [
     'jsdoc/require-next-type',
     'off',
   ],
