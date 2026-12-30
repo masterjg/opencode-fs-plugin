@@ -1,5 +1,7 @@
 import type { RuleRow } from './rule-row.js';
 
+const methodDefinition = 'MethodDefinition';
+
 /**
  * JSDoc rule overrides.
  */
@@ -123,12 +125,7 @@ export const JSDOC_RULES: readonly RuleRow[] = [
   ],
   [
     'jsdoc/normalize-see-links',
-    [
-      'error',
-      {
-        wrapBareUrls: true,
-      },
-    ],
+    ['error', { wrapBareUrls: true }],
   ],
   [
     'jsdoc/prefer-import-tag',
@@ -163,9 +160,17 @@ export const JSDOC_RULES: readonly RuleRow[] = [
   ],
   [
     'jsdoc/require-hyphen-before-param-description',
+    ['error', 'never'],
+  ],
+  [
+    'jsdoc/require-jsdoc',
     [
       'error',
-      'never',
+      {
+        checkGetters: true,
+        checkSetters: true,
+        require: { [methodDefinition]: true },
+      },
     ],
   ],
   [
