@@ -100,6 +100,15 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/no-blank-blocks',
+    [
+      'error',
+      {
+        enableFixer: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
