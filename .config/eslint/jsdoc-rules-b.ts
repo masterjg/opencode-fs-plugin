@@ -128,6 +128,18 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/require-property',
+    'off',
+  ],
+  [
+    'jsdoc/require-property-description',
+    'off',
+  ],
+  [
+    'jsdoc/require-property-name',
+    'off',
+  ],
+  [
     'jsdoc/require-throws',
     'off',
   ],
