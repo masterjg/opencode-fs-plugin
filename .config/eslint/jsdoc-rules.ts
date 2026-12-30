@@ -143,6 +143,17 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/require-description',
+    [
+      'error',
+      {
+        checkConstructors: false,
+        checkGetters: false,
+        checkSetters: false,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-example',
     'off',
   ],
