@@ -113,6 +113,7 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
       'error',
       {
         checkRestProperty: true,
+        useDefaultObjectProperties: true,
       },
     ],
   ],

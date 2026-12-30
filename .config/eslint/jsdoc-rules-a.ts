@@ -17,6 +17,7 @@ export const JSDOC_RULES_A: readonly RuleRow[] = [
         disableExtraPropertyReporting: true,
         enableFixer: true,
         extraParams: true,
+        useDefaultObjectProperties: true,
       },
     ],
   ],
