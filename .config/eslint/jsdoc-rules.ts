@@ -23,6 +23,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/check-syntax',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
