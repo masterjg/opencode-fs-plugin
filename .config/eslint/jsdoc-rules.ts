@@ -53,6 +53,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/convert-to-jsdoc-comments',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
