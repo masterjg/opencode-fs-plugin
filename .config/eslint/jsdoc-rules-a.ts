@@ -95,4 +95,66 @@ export const JSDOC_RULES_A: readonly RuleRow[] = [
       },
     ],
   ],
+  [
+    'jsdoc/no-bad-blocks',
+    [
+      'error',
+      {
+        preventAllMultiAsteriskBlocks: true,
+      },
+    ],
+  ],
+  [
+    'jsdoc/no-blank-blocks',
+    [
+      'error',
+      {
+        enableFixer: true,
+      },
+    ],
+  ],
+  [
+    'jsdoc/no-defaults',
+    [
+      'error',
+      {
+        noOptionalParamNames: true,
+      },
+    ],
+  ],
+  [
+    'jsdoc/normalize-see-links',
+    ['error', { wrapBareUrls: true }],
+  ],
+  [
+    'jsdoc/prefer-import-tag',
+    'off',
+  ],
+  [
+    'jsdoc/reject-any-type',
+    'off',
+  ],
+  [
+    'jsdoc/reject-function-type',
+    'off',
+  ],
+  [
+    'jsdoc/require-description',
+    [
+      'error',
+      {
+        checkConstructors: false,
+        checkGetters: false,
+        checkSetters: false,
+      },
+    ],
+  ],
+  [
+    'jsdoc/require-example',
+    'off',
+  ],
+  [
+    'jsdoc/require-file-overview',
+    'off',
+  ],
 ];
