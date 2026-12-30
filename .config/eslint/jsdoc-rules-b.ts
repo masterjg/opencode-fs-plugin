@@ -144,6 +144,15 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/require-returns',
+    [
+      'error',
+      {
+        enableFixer: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-returns-check',
     [
       'error',
