@@ -118,6 +118,15 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/normalize-see-links',
+    [
+      'error',
+      {
+        wrapBareUrls: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
