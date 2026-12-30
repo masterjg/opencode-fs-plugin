@@ -9,6 +9,5 @@
     ".config/**/*.ts"
   ],
   "treatConfigHintsAsErrors": true,
-  "treatTagHintsAsErrors": true,
-  "includeEntryExports": true
+  "treatTagHintsAsErrors": true
 }

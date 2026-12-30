@@ -6,6 +6,8 @@ import type { Ro } from '../../../src/core/readonly/ro.js';
 
 const SINGLE_EXPORT_COUNT = 1;
 
+const NO_EXPORT_COUNT = 0;
+
 const FIRST_SYMBOL_INDEX = 0;
 
 const LOWER_TO_UPPER_PATTERN: RegExp = /(?<lower>[a-z0-9])(?<upper>[A-Z])/gu;
@@ -16,10 +18,14 @@ const UNDERSCORE_PATTERN: RegExp = /_/gu;
 
 type NamedExport = Extract<AST.Program['body'][number], { readonly type: 'ExportNamedDeclaration' }>;
 
+type VariableDeclaration = Extract<AST.Program['body'][number], { readonly type: 'VariableDeclaration' }>;
+
 type ExportDeclaration = NonNullable<NamedExport['declaration']>;
 
+type ExportSpecifier = NamedExport['specifiers'][number];
+
 interface ModuleExports {
-  readonly defaultExport: boolean;
+  readonly invalidDefaultExport: boolean;
   readonly names: readonly string[];
   readonly wildcardExport: boolean;
 }
@@ -39,53 +45,89 @@ const declarationNames = (declaration: Ro<ExportDeclaration>): readonly string[]
   return [declaration.id.name];
 };
 
-/** Extracts exported names from named export specifiers. */
-const specifierNames = (
-  specifiers: Ro<NamedExport['specifiers']>,
-): readonly string[] => {
-  const names: string[] = [];
-  for (const specifier of specifiers) {
-    const { exported } = specifier;
-    if (exported.type === 'Identifier') {
-      names.push(exported.name);
-    } else if (typeof exported.value === 'string') {
-      names.push(exported.value);
+/** Resolves one export specifier's exported name. */
+const specifierExportedName = (specifier: Ro<ExportSpecifier>): string | null => {
+  const { exported } = specifier;
+  if (exported.type === 'Identifier') {
+    return exported.name;
+  }
+  return typeof exported.value === 'string' ? exported.value : null;
+};
+
+/** Collects top-level exports and const bindings for one module. */
+class ExportCollector {
+  private readonly constNames: Set<string> = new Set<string>();
+
+  private invalidDefaultExport = false;
+
+  private readonly names: string[] = [];
+
+  private wildcardExport = false;
+
+  /** Collects all top-level exports of a module. */
+  public collect(program: Ro<AST.Program>): ModuleExports {
+    for (const statement of program.body) {
+      this.collectStatement(statement);
+    }
+    return {
+      invalidDefaultExport: this.invalidDefaultExport,
+      names: this.names,
+      wildcardExport: this.wildcardExport,
+    };
+  }
+
+  /** Collects one top-level variable declaration's const bindings. */
+  private addConstBindings(statement: Ro<VariableDeclaration>): void {
+    if (statement.kind !== 'const') {
+      return;
+    }
+    for (const declarator of statement.declarations) {
+      for (const name of bindingPatternNames(declarator.id)) {
+        this.constNames.add(name);
+      }
     }
   }
-  return names;
-};
 
-/** Collects exported names from one named export statement. */
-const namedExportNames = (statement: Ro<NamedExport>): readonly string[] => {
-  const names: string[] = [];
-  const { declaration } = statement;
-  if (declaration !== null && typeof declaration !== 'undefined') {
-    names.push(...declarationNames(declaration));
+  /** Records one resolved default export name. */
+  private addDefaultName(name: string | null): void {
+    if (name === null || !this.constNames.has(name)) {
+      this.invalidDefaultExport = true;
+      return;
+    }
+    this.names.push(name);
   }
-  names.push(...specifierNames(statement.specifiers));
-  return names;
-};
 
-/** Collects all top-level exports of a module. */
-const collectExports = (program: Ro<AST.Program>): ModuleExports => {
-  const names: string[] = [];
-  let defaultExport = false;
-  let wildcardExport = false;
-  for (const statement of program.body) {
-    if (statement.type === 'ExportDefaultDeclaration') {
-      defaultExport = true;
+  /** Collects exports from one named export statement. */
+  private collectNamedExport(statement: Ro<NamedExport>): void {
+    const { declaration } = statement;
+    if (declaration !== null && typeof declaration !== 'undefined') {
+      this.names.push(...declarationNames(declaration));
+    }
+    for (const specifier of statement.specifiers) {
+      const exportedName = specifierExportedName(specifier);
+      if (exportedName === 'default') {
+        const { local } = specifier;
+        this.addDefaultName(local.type === 'Identifier' ? local.name : null);
+      } else if (exportedName !== null) {
+        this.names.push(exportedName);
+      }
+    }
+  }
+
+  /** Collects one top-level program statement. */
+  private collectStatement(statement: Ro<AST.Program['body'][number]>): void {
+    if (statement.type === 'VariableDeclaration') {
+      this.addConstBindings(statement);
+    } else if (statement.type === 'ExportDefaultDeclaration') {
+      const { declaration } = statement;
+      this.addDefaultName(declaration.type === 'Identifier' ? declaration.name : null);
     } else if (statement.type === 'ExportAllDeclaration') {
-      wildcardExport = true;
+      this.wildcardExport = true;
     } else if (statement.type === 'ExportNamedDeclaration') {
-      names.push(...namedExportNames(statement));
+      this.collectNamedExport(statement);
     }
   }
-  return {
-    defaultExport,
-    names,
-    wildcardExport,
-  };
-};
+}
 
 /** Converts an exported symbol name to its expected kebab-case filename stem. */
 const kebab = (symbol: string): string => symbol
@@ -115,13 +157,16 @@ const checkModule = (
   context: Ro<Rule.RuleContext>,
   program: Ro<AST.Program>,
 ): void => {
-  const exported = collectExports(program);
-  if (exported.defaultExport) {
-    context.report({ messageId: 'defaultExport', node: program });
+  const exported = new ExportCollector().collect(program);
+  if (exported.invalidDefaultExport) {
+    context.report({ messageId: 'defaultExportConst', node: program });
     return;
   }
   if (exported.wildcardExport) {
     context.report({ messageId: 'wildcardExport', node: program });
+    return;
+  }
+  if (exported.names.length === NO_EXPORT_COUNT) {
     return;
   }
   if (exported.names.length !== SINGLE_EXPORT_COUNT) {
@@ -144,7 +189,7 @@ export const fileExportSchemaRule: Rule.RuleModule = createProgramRule(
   {
     description: 'Enforce one exported symbol matching the kebab-case filename.',
     messages: {
-      defaultExport: 'Default exports are not allowed in schema-scoped modules.',
+      defaultExportConst: 'Default exports must reference a top-level const declared before the export.',
       filename: 'Exported symbol "{{symbol}}" does not match kebab-case filename "{{filename}}".',
       singleExport: 'Expected exactly one exported symbol, found {{count}}.',
       wildcardExport: 'Wildcard exports are not allowed in schema-scoped modules.',

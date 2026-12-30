@@ -1,0 +1,21 @@
+import type { RuleRow } from './rule-row.js';
+
+/** JSDoc rule overrides. */
+export const JSDOC_RULES: readonly RuleRow[] = [
+  [
+    'jsdoc/require-file-overview',
+    'off',
+  ],
+  [
+    'jsdoc/require-next-type',
+    'off',
+  ],
+  [
+    'jsdoc/require-throws-type',
+    'off',
+  ],
+  [
+    'jsdoc/require-yields-type',
+    'off',
+  ],
+];

@@ -10,7 +10,7 @@ const SRC_DIR: string = fileURLToPath(new URL('../src', import.meta.url));
 const SUPPORT_DIR: string = fileURLToPath(new URL('../test/support', import.meta.url));
 
 /** Vitest configuration for the unit, e2e and coverage runs. @public */
-export default defineConfig({
+const vitest = defineConfig({
   resolve: {
     alias: [
       {
@@ -41,3 +41,5 @@ export default defineConfig({
     testTimeout: TEST_TIMEOUT_MS,
   },
 });
+
+export default vitest;

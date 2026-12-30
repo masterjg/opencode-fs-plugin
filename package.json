@@ -21,7 +21,7 @@
     "access": "public"
   },
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/opencode-fs-plugin.ts"
   },
   "files": [
     "src",
@@ -76,6 +76,7 @@
     "@vitest/coverage-v8": "^5.1.0",
     "crowded-folders": "^2.0.0",
     "eslint": "^10.16.0",
+    "eslint-plugin-jsdoc": "^65.11.0",
     "jiti": "^2.7.0",
     "jscpd": "^5.4.3",
     "knip": "^6.49.0",
