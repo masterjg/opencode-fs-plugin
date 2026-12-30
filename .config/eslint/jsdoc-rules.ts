@@ -71,6 +71,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/implements-on-classes',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
