@@ -168,6 +168,7 @@ export const JSDOC_RULES: readonly RuleRow[] = [
       'error',
       {
         require: { [methodDefinition]: true },
+        skipInterveningOverloadedDeclarations: false,
       },
     ],
   ],
