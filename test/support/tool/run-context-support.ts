@@ -25,8 +25,21 @@ interface RunContextParts extends CommandContextOptions {
   readonly signal?: Ro<AbortSignal>;
 }
 
+/**
+ * Handles the pick operation.
+ *
+ * @param value The value input.
+ * @param fallback The fallback input.
+ * @returns The resulting value.
+ */
 const pick = <T>(value: T | undefined, fallback: T): T => value ?? fallback;
 
+/**
+ * Creates the configured value.
+ *
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const create = (parts: Ro<RunContextParts>): RunContext => {
   const concurrency: number = pick(parts.concurrency, ConcurrencyLimits.sequential);
   const permission: PermissionGate = pick(parts.permission, new RecordingPermissionGate());
@@ -37,6 +50,12 @@ const create = (parts: Ro<RunContextParts>): RunContext => {
     concurrency,
     jobs: pick(parts.jobs, new DisposableJobManager()),
     permission,
+
+    /**
+     * Handles the permission for operation.
+     *
+     * @returns The resulting value.
+     */
     permissionFor: (): PermissionGate => permission,
     permissionGates: new RecordingGateFactory(),
     runtime: parts.runtime,
@@ -52,6 +71,12 @@ interface AbortableContextParts {
   readonly sandbox: Ro<Sandbox>;
 }
 
+/**
+ * Handles the aborted operation.
+ *
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const aborted = (parts: Ro<AbortableContextParts>): RunContext => {
   const controller = new AbortController();
   controller.abort();
@@ -62,6 +87,12 @@ const aborted = (parts: Ro<AbortableContextParts>): RunContext => {
   });
 };
 
+/**
+ * Handles the fixture operation.
+ *
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const fixture = (
   parts: Ro<FixtureParts>,
 ): { readonly ctx: RunContext; readonly permission: RecordingPermissionGate } => {
@@ -78,6 +109,13 @@ const fixture = (
   };
 };
 
+/**
+ * Handles the fixture with runtime operation.
+ *
+ * @param base The base input.
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const fixtureWithRuntime = (
   base: Readonly<{ readonly runtime: Ro<Runtime>; readonly sandbox: Ro<Sandbox> }>,
   runtime: Ro<Runtime>,
@@ -86,7 +124,9 @@ const fixtureWithRuntime = (
   sandbox: base.sandbox,
 });
 
-/** Shared run-context fixtures for tool tests. */
+/**
+ * Shared run-context fixtures for tool tests.
+ */
 export const runContextSupport = {
   aborted,
   create,

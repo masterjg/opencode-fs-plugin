@@ -1,13 +1,12 @@
-import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrentTreeWalker } from '@/core/fs/traversal/concurrent-tree-walker.js';
 import { EnvironmentConcurrencyResolver } from '@/core/runtime/concurrency/environment-concurrency-resolver.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Input as GrepInput } from '@/tools/search/grep/input.js';
+import { PathFilter as GrepPathFilter } from '@/tools/search/grep/policy/path-filter.js';
 import type { Target as GrepTarget } from '@/tools/search/grep/target.js';
 import { NO_VALUE } from '@/core/no-value.js';
-import picomatch from 'picomatch';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -15,26 +14,39 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
-/** Per-call collaborators used while resolving grep paths. */
+/**
+ * Per-call collaborators used while resolving grep paths.
+ */
 interface CollectionContext {
   readonly ctx: Ro<RunContext>;
   readonly input: Ro<GrepInput>;
   readonly isIncluded: (file: string) => boolean;
 }
 
-/** Resolved path metadata needed to classify a grep target. */
+/**
+ * Resolved path metadata needed to classify a grep target.
+ */
 interface GrepPathResolution {
   readonly stats: Stats;
   readonly target: ResolvedTarget;
 }
 
-/** Resolves grep paths into files, walking directories when recursive. */
+/**
+ * Resolves grep paths into files, walking directories when recursive.
+ */
 export class CollectGrepTargets {
-  private readonly emptyPatternCount: number = CollectionSizes.empty;
-
   private readonly errors: ErrorNormalizer = new ErrnoErrorNormalizer();
 
-  /** Collects every included file target for the requested paths. */
+  private readonly filters: GrepPathFilter = new GrepPathFilter();
+
+  /**
+   * Collects every included file target for the requested paths.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param paths The paths input.
+   * @returns The resulting value.
+   */
   public async collect(
     ctx: Ro<RunContext>,
     input: Ro<GrepInput>,
@@ -43,7 +55,7 @@ export class CollectGrepTargets {
     const context: CollectionContext = {
       ctx,
       input,
-      isIncluded: this.buildFilter(input),
+      isIncluded: this.filters.build(input),
     };
     const targets: GrepTarget[] = [];
     await ctx.tasks.eachSequential(paths, async (requested: string): Promise<void> => {
@@ -52,18 +64,14 @@ export class CollectGrepTargets {
     return targets;
   }
 
-  /** Builds the include/exclude glob predicate for candidate files. */
-  private buildFilter(input: Ro<GrepInput>): (file: string) => boolean {
-    const include: picomatch.Matcher | undefined = this.patternMatcher(input.include);
-    const exclude: picomatch.Matcher | undefined = this.patternMatcher(input.exclude);
-    return (file: string): boolean => {
-      const included: boolean = typeof include === 'undefined' || include(file);
-      const excluded: boolean = typeof exclude !== 'undefined' && exclude(file);
-      return included && !excluded;
-    };
-  }
-
-  /** Walks a directory and returns every included regular file. */
+  /**
+   * Walks a directory and returns every included regular file.
+   *
+   * @param context The context input.
+   * @param requested The requested input.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async directoryTargets(
     context: CollectionContext,
     requested: string,
@@ -87,15 +95,13 @@ export class CollectGrepTargets {
       .map((entry: Ro<WalkEntry>): GrepTarget => ({ full: entry.path, requested: entry.path }));
   }
 
-  /** Compiles optional glob patterns into a basename matcher. */
-  private patternMatcher(patterns: readonly string[] | undefined): picomatch.Matcher | undefined {
-    if (typeof patterns === 'undefined' || patterns.length === this.emptyPatternCount) {
-      return NO_VALUE;
-    }
-    return picomatch([...patterns], { basename: true, dot: true });
-  }
-
-  /** Resolves one requested path, suppressing failures under noMessages. */
+  /**
+   * Resolves one requested path, suppressing failures under noMessages.
+   *
+   * @param context The context input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private async resolvePathTarget(
     context: CollectionContext,
     requested: string,
@@ -117,7 +123,14 @@ export class CollectGrepTargets {
     return { stats, target };
   }
 
-  /** Reads required path metadata and reports missing paths as not-found. */
+  /**
+   * Reads required path metadata and reports missing paths as not-found.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async statTarget(ctx: Ro<RunContext>, requested: string, full: string): Promise<Stats> {
     const metadata: RuntimeFileMetadataReader = new RuntimeFileMetadataReader({
       errors: this.errors,
@@ -130,7 +143,13 @@ export class CollectGrepTargets {
     return stats;
   }
 
-  /** Resolves and authorizes one requested path into grep targets. */
+  /**
+   * Resolves and authorizes one requested path into grep targets.
+   *
+   * @param context The context input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private async targetsForPath(
     context: CollectionContext,
     requested: string,

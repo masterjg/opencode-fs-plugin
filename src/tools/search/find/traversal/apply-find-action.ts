@@ -29,7 +29,13 @@ export class ApplyFindAction {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Prepares the trash root and moves every unique entry into it. */
+  /**
+   * Prepares the trash root and moves every unique entry into it.
+   *
+   * @param ctx The ctx input.
+   * @param entries The entries input.
+   * @returns The resulting value.
+   */
   private static async trashAll(ctx: Ro<RunContext>, entries: readonly Ro<FindEntry>[]): Promise<TrashResult> {
     const batch: TrashBatch = await new XdgHomeTrash(ctx.runtime).trashAll(
       ctx,
@@ -41,7 +47,15 @@ export class ApplyFindAction {
     };
   }
 
-  /** Executes the selected action and returns removed or trashed metadata. */
+  /**
+   * Executes the selected action and returns removed or trashed metadata.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param action The action input.
+   * @param found The found input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
@@ -73,7 +87,14 @@ export class ApplyFindAction {
     });
   }
 
-  /** Deletes every unique entry sequentially and collects removed paths. */
+  /**
+   * Deletes every unique entry sequentially and collects removed paths.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param entries The entries input.
+   * @returns The resulting value.
+   */
   private async deleteAll(
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
@@ -90,7 +111,13 @@ export class ApplyFindAction {
     return removed;
   }
 
-  /** Builds the empty action result metadata for delete or trash. */
+  /**
+   * Builds the empty action result metadata for delete or trash.
+   *
+   * @param action The action input.
+   * @param foundCount The found count input.
+   * @returns The resulting value.
+   */
   private emptyResult(action: Exclude<FindAction, 'print'>, foundCount: number): ToolResult {
     if (action === 'delete') {
       return this.results.text('', {
@@ -106,7 +133,12 @@ export class ApplyFindAction {
     });
   }
 
-  /** Filters the root directory, orders deepest-first, and deduplicates entries. */
+  /**
+   * Filters the root directory, orders deepest-first, and deduplicates entries.
+   *
+   * @param found The found input.
+   * @returns The resulting value.
+   */
   private select(found: readonly Ro<FindEntry>[]): FindEntry[] {
     const targets: FindEntry[] = found
       .filter((entry: Ro<FindEntry>): boolean => !(entry.isRoot && entry.stats.isDirectory()))

@@ -13,7 +13,9 @@ import type { Input as TarInput } from '@/tools/archive/tar/input.js';
 
 const GZIP_ARCHIVE: RegExp = /\.(?:tgz|tar\.gz)$/iu;
 
-/** Prepares tar archive resolution, compression inference, excludes, and grants. */
+/**
+ * Prepares tar archive resolution, compression inference, excludes, and grants.
+ */
 export class Preparer {
   private readonly gzipArchive: RegExp = GZIP_ARCHIVE;
 
@@ -21,6 +23,13 @@ export class Preparer {
 
   private readonly permissions: ArchivePathPermissionGranter = new ArchivePathPermissionGranter();
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async prepare(ctx: Ro<RunContext>, input: Ro<TarInput>): Promise<TarArchivePlan> {
     const archive: ResolvedTarget = await this.inputs.resolve(ctx, input);
     const useGzip: boolean = input.gzip ?? this.gzipArchive.test(input.archive);

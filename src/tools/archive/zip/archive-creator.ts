@@ -11,7 +11,9 @@ import { PathArchiveCreator as ZipPathArchiveCreator } from '@/core/archive/zip/
 import { SourceCollector as ZipSourceCollector } from '@/tools/archive/zip/source-collector.js';
 import { StreamArchiveCreator as ZipStreamArchiveCreator } from '@/core/archive/zip/writing/stream-archive-creator.js';
 
-/** Routes ZIP creation to path collection or stream input handling. */
+/**
+ * Routes ZIP creation to path collection or stream input handling.
+ */
 export class ArchiveCreator {
   private readonly inputs: ArchiveTargetModeResolver = new ArchiveTargetModeResolver();
 
@@ -21,6 +23,14 @@ export class ArchiveCreator {
 
   private readonly streams: ZipStreamArchiveCreator = new ZipStreamArchiveCreator();
 
+  /**
+   * Creates the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async create(
     ctx: Ro<RunContext>,
     input: Ro<ZipInput>,

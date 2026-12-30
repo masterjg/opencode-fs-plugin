@@ -1,4 +1,6 @@
-/** Metadata and payload of one stored archive member. */
+/**
+ * Metadata and payload of one stored archive member.
+ */
 export interface Member {
   readonly data: Buffer;
   readonly gid: number;

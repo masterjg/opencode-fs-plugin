@@ -13,7 +13,9 @@ const BACKGROUND_DESCRIPTION: string = [
   'Use fs.job to wait, inspect, cancel, or list jobs.',
 ].join(' ');
 
-/** Decorates tool schemas with the optional background job flag. */
+/**
+ * Decorates tool schemas with the optional background job flag.
+ */
 export class FlagSchemaDecorator implements BackgroundSchemaDecorator {
   private readonly builder: Ro<TypeBoxSchemaBuilder>;
 
@@ -21,10 +23,21 @@ export class FlagSchemaDecorator implements BackgroundSchemaDecorator {
 
   private readonly copier: MutableSchemaParameterCopier = new MutableSchemaParameterCopier();
 
+  /**
+   * Creates the flag schema decorator instance.
+   *
+   * @param builder The builder input.
+   */
   public constructor(builder: Ro<TypeBoxSchemaBuilder>) {
     this.builder = builder;
   }
 
+  /**
+   * Handles the decorate operation.
+   *
+   * @param schema The schema input.
+   * @returns The resulting value.
+   */
   public decorate(schema: Ro<TSchema>): TSchema {
     const background: TSchema = this.builder.optional(
       this.builder.boolean({ description: BACKGROUND_DESCRIPTION }),

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { LexicalSubpathChecker } from '@/core/fs/paths/operations/lexical-subpath-checker.js';
-import { modeSupport } from '@support/fs/mode-support.js';
+import { support as modeSupport } from '@support/fs/mode/support.js';
 import { NodeStatTypeNameResolver } from '@/core/fs/paths/metadata/node-stat-type-name-resolver.js';
 import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-converter.js';
 import { RelativeDateFormatter } from '@/core/fs/paths/metadata/relative-date-formatter.js';

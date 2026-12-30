@@ -20,14 +20,28 @@ interface CommandPathSuccess {
 
 type CommandPathResult = CommandPathFailure | CommandPathSuccess;
 
-/** Validates absolute command roots outside the project and filesystem root. */
+/**
+ * Validates absolute command roots outside the project and filesystem root.
+ */
 export class TrustedCommandPathResolver {
   private readonly dependencies: Ro<CommandPathResolverDependencies>;
 
+  /**
+   * Creates the trusted command path resolver instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<CommandPathResolverDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Checks the within root condition.
+   *
+   * @param root The root input.
+   * @param candidate The candidate input.
+   * @returns The resulting value.
+   */
   private static isWithinRoot(root: string, candidate: string): boolean {
     const relative: string = path.relative(root, candidate);
     if (relative.length === CollectionSizes.empty) {
@@ -38,6 +52,14 @@ export class TrustedCommandPathResolver {
       && !path.isAbsolute(relative);
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param raw The raw input.
+   * @param sandboxRoot The sandbox root input.
+   * @param concurrency The concurrency input.
+   * @returns The resulting value.
+   */
   public async resolve(
     raw: unknown,
     sandboxRoot: string,
@@ -51,6 +73,13 @@ export class TrustedCommandPathResolver {
     const controller: BoundedConcurrencyController = new BoundedConcurrencyController(concurrency);
     const results: CommandPathResult[] = await controller.map({
       items: entries,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param entry The entry input.
+       * @returns The resulting value.
+       */
       mapper: async (entry: unknown): Promise<CommandPathResult> => await this.resolveEntry(
         entry,
         root,
@@ -67,6 +96,14 @@ export class TrustedCommandPathResolver {
     return [...resolved];
   }
 
+  /**
+   * Asserts the command path root.
+   *
+   * @param real The real input.
+   * @param entry The entry input.
+   * @param root The root input.
+   * @param projectRoot The project root input.
+   */
   private async assertCommandPathRoot(
     real: string,
     entry: string,
@@ -85,12 +122,24 @@ export class TrustedCommandPathResolver {
     }
   }
 
+  /**
+   * Normalizes the error.
+   *
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   private normalizeError(error: unknown): FsError {
     return FsError.is(error)
       ? error
       : this.dependencies.errors.from(error, 'access');
   }
 
+  /**
+   * Handles the real path operation.
+   *
+   * @param candidate The candidate input.
+   * @returns The resulting value.
+   */
   private async realPath(candidate: string): Promise<string> {
     try {
       return await this.dependencies.runtime.fs.realpath(candidate);
@@ -102,6 +151,14 @@ export class TrustedCommandPathResolver {
     }
   }
 
+  /**
+   * Resolves the entry.
+   *
+   * @param entry The entry input.
+   * @param root The root input.
+   * @param projectRoot The project root input.
+   * @returns The resulting value.
+   */
   private async resolveEntry(
     entry: unknown,
     root: string,
@@ -129,7 +186,9 @@ export class TrustedCommandPathResolver {
   }
 }
 
-/** Collaborators required by the trusted command-path resolver. */
+/**
+ * Collaborators required by the trusted command-path resolver.
+ */
 interface CommandPathResolverDependencies {
   readonly entries: Ro<StrictOptionEntryParser>;
   readonly errors: Ro<ErrorNormalizer>;

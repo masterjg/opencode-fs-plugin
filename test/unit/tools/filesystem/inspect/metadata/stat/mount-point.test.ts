@@ -17,6 +17,11 @@ it('resolves the longest mount point and caches mountinfo reads', async (): Prom
   await withTestRuntime(async (runtime): Promise<void> => {
     const resolver = new StatMountPointResolver();
     const overridden = runtimeOverrideSupport.overrideRuntime(runtime, {
+      /**
+       * Reads the file.
+       *
+       * @returns The resulting value.
+       */
       readFile: async (): Promise<string> => await Promise.resolve(MOUNTINFO),
     });
     expect(await resolver.resolve(overridden, '/mnt/data/file')).toBe('/mnt/data');
@@ -31,9 +36,10 @@ it('resolves the longest mount point and caches mountinfo reads', async (): Prom
 
 it('falls back to the root when mountinfo reading fails', async (): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
-    const overridden = runtimeOverrideSupport.overrideRuntime(runtime, {
+    const overrides = {
       readFile: errorSupport.failingFs('EACCES', 'denied'),
-    });
+    };
+    const overridden = runtimeOverrideSupport.overrideRuntime(runtime, overrides);
     expect(await new StatMountPointResolver().resolve(overridden, '/mnt/data')).toBe('/');
   });
 });

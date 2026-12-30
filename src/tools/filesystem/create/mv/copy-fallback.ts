@@ -14,12 +14,19 @@ import type { Stats } from 'node:fs';
 import type { TreeCopier } from '@/core/fs/copy/operations/tree-copier.js';
 import { TreeCopyAssembler } from '@/core/fs/copy/operations/tree-copy-assembler.js';
 
-/** Cross-device mv fallback using copy-then-remove with skip guards. */
+/**
+ * Cross-device mv fallback using copy-then-remove with skip guards.
+ */
 export class CopyFallback extends RuntimeService {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly tree: Ro<TreeCopier>;
 
+  /**
+   * Creates the copy fallback instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     this.metadata = new RuntimeFileMetadataReader({
@@ -29,6 +36,12 @@ export class CopyFallback extends RuntimeService {
     this.tree = new TreeCopyAssembler().create(runtime);
   }
 
+  /**
+   * Asserts the transferred.
+   *
+   * @param job The job input.
+   * @param outcome The outcome input.
+   */
   private static assertTransferred(
     job: Ro<MvJob>,
     outcome: Ro<{ readonly copied: number; readonly skipped: number }>,
@@ -44,6 +57,13 @@ export class CopyFallback extends RuntimeService {
     }
   }
 
+  /**
+   * Moves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param job The job input.
+   * @param input The input argument.
+   */
   public async move(
     ctx: Ro<RunContext>,
     job: Ro<MvJob>,
@@ -57,6 +77,10 @@ export class CopyFallback extends RuntimeService {
       dereference: false,
       limiter,
       noClobber: input.noClobber ?? false,
+
+      /**
+       * Handles the on skip operation.
+       */
       onSkip: (): void => {
         skipped.count += SequenceIndexes.next;
       },
@@ -75,6 +99,11 @@ export class CopyFallback extends RuntimeService {
     });
   }
 
+  /**
+   * Asserts the destination.
+   *
+   * @param job The job input.
+   */
   private async assertDestination(job: Ro<MvJob>): Promise<void> {
     const destinationStats: Stats | undefined = await this.metadata.optionalLstat(job.destination);
     if (destinationStats?.isSymbolicLink() ?? false) {

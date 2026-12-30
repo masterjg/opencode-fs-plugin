@@ -3,8 +3,17 @@ import { NormalizingService as ErrorNormalizingService } from '@/core/errors/nor
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Opens one ZIP entry stream with validation and stable error mapping. */
+/**
+ * Opens one ZIP entry stream with validation and stable error mapping.
+ */
 export class ValidateZipEntryOpener extends ErrorNormalizingService {
+  /**
+   * Opens the configured value.
+   *
+   * @param file The file input.
+   * @param entry The entry input.
+   * @returns The resulting value.
+   */
   public async open(
     file: Ro<yauzl.ZipFile>,
     entry: Ro<yauzl.Entry>,

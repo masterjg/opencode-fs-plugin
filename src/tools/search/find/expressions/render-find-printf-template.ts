@@ -17,7 +17,9 @@ interface DirectiveResult {
   readonly text: string;
 }
 
-/** Expands GNU find printf templates against resolved directive values. */
+/**
+ * Expands GNU find printf templates against resolved directive values.
+ */
 export class RenderFindPrintfTemplate {
   private readonly absent: undefined = NO_VALUE;
 
@@ -25,12 +27,23 @@ export class RenderFindPrintfTemplate {
 
   private readonly texts: Ro<UnicodeTextUtilities>;
 
-  /** Creates a template renderer from text utilities. */
+  /**
+   * Creates a template renderer from text utilities.
+   *
+   * @param texts The texts input.
+   */
   public constructor(texts: Ro<UnicodeTextUtilities>) {
     this.texts = texts;
   }
 
-  /** Walks the template applying escapes and directives. */
+  /**
+   * Walks the template applying escapes and directives.
+   *
+   * @param stats The stats input.
+   * @param format The format input.
+   * @param values The values input.
+   * @returns The resulting value.
+   */
   public apply(
     stats: Ro<Stats>,
     format: string,
@@ -60,7 +73,15 @@ export class RenderFindPrintfTemplate {
     return output;
   }
 
-  /** Expands one percent directive at the current template index. */
+  /**
+   * Expands one percent directive at the current template index.
+   *
+   * @param format The format input.
+   * @param index The index input.
+   * @param stats The stats input.
+   * @param values The values input.
+   * @returns The resulting value.
+   */
   private directive(
     format: string,
     index: number,
@@ -84,7 +105,13 @@ export class RenderFindPrintfTemplate {
     return { index: index + SequenceIndexes.next, text: values.get(next) ?? `%${next}` };
   }
 
-  /** Formats an epoch-seconds directive. */
+  /**
+   * Formats an epoch-seconds directive.
+   *
+   * @param stats The stats input.
+   * @param field The field input.
+   * @returns The resulting value.
+   */
   private epochSeconds(stats: Ro<Stats>, field: PrintfTimeField): string {
     let value: number = stats.mtimeMs;
     if (field === 'A') {
@@ -95,13 +122,23 @@ export class RenderFindPrintfTemplate {
     return String(Math.floor(value / this.millisecondsPerSecond));
   }
 
-  /** Decodes one backslash escape, including NUL. */
+  /**
+   * Decodes one backslash escape, including NUL.
+   *
+   * @param escaped The escaped input.
+   * @returns The resulting value.
+   */
   private escapeChar(escaped: string | undefined): string {
     const value: string = escaped ?? '';
     return value === '0' ? '\0' : this.texts.decodeCharEscape(value);
   }
 
-  /** Classifies an epoch-time directive letter. */
+  /**
+   * Classifies an epoch-time directive letter.
+   *
+   * @param field The field input.
+   * @returns The resulting value.
+   */
   private timeField(field: string): PrintfTimeField | undefined {
     if (field === 'A' || field === 'C' || field === 'T') {
       return field;

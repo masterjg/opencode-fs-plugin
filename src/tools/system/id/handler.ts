@@ -13,7 +13,9 @@ const GROUP_ONLY = 'group';
 
 const USER_ONLY = 'user';
 
-/** Executes the `id` tool using an injectable identity reader. */
+/**
+ * Executes the `id` tool using an injectable identity reader.
+ */
 export class Handler implements ToolHandler<IdInput> {
   private readonly formatter: IdentityTextFormatter = new IdentityTextFormatter();
 
@@ -21,10 +23,22 @@ export class Handler implements ToolHandler<IdInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Creates the handler instance.
+   *
+   * @param reader The reader input.
+   */
   public constructor(reader?: Ro<IdentityReader>) {
     this.reader = reader;
   }
 
+  /**
+   * Handles the only metadata operation.
+   *
+   * @param only The only input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private static onlyMetadata(
     only: NonNullable<IdInput['only']>,
     state: Ro<IdentityState>,
@@ -38,6 +52,13 @@ export class Handler implements ToolHandler<IdInput> {
     return { groups: state.groups };
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<IdInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const state: IdentityState = await this.currentReader(ctx).read();
@@ -57,6 +78,12 @@ export class Handler implements ToolHandler<IdInput> {
     );
   }
 
+  /**
+   * Handles the current reader operation.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   private currentReader(ctx: Ro<RunContext>): Ro<IdentityReader> {
     return typeof this.reader === 'undefined' ? new SystemIdentityReader(ctx.runtime) : this.reader;
   }

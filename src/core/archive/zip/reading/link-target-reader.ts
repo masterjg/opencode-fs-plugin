@@ -5,7 +5,9 @@ import { RelativeLinkTargetChecker } from '@/core/archive/checks/relative-link-t
 import type { Ro } from '@/core/readonly/ro.js';
 import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
 
-/** Reads ZIP symlink targets and rejects unsafe link destinations. */
+/**
+ * Reads ZIP symlink targets and rejects unsafe link destinations.
+ */
 export class LinkTargetReader {
   private readonly guard: RelativeLinkTargetChecker;
 
@@ -13,6 +15,13 @@ export class LinkTargetReader {
 
   private readonly reader: BufferedStreamReader;
 
+  /**
+   * Creates the link target reader instance.
+   *
+   * @param opener The opener input.
+   * @param reader The reader input.
+   * @param guard The guard input.
+   */
   public constructor(
     opener: ValidateZipEntryOpener = new ValidateZipEntryOpener(),
     reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer()),
@@ -23,6 +32,13 @@ export class LinkTargetReader {
     this.reader = reader;
   }
 
+  /**
+   * Reads the configured value.
+   *
+   * @param file The file input.
+   * @param entry The entry input.
+   * @returns The resulting value.
+   */
   public async read(file: Ro<yauzl.ZipFile>, entry: Ro<yauzl.Entry>): Promise<string> {
     const stream: AsyncIterable<Buffer> = await this.opener.open(file, entry);
     const linkname: string = (await this.reader.collect(stream)).toString('utf8');

@@ -2,7 +2,7 @@ import * as path from 'node:path';
 import type * as Procage from 'procage';
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
@@ -20,7 +20,13 @@ interface OutsideFixture {
   readonly runtime: Ro<TestRuntime>;
 }
 
-/** Builds a procage open request for one path. */
+/**
+ * Builds a procage open request for one path.
+ *
+ * @param target The target input.
+ * @param creates The creates input.
+ * @returns The resulting value.
+ */
 const readRequest = function readRequest(
   target: string,
   creates: boolean = false,
@@ -33,12 +39,22 @@ const readRequest = function readRequest(
   };
 };
 
-/** Extracts asserted permission entries from a recording gate. */
+/**
+ * Extracts asserted permission entries from a recording gate.
+ *
+ * @param gate The gate input.
+ * @returns The resulting value.
+ */
 const entriesOf = function entriesOf(gate: Ro<RecordingPermissionGate>): unknown[] {
   return gate.requests.map((request): unknown => request[SequenceIndexes.first]);
 };
 
-/** Runs with a real external directory and a recording permission gate. */
+/**
+ * Runs with a real external directory and a recording permission gate.
+ *
+ * @param prefix The prefix input.
+ * @param run The run input.
+ */
 const withOutside = async function withOutside(
   prefix: string,
   run: (fixture: OutsideFixture) => Promise<void>,

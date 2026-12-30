@@ -1,5 +1,7 @@
 
-/** Validated input for the kill tool. */
+/**
+ * Validated input for the kill tool.
+ */
 export interface Input {
   readonly dryRun?: boolean;
   readonly pids: readonly number[];

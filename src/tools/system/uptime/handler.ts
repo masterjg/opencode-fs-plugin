@@ -14,24 +14,50 @@ const LOAD_DECIMAL_PLACES = 2;
 
 const SECONDS_DECIMAL_PLACES = 2;
 
-/** Executes the `uptime` tool against an injectable metrics reader. */
+/**
+ * Executes the `uptime` tool against an injectable metrics reader.
+ */
 export class Handler implements ToolHandler<UptimeInput> {
   private readonly reader: Ro<UptimeReader>;
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Creates the handler instance.
+   *
+   * @param reader The reader input.
+   */
   public constructor(reader: Ro<UptimeReader> = new NodeUptimeReader()) {
     this.reader = reader;
   }
 
+  /**
+   * Handles the formatted load operation.
+   *
+   * @param load The load input.
+   * @returns The resulting value.
+   */
   private static formattedLoad(load: readonly number[]): string {
     return load.map((value: number): string => value.toFixed(LOAD_DECIMAL_PLACES)).join(', ');
   }
 
+  /**
+   * Handles the plural operation.
+   *
+   * @param count The count input.
+   * @param unit The unit input.
+   * @returns The resulting value.
+   */
   private static plural(count: number, unit: string): string {
     return `${String(count)} ${unit}${count === CollectionSizes.single ? '' : 's'}`;
   }
 
+  /**
+   * Handles the pretty operation.
+   *
+   * @param seconds The seconds input.
+   * @returns The resulting value.
+   */
   private static pretty(seconds: number): string {
     const days: number = Math.floor(seconds / TimeUnits.secondsPerDay);
     const dayRemainder: number = seconds % TimeUnits.secondsPerDay;
@@ -49,6 +75,13 @@ export class Handler implements ToolHandler<UptimeInput> {
     return `up ${parts.join(', ')}`;
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<UptimeInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const metrics: UptimeMetrics = this.reader.read();

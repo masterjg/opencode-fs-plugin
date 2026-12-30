@@ -17,7 +17,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const NEWLINE = '\n';
 
-/** Executes sed substitution requests over files or stdin. */
+/**
+ * Executes sed substitution requests over files or stdin.
+ */
 export class Handler extends TextToolHandler<SedInput> implements ToolHandler<SedInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
@@ -29,13 +31,26 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
 
   private readonly transformer: ApplySedCommand = new ApplySedCommand();
 
+  /**
+   * Asserts the in place paths.
+   *
+   * @param input The input argument.
+   * @param paths The paths input.
+   */
   private static assertInPlacePaths(input: Ro<SedInput>, paths: readonly string[]): void {
     if ((input.inPlace ?? false) && paths.length === CollectionSizes.empty) {
       throw new FsError('in-place editing requires paths.', 'invalid');
     }
   }
 
-  /** Executes one sed request and returns transformed output or file metadata. */
+  /**
+   * Executes one sed request and returns transformed output or file metadata.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<SedInput>,
@@ -63,6 +78,15 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
     );
   }
 
+  /**
+   * Applies the stream.
+   *
+   * @param io The io input.
+   * @param targets The targets input.
+   * @param substitutions The substitutions input.
+   * @param quiet The quiet input.
+   * @returns The resulting value.
+   */
   private async applyStream(
     io: Ro<IO>,
     targets: readonly InputTarget[],
@@ -78,6 +102,14 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
     );
   }
 
+  /**
+   * Collects the and transform.
+   *
+   * @param stream The stream input.
+   * @param substitutions The substitutions input.
+   * @param quiet The quiet input.
+   * @returns The resulting value.
+   */
   private async collectAndTransform(
     stream: Ro<AsyncIterable<Buffer>>,
     substitutions: Ro<readonly SedSubstitution[]>,
@@ -92,11 +124,23 @@ export class Handler extends TextToolHandler<SedInput> implements ToolHandler<Se
     return this.results.text(output, { lines: source.split(NEWLINE).length });
   }
 
+  /**
+   * Collects the scripts.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private collectScripts(input: Ro<SedInput>): string[] {
     const values: (string | undefined)[] = [input.script, ...this.aliases.expressionsFrom(input)];
     return values.filter((value: string | undefined): value is string => typeof value !== 'undefined');
   }
 
+  /**
+   * Parses the scripts.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private parseScripts(input: Ro<SedInput>): SedSubstitution[] {
     const scripts: string[] = this.collectScripts(input);
     if (scripts.length === CollectionSizes.empty) {

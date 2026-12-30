@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Policy as BuildPolicy } from '@/tools/system/command/build/policy.js';
 import { OptionsFor as CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { CreateCage } from '@/tools/system/command/guards/create-cage.js';
 import { LoadProcageApi } from '@/tools/system/command/surface/load-procage-api.js';
@@ -26,12 +26,35 @@ const SINGLE_MODULE_IMPORT_COUNT = 1;
 
 const SINGLE_PROXY_CALL_COUNT = 1;
 
+/**
+ * Handles the decide operation.
+ *
+ * @returns The resulting value.
+ */
 const decide = async (): Promise<boolean> => await Promise.resolve(true);
 
+/**
+ * Handles the loader for operation.
+ *
+ * @param api The api input.
+ * @returns The resulting value.
+ */
 const loaderFor = (api: ProcageModule): ProcageApiSource => ({
+  /**
+   * Loads the configured value.
+   *
+   * @returns The resulting value.
+   */
   load: async (): Promise<ProcageModule> => await Promise.resolve(api),
 });
 
+/**
+ * Handles the cage for operation.
+ *
+ * @param api The api input.
+ * @param gap The gap input.
+ * @returns The resulting value.
+ */
 const cageFor = (
   api: ProcageModule,
   gap: Ro<ProxyGapDetector> = new ProxyGapReason(),
@@ -115,6 +138,13 @@ it('creates proxied cages', async (): Promise<void> => {
 it('maps direct policy and cage failures to unsupported errors', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const input = commandFixtures.cagedInput();
+
+    /**
+     * Handles the expect policy failure operation.
+     *
+     * @param api The api input.
+     * @param message The message input.
+     */
     const expectPolicyFailure = async (api: ProcageModule, message: string): Promise<void> => {
       await expect(cageFor(api).create({ ctx, input })).rejects.toMatchObject({
         code: 'unsupported',
@@ -144,7 +174,14 @@ it('maps proxied policy failures to gaps or unsupported errors', async (): Promi
     const proxyFail = procageFixtures.fakeProcage({
       withProxyError: 'proxy absent',
     });
-    const gap: ProxyGapDetector = { reason: (): string => 'proxy gap reason' };
+    const gap: ProxyGapDetector = {
+      /**
+       * Implements the configured callback.
+       *
+       * @returns The resulting value.
+       */
+      reason: (): string => 'proxy gap reason',
+    };
     await expect(cageFor(proxyFail.api, gap).create(plan)).rejects.toThrow(ProxyUnsupportedError);
     await expect(cageFor(proxyFail.api, gap).create(plan)).rejects.toThrow('proxy gap reason');
   });

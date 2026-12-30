@@ -6,12 +6,22 @@ import { EntryIterator as TarEntryIterator } from '@/tools/archive/tar/entry-ite
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
-/** Lists tar archive members after iterating every entry. */
+/**
+ * Lists tar archive members after iterating every entry.
+ */
 export class MemberLister {
   private readonly entries: TarEntryIterator = new TarEntryIterator();
 
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
+  /**
+   * Handles the list operation.
+   *
+   * @param ctx The ctx input.
+   * @param archive The archive input.
+   * @param buffer The buffer input.
+   * @returns The resulting value.
+   */
   public async list(
     ctx: Ro<RunContext>,
     archive: string,

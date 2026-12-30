@@ -13,11 +13,19 @@ const ISO_SHORT_TIME_START = 5;
 
 const ISO_TIME_START = 11;
 
-/** Formats ls long-listing timestamps using the selected GNU time style. */
+/**
+ * Formats ls long-listing timestamps using the selected GNU time style.
+ */
 export class TimeFormatter {
   private readonly relative: RelativeDateFormatter = new RelativeDateFormatter();
 
-  /** Formats one timestamp using the active ls time style. */
+  /**
+   * Formats one timestamp using the active ls time style.
+   *
+   * @param date The date input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public format(date: Ro<Date>, options: Ro<LsOptions>): string {
     const iso: string = date.toISOString();
     if ((options.fullTime ?? false) || options.timeStyle === 'full-iso') {

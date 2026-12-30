@@ -9,7 +9,9 @@ const NEWLINE = '\n';
 
 const WORD_SEPARATOR: RegExp = /\s+/u;
 
-/** Computes line, word, byte, character, and max-line counts. */
+/**
+ * Computes line, word, byte, character, and max-line counts.
+ */
 export class CountWc {
   private readonly newline: string = NEWLINE;
 
@@ -17,7 +19,12 @@ export class CountWc {
 
   private readonly wordSeparator: RegExp = WORD_SEPARATOR;
 
-  /** Counts all wc metrics for a buffer. */
+  /**
+   * Counts all wc metrics for a buffer.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   public count(data: Buf): WcCounts {
     const text: string = data.toString('utf8');
     const rows: string[] = text.split(this.newline);

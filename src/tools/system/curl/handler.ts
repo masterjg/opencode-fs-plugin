@@ -22,12 +22,21 @@ interface TimeoutGuard {
   readonly stop: () => void;
 }
 
-/** Executes the `curl` tool with timeout, redirects, and delivery. */
+/**
+ * Executes the `curl` tool with timeout, redirects, and delivery.
+ */
 export class Handler implements ToolHandler<CurlInput> {
   private readonly builder: CurlRequestBuilder = new CurlRequestBuilder();
 
   private readonly redirects: CurlRedirectResolver = new CurlRedirectResolver();
 
+  /**
+   * Handles the failure for operation.
+   *
+   * @param error The error input.
+   * @param errors The errors input.
+   * @returns The resulting value.
+   */
   private static failureFor(error: unknown, errors: Ro<FsErrorMapper>): unknown {
     if (error instanceof CurlPermissionFailure) {
       return error.original;
@@ -35,6 +44,13 @@ export class Handler implements ToolHandler<CurlInput> {
     return errors.map(error);
   }
 
+  /**
+   * Starts the timeout.
+   *
+   * @param ctx The ctx input.
+   * @param timeoutMs The timeout ms input.
+   * @returns The resulting value.
+   */
   private static startTimeout(ctx: Ro<RunContext>, timeoutMs: number): TimeoutGuard {
     const controller: AbortController = new AbortController();
     let timedOut: boolean = false;
@@ -42,6 +58,10 @@ export class Handler implements ToolHandler<CurlInput> {
       timedOut = true;
       controller.abort();
     }, timeoutMs);
+
+    /**
+     * Handles the forward abort operation.
+     */
     const forwardAbort = (): void => {
       controller.abort();
     };
@@ -52,7 +72,17 @@ export class Handler implements ToolHandler<CurlInput> {
     );
     return {
       controller,
+
+      /**
+       * Checks the timed out condition.
+       *
+       * @returns The resulting value.
+       */
       isTimedOut: (): boolean => timedOut,
+
+      /**
+       * Stops the configured value.
+       */
       stop: (): void => {
         ctx.runtime.clearTimeout(timer);
         ctx.signal.removeEventListener('abort', forwardAbort);
@@ -60,6 +90,13 @@ export class Handler implements ToolHandler<CurlInput> {
     };
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<CurlInput>): Promise<ToolResult> {
     const url: URL = this.redirects.parseUrl(input.url);
     const prepared: CurlRequest = this.builder.prepare(input);
@@ -85,6 +122,12 @@ export class Handler implements ToolHandler<CurlInput> {
     }
   }
 
+  /**
+   * Handles the requester for operation.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   private requesterFor(ctx: Ro<RunContext>): CurlRequester {
     return new CurlRequester({
       deliverer: new CurlResponseDeliverer(ctx.runtime),

@@ -2,7 +2,9 @@ import type { Action as FindAction } from '@/tools/search/find/action.js';
 import type { MatchType as FindMatchType } from '@/tools/search/find/match-type.js';
 import type { PathInput } from '@/core/input/path-input.js';
 
-/** Input accepted by the find tool. */
+/**
+ * Input accepted by the find tool.
+ */
 export interface Input extends PathInput {
   readonly action?: FindAction;
   readonly empty?: boolean;

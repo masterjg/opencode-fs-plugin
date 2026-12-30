@@ -20,21 +20,39 @@ const DEFAULTS: DuDefaults = {
   total: false,
 };
 
-/** Resolves du input flags into defaulted options. */
+/**
+ * Resolves du input flags into defaulted options.
+ */
 export class OptionResolver {
   private readonly defaults: DuDefaults = DEFAULTS;
 
-  /** Resolves one optional boolean flag. */
+  /**
+   * Resolves one optional boolean flag.
+   *
+   * @param value The value input.
+   * @param fallback The fallback input.
+   * @returns The resulting value.
+   */
   private static flag(value: boolean | undefined, fallback: boolean): boolean {
     return value ?? fallback;
   }
 
-  /** Builds the optional maxDepth property. */
+  /**
+   * Builds the optional maxDepth property.
+   *
+   * @param maxDepth The max depth input.
+   * @returns The resulting value.
+   */
   private static maxDepthOption(maxDepth: number | undefined): { readonly maxDepth?: number } {
     return typeof maxDepth === 'undefined' ? {} : { maxDepth };
   }
 
-  /** Applies defaults to du input flags. */
+  /**
+   * Applies defaults to du input flags.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public resolve(input: Ro<DuInput>): DuOptions {
     return {
       all: OptionResolver.flag(input.all, this.defaults.all),

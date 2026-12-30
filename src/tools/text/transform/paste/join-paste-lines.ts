@@ -2,15 +2,31 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Joins input tables line by line or serially with a delimiter cycle. */
+/**
+ * Joins input tables line by line or serially with a delimiter cycle.
+ */
 export class JoinPasteLines {
   private readonly previousFieldOffset: number = SequenceIndexes.previous;
 
+  /**
+   * Handles the delimiter at operation.
+   *
+   * @param delimiters The delimiters input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   private static delimiterAt(delimiters: string, index: number): string {
     return delimiters.charAt(index % delimiters.length);
   }
 
-  /** Builds paste rows from tables, delimiter cycle, and serial mode. */
+  /**
+   * Builds paste rows from tables, delimiter cycle, and serial mode.
+   *
+   * @param tables The tables input.
+   * @param delimiters The delimiters input.
+   * @param serial The serial input.
+   * @returns The resulting value.
+   */
   public buildRows(
     tables: Ro<string[][]>,
     delimiters: string,
@@ -35,6 +51,13 @@ export class JoinPasteLines {
     return rows;
   }
 
+  /**
+   * Handles the join row operation.
+   *
+   * @param fields The fields input.
+   * @param delimiters The delimiters input.
+   * @returns The resulting value.
+   */
   private joinRow(fields: Ro<string[]>, delimiters: string): string {
     const last: number = fields.length + this.previousFieldOffset;
     return fields

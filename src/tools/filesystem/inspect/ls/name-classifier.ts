@@ -7,18 +7,29 @@ const EXECUTABLE_PERMISSION_MASK = 0o111;
 
 const NO_MODE_BITS = 0;
 
-/** Stat predicates and mode bits needed for ls classify indicators. */
+/**
+ * Stat predicates and mode bits needed for ls classify indicators.
+ */
 interface ClassificationStats extends FileTypeStats {
   readonly mode: number | bigint;
 }
 
-/** Appends ls classify indicators to entry names using stat predicates and mode bits. */
+/**
+ * Appends ls classify indicators to entry names using stat predicates and mode bits.
+ */
 export class NameClassifier {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
-  /** Appends the entry type indicator when classification is enabled. */
+  /**
+   * Appends the entry type indicator when classification is enabled.
+   *
+   * @param name The name input.
+   * @param stats The stats input.
+   * @param enabled The enabled input.
+   * @returns The resulting value.
+   */
   public classify(name: string, stats: Ro<ClassificationStats>, enabled: boolean): string {
     if (!enabled) {
       return name;

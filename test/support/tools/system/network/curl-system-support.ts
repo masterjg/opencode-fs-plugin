@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { curlFetchSupport } from '@support/tools/system/network/curl-fetch-support.js';
-import { expect } from 'vitest';
+import { curlToolCalls } from '@support/tools/system/network/curl-tool-calls.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -10,8 +10,6 @@ import { runtimeOverrideSupport } from '@support/environment/runtime-override-su
 import type { Fixture as SandboxFixture } from '@support/sandbox/fixture.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
-import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 
 type BaseFixture = SandboxFixture<Runtime>;
 
@@ -32,29 +30,41 @@ interface FixtureOptions {
   readonly signal?: Ro<AbortSignal>;
 }
 
-interface CodedError extends Error {
-  readonly code?: string;
-}
-
-interface ToolCalls<I> {
-  readonly error: (input: NoInfer<Ro<I>>) => Promise<CodedError>;
-  readonly fail: (input: NoInfer<Ro<I>>, expected: Readonly<Record<string, unknown>>) => Promise<void>;
-  readonly invoke: (input: NoInfer<Ro<I>>) => Promise<ToolResult>;
-  readonly text: (input: NoInfer<Ro<I>>) => Promise<string>;
-}
-
+/**
+ * Handles the wrap runtime operation.
+ *
+ * @param base The base input.
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const wrapRuntime = (base: Ro<Runtime>, options: Ro<FixtureOptions>): Ro<Runtime> => runtimeOverrideSupport.wrap(
   base,
   {
     ...typeof options.clearTimeout === 'undefined' ? {} : { clearTimeout: options.clearTimeout },
     ...typeof options.fetch === 'undefined' ? {} : { fetch: options.fetch },
     fs: typeof options.fs === 'undefined' ? base.fs : runtimeOverrideSupport.proxyFs(base.fs, options.fs),
-    ...typeof options.now === 'undefined' ? {} : { now: (): number => options.now ?? base.now() },
+    ...typeof options.now === 'undefined'
+      ? {}
+      : {
+        /**
+         * Implements the configured callback.
+         *
+         * @returns The resulting value.
+         */
+        now: (): number => options.now ?? base.now(),
+      },
     ...typeof options.randomBytes === 'undefined' ? {} : { randomBytes: options.randomBytes },
     ...typeof options.setTimeout === 'undefined' ? {} : { setTimeout: options.setTimeout },
   },
 );
 
+/**
+ * Creates the fixture.
+ *
+ * @param base The base input.
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const makeFixture = (base: Ro<BaseFixture>, options: Ro<FixtureOptions>): Fixture => {
   const runtime: Ro<Runtime> = wrapRuntime(base.runtime, options);
   const { ctx, permission } = runContextSupport.fixture({
@@ -65,12 +75,26 @@ const makeFixture = (base: Ro<BaseFixture>, options: Ro<FixtureOptions>): Fixtur
   return {
     ctx,
     link: base.link,
+
+    /**
+     * Handles the mkdir operation.
+     *
+     * @param relative The relative input.
+     * @returns The resulting value.
+     */
     mkdir: async (relative: string): Promise<string> => {
       const target: string = path.join(base.root, relative);
       await runtime.fs.mkdir(target, { recursive: true });
       return target;
     },
     permission,
+
+    /**
+     * Reads the configured value.
+     *
+     * @param relative The relative input.
+     * @returns The resulting value.
+     */
     read: async (relative: string): Promise<string> => await runtime.fs.readFile(
       path.join(base.root, relative),
       'utf8',
@@ -82,6 +106,12 @@ const makeFixture = (base: Ro<BaseFixture>, options: Ro<FixtureOptions>): Fixtur
   };
 };
 
+/**
+ * Handles the with fixture operation.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const withFixture = async (
   run: (fixture: Ro<Fixture>) => void | Promise<void>,
   options: Ro<FixtureOptions> = {},
@@ -89,38 +119,21 @@ const withFixture = async (
   await sandboxSupport.withSandbox(async (base): Promise<void> => await run(makeFixture(base, options)));
 };
 
-const calls = <I>(tool: Ro<ToolSpec<I>>, fixture: Ro<Fixture>): ToolCalls<I> => {
-  const run = async (input: NoInfer<Ro<I>>): Promise<ToolResult> => await toolInvoker.invoke(
-    tool,
-    fixture,
-    input,
-  );
-  const error = async (input: NoInfer<Ro<I>>): Promise<CodedError> => {
-    try {
-      await run(input);
-    } catch (caught: unknown) {
-      if (caught instanceof Error) {
-        return caught;
-      }
-      return new Error('non-error rejection');
-    }
-    throw new Error('expected rejection');
-  };
-  return {
-    error,
-    fail: async (input: NoInfer<Ro<I>>, expected: Readonly<Record<string, unknown>>): Promise<void> => {
-      expect(await error(input)).toMatchObject(expected);
-    },
-    invoke: run,
-    text: async (input: NoInfer<Ro<I>>): Promise<string> => (await run(input)).stdout.toString('utf8'),
-  };
-};
-
-/** Shared sandbox, runtime override, and invocation helpers for network and system tests. */
+/**
+ * Shared sandbox, runtime override, and invocation helpers for network and system tests.
+ */
 export const curlSystemSupport = {
-  calls,
+  calls: curlToolCalls.calls,
   invoke: toolInvoker.invoke,
   text: toolInvoker.text,
+
+  /**
+   * Handles the with fetch operation.
+   *
+   * @param responses The responses input.
+   * @param run The run input.
+   * @param options The options input.
+   */
   withFetch: async (
     responses: readonly Ro<Response>[],
     run: (

@@ -1,10 +1,19 @@
 
 import { NO_VALUE } from '@/core/no-value.js';
 
-/** Filters archive members by an optional requested name list. */
+/**
+ * Filters archive members by an optional requested name list.
+ */
 export class NameFilterSelector {
   private readonly absent: undefined = NO_VALUE;
 
+  /**
+   * Selects the configured value.
+   *
+   * @param all The all input.
+   * @param members The members input.
+   * @returns The resulting value.
+   */
   public select<T extends { readonly name: string }>(
     all: readonly T[],
     members: readonly string[] | undefined,

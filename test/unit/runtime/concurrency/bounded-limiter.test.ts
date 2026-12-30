@@ -20,6 +20,10 @@ const FRACTIONAL_CONCURRENCY_LIMIT = FRACTIONAL_LIMIT_NUMERATOR / FRACTIONAL_LIM
 it('runs tasks FIFO at the configured concurrency', async (): Promise<void> => {
   const limiter = new BoundedLimiter(SERIAL_CONCURRENCY_LIMIT);
   const events: string[] = [];
+
+  /**
+   * Handles the release operation.
+   */
   let release: () => void = (): void => NO_VALUE;
   const firstGate: Promise<void> = new Promise((resolve: () => void): void => {
     release = resolve;
@@ -49,11 +53,21 @@ it('runs tasks FIFO at the configured concurrency', async (): Promise<void> => {
 
 it('releases the slot after a task rejects', async (): Promise<void> => {
   const limiter = new BoundedLimiter(SERIAL_CONCURRENCY_LIMIT);
+
+  /**
+   * Handles the failing operation.
+   */
   const failing = async (): Promise<never> => {
     await Promise.resolve();
     throw new FsError('fail', 'io');
   };
   await expect(limiter.run(failing)).rejects.toMatchObject({ code: 'io' });
+
+  /**
+   * Handles the next task operation.
+   *
+   * @returns The resulting value.
+   */
   const nextTask = async (): Promise<number> => await Promise.resolve(SECOND_TASK_VALUE);
   await expect(limiter.run(nextTask)).resolves.toBe(SECOND_TASK_VALUE);
 });

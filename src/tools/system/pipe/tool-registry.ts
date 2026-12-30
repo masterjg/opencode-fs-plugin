@@ -63,12 +63,19 @@ const DEFAULT_PIPE_TOOL_FACTORIES: readonly (() => AnyTool)[] = [
   (): AnyTool => new ZipTool(),
 ];
 
-/** Name-indexed catalog of pipeable tool specifications. */
+/**
+ * Name-indexed catalog of pipeable tool specifications.
+ */
 export class ToolRegistry {
   private readonly copies: SchemaRefreshingToolCopier = new SchemaRefreshingToolCopier();
 
   private readonly tools: ReadonlyMap<string, AnyTool>;
 
+  /**
+   * Creates the tool registry instance.
+   *
+   * @param tools The tools input.
+   */
   public constructor(
     tools: readonly Ro<AnyTool>[] = DEFAULT_PIPE_TOOL_FACTORIES.map(
       (create: () => AnyTool): AnyTool => create(),
@@ -84,10 +91,21 @@ export class ToolRegistry {
     );
   }
 
+  /**
+   * Handles the all operation.
+   *
+   * @returns The resulting value.
+   */
   public all(): readonly AnyTool[] {
     return [...this.tools.values()];
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   public resolve(name: string): AnyTool | undefined {
     return this.tools.get(name);
   }

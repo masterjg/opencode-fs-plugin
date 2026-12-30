@@ -14,7 +14,9 @@ import type { GapDetector as ProxyGapDetector } from '@/tools/system/command/pro
 import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/command/proxy/unsupported-error.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Builds a procage cage, falling back with a typed error when proxying is unsupported. */
+/**
+ * Builds a procage cage, falling back with a typed error when proxying is unsupported.
+ */
 export class CreateCage implements CageFactory {
   private readonly collaborators: {
     readonly gapReason: Ro<ProxyGapDetector>;
@@ -25,6 +27,14 @@ export class CreateCage implements CageFactory {
 
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
+  /**
+   * Creates the create cage instance.
+   *
+   * @param loader The loader input.
+   * @param policyBuilder The policy builder input.
+   * @param options The options input.
+   * @param gapReason The gap reason input.
+   */
   public constructor(
     loader: Ro<ProcageApiSource>,
     policyBuilder: BuildPolicy,
@@ -40,6 +50,12 @@ export class CreateCage implements CageFactory {
     this.collaborators = collaborators;
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param plan The plan input.
+   * @returns The resulting value.
+   */
   public async create(plan: Ro<CagedPlan>): Promise<CagedCage> {
     const api = await this.collaborators.loader.load();
     const presetJson: unknown = api.policy.preset('agent_workspace', { workspace: plan.ctx.sandbox.root }).toJSON();
@@ -59,6 +75,13 @@ export class CreateCage implements CageFactory {
     }
   }
 
+  /**
+   * Handles the fail policy build operation.
+   *
+   * @param error The error input.
+   * @param api The api input.
+   * @param input The input argument.
+   */
   private failPolicyBuild(error: unknown, api: unknown, input: Ro<CagedPlan['input']>): never {
     const reason: string | undefined = typeof input.network === 'undefined'
       ? NO_VALUE

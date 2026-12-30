@@ -10,8 +10,17 @@ import { Operator as TouchOperator } from '@/tools/filesystem/create/touch/opera
 import { TimeParser as TouchTimeParser } from '@/tools/filesystem/create/touch/time-parser.js';
 import type { Times as TouchTimes } from '@/tools/filesystem/create/touch/times.js';
 
-/** Handler implementing the `touch` tool. */
+/**
+ * Handler implementing the `touch` tool.
+ */
 export class Handler extends PathChangeToolHandler<TouchInput> implements ToolHandler<TouchInput> {
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<TouchInput>): Promise<ToolResult> {
     const metadata = new RuntimeFileMetadataReader({
       errors: new ErrnoErrorNormalizer(),

@@ -13,10 +13,12 @@ import type { Input as UnzipInput } from '@/tools/archive/unzip/input.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 import { ArchiveExtractor as ZipArchiveExtractor } from '@/core/archive/zip/reading/archive-extractor.js';
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
-import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
+import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entries/entry-planner.js';
 import { MemberLister as ZipMemberLister } from '@/core/archive/zip/reading/member-lister.js';
 
-/** Handler implementing the `unzip` tool. */
+/**
+ * Handler implementing the `unzip` tool.
+ */
 export class Handler implements ToolHandler<UnzipInput> {
   private readonly extractor: ZipArchiveExtractor = new ZipArchiveExtractor();
 
@@ -34,6 +36,13 @@ export class Handler implements ToolHandler<UnzipInput> {
 
   private readonly roots: ArchiveExtractionRootResolver = new ArchiveExtractionRootResolver();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<UnzipInput>): Promise<ToolResult> {
     const archive: ResolvedTarget = await ctx.sandbox.resolveFollow(input.archive);
     await this.grants.grant(ctx, archive);

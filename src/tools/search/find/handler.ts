@@ -28,7 +28,9 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WalkFindTree } from '@/tools/search/find/traversal/walk-find-tree.js';
 
-/** Executes find scans, printing, and destructive actions. */
+/**
+ * Executes find scans, printing, and destructive actions.
+ */
 export class Handler implements ToolHandler<FindInput> {
   private readonly absent: undefined = NO_VALUE;
 
@@ -40,7 +42,13 @@ export class Handler implements ToolHandler<FindInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Runs one find invocation from validation through output or action. */
+  /**
+   * Runs one find invocation from validation through output or action.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<FindInput>): Promise<ToolResult> {
     const action: FindAction = input.action ?? 'print';
     this.assertCombination(input, action);
@@ -69,7 +77,12 @@ export class Handler implements ToolHandler<FindInput> {
     return this.print(rendered, input);
   }
 
-  /** Rejects invalid action and modifier combinations. */
+  /**
+   * Rejects invalid action and modifier combinations.
+   *
+   * @param input The input argument.
+   * @param action The action input.
+   */
   private assertCombination(input: Ro<FindInput>, action: FindAction): void {
     if (action !== 'print' && this.hasPrintModifier(input)) {
       throw new FsError('find action delete/trash cannot be combined with printf or print0.', 'invalid');
@@ -79,12 +92,23 @@ export class Handler implements ToolHandler<FindInput> {
     }
   }
 
-  /** Reports whether printf or print0 output modifiers are present. */
+  /**
+   * Reports whether printf or print0 output modifiers are present.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private hasPrintModifier(input: Ro<FindInput>): boolean {
     return input.printf !== this.absent || (input.print0 ?? false);
   }
 
-  /** Formats non-printf output with the requested separator and metadata. */
+  /**
+   * Formats non-printf output with the requested separator and metadata.
+   *
+   * @param rendered The rendered input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private print(rendered: readonly string[], input: Ro<FindInput>): ToolResult {
     if (typeof input.printf !== 'undefined') {
       return this.results.text(rendered.join(''), { found: rendered.length });
@@ -96,7 +120,13 @@ export class Handler implements ToolHandler<FindInput> {
     return this.results.text(content, { found: rendered.length });
   }
 
-  /** Compiles patterns and resolves file and owner references for one call. */
+  /**
+   * Compiles patterns and resolves file and owner references for one call.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async resolveOptions(ctx: Ro<RunContext>, input: Ro<FindInput>): Promise<FindOptions> {
     const patterns: Ro<FindPatterns> = this.patterns.build(input);
     const metadata: RuntimeFileMetadataReader = new RuntimeFileMetadataReader({
@@ -122,7 +152,14 @@ export class Handler implements ToolHandler<FindInput> {
     };
   }
 
-  /** Scans every starting path sequentially and collects matching entries. */
+  /**
+   * Scans every starting path sequentially and collects matching entries.
+   *
+   * @param ctx The ctx input.
+   * @param options The options input.
+   * @param paths The paths input.
+   * @returns The resulting value.
+   */
   private async scanRoots(
     ctx: Ro<RunContext>,
     options: Ro<FindOptions>,

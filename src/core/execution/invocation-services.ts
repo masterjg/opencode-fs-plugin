@@ -5,7 +5,9 @@ import type { ErrorMapper } from '@/core/execution/error-mapper.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { SchemaParser } from '@/core/contracts/schema-parser.js';
 
-/** Shared collaborators for schema-decorated tool invocation and registration. */
+/**
+ * Shared collaborators for schema-decorated tool invocation and registration.
+ */
 export interface InvocationServices {
   readonly decorator: Ro<BackgroundSchemaDecorator>;
   readonly detector: BackgroundFlagDetector;

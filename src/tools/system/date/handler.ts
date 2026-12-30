@@ -10,7 +10,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_FORMAT = 'iso';
 
-/** Executes the `date` tool using the runtime clock and formatter. */
+/**
+ * Executes the `date` tool using the runtime clock and formatter.
+ */
 export class Handler implements ToolHandler<DateInput> {
   private readonly formatter: DateTextFormatter;
 
@@ -18,6 +20,12 @@ export class Handler implements ToolHandler<DateInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Creates the handler instance.
+   *
+   * @param parser The parser input.
+   * @param formatter The formatter input.
+   */
   public constructor(
     parser: DateInputParser = new DateInputParser(),
     formatter: DateTextFormatter = new DateTextFormatter(),
@@ -26,6 +34,13 @@ export class Handler implements ToolHandler<DateInput> {
     this.formatter = formatter;
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<DateInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const date: Date = this.parser.parse(input.value, ctx.runtime.now());

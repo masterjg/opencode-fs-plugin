@@ -1,4 +1,6 @@
-/** Parses, formats, and safely transforms filesystem permission modes. */
+/**
+ * Parses, formats, and safely transforms filesystem permission modes.
+ */
 export interface FileModeCodec {
   readonly format: (mode: number) => string;
   readonly formatOctal: (mode: number) => string;

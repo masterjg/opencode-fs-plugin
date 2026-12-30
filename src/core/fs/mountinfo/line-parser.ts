@@ -14,12 +14,20 @@ const SOURCE_FIELD_OFFSET = 2;
 
 const TARGET_FIELD = 4;
 
-/** Parser for mountinfo rows with octal-escaped target and source paths. */
+/**
+ * Parser for mountinfo rows with octal-escaped target and source paths.
+ */
 export class LineParser {
   private readonly octalEscape: RegExp = ESCAPED_OCTAL_PATTERN;
 
   private readonly octalRadix: number = NumberRadices.octal;
 
+  /**
+   * Parses the configured value.
+   *
+   * @param line The line input.
+   * @returns The resulting value.
+   */
   public parse(line: string): MountInfo {
     const fields: string[] = line.split(' ');
     const separator: number = fields.indexOf('-');
@@ -31,6 +39,12 @@ export class LineParser {
     };
   }
 
+  /**
+   * Handles the decode operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private decode(value: string): string {
     return value.replaceAll(
       this.octalEscape,

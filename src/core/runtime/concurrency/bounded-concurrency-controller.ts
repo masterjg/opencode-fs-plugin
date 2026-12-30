@@ -6,15 +6,30 @@ import type { ParallelMapRequest } from '@/core/runtime/concurrency/parallel-map
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Bounded controller for parallel maps, limiters, and sequential iteration. */
+/**
+ * Bounded controller for parallel maps, limiters, and sequential iteration.
+ */
 export class BoundedConcurrencyController implements ConcurrencyController {
   public readonly limit: number;
 
+  /**
+   * Creates the bounded concurrency controller instance.
+   *
+   * @param limit The limit input.
+   */
   public constructor(limit: number) {
     BoundedLimiter.assertLimit(limit);
     this.limit = limit;
   }
 
+  /**
+   * Checks the done condition.
+   *
+   * @param result The parameter object.
+   * @param result.done The result done input.
+   * @param result.value The result value input.
+   * @returns The resulting value.
+   */
   private static isDone(result: {
     readonly done?: boolean;
     readonly value: unknown;
@@ -22,10 +37,21 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     return Boolean(result.done);
   }
 
+  /**
+   * Creates the limiter.
+   *
+   * @returns The resulting value.
+   */
   public createLimiter(): Limiter {
     return new BoundedLimiter(this.limit);
   }
 
+  /**
+   * Handles the each sequential operation.
+   *
+   * @param items The items input.
+   * @param visitor The visitor input.
+   */
   public async eachSequential<T>(
     items: readonly T[],
     visitor: (item: T, index: number) => Promise<void>,
@@ -37,6 +63,12 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     );
   }
 
+  /**
+   * Maps the configured value.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async map<T, R>(request: ParallelMapRequest<T, R>): Promise<R[]> {
     const {
       items,
@@ -46,6 +78,10 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     const iterator: Iterator<T> = items[Symbol.iterator]();
     const results: R[] = new Array<R>(items.length);
     let nextIndex: number = SequenceIndexes.first;
+
+    /**
+     * Handles the worker operation.
+     */
     const worker = async (): Promise<void> => {
       if (signal?.aborted ?? false) {
         throw new FsError('Operation interrupted.', 'interrupted');
@@ -68,6 +104,13 @@ export class BoundedConcurrencyController implements ConcurrencyController {
     return results;
   }
 
+  /**
+   * Handles the sequential step operation.
+   *
+   * @param iterator The iterator input.
+   * @param visitor The visitor input.
+   * @param position The position input.
+   */
   private async sequentialStep<T>(
     iterator: Ro<Iterator<T>>,
     visitor: (item: T, index: number) => Promise<void>,

@@ -7,10 +7,19 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Handler implementing the `chown` tool. */
+/**
+ * Handler implementing the `chown` tool.
+ */
 export class Handler implements ToolHandler<ChownInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<ChownInput>): Promise<ToolResult> {
     const service: ChownApplier = new ChownApplier(ctx.runtime);
     const outcome: ChownOutcome = await service.apply(ctx, input);

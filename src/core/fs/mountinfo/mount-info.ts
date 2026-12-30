@@ -1,4 +1,6 @@
-/** Parsed mount entry from /proc/self/mountinfo. */
+/**
+ * Parsed mount entry from /proc/self/mountinfo.
+ */
 export interface MountInfo {
   readonly fsType: string;
   readonly options: string;

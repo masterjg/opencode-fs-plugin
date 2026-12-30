@@ -7,18 +7,33 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { SandboxArchiveRequestResolver } from '@/core/archive/extraction/sandbox-archive-request-resolver.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 
-/** Collects requested zip inputs by basename and recursive directory walk. */
+/**
+ * Collects requested zip inputs by basename and recursive directory walk.
+ */
 export class SourceCollector {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly requests: SandboxArchiveRequestResolver = new SandboxArchiveRequestResolver();
 
+  /**
+   * Collects the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param requestedPaths The requested paths input.
+   * @returns The resulting value.
+   */
   public async collect(
     ctx: Ro<RunContext>,
     requestedPaths: Ro<readonly string[]>,
   ): Promise<SourceMember[]> {
     const collected: SourceMember[] = [];
     const walker: ConcurrentArchiveMemberWalker = new ConcurrentArchiveMemberWalker(ctx.runtime);
+
+    /**
+     * Handles the visit operation.
+     *
+     * @param requested The requested input.
+     */
     const visit = async (requested: string): Promise<void> => {
       collected.push(...await this.collectRequest(
         ctx,
@@ -30,6 +45,14 @@ export class SourceCollector {
     return collected;
   }
 
+  /**
+   * Collects the request.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param walker The walker input.
+   * @returns The resulting value.
+   */
   private async collectRequest(
     ctx: Ro<RunContext>,
     requested: string,

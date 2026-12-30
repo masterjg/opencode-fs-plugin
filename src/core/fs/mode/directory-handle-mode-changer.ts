@@ -8,15 +8,29 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
 const OPEN_FLAGS: number = constants.O_RDONLY + constants.O_DIRECTORY + constants.O_NOFOLLOW;
 
-/** Changes directory modes through a no-follow directory handle with fallback. */
+/**
+ * Changes directory modes through a no-follow directory handle with fallback.
+ */
 export class DirectoryHandleModeChanger extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer>;
 
+  /**
+   * Creates the directory handle mode changer instance.
+   *
+   * @param runtime The runtime input.
+   * @param errors The errors input.
+   */
   public constructor(runtime: Ro<Runtime>, errors: Ro<ErrorNormalizer>) {
     super(runtime);
     this.errors = errors;
   }
 
+  /**
+   * Handles the change operation.
+   *
+   * @param full The full input.
+   * @param mode The mode input.
+   */
   public async change(full: string, mode: number): Promise<void> {
     let handle: FileHandle | undefined;
     try {
@@ -32,6 +46,12 @@ export class DirectoryHandleModeChanger extends RuntimeService {
     }
   }
 
+  /**
+   * Handles the change unreadable operation.
+   *
+   * @param full The full input.
+   * @param mode The mode input.
+   */
   private async changeUnreadable(full: string, mode: number): Promise<void> {
     try {
       const stats = await this.runtime.fs.lstat(full);

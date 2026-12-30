@@ -23,7 +23,9 @@ const NUL = '\0';
 
 const NEWLINE = '\n';
 
-/** Executes sort requests by reading, ordering, and checking records. */
+/**
+ * Executes sort requests by reading, ordering, and checking records.
+ */
 export class Handler implements ToolHandler<SortInput> {
   private readonly opener: TextInputOpener;
 
@@ -44,16 +46,36 @@ export class Handler implements ToolHandler<SortInput> {
     });
   }
 
+  /**
+   * Checks the requested.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static checkRequested(input: Ro<SortInput>): boolean {
     return (input.check ?? false) || (input.checkQuiet ?? false);
   }
 
+  /**
+   * Renders the rows.
+   *
+   * @param rows The rows input.
+   * @param separator The separator input.
+   * @returns The resulting value.
+   */
   private static renderRows(rows: readonly string[], separator: string): string {
     const rendered: string[] = rows.map((record: string): string => `${record}${separator}`);
     return rendered.join('');
   }
 
-  /** Executes one sort request and returns sorted or checked output. */
+  /**
+   * Executes one sort request and returns sorted or checked output.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<SortInput>,

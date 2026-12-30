@@ -57,13 +57,20 @@ const FILESYSTEM_TYPES: ReadonlyMap<number, string> = new Map<number, string>([
   [FS_EXFAT, 'exfat'],
 ]);
 
-/** Resolves Linux filesystem magic numbers to mount type names or hex. */
+/**
+ * Resolves Linux filesystem magic numbers to mount type names or hex.
+ */
 export class FilesystemTypeNameResolver {
   private readonly hexadecimalRadix: number = NumberRadices.hexadecimal;
 
   private readonly names: ReadonlyMap<number, string> = FILESYSTEM_TYPES;
 
-  /** Returns the type name for a statfs magic value, falling back to hex. */
+  /**
+   * Returns the type name for a statfs magic value, falling back to hex.
+   *
+   * @param type The type input.
+   * @returns The resulting value.
+   */
   public resolve(type: number | bigint): string {
     const value: number = typeof type === 'bigint' ? Number(type) : type;
     return this.names.get(value) ?? `0x${value.toString(this.hexadecimalRadix)}`;

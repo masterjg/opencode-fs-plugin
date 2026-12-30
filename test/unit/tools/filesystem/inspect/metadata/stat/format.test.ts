@@ -41,7 +41,12 @@ const UNKNOWN_MAGIC = 0x1234;
 
 const DEVICE_NUMBER = 18;
 
-/** Builds a stat token builder backed by a test runtime. */
+/**
+ * Builds a stat token builder backed by a test runtime.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const makeBuilder = function makeBuilder(runtime: Ro<Runtime>): StatTokenBuilder {
   const numbers = new NumericStatConverter();
   const codec = new PosixFileModeCodec(runtime);
@@ -144,6 +149,11 @@ it('resolves known and unknown filesystem magic values', (): void => {
 it('formats filesystem type names and -f tokens', async (): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
     const overridden = runtimeOverrideSupport.overrideRuntime(runtime, {
+      /**
+       * Handles the statfs operation.
+       *
+       * @returns The resulting value.
+       */
       statfs: async (): Promise<unknown> => await Promise.resolve({
         bavail: AVAILABLE_BLOCKS,
         bfree: FREE_BLOCKS,

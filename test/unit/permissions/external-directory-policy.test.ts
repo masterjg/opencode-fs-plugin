@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { externalDirectoryPolicySupport } from '@support/permissions/external-directory-policy-support.js';
+import {
+  directoryPolicySupport as externalDirectoryPolicySupport,
+} from '@support/permissions/external/directory-policy-support.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 
 const ROOT_SCAN_CONCURRENCY = 2;

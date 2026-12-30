@@ -10,10 +10,17 @@ interface ArchiveFileWriterDependencies {
   readonly runner: Ro<FsErrorNormalizingRunner>;
 }
 
-/** Writes extracted files after creating parent directories and applying safe modes. */
+/**
+ * Writes extracted files after creating parent directories and applying safe modes.
+ */
 export class ApplyingArchiveFileWriter {
   private readonly dependencies: Ro<ArchiveFileWriterDependencies>;
 
+  /**
+   * Creates the applying archive file writer instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(
     dependencies: Ro<ArchiveFileWriterDependencies> = {
       output: new SafeArchiveOutputWriter(),
@@ -23,6 +30,14 @@ export class ApplyingArchiveFileWriter {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Writes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param data The data input.
+   * @param mode The mode input.
+   */
   public async write(
     ctx: Ro<RunContext>,
     full: string,

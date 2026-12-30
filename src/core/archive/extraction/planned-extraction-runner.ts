@@ -13,7 +13,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SymlinkCollisionChecker } from '@/core/archive/checks/symlink-collision-checker.js';
 
-/** Runs planned archive extraction with bulk permission checks and mode fixups. */
+/**
+ * Runs planned archive extraction with bulk permission checks and mode fixups.
+ */
 export class PlannedExtractionRunner {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
@@ -23,6 +25,13 @@ export class PlannedExtractionRunner {
 
   private readonly plans: ArchivePlanPermissionChecker = new ArchivePlanPermissionChecker();
 
+  /**
+   * Handles the plan all operation.
+   *
+   * @param ctx The ctx input.
+   * @param run The run input.
+   * @returns The resulting value.
+   */
   private static async planAll<TSource, TPlan extends ArchivePlan>(
     ctx: Ro<RunContext>,
     run: ExtractionRun<TSource, TPlan>,
@@ -34,6 +43,13 @@ export class PlannedExtractionRunner {
     });
   }
 
+  /**
+   * Runs the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param run The run input.
+   * @returns The resulting value.
+   */
   public async run<TSource, TPlan extends ArchivePlan>(
     ctx: Ro<RunContext>,
     run: ExtractionRun<TSource, TPlan>,
@@ -59,6 +75,13 @@ export class PlannedExtractionRunner {
     return names;
   }
 
+  /**
+   * Applies the modes.
+   *
+   * @param ctx The ctx input.
+   * @param planned The planned input.
+   * @param modeOf The mode of input.
+   */
   private async applyModes<TPlan extends ArchivePlan>(
     ctx: Ro<RunContext>,
     planned: readonly TPlan[],
@@ -79,6 +102,13 @@ export class PlannedExtractionRunner {
     });
   }
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param run The run input.
+   * @param planned The planned input.
+   */
   private async prepare<TSource, TPlan extends ArchivePlan>(
     ctx: Ro<RunContext>,
     run: ExtractionRun<TSource, TPlan>,
@@ -95,6 +125,14 @@ export class PlannedExtractionRunner {
     }
   }
 
+  /**
+   * Writes the all.
+   *
+   * @param ctx The ctx input.
+   * @param run The run input.
+   * @param planned The planned input.
+   * @returns The resulting value.
+   */
   private async writeAll<TSource, TPlan extends ArchivePlan>(
     ctx: Ro<RunContext>,
     run: ExtractionRun<TSource, TPlan>,

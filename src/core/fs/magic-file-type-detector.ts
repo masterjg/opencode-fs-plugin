@@ -39,6 +39,12 @@ fd377a585a00|XZ compressed data|application/x-xz
 4d5a|PE executable|application/vnd.microsoft.portable-executable
 `;
 
+/**
+ * Parses the magic line.
+ *
+ * @param row The row input.
+ * @returns The resulting value.
+ */
 const parseMagicLine = function parseMagicLine(row: string): MagicSignature {
   const [
     signature = '',
@@ -65,7 +71,9 @@ const UTF8_TYPE: FileType = { description: 'UTF-8 Unicode text', mime: 'text/pla
 
 const TAR_TYPE: FileType = { description: 'POSIX tar archive', mime: 'application/x-tar' };
 
-/** Magic-byte file type detector for common archives, executables, and text. */
+/**
+ * Magic-byte file type detector for common archives, executables, and text.
+ */
 export class MagicFileTypeDetector {
   private readonly asciiLimit: number = ASCII_LIMIT;
 
@@ -75,6 +83,12 @@ export class MagicFileTypeDetector {
 
   private readonly tarOffset: number = TAR_MAGIC_OFFSET;
 
+  /**
+   * Handles the detect operation.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   public detect(data: Buf): FileType {
     if (data.length === CollectionSizes.empty) {
       return EMPTY_TYPE;
@@ -90,6 +104,12 @@ export class MagicFileTypeDetector {
     return this.matchText(data);
   }
 
+  /**
+   * Matches the magic.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   private matchMagic(data: Buf): FileType | undefined {
     for (const entry of this.magic) {
       if (data.length >= entry.signature.length
@@ -100,6 +120,12 @@ export class MagicFileTypeDetector {
     return NO_VALUE;
   }
 
+  /**
+   * Matches the tar.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   private matchTar(data: Buf): FileType | undefined {
     if (data.length >= this.tarEnd
       && data.subarray(this.tarOffset, this.tarEnd).toString('latin1') === 'ustar') {
@@ -108,6 +134,12 @@ export class MagicFileTypeDetector {
     return NO_VALUE;
   }
 
+  /**
+   * Matches the text.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   private matchText(data: Buf): FileType {
     if (data.includes(NUL_BYTE) || data.toString('utf8').includes('\uFFFD')) {
       return DATA_TYPE;

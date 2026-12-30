@@ -14,7 +14,9 @@ import {
 
 const DEFAULT_MEMBER = 'stdin';
 
-/** Reads inline or stdin bytes, validates the member name, and grants output access. */
+/**
+ * Reads inline or stdin bytes, validates the member name, and grants output access.
+ */
 export class ArchiveMemberReader {
   private readonly defaultMember: string = DEFAULT_MEMBER;
 
@@ -24,6 +26,13 @@ export class ArchiveMemberReader {
 
   private readonly permissions: ArchivePathPermissionGranter = new ArchivePathPermissionGranter();
 
+  /**
+   * Reads the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async read(
     ctx: Ro<RunContext>,
     request: Ro<InlineMemberRequest>,

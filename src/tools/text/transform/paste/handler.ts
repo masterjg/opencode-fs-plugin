@@ -17,7 +17,9 @@ import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const DEFAULT_DELIMITER = '\t';
 
-/** Executes paste requests by reading tables and joining their rows. */
+/**
+ * Executes paste requests by reading tables and joining their rows.
+ */
 export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<PasteInput> {
   private readonly delimiter: string = DEFAULT_DELIMITER;
 
@@ -27,7 +29,14 @@ export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<
 
   private readonly textUtilities: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
 
-  /** Executes one paste request and returns joined rows. */
+  /**
+   * Executes one paste request and returns joined rows.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<PasteInput>,
@@ -52,6 +61,14 @@ export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<
     return builder.build(rows, { rows: rows.length });
   }
 
+  /**
+   * Reads the tables.
+   *
+   * @param ctx The ctx input.
+   * @param targets The targets input.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   private async readTables(
     ctx: Ro<RunContext>,
     targets: readonly InputTarget[],
@@ -63,6 +80,13 @@ export class Handler extends TextToolHandler<PasteInput> implements ToolHandler<
     }
     return await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: InputTarget): Promise<string[]> => {
         const data: Buf = await this.readTargetBuffer(target);
         return this.textUtilities.splitLines(data.toString('utf8'));

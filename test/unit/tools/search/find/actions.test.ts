@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
 import type { Input as FindInput } from '@/tools/search/find/input.js';
-import { findSupport } from '@support/tools/search/find-support.js';
+import { support as findSupport } from '@support/tools/search/find/support.js';
 
 const DELETED_MATCH_COUNT = 4;
 

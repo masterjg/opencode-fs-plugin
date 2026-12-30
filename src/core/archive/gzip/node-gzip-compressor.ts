@@ -11,10 +11,19 @@ type Zipper = (buffer: Ro<InputType>, options?: Ro<ZlibOptions>) => Promise<Buff
 
 const gzipAsync: Zipper = promisify(gzip);
 
-/** Node zlib-backed gzip buffer compressor. */
+/**
+ * Node zlib-backed gzip buffer compressor.
+ */
 export class NodeGzipCompressor {
   private readonly gzip: Zipper = gzipAsync;
 
+  /**
+   * Handles the compress operation.
+   *
+   * @param data The data input.
+   * @param level The level input.
+   * @returns The resulting value.
+   */
   public async compress(data: Buf, level: number): Promise<Buffer> {
     return await this.gzip(data, { level });
   }

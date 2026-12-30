@@ -6,12 +6,24 @@ import type { Span as CpioMemberSpan } from '@/tools/archive/cpio/member/span.js
 import { FourByteCpioPadding } from '@/tools/archive/cpio/records/four-byte-cpio-padding.js';
 import { FsError } from '@/core/errors/fs-error.js';
 
-/** Reads cpio header names and computes GNU or legacy member spans. */
+/**
+ * Reads cpio header names and computes GNU or legacy member spans.
+ */
 export class PartReader {
   private readonly fields: CpioFieldRecordParser = new CpioFieldRecordParser();
 
   private readonly padding: FourByteCpioPadding = new FourByteCpioPadding();
 
+  /**
+   * Reads the configured value.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param nameSize The name size input.
+   * @param size The size input.
+   * @param legacyNamePadding The legacy name padding input.
+   * @returns The resulting value.
+   */
   public read(
     data: Buf,
     offset: number,
@@ -37,6 +49,14 @@ export class PartReader {
     };
   }
 
+  /**
+   * Handles the header name operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param nameSize The name size input.
+   * @returns The resulting value.
+   */
   private headerName(data: Buf, offset: number, nameSize: number): string {
     if (!this.fields.nameFits(
       data,
@@ -49,6 +69,16 @@ export class PartReader {
     return data.subarray(start, start + nameSize - CpioHeaderLayout.nameTerminatorLength).toString('utf8');
   }
 
+  /**
+   * Handles the member span operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param nameSize The name size input.
+   * @param size The size input.
+   * @param legacyNamePadding The legacy name padding input.
+   * @returns The resulting value.
+   */
   private memberSpan(
     data: Buf,
     offset: number,

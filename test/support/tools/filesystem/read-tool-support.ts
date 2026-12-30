@@ -12,6 +12,11 @@ interface ReadToolFixture extends SandboxFixture<Runtime> {
   readonly errors: ErrorNormalizer;
 }
 
+/**
+ * Handles the with read tool fixture operation.
+ *
+ * @param run The run input.
+ */
 const withReadToolFixture = async function withReadToolFixture(
   run: (fixture: Ro<ReadToolFixture>) => void | Promise<void>,
 ): Promise<void> {
@@ -31,5 +36,7 @@ const withReadToolFixture = async function withReadToolFixture(
   });
 };
 
-/** Shared fixtures for fs read tool unit tests. */
+/**
+ * Shared fixtures for fs read tool unit tests.
+ */
 export const readToolSupport = { withReadToolFixture };

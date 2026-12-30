@@ -1,4 +1,6 @@
-/** Inputs needed to translate one symbolic mode clause into permission bits. */
+/**
+ * Inputs needed to translate one symbolic mode clause into permission bits.
+ */
 export interface ClauseBits {
   readonly current: number;
   readonly isDirectory: boolean;

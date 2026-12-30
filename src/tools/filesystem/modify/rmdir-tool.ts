@@ -3,7 +3,9 @@ import { Handler as RmdirHandler } from '@/tools/filesystem/modify/rmdir/handler
 import type { Input as RmdirInput } from '@/tools/filesystem/modify/rmdir/input.js';
 import { Schema as RmdirSchema } from '@/tools/filesystem/modify/rmdir/schema.js';
 
-/** Tool specification for the `rmdir` tool. */
+/**
+ * Tool specification for the `rmdir` tool.
+ */
 export class RmdirTool extends CatalogTool<RmdirInput> {
   public constructor() {
     super(new RmdirSchema(), new RmdirHandler());

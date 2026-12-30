@@ -73,7 +73,14 @@ it('reports zero-capacity percentages with zero totals', async (): Promise<void>
     expect(fixture.text(space)).toContain('/dev/mock 0 0 0 0% /');
     const inodes = await fixture.invoke({ inodes: true });
     expect(fixture.text(inodes)).toContain('/dev/mock 0 0 0 0% /');
-  }, { statfs: async (): Promise<unknown> => await Promise.resolve(dfSupport.zeroStats) });
+  }, {
+    /**
+     * Implements the configured callback.
+     *
+     * @returns The resulting value.
+     */
+    statfs: async (): Promise<unknown> => await Promise.resolve(dfSupport.zeroStats),
+  });
 });
 
 it('falls back to requested paths and magic names without mountinfo', async (): Promise<void> => {

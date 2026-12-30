@@ -1,2 +1,4 @@
-/** Classification of one archive member. */
+/**
+ * Classification of one archive member.
+ */
 export type EntryKind = 'file' | 'directory' | 'symlink';

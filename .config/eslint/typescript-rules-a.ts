@@ -4,10 +4,14 @@ const TS_CHECK_OPTION = 'ts-check';
 
 const TS_EXPECT_ERROR_OPTION = 'ts-expect-error';
 
-/** Maximum parameters accepted by one function. */
+/**
+ * Maximum parameters accepted by one function.
+ */
 const MAX_PARAMS = 5;
 
-/** TypeScript ESLint rule entries. */
+/**
+ * TypeScript ESLint rule entries.
+ */
 export const TYPESCRIPT_RULES_A: readonly RuleRow[] = [
   [
     '@typescript-eslint/adjacent-overload-signatures',

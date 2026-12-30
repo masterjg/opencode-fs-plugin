@@ -15,7 +15,9 @@ import type { Stats } from 'node:fs';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Handles stat path resolution, permission assertions, and status formatting. */
+/**
+ * Handles stat path resolution, permission assertions, and status formatting.
+ */
 export class Handler implements ToolHandler<StatInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
@@ -23,7 +25,14 @@ export class Handler implements ToolHandler<StatInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Reads a symlink target when the stats describe one. */
+  /**
+   * Reads a symlink target when the stats describe one.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private static async readLink(
     ctx: Ro<RunContext>,
     full: string,
@@ -39,7 +48,14 @@ export class Handler implements ToolHandler<StatInput> {
     }
   }
 
-  /** Resolves one requested path with or without symlink following. */
+  /**
+   * Resolves one requested path with or without symlink following.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private static async resolveTarget(
     ctx: Ro<RunContext>,
     input: Ro<StatInput>,
@@ -51,9 +67,22 @@ export class Handler implements ToolHandler<StatInput> {
     return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   }
 
-  /** Executes one stat request over its required paths. */
+  /**
+   * Executes one stat request over its required paths.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<StatInput>): Promise<ToolResult> {
     const paths: readonly string[] = this.aliases.requiredPaths(input, 'stat');
+
+    /**
+     * Resolves the configured value.
+     *
+     * @param requested The requested input.
+     * @returns The resulting value.
+     */
     const resolve = async (requested: string): Promise<ResolvedTarget> => await Handler.resolveTarget(
       ctx,
       input,
@@ -69,6 +98,13 @@ export class Handler implements ToolHandler<StatInput> {
     ));
     const blocks: string[] = await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: ResolvedTarget): Promise<string> => await this.formatTarget(
         ctx,
         input,
@@ -80,7 +116,14 @@ export class Handler implements ToolHandler<StatInput> {
     return this.results.text(blocks.join(separator), { paths });
   }
 
-  /** Resolves metadata and formats one stat target. */
+  /**
+   * Resolves metadata and formats one stat target.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private async formatTarget(
     ctx: Ro<RunContext>,
     input: Ro<StatInput>,

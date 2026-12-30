@@ -19,7 +19,9 @@ const DEFAULT_MEMBER = 'stdin';
 
 const STDIN_MODE = 0o100644;
 
-/** Builds cpio members from filesystem paths or stdin bytes. */
+/**
+ * Builds cpio members from filesystem paths or stdin bytes.
+ */
 export class Factory {
   private readonly defaultMember: string = DEFAULT_MEMBER;
 
@@ -35,6 +37,15 @@ export class Factory {
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
+  /**
+   * Builds the path.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param name The name input.
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   public async buildPath(
     ctx: Ro<RunContext>,
     full: string,
@@ -55,6 +66,14 @@ export class Factory {
     };
   }
 
+  /**
+   * Builds the stdin.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async buildStdin(
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,
@@ -72,6 +91,14 @@ export class Factory {
     };
   }
 
+  /**
+   * Handles the entry data operation.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private async entryData(
     ctx: Ro<RunContext>,
     full: string,

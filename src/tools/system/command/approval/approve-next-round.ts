@@ -18,7 +18,9 @@ interface RoundRequest {
   readonly ctx: Ro<RunContext>;
 }
 
-/** Re-runs denied commands after requesting external-directory approvals. */
+/**
+ * Re-runs denied commands after requesting external-directory approvals.
+ */
 export class ApproveNextRound implements AttemptApprover {
   private readonly collaborators: {
     readonly approver: Ro<DeniedPathApprover>;
@@ -26,6 +28,13 @@ export class ApproveNextRound implements AttemptApprover {
     readonly unapproved: Ro<UnapprovedPathFinder>;
   };
 
+  /**
+   * Creates the approve next round instance.
+   *
+   * @param approver The approver input.
+   * @param executor The executor input.
+   * @param unapproved The unapproved input.
+   */
   public constructor(
     approver: Ro<DeniedPathApprover>,
     executor: Ro<AttemptExecutor>,
@@ -38,6 +47,16 @@ export class ApproveNextRound implements AttemptApprover {
     };
   }
 
+  /**
+   * Handles the approve operation.
+   *
+   * @param ctx The ctx input.
+   * @param base The base input.
+   * @param network The network input.
+   * @param attempt The attempt input.
+   * @param round The round input.
+   * @returns The resulting value.
+   */
   public readonly approve: AttemptApprover['approve'] = async (
     ctx,
     base,
@@ -67,6 +86,13 @@ export class ApproveNextRound implements AttemptApprover {
     );
   };
 
+  /**
+   * Handles the next round operation.
+   *
+   * @param request The request input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private async nextRound(
     request: Ro<RoundRequest>,
     state: Ro<{

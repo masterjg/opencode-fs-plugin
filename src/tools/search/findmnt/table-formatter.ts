@@ -6,13 +6,20 @@ const HEADER = 'TARGET SOURCE FSTYPE OPTIONS';
 
 const SEPARATOR = ' ';
 
-/** Formats mount entries as findmnt display rows. */
+/**
+ * Formats mount entries as findmnt display rows.
+ */
 export class TableFormatter {
   private readonly headerLine: string = HEADER;
 
   private readonly separator: string = SEPARATOR;
 
-  /** Formats one mount entry as a findmnt row. */
+  /**
+   * Formats one mount entry as a findmnt row.
+   *
+   * @param row The row input.
+   * @returns The resulting value.
+   */
   public format(row: Ro<MountInfo>): string {
     return [
       row.target,
@@ -22,7 +29,11 @@ export class TableFormatter {
     ].join(this.separator);
   }
 
-  /** Returns the findmnt header line. */
+  /**
+   * Returns the findmnt header line.
+   *
+   * @returns The resulting value.
+   */
   public header(): string {
     return this.headerLine;
   }

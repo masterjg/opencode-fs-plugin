@@ -11,14 +11,27 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_MAX_REDIRECTS = 10;
 
-/** Performs the redirect loop, status validation, and response delivery. */
+/**
+ * Performs the redirect loop, status validation, and response delivery.
+ */
 export class Requester {
   private readonly dependencies: Ro<CurlRequesterDependencies>;
 
+  /**
+   * Creates the requester instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<CurlRequesterDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Handles the job for operation.
+   *
+   * @param setup The setup input.
+   * @returns The resulting value.
+   */
   private static jobFor(setup: Ro<CurlPerformSetup>): CurlHttpJob {
     return {
       body: setup.prepared.body,
@@ -32,6 +45,13 @@ export class Requester {
     };
   }
 
+  /**
+   * Handles the perform operation.
+   *
+   * @param ctx The ctx input.
+   * @param setup The setup input.
+   * @returns The resulting value.
+   */
   public async perform(ctx: Ro<RunContext>, setup: Ro<CurlPerformSetup>): Promise<ToolResult> {
     if (ctx.signal.aborted) {
       throw new FsError('HTTP request aborted.', 'interrupted');
@@ -53,7 +73,9 @@ export class Requester {
   }
 }
 
-/** Collaborators used by the curl request performer. */
+/**
+ * Collaborators used by the curl request performer.
+ */
 interface CurlRequesterDependencies {
   readonly deliverer: Ro<CurlResponseDeliverer>;
   readonly follower: Ro<CurlRedirectFollower>;

@@ -9,7 +9,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import type { TSchema } from '@sinclair/typebox';
 
-/** Tool specification metadata and execution supplied by schema and handler instances. */
+/**
+ * Tool specification metadata and execution supplied by schema and handler instances.
+ */
 export class Tool<I> implements ToolSpec<I> {
   public readonly description: string;
 
@@ -25,6 +27,12 @@ export class Tool<I> implements ToolSpec<I> {
 
   private readonly handler: Ro<ToolHandler<I>>;
 
+  /**
+   * Creates the tool instance.
+   *
+   * @param schema The schema input.
+   * @param handler The handler input.
+   */
   public constructor(schema: Ro<CatalogSchema>, handler: Ro<ToolHandler<I>>) {
     this.description = schema.description;
     this.mutates = schema.mutates;
@@ -34,6 +42,14 @@ export class Tool<I> implements ToolSpec<I> {
     this.handler = handler;
   }
 
+  /**
+   * Runs the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async run(
     ctx: Ro<RunContext>,
     input: Ro<I>,

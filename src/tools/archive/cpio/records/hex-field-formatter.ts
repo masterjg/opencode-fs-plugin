@@ -6,7 +6,9 @@ const MAXIMUM_CPIO_FIELD_VALUE = 0xffffffff;
 
 const MINIMUM_CPIO_FIELD_VALUE = 0;
 
-/** Formats cpio fields as eight-digit uppercase-free hexadecimal text. */
+/**
+ * Formats cpio fields as eight-digit uppercase-free hexadecimal text.
+ */
 export class HexFieldFormatter {
   private readonly fieldRadix: number = NumberRadices.hexadecimal;
 
@@ -16,6 +18,12 @@ export class HexFieldFormatter {
 
   private readonly minimumFieldValue: number = MINIMUM_CPIO_FIELD_VALUE;
 
+  /**
+   * Formats the configured value.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public format(value: number): string {
     if (
       !Number.isInteger(value)

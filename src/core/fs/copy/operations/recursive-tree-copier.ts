@@ -19,14 +19,29 @@ interface TreeEntryRequest extends SkipRequest {
   readonly src: string;
 }
 
-/** Recursively copies filesystem entries according to copy options and guards. */
+/**
+ * Recursively copies filesystem entries according to copy options and guards.
+ */
 export class RecursiveTreeCopier implements TreeCopier {
   private readonly dependencies: Ro<RecursiveTreeCopierDependencies>;
 
+  /**
+   * Creates the recursive tree copier instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<RecursiveTreeCopierDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Copies the tree.
+   *
+   * @param source The source input.
+   * @param destination The destination input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async copyTree(
     source: string,
     destination: string,
@@ -48,6 +63,12 @@ export class RecursiveTreeCopier implements TreeCopier {
     });
   }
 
+  /**
+   * Copies the entry.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private async copyEntry(request: Ro<TreeEntryRequest>): Promise<number> {
     if (await this.dependencies.policy.shouldSkipExisting(request)) {
       return CollectionSizes.empty;
@@ -72,7 +93,9 @@ export class RecursiveTreeCopier implements TreeCopier {
   }
 }
 
-/** Collaborators required by the recursive tree copier. */
+/**
+ * Collaborators required by the recursive tree copier.
+ */
 interface RecursiveTreeCopierDependencies {
   readonly abortChecker: Ro<AbortSignalChecking>;
   readonly directoryCopier: Ro<BoundedDirectoryCopier>;

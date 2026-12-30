@@ -6,12 +6,23 @@ const PARENT_SEGMENT = '..';
 
 const EMPTY = '';
 
-/** Resolves stable archive names for requested source paths. */
+/**
+ * Resolves stable archive names for requested source paths.
+ */
 export class RelativeArchiveSourceNamer {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
   private readonly paths: LexicalSubpathChecker = new LexicalSubpathChecker();
 
+  /**
+   * Handles the name operation.
+   *
+   * @param requested The requested input.
+   * @param full The full input.
+   * @param base The base input.
+   * @param root The root input.
+   * @returns The resulting value.
+   */
   public name(
     requested: string,
     full: string,
@@ -37,6 +48,13 @@ export class RelativeArchiveSourceNamer {
     return path.basename(full);
   }
 
+  /**
+   * Handles the relative member operation.
+   *
+   * @param parent The parent input.
+   * @param child The child input.
+   * @returns The resulting value.
+   */
   private relativeMember(parent: string, child: string): string | undefined {
     if (!this.paths.contains(parent, child)) {
       return NO_VALUE;

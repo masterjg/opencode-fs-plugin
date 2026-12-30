@@ -6,7 +6,9 @@ import { randomBytes as nodeRandomBytes } from 'node:crypto';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
-/** Platform runtime backed by Node.js filesystem, OS, clock, and crypto APIs. */
+/**
+ * Platform runtime backed by Node.js filesystem, OS, clock, and crypto APIs.
+ */
 export class SystemRuntime implements Runtime {
   public readonly env = process.env;
 
@@ -36,35 +38,78 @@ export class SystemRuntime implements Runtime {
     this.processUmask = current;
   }
 
+  /**
+   * Handles the clear timeout operation.
+   *
+   * @param handle The handle input.
+   */
   public clearTimeout(handle: Ro<NodeJS.Timeout | undefined>): void {
     this.nodeClearTimeout(handle);
   }
 
-  /** Reads the native filesystem ID formatted like GNU stat -f. */
+  /**
+   * Reads the native filesystem ID formatted like GNU stat -f.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   public async filesystemId(full: string): Promise<string | undefined> {
     return await Promise.resolve(this.filesystemIdReader.read(full));
   }
 
+  /**
+   * Handles the homedir operation.
+   *
+   * @returns The resulting value.
+   */
   public homedir(): string {
     return this.systemHomedir();
   }
 
+  /**
+   * Handles the now operation.
+   *
+   * @returns The resulting value.
+   */
   public now(): number {
     return this.clockNow();
   }
 
+  /**
+   * Handles the random bytes operation.
+   *
+   * @param size The size input.
+   * @returns The resulting value.
+   */
   public randomBytes(size: number): Buffer {
     return this.nodeRandomBytes(size);
   }
 
+  /**
+   * Sets the timeout.
+   *
+   * @param callback The callback input.
+   * @param ms The ms input.
+   * @returns The resulting value.
+   */
   public setTimeout(callback: () => void, ms?: number): NodeJS.Timeout {
     return this.nodeSetTimeout(callback, ms);
   }
 
+  /**
+   * Handles the tmpdir operation.
+   *
+   * @returns The resulting value.
+   */
   public tmpdir(): string {
     return this.systemTmpdir();
   }
 
+  /**
+   * Handles the umask operation.
+   *
+   * @returns The resulting value.
+   */
   public umask(): number {
     return this.processUmask;
   }

@@ -2,8 +2,8 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
-import { copySeedSupport } from '@support/fs/copy-seed-support.js';
-import { copySupport } from '@support/fs/copy-support.js';
+import { seedSupport as copySeedSupport } from '@support/fs/copy/seed-support.js';
+import { support as copySupport } from '@support/fs/copy/support.js';
 import { RecordingCounts } from '@support/recording-counts.js';
 import { TimeUnits } from '@/core/time-units.js';
 
@@ -59,6 +59,10 @@ it('skips newer targets in update mode', async (): Promise<void> => {
     let skipped: number = RecordingCounts.initial;
     const copied: number = await fixture.treeCopier.copyTree(source, newer, {
       concurrency: ConcurrencyLimits.sequential,
+
+      /**
+       * Handles the on skip operation.
+       */
       onSkip: (): void => {
         skipped += RecordingCounts.perEvent;
       },

@@ -26,8 +26,20 @@ const INVALID_INPUTS: JobInput[] = [
   },
 ];
 
+/**
+ * Handles the parsed operation.
+ *
+ * @param result The result input.
+ * @returns The resulting value.
+ */
 const parsed = (result: Ro<ToolResult>): unknown => JSON.parse(result.stdout.toString('utf8'));
 
+/**
+ * Handles the wait fixture operation.
+ *
+ * @param wait The wait input.
+ * @returns The resulting value.
+ */
 const waitFixture = (wait: Ro<Omit<JobWait, 'status'>>): ReturnType<typeof jobManagerSupport.create> => {
   const status = jobManagerSupport.runningStatus();
   return jobManagerSupport.create({

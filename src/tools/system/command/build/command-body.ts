@@ -5,14 +5,30 @@ import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.
 import type { Mode as NetworkMode } from '@/tools/system/command/network/mode.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Builds the direct-call JSON body and optional sandbox hint. */
+/**
+ * Builds the direct-call JSON body and optional sandbox hint.
+ */
 export class CommandBody {
   private readonly hints: BlockedHint;
 
+  /**
+   * Creates the command body instance.
+   *
+   * @param hints The hints input.
+   */
   public constructor(hints: BlockedHint) {
     this.hints = hints;
   }
 
+  /**
+   * Builds the configured value.
+   *
+   * @param metadata The metadata input.
+   * @param mode The mode input.
+   * @param outcome The outcome input.
+   * @param sandboxBlocked The sandbox blocked input.
+   * @returns The resulting value.
+   */
   public build(
     metadata: Ro<CommandMetadata>,
     mode: NetworkMode,

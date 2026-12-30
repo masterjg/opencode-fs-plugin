@@ -13,14 +13,28 @@ const BASE64_BLOCK_CHARS = 4;
 
 const INVALID_SINGLE_TAIL_CHARS = 1;
 
-/** Decodes base64 text while validating length and alphabet. */
+/**
+ * Decodes base64 text while validating length and alphabet.
+ */
 export class Decoder {
   private readonly results: BufferResultFactory;
 
+  /**
+   * Creates the decoder instance.
+   *
+   * @param results The results input.
+   */
   public constructor(results: BufferResultFactory) {
     this.results = results;
   }
 
+  /**
+   * Handles the decode operation.
+   *
+   * @param data The data input.
+   * @param ignoreGarbage The ignore garbage input.
+   * @returns The resulting value.
+   */
   public decode(data: Buf, ignoreGarbage: boolean): ToolResult {
     const cleaned: string = ignoreGarbage
       ? data.toString('latin1').replaceAll(GARBAGE_PATTERN, '')

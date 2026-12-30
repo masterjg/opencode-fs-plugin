@@ -1,4 +1,6 @@
-/** Resolved copy source metadata used for planning and safety checks. */
+/**
+ * Resolved copy source metadata used for planning and safety checks.
+ */
 export interface Source {
   readonly dev: number;
   readonly full: string;

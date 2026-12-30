@@ -6,7 +6,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { SessionOwner } from '@/tools/system/job/session-owner.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Runs job control requests with owner resolution and failure mapping. */
+/**
+ * Runs job control requests with owner resolution and failure mapping.
+ */
 export class ToolRunner {
   private readonly dispatcher: JobCommandDispatcher = new JobCommandDispatcher();
 
@@ -14,6 +16,13 @@ export class ToolRunner {
 
   private readonly owners: SessionOwner = new SessionOwner();
 
+  /**
+   * Runs the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async run(ctx: Ro<RunContext>, input: Ro<JobInput>): Promise<ToolResult> {
     return await this.guard.guard(async (): Promise<ToolResult> => {
       const owner: string = this.owners.resolve(ctx);

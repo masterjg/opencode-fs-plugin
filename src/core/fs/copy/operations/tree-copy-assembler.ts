@@ -34,19 +34,42 @@ interface EntryCopiers {
   readonly linkCopier: SymlinkTargetCopier;
 }
 
-/** Assembles recursive tree copiers from core copy collaborators. */
+/**
+ * Assembles recursive tree copiers from core copy collaborators.
+ */
 export class TreeCopyAssembler {
   private readonly builders: {
     readonly copiers: (runtime: Ro<Runtime>, storage: Readonly<CopyStorage>) => EntryCopiers;
     readonly storage: (runtime: Ro<Runtime>) => CopyStorage;
   } = {
+    /**
+     * Handles the copiers operation.
+     *
+     * @param runtime The runtime input.
+     * @param storage The storage input.
+     * @returns The resulting value.
+     */
     copiers: (
       runtime: Ro<Runtime>,
       storage: Readonly<CopyStorage>,
     ): EntryCopiers => TreeCopyAssembler.buildCopiers(runtime, storage),
+
+    /**
+     * Handles the storage operation.
+     *
+     * @param runtime The runtime input.
+     * @returns The resulting value.
+     */
     storage: (runtime: Ro<Runtime>): CopyStorage => TreeCopyAssembler.buildStorage(runtime),
   };
 
+  /**
+   * Builds the copiers.
+   *
+   * @param runtime The runtime input.
+   * @param storage The storage input.
+   * @returns The resulting value.
+   */
   private static buildCopiers(runtime: Ro<Runtime>, storage: Readonly<CopyStorage>): EntryCopiers {
     return {
       directoryCopier: new BoundedDirectoryCopier({
@@ -74,6 +97,12 @@ export class TreeCopyAssembler {
     };
   }
 
+  /**
+   * Builds the storage.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private static buildStorage(runtime: Ro<Runtime>): CopyStorage {
     const errors = new ErrnoErrorNormalizer();
     const calls = new ErrorMappingFsCallRunner(errors);
@@ -105,6 +134,12 @@ export class TreeCopyAssembler {
     };
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   public create(runtime: Ro<Runtime>): TreeCopier {
     const storage = this.builders.storage(runtime);
     const copiers = this.builders.copiers(runtime, storage);

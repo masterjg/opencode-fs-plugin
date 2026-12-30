@@ -11,7 +11,9 @@ import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
 
 const BLOCK_BYTES = 512;
 
-/** Walks a directory tree and accumulates hard-link-aware du usage. */
+/**
+ * Walks a directory tree and accumulates hard-link-aware du usage.
+ */
 export class Walker {
   private readonly blockBytes: number = BLOCK_BYTES;
 
@@ -19,13 +21,24 @@ export class Walker {
 
   private readonly walker: TreeWalker;
 
-  /** Creates a walker backed by the injected tree walker and stat converter. */
+  /**
+   * Creates a walker backed by the injected tree walker and stat converter.
+   *
+   * @param walker The walker input.
+   * @param numbers The numbers input.
+   */
   public constructor(walker: TreeWalker, numbers: NumericStatConverter) {
     this.walker = walker;
     this.numbers = numbers;
   }
 
-  /** Computes usage for one entry, deduplicating non-directory hard links. */
+  /**
+   * Computes usage for one entry, deduplicating non-directory hard links.
+   *
+   * @param stats The stats input.
+   * @param seen The seen input.
+   * @returns The resulting value.
+   */
   public usage(stats: Ro<Stats>, seen: Ro<Set<string>>): number {
     if (!stats.isDirectory() && this.numbers.toNumber(stats.nlink) > CollectionSizes.single) {
       const key: string = `${String(this.numbers.toNumber(stats.dev))}:${String(this.numbers.toNumber(stats.ino))}`;
@@ -37,7 +50,12 @@ export class Walker {
     return this.numbers.toNumber(stats.blocks) * this.blockBytes;
   }
 
-  /** Walks descendants below one root and collects usage rows. */
+  /**
+   * Walks descendants below one root and collects usage rows.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async walk(request: Ro<DuWalkRequest>): Promise<DuUsage> {
     const options: Ro<WalkOptions> = {
       concurrency: request.concurrency,
@@ -51,7 +69,13 @@ export class Walker {
     return this.collect(entries, request);
   }
 
-  /** Converts walk entries into local rows and a usage total. */
+  /**
+   * Converts walk entries into local rows and a usage total.
+   *
+   * @param entries The entries input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private collect(entries: readonly Ro<WalkEntry>[], request: Ro<DuWalkRequest>): DuUsage {
     const local: DuEntry[] = [];
     let total: number = CollectionSizes.empty;
@@ -68,7 +92,13 @@ export class Walker {
     return { local, total };
   }
 
-  /** Checks whether an entry stays on the starting filesystem when required. */
+  /**
+   * Checks whether an entry stays on the starting filesystem when required.
+   *
+   * @param entry The entry input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private withinDevice(entry: Ro<WalkEntry>, request: Ro<DuWalkRequest>): boolean {
     return !request.options.oneFileSystem
       || this.numbers.toNumber(entry.stats.dev) === request.rootDev;

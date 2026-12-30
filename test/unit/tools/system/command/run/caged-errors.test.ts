@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { Child as CagedChild } from '@/tools/system/command/caged/child.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';
 import { runCagedSupport } from '@support/tools/system/command/run-caged-support.js';
 
@@ -31,6 +31,11 @@ it('reports aborted output failures as intact failed outcomes', async (): Promis
   });
   const result = await runCagedSupport.run(runCagedSupport.spawnChild(child), {
     input: commandFixtures.cagedInput({
+      /**
+       * Handles the network operation.
+       *
+       * @returns The resulting value.
+       */
       network: async (): Promise<boolean> => await Promise.resolve(true),
     }),
     signal: controller.signal,
@@ -75,6 +80,12 @@ it('rejects pre-aborted runs before spawning', async (): Promise<void> => {
   const early = new AbortController();
   early.abort();
   let spawns = NO_SPAWNS;
+
+  /**
+   * Handles the spawn operation.
+   *
+   * @returns The resulting value.
+   */
   const spawn = async (): Promise<CagedChild> => {
     await Promise.resolve();
     spawns += SPAWN_INCREMENT;

@@ -29,7 +29,9 @@ interface PsFilters {
   readonly uid: number | undefined;
 }
 
-/** Executes ps filters, sorting, owner lookup, and result formatting. */
+/**
+ * Executes ps filters, sorting, owner lookup, and result formatting.
+ */
 export class Handler implements ToolHandler<PsInput> {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
@@ -39,12 +41,23 @@ export class Handler implements ToolHandler<PsInput> {
 
   private readonly sorter: PsEntrySorter = new PsEntrySorter();
 
-  /** Joins output lines into newline-terminated text. */
+  /**
+   * Joins output lines into newline-terminated text.
+   *
+   * @param lines The lines input.
+   * @returns The resulting value.
+   */
   private static joinLines(lines: readonly string[]): string {
     return lines.length > CollectionSizes.empty ? `${lines.join('\n')}\n` : '';
   }
 
-  /** Clamps process rows to the requested limit. */
+  /**
+   * Clamps process rows to the requested limit.
+   *
+   * @param rows The rows input.
+   * @param limit The limit input.
+   * @returns The resulting value.
+   */
   private static limitRows(rows: readonly ProcessInfo[], limit: number | undefined): ProcessInfo[] {
     if (typeof limit === 'undefined') {
       return [...rows];
@@ -52,6 +65,13 @@ export class Handler implements ToolHandler<PsInput> {
     return rows.slice(SequenceIndexes.first, limit);
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<PsInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const users: Ro<EtcPasswdUserDirectory> = new EtcPasswdUserDirectory(ctx.runtime);
@@ -67,6 +87,13 @@ export class Handler implements ToolHandler<PsInput> {
     const limited: ProcessInfo[] = Handler.limitRows(sorted, input.limit);
     const withUsers: PsRow[] = await ctx.tasks.map({
       items: limited,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param row The row input.
+       * @returns The resulting value.
+       */
       mapper: async (row: Ro<ProcessInfo>): Promise<PsRow> => ({
         ...row,
         user: await users.nameForUid(row.uid),
@@ -76,6 +103,12 @@ export class Handler implements ToolHandler<PsInput> {
     return this.formatRows(withUsers, input);
   }
 
+  /**
+   * Handles the compile operation.
+   *
+   * @param pattern The pattern input.
+   * @returns The resulting value.
+   */
   private compile(pattern: string): RegExp {
     try {
       return new RegExp(pattern, 'u');
@@ -84,6 +117,13 @@ export class Handler implements ToolHandler<PsInput> {
     }
   }
 
+  /**
+   * Formats the rows.
+   *
+   * @param rows The rows input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private formatRows(rows: readonly PsRow[], input: Ro<PsInput>): ToolResult {
     if (input.format === JSON_FORMAT) {
       return this.results.text(`${JSON.stringify(
@@ -97,6 +137,13 @@ export class Handler implements ToolHandler<PsInput> {
     return this.results.text(text, { processes: rows.length });
   }
 
+  /**
+   * Handles the selection options operation.
+   *
+   * @param input The input argument.
+   * @param users The users input.
+   * @returns The resulting value.
+   */
   private async selectionOptions(input: Ro<PsInput>, users: Ro<EtcPasswdUserDirectory>): Promise<PsFilters> {
     const pids: ReadonlySet<number> | undefined = typeof input.pids === 'undefined'
       ? NO_VALUE

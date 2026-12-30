@@ -4,7 +4,7 @@ import { CommandBody as BuildCommandBody } from '@/tools/system/command/build/co
 import { CommandMetadata as BuildCommandMetadata } from '@/tools/system/command/build/command-metadata.js';
 import { CommandResult as BuildCommandResult } from '@/tools/system/command/build/command-result.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import type { Report as CommandReport } from '@/tools/system/command/execution/report.js';
 import { ExitCodes } from '@/core/exit-codes.js';
 import type { IO } from '@/core/contracts/io.js';
@@ -19,6 +19,12 @@ interface ReportParts {
   readonly network?: NetworkApprovals;
 }
 
+/**
+ * Reports the configured value.
+ *
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const report = (parts: Ro<ReportParts> = {}): CommandReport => ({
   attempt: parts.attempt ?? {
     mode: 'disabled',
@@ -40,6 +46,11 @@ const RESULT_BUILDER = new BuildCommandResult(
   new IsSandboxBlocked(),
 );
 
+/**
+ * Handles the outcome operation.
+ *
+ * @returns The resulting value.
+ */
 const outcome = (): ReturnType<typeof commandFixtures.outcome> => commandFixtures.outcome({
   exitCode: SAMPLE_EXIT_CODE,
   stderr: Buffer.from('err'),

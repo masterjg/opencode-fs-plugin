@@ -108,6 +108,9 @@ it('ignores unlink failures after compressing', async (): Promise<void> => {
   await archiveFixtureSupport.withArchiveFixture(async (fixture): Promise<void> => {
     await fixture.write('keep.txt', 'x');
     const runtime = runtimeOverrideSupport.overrideRuntime(fixture.runtime, {
+      /**
+       * Handles the unlink operation.
+       */
       unlink: async (): Promise<never> => {
         await Promise.resolve();
         throw new Error('unlink failed');

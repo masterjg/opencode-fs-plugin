@@ -12,12 +12,22 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const FIRST_LINE_NUMBER = 1;
 
-/** Executes nl calls by numbering decoded input lines. */
+/**
+ * Executes nl calls by numbering decoded input lines.
+ */
 export class Handler extends TextToolHandler<NlInput> implements ToolHandler<NlInput> {
   private readonly formatter: NlLineFormatter = new NlLineFormatter();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<NlInput>,

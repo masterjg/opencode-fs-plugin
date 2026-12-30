@@ -27,6 +27,11 @@ const QUIET_OPTIONS = {
   quiet: true,
 };
 
+/**
+ * Creates the selector.
+ *
+ * @returns The resulting value.
+ */
 const makeSelector = (): HeadRangeSelector => new HeadRangeSelector(
   new BufferedStreamReader(new ErrnoErrorNormalizer()),
 );

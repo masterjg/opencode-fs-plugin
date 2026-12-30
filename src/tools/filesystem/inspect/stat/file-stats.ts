@@ -1,6 +1,8 @@
 import type { FileTypeStats } from '@/core/fs/paths/metadata/file-type-stats.js';
 
-/** Stat predicates and numeric, time, and type fields consumed by stat formatting. */
+/**
+ * Stat predicates and numeric, time, and type fields consumed by stat formatting.
+ */
 export interface FileStats extends FileTypeStats {
   readonly atime: Date;
   readonly atimeMs: number | bigint;

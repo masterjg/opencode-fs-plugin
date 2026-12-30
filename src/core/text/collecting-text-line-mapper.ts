@@ -1,10 +1,19 @@
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Line as TextLine } from '@/core/text/line/line.js';
 
-/** Collects rendered rows from an async stream of text lines. */
+/**
+ * Collects rendered rows from an async stream of text lines.
+ */
 export class CollectingTextLineMapper {
   private readonly noRows: readonly string[] = [];
 
+  /**
+   * Maps the configured value.
+   *
+   * @param stream The stream input.
+   * @param render The render input.
+   * @returns The resulting value.
+   */
   public async map(
     stream: Ro<AsyncIterable<TextLine>>,
     render: (line: Ro<TextLine>) => string | readonly string[],

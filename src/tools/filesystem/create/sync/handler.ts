@@ -13,12 +13,21 @@ const DEFAULT_PATHS: readonly string[] = ['.'];
 
 const OPEN_READ = 'r';
 
-/** Handler implementing the `sync` tool. */
+/**
+ * Handler implementing the `sync` tool.
+ */
 export class Handler implements ToolHandler<SyncInput> {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Collects the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param requestedPaths The requested paths input.
+   * @returns The resulting value.
+   */
   private static async collect(ctx: Ro<RunContext>, requestedPaths: readonly string[]): Promise<InputTarget[]> {
     const targets: InputTarget[] = [];
     await ctx.tasks.eachSequential(requestedPaths, async (requested: string): Promise<void> => {
@@ -32,6 +41,13 @@ export class Handler implements ToolHandler<SyncInput> {
     return targets;
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<SyncInput>): Promise<ToolResult> {
     const targets: InputTarget[] = await Handler.collect(ctx, input.paths ?? DEFAULT_PATHS);
     await ctx.permission.assert(targets.map((entry: Ro<InputTarget>) => ({
@@ -41,6 +57,12 @@ export class Handler implements ToolHandler<SyncInput> {
     })));
     await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param entry The entry input.
+       */
       mapper: async (entry: Ro<InputTarget>): Promise<void> => await this.syncFile(
         ctx.runtime,
         entry.full,
@@ -50,6 +72,12 @@ export class Handler implements ToolHandler<SyncInput> {
     return this.results.text('', { synced: targets.length });
   }
 
+  /**
+   * Handles the sync file operation.
+   *
+   * @param runtime The runtime input.
+   * @param full The full input.
+   */
   private async syncFile(runtime: Ro<Runtime>, full: string): Promise<void> {
     let handle: FileHandle | undefined;
     try {

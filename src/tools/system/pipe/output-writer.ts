@@ -16,10 +16,20 @@ import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-det
 
 const DEFAULT_PIPE_OUTPUT_MODE = 0o666;
 
-/** Writes pipe output files using safe no-follow output services. */
+/**
+ * Writes pipe output files using safe no-follow output services.
+ */
 export class OutputWriter {
   private readonly errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
 
+  /**
+   * Writes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param output The output input.
+   * @param stdout The stdout input.
+   * @param append The append input.
+   */
   public async write(
     ctx: Ro<RunContext>,
     output: string,
@@ -43,6 +53,12 @@ export class OutputWriter {
     );
   }
 
+  /**
+   * Handles the writer for operation.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private writerFor(runtime: Ro<Runtime>): SafeOutputWriter {
     const errors: ErrnoErrorNormalizer = this.errors;
     const calls: ErrorMappingFsCallRunner = new ErrorMappingFsCallRunner(errors);

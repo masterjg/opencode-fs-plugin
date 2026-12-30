@@ -17,7 +17,9 @@ import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
-/** Runtime-backed chmod target walker and reference mode reader. */
+/**
+ * Runtime-backed chmod target walker and reference mode reader.
+ */
 export class ModeResolver extends RuntimeService {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
@@ -25,7 +27,11 @@ export class ModeResolver extends RuntimeService {
 
   private readonly walker: Ro<ConcurrentTreeWalker>;
 
-  /** Creates a resolver backed by the supplied runtime. */
+  /**
+   * Creates a resolver backed by the supplied runtime.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
@@ -37,6 +43,13 @@ export class ModeResolver extends RuntimeService {
     );
   }
 
+  /**
+   * Handles the reference mode operation.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async referenceMode(ctx: Ro<RunContext>, input: Ro<ChmodInput>): Promise<number | undefined> {
     if (typeof input.reference === 'undefined') {
       return NO_VALUE;
@@ -53,6 +66,14 @@ export class ModeResolver extends RuntimeService {
     return this.bitwise.and(this.numbers.toNumber(stats.mode), FileModeMasks.fullPermissions);
   }
 
+  /**
+   * Handles the targets operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async targets(
     ctx: Ro<RunContext>,
     requested: string,
@@ -75,6 +96,14 @@ export class ModeResolver extends RuntimeService {
     return targets;
   }
 
+  /**
+   * Handles the walk targets operation.
+   *
+   * @param ctx The ctx input.
+   * @param root The root input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async walkTargets(
     ctx: Ro<RunContext>,
     root: Ro<ResolvedTarget>,

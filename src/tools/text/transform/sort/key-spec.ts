@@ -1,4 +1,6 @@
-/** Parsed sort key range and modifiers. */
+/**
+ * Parsed sort key range and modifiers.
+ */
 export interface KeySpec {
   readonly endChar?: number;
   readonly endField?: number;

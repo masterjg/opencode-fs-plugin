@@ -1,6 +1,8 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
-/** Input for the base64 tool. */
+/**
+ * Input for the base64 tool.
+ */
 export interface Input extends PathsInput {
   readonly decode?: boolean;
   readonly ignoreGarbage?: boolean;

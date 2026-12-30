@@ -3,7 +3,7 @@ import type { SignalChecking as AbortSignalChecking } from '@/core/runtime/abort
 import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
 import type { Plan as CagedPlan } from '@/tools/system/command/caged/plan.js';
 import type { Runner as CagedRunner } from '@/tools/system/command/caged/runner.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import type { Decider as NetworkDecider } from '@/tools/system/command/network/decider.js';
@@ -15,18 +15,36 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const base: CagedInput = commandFixtures.cagedInput();
 
+/**
+ * Handles the decider operation.
+ *
+ * @returns The resulting value.
+ */
 const decider: NetworkDecider = async (): Promise<boolean> => await Promise.resolve(true);
 
 const deciderFactory: NetworkDeciderFactory = {
+  /**
+   * Creates the configured value.
+   *
+   * @returns The resulting value.
+   */
   create: (): NetworkDecider => decider,
 };
 
 const noAbort: AbortSignalChecking = {
+  /**
+   * Checks the configured value.
+   *
+   * @param signal The signal input.
+   */
   check: (signal: Ro<AbortSignal> | undefined): void => {
     expect(signal).toBeDefined();
   },
 };
 
+/**
+ * Handles the plain assert operation.
+ */
 const plainAssert = async (): Promise<void> => await Promise.resolve();
 
 it('runs proxied attempts through the decider factory', async (): Promise<void> => {
@@ -34,6 +52,12 @@ it('runs proxied attempts through the decider factory', async (): Promise<void> 
     const plans: Ro<CagedPlan>[] = [];
     const outcome = commandFixtures.outcome();
     const caged: CagedRunner = {
+      /**
+       * Runs the configured value.
+       *
+       * @param plan The plan input.
+       * @returns The resulting value.
+       */
       run: async (plan): Promise<ExecOutcome> => {
         await Promise.resolve();
         plans.push(plan);
@@ -59,6 +83,9 @@ it('rethrows non-proxy errors', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const boom = new Error('boom');
     const failing: CagedRunner = {
+      /**
+       * Runs the configured value.
+       */
       run: async (): Promise<ExecOutcome> => {
         await Promise.resolve();
         throw boom;
@@ -82,6 +109,12 @@ it('falls back to disabled networking on proxy gaps', async (): Promise<void> =>
     const outcome = commandFixtures.outcome();
     const modes: boolean[] = [];
     const gapRunner: CagedRunner = {
+      /**
+       * Runs the configured value.
+       *
+       * @param plan The plan input.
+       * @returns The resulting value.
+       */
       run: async (plan): Promise<ExecOutcome> => {
         await Promise.resolve();
         modes.push(typeof plan.input.network !== 'undefined');

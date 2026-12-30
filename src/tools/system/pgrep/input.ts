@@ -1,5 +1,7 @@
 
-/** Validated input for the pgrep tool. */
+/**
+ * Validated input for the pgrep tool.
+ */
 export interface Input {
   readonly count?: boolean;
   readonly delimiter?: string;

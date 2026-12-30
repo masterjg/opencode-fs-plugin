@@ -1,4 +1,6 @@
-/** Resolved inputs needed to create one unique temporary path. */
+/**
+ * Resolved inputs needed to create one unique temporary path.
+ */
 export interface PathRequest {
   readonly dir: string;
   readonly directory: boolean;

@@ -3,7 +3,9 @@ import { Handler as ChownHandler } from '@/tools/filesystem/modify/chown/handler
 import type { Input as ChownInput } from '@/tools/filesystem/modify/chown/input.js';
 import { Schema as ChownSchema } from '@/tools/filesystem/modify/chown/schema.js';
 
-/** Tool specification for the `chown` tool. */
+/**
+ * Tool specification for the `chown` tool.
+ */
 export class ChownTool extends CatalogTool<ChownInput> {
   public constructor() {
     super(new ChownSchema(), new ChownHandler());

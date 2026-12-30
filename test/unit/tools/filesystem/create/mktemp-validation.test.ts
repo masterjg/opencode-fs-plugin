@@ -35,6 +35,13 @@ it('rejects multi-component templates and suffixes', async (): Promise<void> => 
 it('retries collisions with fresh suffixes', async (): Promise<void> => {
   let call: number = SequenceIndexes.first;
   const tokens: readonly Buffer[] = [FIRST_BYTES, SECOND_BYTES];
+
+  /**
+   * Handles the random bytes operation.
+   *
+   * @param size The size input.
+   * @returns The resulting value.
+   */
   const randomBytes = (size: number): Buffer => {
     const token: Buffer | undefined = tokens[call];
     call += SequenceIndexes.next;
@@ -56,7 +63,14 @@ it('rejects after exhausting unique path attempts', async (): Promise<void> => {
       code: 'exists',
       message: 'could not create a unique temporary path.',
     });
-  }, { randomBytes: (): Buffer => FIRST_BYTES });
+  }, {
+    /**
+     * Implements the configured callback.
+     *
+     * @returns The resulting value.
+     */
+    randomBytes: (): Buffer => FIRST_BYTES,
+  });
 });
 
 it('maps non-collision creation failures', async (): Promise<void> => {

@@ -15,7 +15,9 @@ import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 
-/** Reads, filters, stats, links, and sorts one directory's ls entries. */
+/**
+ * Reads, filters, stats, links, and sorts one directory's ls entries.
+ */
 export class Reader {
   private readonly metadata: RuntimeFileMetadataReader;
 
@@ -27,7 +29,11 @@ export class Reader {
 
   private readonly walker: ConcurrentTreeWalker;
 
-  /** Creates a reader backed by one runtime. */
+  /**
+   * Creates a reader backed by one runtime.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     this.runtime = runtime;
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
@@ -39,7 +45,14 @@ export class Reader {
     );
   }
 
-  /** Reads, filters, stats, links, and sorts one directory's entries. */
+  /**
+   * Reads, filters, stats, links, and sorts one directory's entries.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async read(ctx: Ro<RunContext>, full: string, options: Ro<LsOptions>): Promise<LsEntry[]> {
     const walked: readonly WalkEntry[] = await this.walker.walkAll(full, {
       concurrency: ctx.concurrency,
@@ -53,6 +66,13 @@ export class Reader {
     const names: string[] = this.names.filter(walked.map((entry: Ro<WalkEntry>): string => entry.name), options);
     const entries: (LsEntry | undefined)[] = await ctx.tasks.map({
       items: names,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param name The name input.
+       * @returns The resulting value.
+       */
       mapper: async (name: string): Promise<LsEntry | undefined> => await this.readEntry(
         full,
         name,
@@ -69,7 +89,12 @@ export class Reader {
     return this.sorter.sort(present, options);
   }
 
-  /** Attaches a readable symlink target when available. */
+  /**
+   * Attaches a readable symlink target when available.
+   *
+   * @param entry The entry input.
+   * @returns The resulting value.
+   */
   public async withLink(entry: Ro<LsEntry>): Promise<LsEntry> {
     if (!entry.stats.isSymbolicLink()) {
       return entry;
@@ -82,7 +107,14 @@ export class Reader {
     }
   }
 
-  /** Builds one entry, reading synthetic dot metadata on demand. */
+  /**
+   * Builds one entry, reading synthetic dot metadata on demand.
+   *
+   * @param full The full input.
+   * @param name The name input.
+   * @param byName The by name input.
+   * @returns The resulting value.
+   */
   private async readEntry(
     full: string,
     name: string,

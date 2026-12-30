@@ -11,7 +11,9 @@ import type { Module as ProcageModule } from '@/tools/system/command/procage/mod
 import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/policy/policy.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Lazily imports and caches the procage module API with typed errors. */
+/**
+ * Lazily imports and caches the procage module API with typed errors.
+ */
 export class LoadProcageApi implements ProcageApiSource {
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
@@ -19,12 +21,30 @@ export class LoadProcageApi implements ProcageApiSource {
 
   private loaded: Promise<ProcageModule> | undefined = NO_VALUE;
 
+  /**
+   * Creates the load procage api instance.
+   *
+   * @param importModule The import module input.
+   */
   public constructor(importModule?: () => Promise<ProcageModule>) {
     this.importModule = importModule;
   }
 
+  /**
+   * Handles the import procage operation.
+   *
+   * @returns The resulting value.
+   */
   private static async importProcage(): Promise<ProcageModule> {
     const actual: typeof Procage = await import('procage');
+
+    /**
+     * Creates the cage.
+     *
+     * @param policy The policy input.
+     * @param options The options input.
+     * @returns The resulting value.
+     */
     const createCage = (
       policy: ProcagePolicy,
       options: Ro<CageOptions>,
@@ -33,13 +53,32 @@ export class LoadProcageApi implements ProcageApiSource {
       cage: createCage,
       capabilityGapError: actual.CapabilityGapError,
       policy: {
+        /**
+         * Handles the from json operation.
+         *
+         * @param document The document input.
+         * @returns The resulting value.
+         */
         fromJSON: document => actual.Policy.fromJSON(document),
+
+        /**
+         * Handles the preset operation.
+         *
+         * @param name The name input.
+         * @param options The options input.
+         * @returns The resulting value.
+         */
         preset: (name, options) => actual.Policy.preset(name, { workspace: options.workspace }),
       },
     };
     return module;
   }
 
+  /**
+   * Loads the configured value.
+   *
+   * @returns The resulting value.
+   */
   public async load(): Promise<ProcageModule> {
     try {
       this.loaded ??= (this.importModule ?? LoadProcageApi.importProcage)();

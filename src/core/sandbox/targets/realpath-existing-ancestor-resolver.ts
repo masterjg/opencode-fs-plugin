@@ -3,8 +3,17 @@ import type { ExistingAncestor } from '@/core/sandbox/targets/existing-ancestor.
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Context as SandboxContext } from '@/core/sandbox/lifecycle/context.js';
 
-/** Existing-ancestor resolver using realpath over the injected sandbox runtime. */
+/**
+ * Existing-ancestor resolver using realpath over the injected sandbox runtime.
+ */
 export class RealpathExistingAncestorResolver {
+  /**
+   * Resolves the configured value.
+   *
+   * @param context The context input.
+   * @param absolutePath The absolute path input.
+   * @returns The resulting value.
+   */
   public async resolve(
     context: Ro<SandboxContext>,
     absolutePath: string,
@@ -16,6 +25,14 @@ export class RealpathExistingAncestorResolver {
     );
   }
 
+  /**
+   * Handles the descend operation.
+   *
+   * @param context The context input.
+   * @param node The node input.
+   * @param tail The tail input.
+   * @returns The resulting value.
+   */
   private async descend(
     context: Ro<SandboxContext>,
     node: string,

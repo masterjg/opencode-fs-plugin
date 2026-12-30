@@ -1,7 +1,9 @@
 import type { Input as GrepInput } from '@/tools/search/grep/input.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Resolved search options shared by every grep buffer. */
+/**
+ * Resolved search options shared by every grep buffer.
+ */
 export interface Options {
   readonly after: number;
   readonly before: number;

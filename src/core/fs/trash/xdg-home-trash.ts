@@ -8,17 +8,20 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Batch as TrashBatch } from '@/core/fs/trash/batch.js';
+import { TrashEntryRecords } from '@/core/fs/trash/trash-entry-records.js';
 import type { Paths as TrashPaths } from '@/core/fs/trash/paths.js';
 
 const DATA_SEGMENTS: readonly string[] = ['.local', 'share'];
 
-const TRASH_INFO_MODE = 0o600;
-
 const TRASH_ROOT_NAME = 'Trash';
 
-/** XDG home-trash manager with unique names and explicit `.trashinfo` records. */
+/**
+ * XDG home-trash manager with unique names and explicit `.trashinfo` records.
+ */
 export class XdgHomeTrash {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
+
+  private readonly records: TrashEntryRecords;
 
   private readonly rootName: string = TRASH_ROOT_NAME;
 
@@ -26,10 +29,22 @@ export class XdgHomeTrash {
 
   private readonly segments: readonly string[] = DATA_SEGMENTS;
 
+  /**
+   * Creates the xdg home trash instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
+    this.records = new TrashEntryRecords(runtime);
     this.runtime = runtime;
   }
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   public async prepare(ctx: Ro<RunContext>): Promise<TrashPaths> {
     const directories: TrashPaths = this.resolve();
     await ctx.permissionFor('fs_trash').assertTrusted([`${directories.root}/*`]);
@@ -37,6 +52,11 @@ export class XdgHomeTrash {
     return directories;
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @returns The resulting value.
+   */
   public resolve(): TrashPaths {
     const environment: Readonly<Record<string, string | undefined>> = this.runtime.env;
     const dataHome: string = environment.XDG_DATA_HOME ?? path.join(
@@ -51,6 +71,14 @@ export class XdgHomeTrash {
     };
   }
 
+  /**
+   * Handles the trash operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param directories The directories input.
+   * @returns The resulting value.
+   */
   public async trash(
     ctx: Ro<RunContext>,
     requested: string,
@@ -59,13 +87,13 @@ export class XdgHomeTrash {
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
     ctx.sandbox.assertSafeToDelete(target.full);
     await ctx.permissionFor('fs_trash').assert([{ boundary: target.full, target }]);
-    const name: string = await this.availableName(
+    const name: string = await this.records.availableName(
       directories.files,
       path.basename(target.full),
       SequenceIndexes.first,
     );
     const infoPath: string = path.join(directories.info, `${name}.trashinfo`);
-    await this.writeInfo(infoPath, target.full);
+    await this.records.write(infoPath, target.full);
     await this.rename(
       target.full,
       path.join(directories.files, name),
@@ -75,6 +103,13 @@ export class XdgHomeTrash {
     return requested;
   }
 
+  /**
+   * Handles the trash all operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async trashAll(
     ctx: Ro<RunContext>,
     requested: readonly string[],
@@ -93,20 +128,11 @@ export class XdgHomeTrash {
     return { directories, trashed };
   }
 
-  private async availableName(dir: string, base: string, suffix: number): Promise<string> {
-    const candidate: string = suffix === SequenceIndexes.first ? base : `${base}.${String(suffix)}`;
-    const exists: boolean = await this.runtime.fs.lstat(path.join(dir, candidate))
-      .then((): boolean => true, (): boolean => false);
-    if (!exists) {
-      return candidate;
-    }
-    return await this.availableName(
-      dir,
-      base,
-      suffix + SequenceIndexes.next,
-    );
-  }
-
+  /**
+   * Ensures the layout.
+   *
+   * @param directories The directories input.
+   */
   private async ensureLayout(directories: Ro<TrashPaths>): Promise<void> {
     try {
       await Promise.all([directories.files, directories.info].map(
@@ -119,6 +145,14 @@ export class XdgHomeTrash {
     }
   }
 
+  /**
+   * Handles the rename operation.
+   *
+   * @param full The full input.
+   * @param destination The destination input.
+   * @param infoPath The info path input.
+   * @param requested The requested input.
+   */
   private async rename(
     full: string,
     destination: string,
@@ -136,6 +170,13 @@ export class XdgHomeTrash {
     }
   }
 
+  /**
+   * Handles the rename failure operation.
+   *
+   * @param error The error input.
+   * @param infoPath The info path input.
+   * @param requested The requested input.
+   */
   private async renameFailure(
     error: unknown,
     infoPath: string,
@@ -146,19 +187,5 @@ export class XdgHomeTrash {
     }
     await this.runtime.fs.unlink(infoPath).catch((): undefined => NO_VALUE);
     throw new FsError(`Cannot trash across filesystems: "${requested}".`, 'cross-device');
-  }
-
-  private async writeInfo(infoPath: string, full: string): Promise<void> {
-    const deleted: string = new Date(this.runtime.now()).toISOString();
-    const body: string = `[Trash Info]\nPath=${encodeURIComponent(full)}\nDeletionDate=${deleted}\n`;
-    try {
-      await this.runtime.fs.writeFile(
-        infoPath,
-        body,
-        { mode: TRASH_INFO_MODE },
-      );
-    } catch (error: unknown) {
-      throw this.errors.from(error);
-    }
   }
 }

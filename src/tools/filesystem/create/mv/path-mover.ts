@@ -10,7 +10,9 @@ import type { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/ru
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
-/** Runtime-backed mv path mover with no-clobber/update checks and fallback. */
+/**
+ * Runtime-backed mv path mover with no-clobber/update checks and fallback.
+ */
 export class PathMover extends RuntimeService {
   private readonly ensureParent: RuntimeParentDirectoryEnsurer;
 
@@ -20,6 +22,15 @@ export class PathMover extends RuntimeService {
 
   private readonly metadata: Ro<FileMetadataReader>;
 
+  /**
+   * Creates the path mover instance.
+   *
+   * @param runtime The runtime input.
+   * @param metadata The metadata input.
+   * @param errors The errors input.
+   * @param ensureParent The ensure parent input.
+   * @param fallback The fallback input.
+   */
   public constructor(
     runtime: Ro<Runtime>,
     metadata: Ro<FileMetadataReader>,
@@ -34,6 +45,14 @@ export class PathMover extends RuntimeService {
     this.metadata = metadata;
   }
 
+  /**
+   * Moves the all.
+   *
+   * @param ctx The ctx input.
+   * @param jobs The jobs input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async moveAll(
     ctx: Ro<RunContext>,
     jobs: readonly Ro<MvJob>[],
@@ -52,6 +71,14 @@ export class PathMover extends RuntimeService {
     return moved;
   }
 
+  /**
+   * Moves the one.
+   *
+   * @param ctx The ctx input.
+   * @param job The job input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async moveOne(
     ctx: Ro<RunContext>,
     job: Ro<MvJob>,
@@ -75,6 +102,13 @@ export class PathMover extends RuntimeService {
     return true;
   }
 
+  /**
+   * Handles the transfer operation.
+   *
+   * @param ctx The ctx input.
+   * @param job The job input.
+   * @param input The input argument.
+   */
   private async transfer(
     ctx: Ro<RunContext>,
     job: Ro<MvJob>,

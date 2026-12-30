@@ -7,10 +7,20 @@ import type { Stats } from 'node:fs';
 
 const MISSING_CODE: FsErrorCode = 'not-found';
 
-/** Reads optional sandbox metadata while propagating unexpected failures. */
+/**
+ * Reads optional sandbox metadata while propagating unexpected failures.
+ */
 export class NotFoundTolerantStatsReader {
   private readonly missingCode: FsErrorCode = MISSING_CODE;
 
+  /**
+   * Reads the configured value.
+   *
+   * @param sandbox The sandbox input.
+   * @param full The full input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async read(
     sandbox: Ro<Sandbox>,
     full: string,

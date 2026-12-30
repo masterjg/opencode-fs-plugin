@@ -14,7 +14,9 @@ import type { Stats } from 'node:fs';
 
 const MAX_SYMLINK_HOPS = 40;
 
-/** Expands readlink targets for raw, existing, and canonical modes. */
+/**
+ * Expands readlink targets for raw, existing, and canonical modes.
+ */
 export class Target extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer>;
 
@@ -22,7 +24,11 @@ export class Target extends RuntimeService {
 
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
-  /** Creates a target expander backed by the supplied runtime. */
+  /**
+   * Creates a target expander backed by the supplied runtime.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     this.errors = new ErrnoErrorNormalizer();
@@ -32,6 +38,14 @@ export class Target extends RuntimeService {
     });
   }
 
+  /**
+   * Handles the canonical operation.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async canonical(ctx: Ro<RunContext>, full: string, requested: string): Promise<string> {
     const real: string | undefined = await this.realpath(full);
     if (typeof real !== 'undefined') {
@@ -45,6 +59,13 @@ export class Target extends RuntimeService {
     );
   }
 
+  /**
+   * Handles the existing operation.
+   *
+   * @param full The full input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async existing(full: string, requested: string): Promise<string> {
     return await this.metadata.realpathOr(
       full,
@@ -52,6 +73,13 @@ export class Target extends RuntimeService {
     );
   }
 
+  /**
+   * Handles the raw operation.
+   *
+   * @param full The full input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async raw(full: string, requested: string): Promise<string> {
     try {
       return await this.runtime.fs.readlink(full);
@@ -63,6 +91,14 @@ export class Target extends RuntimeService {
     }
   }
 
+  /**
+   * Handles the dangling operation.
+   *
+   * @param requested The requested input.
+   * @param current The current input.
+   * @param depth The depth input.
+   * @returns The resulting value.
+   */
   private async dangling(requested: string, current: string, depth: number): Promise<string> {
     if (depth >= this.maxSymlinks) {
       throw new FsError(`Too many symbolic links: "${requested}".`, 'io');
@@ -79,6 +115,12 @@ export class Target extends RuntimeService {
     );
   }
 
+  /**
+   * Handles the readlink at operation.
+   *
+   * @param current The current input.
+   * @returns The resulting value.
+   */
   private async readlinkAt(current: string): Promise<string> {
     try {
       return await this.runtime.fs.readlink(current);
@@ -87,6 +129,12 @@ export class Target extends RuntimeService {
     }
   }
 
+  /**
+   * Handles the realpath operation.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async realpath(full: string): Promise<string | undefined> {
     try {
       return await this.runtime.fs.realpath(full);

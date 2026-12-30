@@ -16,7 +16,12 @@ type ObjectPatternNode = Extract<BindingPattern, { readonly type: 'ObjectPattern
 
 type ArrayPatternNode = Extract<BindingPattern, { readonly type: 'ArrayPattern' }>;
 
-/** Extracts binding patterns from object-pattern properties. */
+/**
+ * Extracts binding patterns from object-pattern properties.
+ *
+ * @param properties The properties input.
+ * @returns The resulting value.
+ */
 const objectPatternChildren = (
   properties: Ro<ObjectPatternNode['properties']>,
 ): readonly Ro<BindingPattern>[] => {
@@ -31,7 +36,12 @@ const objectPatternChildren = (
   return children;
 };
 
-/** Extracts non-null binding patterns from array-pattern elements. */
+/**
+ * Extracts non-null binding patterns from array-pattern elements.
+ *
+ * @param pattern The pattern input.
+ * @returns The resulting value.
+ */
 const arrayPatternChildren = (
   pattern: Ro<ArrayPatternNode>,
 ): readonly Ro<BindingPattern>[] => {
@@ -44,7 +54,12 @@ const arrayPatternChildren = (
   return children;
 };
 
-/** Returns nested patterns contained directly by one binding pattern. */
+/**
+ * Returns nested patterns contained directly by one binding pattern.
+ *
+ * @param pattern The pattern input.
+ * @returns The resulting value.
+ */
 const bindingChildren = (pattern: Ro<BindingPattern>): readonly Ro<BindingPattern>[] => {
   if (pattern.type === 'ArrayPattern') {
     return arrayPatternChildren(pattern);
@@ -61,7 +76,12 @@ const bindingChildren = (pattern: Ro<BindingPattern>): readonly Ro<BindingPatter
   return [];
 };
 
-/** Collects all identifier names bound by a destructuring pattern. */
+/**
+ * Collects all identifier names bound by a destructuring pattern.
+ *
+ * @param start The start input.
+ * @returns The resulting value.
+ */
 export const bindingPatternNames = (start: Ro<BindingPattern>): readonly string[] => {
   const names: string[] = [];
   const pending: Ro<BindingPattern>[] = [start];

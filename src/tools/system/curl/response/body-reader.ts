@@ -10,26 +10,56 @@ import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Collects or streams response chunks with hashing and byte limits. */
+/**
+ * Collects or streams response chunks with hashing and byte limits.
+ */
 export class BodyReader {
   private readonly reader: BufferedStreamReader;
 
+  /**
+   * Creates the body reader instance.
+   *
+   * @param reader The reader input.
+   */
   public constructor(
     reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer()),
   ) {
     this.reader = reader;
   }
 
-  /** Streams response chunks with progressive byte counts and final digests. */
+  /**
+   * Streams response chunks with progressive byte counts and final digests.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public static digestStream(request: Ro<CurlBodyReadRequest>): CurlDigestingStream {
     const state: CurlBodyAccumulator = new CurlBodyAccumulator(request.checksum);
     return {
+      /**
+       * Handles the bytes operation.
+       *
+       * @returns The resulting value.
+       */
       bytes: (): number => state.bytes(),
+
+      /**
+       * Handles the digests operation.
+       *
+       * @returns The resulting value.
+       */
       digests: (): CurlBodyDigests => state.digester.digests(),
       stream: BodyReader.digestingChunks(request, state),
     };
   }
 
+  /**
+   * Handles the digesting chunks operation.
+   *
+   * @param request The request input.
+   * @param state The state input.
+   * @yields The generated value.
+   */
   private static async *digestingChunks(
     request: Ro<CurlBodyReadRequest>,
     state: Ro<CurlBodyAccumulator>,
@@ -41,6 +71,12 @@ export class BodyReader {
     }
   }
 
+  /**
+   * Handles the response chunks operation.
+   *
+   * @param request The request input.
+   * @yields The generated value.
+   */
   private static async *responseChunks(request: Ro<CurlBodyReadRequest>): AsyncGenerator<Buffer> {
     const body: AsyncIterable<Uint8Array> | null = request.response.body;
     if (body === null) {
@@ -61,6 +97,12 @@ export class BodyReader {
     }
   }
 
+  /**
+   * Collects the configured value.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async collect(request: Ro<CurlBodyReadRequest>): Promise<CurlCollectedBody> {
     const state: CurlBodyAccumulator = new CurlBodyAccumulator(request.checksum);
     const body: Buffer = await this.reader.collect(

@@ -9,19 +9,33 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
-/** Measures one du root with root statistics, tree walk, and summarize rules. */
+/**
+ * Measures one du root with root statistics, tree walk, and summarize rules.
+ */
 export class RootDuMeasurer {
   private readonly numbers: NumericStatConverter;
 
   private readonly walker: DuWalker;
 
-  /** Creates a measurer backed by the walker and stat converter. */
+  /**
+   * Creates a measurer backed by the walker and stat converter.
+   *
+   * @param walker The walker input.
+   * @param numbers The numbers input.
+   */
   public constructor(walker: DuWalker, numbers: NumericStatConverter) {
     this.numbers = numbers;
     this.walker = walker;
   }
 
-  /** Measures one resolved root and applies summarize rules. */
+  /**
+   * Measures one resolved root and applies summarize rules.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async measure(
     ctx: Ro<RunContext>,
     target: Ro<InputTarget>,

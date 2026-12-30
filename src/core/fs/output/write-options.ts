@@ -1,6 +1,8 @@
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Options controlling safe output-file creation and writing. */
+/**
+ * Options controlling safe output-file creation and writing.
+ */
 export interface WriteOptions {
   readonly append?: boolean;
   readonly finalMode?: number;

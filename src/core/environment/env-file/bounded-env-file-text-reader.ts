@@ -7,14 +7,28 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import { TextDecoder } from 'node:util';
 
-/** Reads regular env files with size checks and strict UTF-8 decoding. */
+/**
+ * Reads regular env files with size checks and strict UTF-8 decoding.
+ */
 export class BoundedEnvFileTextReader implements EnvFileTextReader {
   private readonly bytesReader: BoundedEnvFileBytesReader;
 
+  /**
+   * Creates the bounded env file text reader instance.
+   *
+   * @param bytesReader The bytes reader input.
+   */
   public constructor(bytesReader: BoundedEnvFileBytesReader) {
     this.bytesReader = bytesReader;
   }
 
+  /**
+   * Reads the configured value.
+   *
+   * @param handle The handle input.
+   * @param label The label input.
+   * @returns The resulting value.
+   */
   public async read(handle: Ro<FileHandle>, label: string): Promise<string> {
     const stats: Stats = await handle.stat();
     if (!stats.isFile()) {

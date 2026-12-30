@@ -1,5 +1,7 @@
 
-/** Input for the `command` tool. */
+/**
+ * Input for the `command` tool.
+ */
 export interface Input {
   readonly args?: readonly string[];
   readonly command: string;

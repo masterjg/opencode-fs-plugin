@@ -33,7 +33,13 @@ const FFI_TYPES = {
   ptr: PTR_TYPE,
 };
 
-/** Builds a fake Bun FFI module shape. */
+/**
+ * Builds a fake Bun FFI module shape.
+ *
+ * @param ffiType The ffi type input.
+ * @param dlopen The dlopen input.
+ * @returns The resulting value.
+ */
 const makeModule = function makeModule(
   ffiType: unknown,
   dlopen: (library: string, definitions: Ro<Record<string, unknown>>) => unknown,
@@ -47,7 +53,13 @@ const makeModule = function makeModule(
   return module;
 };
 
-/** Builds a reader over a fake Bun FFI module. */
+/**
+ * Builds a reader over a fake Bun FFI module.
+ *
+ * @param dlopen The dlopen input.
+ * @param ffiType The ffi type input.
+ * @returns The resulting value.
+ */
 const makeReader = function makeReader(
   dlopen: (library: string, definitions: Ro<Record<string, unknown>>) => unknown,
   ffiType: unknown = FFI_TYPES,
@@ -55,14 +67,25 @@ const makeReader = function makeReader(
   return new LinuxFilesystemIdReader(makeModule(ffiType, dlopen));
 };
 
-/** Builds a fake dlopen result wrapping one statfs callable. */
+/**
+ * Builds a fake dlopen result wrapping one statfs callable.
+ *
+ * @param statfs The statfs input.
+ * @returns The resulting value.
+ */
 const makeOpened = function makeOpened(
   statfs: (path: Ro<Buffer>, buffer: Ro<Uint8Array>) => number,
 ): object {
   return { symbols: { statfs } };
 };
 
-/** Writes a fixed fake f_fsid into a statfs output buffer. */
+/**
+ * Writes a fixed fake f_fsid into a statfs output buffer.
+ *
+ * @param path The path input.
+ * @param buffer The buffer input.
+ * @returns The resulting value.
+ */
 const writeFsid = function writeFsid(
   path: Ro<Buffer>,
   buffer: Ro<Uint8Array>,
@@ -112,7 +135,14 @@ it('returns undefined when the Bun FFI module or binding is invalid', (): void =
   expect(new LinuxFilesystemIdReader().read('/tmp')).toBeUndefined();
   const invalidModules: readonly unknown[] = [
     null,
-    { dlopen: (): unknown => NO_VALUE },
+    {
+      /**
+       * Implements the configured callback.
+       *
+       * @returns The resulting value.
+       */
+      dlopen: (): unknown => NO_VALUE,
+    },
     makeModule(FFI_TYPES, (): unknown => NO_VALUE),
     makeModule(null, (): unknown => NO_VALUE),
     makeModule({}, (): unknown => NO_VALUE),

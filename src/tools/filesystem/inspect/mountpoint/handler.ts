@@ -15,7 +15,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Executes mountpoint checks and reports mount status with quiet support. */
+/**
+ * Executes mountpoint checks and reports mount status with quiet support.
+ */
 export class Handler implements ToolHandler<MountpointInput> {
   private readonly checker: MountPointDetector;
 
@@ -23,23 +25,43 @@ export class Handler implements ToolHandler<MountpointInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Creates the mount point checker with mapped stat errors. */
+  /**
+   * Creates the mount point checker with mapped stat errors.
+   */
   public constructor() {
     this.checker = new MountPointDetector(new ErrnoErrorNormalizer());
   }
 
-  /** Formats one report line per checked path. */
+  /**
+   * Formats one report line per checked path.
+   *
+   * @param checked The checked input.
+   * @returns The resulting value.
+   */
   private static lines(checked: readonly Ro<MountpointStatus>[]): string[] {
     return checked.map(
       (item: Ro<MountpointStatus>): string => `${item.requested} is ${item.mounted ? 'a' : 'not a'} mountpoint`,
     );
   }
 
-  /** Executes one mountpoint request and reports mount status. */
+  /**
+   * Executes one mountpoint request and reports mount status.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<MountpointInput>): Promise<ToolResult> {
     const targets: InputTarget[] = await this.resolver.resolve(ctx, input.paths);
     const checked: MountpointStatus[] = await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: Ro<InputTarget>): Promise<MountpointStatus> => ({
         mounted: await this.checker.isMountPoint(target.full, ctx.runtime),
         requested: target.requested,

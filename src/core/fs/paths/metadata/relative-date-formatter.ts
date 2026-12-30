@@ -11,7 +11,9 @@ const MONTH_LOCALE = 'en-US';
 
 const MONTH_FORMAT: Intl.DateTimeFormatOptions['month'] = 'short';
 
-/** Formats recent dates as time and older dates as year. */
+/**
+ * Formats recent dates as time and older dates as year.
+ */
 export class RelativeDateFormatter {
   private readonly locale: string = MONTH_LOCALE;
 
@@ -21,6 +23,13 @@ export class RelativeDateFormatter {
 
   private readonly recentWindow: number = RECENT_WINDOW_MS;
 
+  /**
+   * Formats the configured value.
+   *
+   * @param date The date input.
+   * @param now The now input.
+   * @returns The resulting value.
+   */
   public format(date: Ro<Date>, now: Ro<Date> = new Date()): string {
     const month: string = date.toLocaleString(
       this.locale,
@@ -34,6 +43,12 @@ export class RelativeDateFormatter {
     return `${month} ${day} ${recent ? time : ` ${time}`}`;
   }
 
+  /**
+   * Handles the padded operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private padded(value: number): string {
     return String(value).padStart(this.padWidth, '0');
   }

@@ -8,7 +8,9 @@ import { RangeDefaults } from '@/tools/text/shared/range-defaults.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Selects head bytes or leading lines from streaming input. */
+/**
+ * Selects head bytes or leading lines from streaming input.
+ */
 export class RangeSelector {
   private readonly absent: undefined = NO_VALUE;
 
@@ -16,10 +18,20 @@ export class RangeSelector {
 
   private readonly stream: BufferedStreamReader;
 
+  /**
+   * Creates the range selector instance.
+   *
+   * @param stream The stream input.
+   */
   public constructor(stream: BufferedStreamReader) {
     this.stream = stream;
   }
 
+  /**
+   * Asserts the options.
+   *
+   * @param input The input argument.
+   */
   public assertOptions(input: Ro<HeadInput>): void {
     this.options.assertLinesOrBytes(input.lines, input.bytes);
     if (input.skip !== this.absent && input.bytes !== this.absent) {
@@ -27,6 +39,13 @@ export class RangeSelector {
     }
   }
 
+  /**
+   * Selects the configured value.
+   *
+   * @param stream The stream input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async select(
     stream: Ro<AsyncIterable<Buffer>>,
     input: Ro<HeadInput>,
@@ -43,6 +62,14 @@ export class RangeSelector {
     );
   }
 
+  /**
+   * Handles the take lines operation.
+   *
+   * @param stream The stream input.
+   * @param count The count input.
+   * @param skip The skip input.
+   * @returns The resulting value.
+   */
   private async takeLines(
     stream: Ro<AsyncIterable<Buffer>>,
     count: number,

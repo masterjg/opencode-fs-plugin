@@ -16,7 +16,9 @@ const EXPECTED_RULES: PermissionRules = [
   },
 ];
 
-/** Shared permission gate caller identity and expected rules. */
+/**
+ * Shared permission gate caller identity and expected rules.
+ */
 export const defaults = {
   context: CONTEXT,
   expectedRules: EXPECTED_RULES,

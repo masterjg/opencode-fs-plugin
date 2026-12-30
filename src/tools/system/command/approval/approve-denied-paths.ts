@@ -9,14 +9,29 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
-/** Requests external-directory approval for denied write paths from one round. */
+/**
+ * Requests external-directory approval for denied write paths from one round.
+ */
 export class ApproveDeniedPaths implements DeniedPathApprover {
   private readonly boundaries: Ro<ExistingBoundaryResolving>;
 
+  /**
+   * Creates the approve denied paths instance.
+   *
+   * @param boundaries The boundaries input.
+   */
   public constructor(boundaries: Ro<ExistingBoundaryResolving>) {
     this.boundaries = boundaries;
   }
 
+  /**
+   * Handles the approve operation.
+   *
+   * @param ctx The ctx input.
+   * @param network The network input.
+   * @param deniedPaths The denied paths input.
+   * @returns The resulting value.
+   */
   public readonly approve: DeniedPathApprover['approve'] = async (
     ctx,
     network,
@@ -36,6 +51,14 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
     return approved;
   };
 
+  /**
+   * Handles the approve candidate operation.
+   *
+   * @param ctx The ctx input.
+   * @param network The network input.
+   * @param candidate The candidate input.
+   * @returns The resulting value.
+   */
   private async approveCandidate(
     ctx: Ro<RunContext>,
     network: Ro<NetworkApprovals>,

@@ -14,7 +14,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const EQUAL_ORDER = 0;
 
-/** Reads sort records and orders or checks them. */
+/**
+ * Reads sort records and orders or checks them.
+ */
 export class Order {
   private readonly keyParser: Ro<ParseSortKey>;
 
@@ -24,13 +26,25 @@ export class Order {
 
   private readonly results: Ro<BufferResultFactory>;
 
+  /**
+   * Creates the order instance.
+   *
+   * @param services The services input.
+   */
   public constructor(services: Ro<SortOrderServices>) {
     this.keyParser = services.keyParser;
     this.orderer = new SortValueOrder(services.comparator, services.values);
     this.results = services.results;
   }
 
-  /** Checks sortedness and reports disorder or success. */
+  /**
+   * Checks sortedness and reports disorder or success.
+   *
+   * @param rows The rows input.
+   * @param input The input argument.
+   * @param keys The keys input.
+   * @returns The resulting value.
+   */
   public checkRows(
     rows: Ro<string[]>,
     input: Ro<SortInput>,
@@ -54,7 +68,12 @@ export class Order {
     return this.results.text('', { checked: true });
   }
 
-  /** Parses requested sort keys when supplied. */
+  /**
+   * Parses requested sort keys when supplied.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public parseKeys(input: Ro<SortInput>): SortKeySpec[] | undefined {
     if (typeof input.keys === 'undefined') {
       return NO_VALUE;
@@ -62,7 +81,13 @@ export class Order {
     return input.keys.map((value: string): SortKeySpec => this.keyParser.parse(value));
   }
 
-  /** Reads separator-delimited records from an input stream. */
+  /**
+   * Reads separator-delimited records from an input stream.
+   *
+   * @param stream The stream input.
+   * @param separator The separator input.
+   * @returns The resulting value.
+   */
   public async readRecords(
     stream: Ro<AsyncIterable<Buffer>>,
     separator: string,
@@ -80,7 +105,14 @@ export class Order {
     return rows;
   }
 
-  /** Sorts records stably with optional deduplication. */
+  /**
+   * Sorts records stably with optional deduplication.
+   *
+   * @param rows The rows input.
+   * @param input The input argument.
+   * @param keys The keys input.
+   * @returns The resulting value.
+   */
   public readonly sortedRows: SortRowsFunction<string[]> = (
     rows,
     input,

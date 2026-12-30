@@ -7,7 +7,9 @@ const CONTEXT_SEPARATOR = '-';
 
 const MATCH_SEPARATOR = ':';
 
-/** Formats one buffer's match and context rows for grep output. */
+/**
+ * Formats one buffer's match and context rows for grep output.
+ */
 export class Line {
   public readonly name: string;
 
@@ -19,7 +21,11 @@ export class Line {
 
   private readonly matchSeparator: string = MATCH_SEPARATOR;
 
-  /** Captures the buffer name, resolved options, and input rows. */
+  /**
+   * Captures the buffer name, resolved options, and input rows.
+   *
+   * @param request The request input.
+   */
   public constructor(request: Ro<GrepLineRequest>) {
     const {
       name,
@@ -31,7 +37,13 @@ export class Line {
     this.rows = rows;
   }
 
-  /** Renders a match or context row with optional prefix and line number. */
+  /**
+   * Renders a match or context row with optional prefix and line number.
+   *
+   * @param index The index input.
+   * @param current The current input.
+   * @returns The resulting value.
+   */
   public contextLine(index: number, current: number): string {
     const separator: string = current === index ? this.matchSeparator : this.contextSeparator;
     const prefix: string = this.options.showName ? `${this.name}${separator}` : '';
@@ -41,7 +53,13 @@ export class Line {
     return `${prefix}${numberPrefix}${String(this.rows[current])}`;
   }
 
-  /** Emits every matching substring of one row for only-matching output. */
+  /**
+   * Emits every matching substring of one row for only-matching output.
+   *
+   * @param row The row input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   public emitMatches(row: string, index: number): string[] {
     const lines: string[] = [];
     const namePrefix: string = this.options.showName ? `${this.name}${this.matchSeparator}` : '';
@@ -54,12 +72,21 @@ export class Line {
     return lines;
   }
 
-  /** Returns a fresh regular expression copy resetting match state. */
+  /**
+   * Returns a fresh regular expression copy resetting match state.
+   *
+   * @returns The resulting value.
+   */
   public freshRegex(): RegExp {
     return new RegExp(this.options.regex.source, this.options.regex.flags);
   }
 
-  /** Tests one row against the regex honoring the invert flag. */
+  /**
+   * Tests one row against the regex honoring the invert flag.
+   *
+   * @param row The row input.
+   * @returns The resulting value.
+   */
   public matches(row: string): boolean {
     const isMatch: boolean = this.freshRegex().test(row);
     return this.options.input.invert ?? false ? !isMatch : isMatch;

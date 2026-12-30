@@ -27,7 +27,9 @@ interface JobManagerDependencies {
   readonly waitResults: Ro<JobWaitResultBuilder>;
 }
 
-/** Collaborators required by the persistent job manager. */
+/**
+ * Collaborators required by the persistent job manager.
+ */
 export class Services {
   public readonly admission: Ro<LimitJobAdmissionPolicy>;
 
@@ -53,6 +55,11 @@ export class Services {
 
   public readonly waitResults: Ro<JobWaitResultBuilder>;
 
+  /**
+   * Creates the services instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: JobManagerDependencies) {
     this.admission = dependencies.admission;
     this.cleaner = dependencies.cleaner;

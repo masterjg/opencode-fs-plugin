@@ -13,7 +13,9 @@ import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writi
 import { ZipFile } from 'yazl';
 import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 
-/** Creates ZIP archives from inline text or stdin bytes. */
+/**
+ * Creates ZIP archives from inline text or stdin bytes.
+ */
 export class StreamArchiveCreator {
   private readonly completer: ZipArchiveCompleter = new ZipArchiveCompleter();
 
@@ -23,6 +25,15 @@ export class StreamArchiveCreator {
 
   private readonly namer: SlashPathSeparatorNormalizer = new SlashPathSeparatorNormalizer();
 
+  /**
+   * Creates the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @param archive The archive input.
+   * @returns The resulting value.
+   */
   public async create(
     ctx: Ro<RunContext>,
     input: Ro<ZipCreationInput>,

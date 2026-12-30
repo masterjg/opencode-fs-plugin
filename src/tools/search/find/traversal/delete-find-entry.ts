@@ -12,7 +12,9 @@ import type { Stats } from 'node:fs';
 
 const BOUNDARY_KIND = 'file';
 
-/** Deletes one resolved find match with find-action ordering and checks. */
+/**
+ * Deletes one resolved find match with find-action ordering and checks.
+ */
 export class DeleteFindEntry {
   private readonly boundaryKind: 'file' = BOUNDARY_KIND;
 
@@ -20,7 +22,14 @@ export class DeleteFindEntry {
 
   private readonly targets: SafeFindTargetResolver = new SafeFindTargetResolver();
 
-  /** Removes one matched entry and returns its requested path. */
+  /**
+   * Removes one matched entry and returns its requested path.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async delete(
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
@@ -43,7 +52,11 @@ export class DeleteFindEntry {
     return requested;
   }
 
-  /** Normalizes filesystem failures through the error mapper. */
+  /**
+   * Normalizes filesystem failures through the error mapper.
+   *
+   * @param call The call input.
+   */
   private async mapErrors(call: () => Promise<void>): Promise<void> {
     try {
       await call();
@@ -52,7 +65,14 @@ export class DeleteFindEntry {
     }
   }
 
-  /** Builds the permission entry for one delete target. */
+  /**
+   * Builds the permission entry for one delete target.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private permissionEntry(
     ctx: Ro<RunContext>,
     target: ResolvedTarget,
@@ -67,7 +87,14 @@ export class DeleteFindEntry {
     };
   }
 
-  /** Unlinks files or removes directories recursively when allowed. */
+  /**
+   * Unlinks files or removes directories recursively when allowed.
+   *
+   * @param runtime The runtime input.
+   * @param input The input argument.
+   * @param full The full input.
+   * @param stats The stats input.
+   */
   private async remove(
     runtime: Ro<Runtime>,
     input: Ro<FindInput>,

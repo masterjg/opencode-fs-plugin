@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { TouchTool } from '@/tools/filesystem/create/touch-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const JANUARY_MONTH_INDEX = 0;
 

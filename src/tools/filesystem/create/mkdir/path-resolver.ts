@@ -5,10 +5,19 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 
 const DIRECTORY = 'directory';
 
-/** Symlink-aware mkdir target resolver that asserts permission entries. */
+/**
+ * Symlink-aware mkdir target resolver that asserts permission entries.
+ */
 export class PathResolver {
   private readonly kind = DIRECTORY;
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async resolve(ctx: Ro<RunContext>, requested: string): Promise<ResolvedTarget> {
     const target: ResolvedTarget = await ctx.sandbox.resolveForCreate(requested);
     await ctx.permission.assert([{

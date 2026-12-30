@@ -1,6 +1,8 @@
 import type { Source as EnvFileSource } from '@/core/environment/env-file/source.js';
 
-/** Resolves the command tool's configured environment and path options. */
+/**
+ * Resolves the command tool's configured environment and path options.
+ */
 export interface CommandOptionResolver {
   readonly commandPaths: (
     value: unknown,

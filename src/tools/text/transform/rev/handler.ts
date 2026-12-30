@@ -13,7 +13,9 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
-/** Executes rev calls by reversing every decoded input line. */
+/**
+ * Executes rev calls by reversing every decoded input line.
+ */
 export class Handler extends TextToolHandler<RevInput> implements ToolHandler<RevInput> {
   private readonly results: FactoryResultBuilder = new JoinedResultBuilder(new BufferResultFactory());
 
@@ -21,6 +23,14 @@ export class Handler extends TextToolHandler<RevInput> implements ToolHandler<Re
     new UnicodeTextUtilities(new NamedRegexGroups()),
   );
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<RevInput>,

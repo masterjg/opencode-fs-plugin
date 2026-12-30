@@ -1,103 +1,45 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { curlSystemSupport } from '@support/tools/system/network/curl-system-support.js';
-import type { FileIdentityResolver } from '@/core/fs/ids/file-identity-resolver.js';
-import type { Reader as IdentityReader } from '@/tools/system/id/identity/reader.js';
-import type { State as IdentityState } from '@/tools/system/id/identity/state.js';
+import { idFixtures } from '@support/tools/system/process/id-fixtures.js';
 import { Handler as IdHandler } from '@/tools/system/id/handler.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { NodeCredentialReader } from '@/tools/system/id/node-credential-reader.js';
 import type { ProcessCredentials } from '@/tools/system/id/process-credentials.js';
 import { SystemIdentityReader } from '@/tools/system/id/system-identity-reader.js';
 
-const EARLIER_GID = 50;
-
-const EXTRA_GID = 200;
-
-const OTHER_GID = 300;
-
-const PRIMARY_GID = 100;
-
-const USER_UID = 7;
-
-const FALLBACK_GID = 9;
-
-const FALLBACK_UID = 11;
-
-const MISSING_GROUP_GID = 500;
-
-const USER_NAME = `u${String(USER_UID)}`;
-
-const GROUPS_TEXT = [
-  'badline',
-  `primary:x:${String(PRIMARY_GID)}:nobody`,
-  `extra:x:${String(EXTRA_GID)}:${USER_NAME},bob`,
-  `other:x:${String(OTHER_GID)}:carol`,
-  `early:x:${String(EARLIER_GID)}:${USER_NAME}`,
-].join('\n');
-
-const STATE: IdentityState = {
-  gid: PRIMARY_GID,
-  group: 'primary',
-  groups: [{ gid: EARLIER_GID, name: 'early' }, { gid: EXTRA_GID, name: 'extra' }],
-  uid: USER_UID,
-  user: 'alice',
-};
-
-const CREDENTIALS = { read: (): ProcessCredentials => ({ gid: PRIMARY_GID, uid: USER_UID }) };
-
-const READER: IdentityReader = {
-  read: async (): Promise<IdentityState> => {
-    await Promise.resolve();
-    return STATE;
-  },
-};
-
-const IDENTITY: FileIdentityResolver = {
-  lookupGroup: async (gid: number): Promise<string> => {
-    await Promise.resolve();
-    return `g${String(gid)}`;
-  },
-  lookupUser: async (uid: number): Promise<string> => {
-    await Promise.resolve();
-    return `u${String(uid)}`;
-  },
-  resolveGid: async (value: string): Promise<number> => {
-    await Promise.resolve();
-    return Number(value);
-  },
-  resolveUid: async (value: string): Promise<number> => {
-    await Promise.resolve();
-    return Number(value);
-  },
-};
-
 it('reads credentials with id and user-info fallbacks', (): void => {
-  const info = (): { gid: number; uid: number } => ({ gid: FALLBACK_GID, uid: FALLBACK_UID });
+  /**
+   * Handles the info operation.
+   *
+   * @returns The resulting value.
+   */
+  const info = (): { gid: number; uid: number } => ({ gid: idFixtures.fallbackGid, uid: idFixtures.fallbackUid });
   expect(new NodeCredentialReader(
-    () => USER_UID,
-    () => PRIMARY_GID,
+    () => idFixtures.userUid,
+    () => idFixtures.primaryGid,
     info,
   ).read())
-    .toEqual({ gid: PRIMARY_GID, uid: USER_UID });
-  expect(new NodeCredentialReader(
+    .toEqual({ gid: idFixtures.primaryGid, uid: idFixtures.userUid });
+  const fallbackUidReader = new NodeCredentialReader(
     () => NO_VALUE,
-    () => PRIMARY_GID,
+    () => idFixtures.primaryGid,
     info,
-  ).read())
-    .toEqual({ gid: PRIMARY_GID, uid: FALLBACK_UID });
+  );
+  expect(fallbackUidReader.read())
+    .toEqual({ gid: idFixtures.primaryGid, uid: idFixtures.fallbackUid });
   expect(new NodeCredentialReader(
-    () => USER_UID,
-    () => NO_VALUE,
-    info,
-  ).read())
-    .toEqual({ gid: FALLBACK_GID, uid: USER_UID });
-  expect(new NodeCredentialReader(
-    () => NO_VALUE,
+    () => idFixtures.userUid,
     () => NO_VALUE,
     info,
   ).read())
-    .toEqual({ gid: FALLBACK_GID, uid: FALLBACK_UID });
+    .toEqual({ gid: idFixtures.fallbackGid, uid: idFixtures.userUid });
+  expect(new NodeCredentialReader(
+    () => NO_VALUE,
+    () => NO_VALUE,
+    info,
+  ).read())
+    .toEqual({ gid: idFixtures.fallbackGid, uid: idFixtures.fallbackUid });
   const defaults = new NodeCredentialReader().read();
   expect(Number.isInteger(defaults.uid)).toBe(true);
 });
@@ -109,23 +51,23 @@ it('reads credential fallbacks from default user info', (): void => {
 
 it('reads sorted supplemental groups from the group file', async (): Promise<void> => {
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
-    const groupsPath: string = await fixture.write('groups', GROUPS_TEXT);
+    const groupsPath: string = await fixture.write('groups', idFixtures.groupsText);
     const reader = new SystemIdentityReader(
       fixture.runtime,
-      IDENTITY,
-      CREDENTIALS,
+      idFixtures.identity,
+      idFixtures.credentials,
       groupsPath,
     );
     expect(await reader.read()).toEqual({
-      gid: PRIMARY_GID,
-      group: `g${String(PRIMARY_GID)}`,
+      gid: idFixtures.primaryGid,
+      group: `g${String(idFixtures.primaryGid)}`,
       groups: [
-        { gid: EARLIER_GID, name: 'early' },
-        { gid: PRIMARY_GID, name: 'primary' },
-        { gid: EXTRA_GID, name: 'extra' },
+        { gid: idFixtures.earlierGid, name: 'early' },
+        { gid: idFixtures.primaryGid, name: 'primary' },
+        { gid: idFixtures.extraGid, name: 'extra' },
       ],
-      uid: USER_UID,
-      user: USER_NAME,
+      uid: idFixtures.userUid,
+      user: idFixtures.userName,
     });
   });
 });
@@ -135,40 +77,50 @@ it('falls back to the primary group when the group file is missing', async (): P
     const missing: string = path.join(fixture.root, 'missing-groups');
     const fallback = new SystemIdentityReader(
       fixture.runtime,
-      IDENTITY,
-      { read: (): ProcessCredentials => ({ gid: MISSING_GROUP_GID, uid: USER_UID }) },
+      idFixtures.identity,
+      {
+        /**
+         * Implements the configured callback.
+         *
+         * @returns The resulting value.
+         */
+        read: (): ProcessCredentials => ({
+          gid: idFixtures.missingGroupGid,
+          uid: idFixtures.userUid,
+        }),
+      },
       missing,
     );
     expect(await fallback.read()).toEqual({
-      gid: MISSING_GROUP_GID,
-      group: `g${String(MISSING_GROUP_GID)}`,
-      groups: [{ gid: MISSING_GROUP_GID, name: `g${String(MISSING_GROUP_GID)}` }],
-      uid: USER_UID,
-      user: USER_NAME,
+      gid: idFixtures.missingGroupGid,
+      group: `g${String(idFixtures.missingGroupGid)}`,
+      groups: [{ gid: idFixtures.missingGroupGid, name: `g${String(idFixtures.missingGroupGid)}` }],
+      uid: idFixtures.userUid,
+      user: idFixtures.userName,
     });
   });
 });
 
 it('runs the id handler for full and single-field results', async (): Promise<void> => {
   await curlSystemSupport.withFixture(async (fixture): Promise<void> => {
-    const handler = new IdHandler(READER);
+    const handler = new IdHandler(idFixtures.reader);
     const full = await handler.execute(fixture.ctx, {});
     expect(curlSystemSupport.text(full))
       .toBe('uid=7(alice) gid=100(primary) groups=50(early),200(extra)\n');
     expect(full.metadata).toEqual({
-      gid: PRIMARY_GID,
-      groups: STATE.groups,
-      uid: USER_UID,
+      gid: idFixtures.primaryGid,
+      groups: idFixtures.state.groups,
+      uid: idFixtures.userUid,
     });
     const user = await handler.execute(fixture.ctx, { only: 'user' });
     expect(curlSystemSupport.text(user)).toBe('7\n');
-    expect(user.metadata).toEqual({ uid: USER_UID });
+    expect(user.metadata).toEqual({ uid: idFixtures.userUid });
     const group = await handler.execute(fixture.ctx, { only: 'group' });
     expect(curlSystemSupport.text(group)).toBe('100\n');
-    expect(group.metadata).toEqual({ gid: PRIMARY_GID });
+    expect(group.metadata).toEqual({ gid: idFixtures.primaryGid });
     const groups = await handler.execute(fixture.ctx, { only: 'groups' });
     expect(curlSystemSupport.text(groups)).toBe('50 200\n');
-    expect(groups.metadata).toEqual({ groups: STATE.groups });
+    expect(groups.metadata).toEqual({ groups: idFixtures.state.groups });
     expect(fixture.permission.trusted).toContainEqual(['*']);
   });
 });

@@ -7,10 +7,17 @@ import type { Ro } from '@/core/readonly/ro.js';
 
 const SYMLINK: ArchiveEntryKind = 'symlink';
 
-/** Rejects extraction plans with symlink collisions or symlink descendants. */
+/**
+ * Rejects extraction plans with symlink collisions or symlink descendants.
+ */
 export class SymlinkCollisionChecker {
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
+  /**
+   * Checks the configured value.
+   *
+   * @param plans The plans input.
+   */
   public check(plans: readonly ArchivePlan[]): void {
     const links: Set<string> = this.symlinkTargets(plans);
     if (links.size === CollectionSizes.empty) {
@@ -26,6 +33,13 @@ export class SymlinkCollisionChecker {
     }
   }
 
+  /**
+   * Asserts the member.
+   *
+   * @param plan The plan input.
+   * @param links The links input.
+   * @param seenLinks The seen links input.
+   */
   private assertMember(
     plan: ArchivePlan,
     links: Ro<ReadonlySet<string>>,
@@ -55,6 +69,12 @@ export class SymlinkCollisionChecker {
     }
   }
 
+  /**
+   * Handles the symlink targets operation.
+   *
+   * @param plans The plans input.
+   * @returns The resulting value.
+   */
   private symlinkTargets(plans: readonly ArchivePlan[]): Set<string> {
     return new Set(plans
       .filter((plan: ArchivePlan): boolean => plan.kind === this.symlinkKind)

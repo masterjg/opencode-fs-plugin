@@ -1,4 +1,6 @@
-/** Parsed sed substitution command. */
+/**
+ * Parsed sed substitution command.
+ */
 export interface Substitution {
   readonly global: boolean;
   readonly pattern: RegExp;

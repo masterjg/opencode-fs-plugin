@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { CageAdapter as ProcageCageAdapter } from '@/tools/system/command/procage/cage-adapter.js';
-import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
+import type { SpawnOutcome } from '@/tools/system/command/execution/internals/spawn-outcome.js';
 
 interface FakeCage {
   readonly commands: readonly string[];
@@ -16,20 +16,50 @@ const OUTPUT_TIMEOUT_MS = 1;
 
 const SPAWN_OPTION_COUNT = 2;
 
+/**
+ * Handles the outcome operation.
+ *
+ * @returns The resulting value.
+ */
 const outcome = (): SpawnOutcome => commandFixtures.spawnOutcome();
 
+/**
+ * Handles the fake run operation.
+ *
+ * @param onCall The on call input.
+ * @returns The resulting value.
+ */
 const fakeRun = (onCall: (call: string) => void): unknown => ({
+  /**
+   * Closes the configured value.
+   */
   close: (): void => {
     onCall('close');
   },
+
+  /**
+   * Handles the kill operation.
+   */
   kill: (): void => {
     onCall('kill');
   },
+
+  /**
+   * Handles the output operation.
+   *
+   * @returns The resulting value.
+   */
   output: async (): Promise<SpawnOutcome> => {
     await Promise.resolve();
     onCall('output');
     return outcome();
   },
+
+  /**
+   * Handles the violations operation.
+   *
+   * @returns The resulting value.
+   */
   violations: async (): Promise<readonly never[]> => {
     await Promise.resolve();
     onCall('violations');
@@ -37,12 +67,26 @@ const fakeRun = (onCall: (call: string) => void): unknown => ({
   },
 });
 
+/**
+ * Handles the fake cage operation.
+ *
+ * @param onCall The on call input.
+ * @returns The resulting value.
+ */
 const fakeCage = (onCall: (call: string) => void): FakeCage => {
   const commands: string[] = [];
   const options: unknown[] = [];
   return {
     commands,
     options,
+
+    /**
+     * Handles the spawn operation.
+     *
+     * @param command The command input.
+     * @param spawnOptions The spawn options input.
+     * @returns The resulting value.
+     */
     spawn: async (
       command: readonly string[],
       spawnOptions: unknown,

@@ -13,14 +13,27 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
-/** Metadata-backed mv source collector and destination job planner. */
+/**
+ * Metadata-backed mv source collector and destination job planner.
+ */
 export class PlanBuilder {
   private readonly dependencies: Ro<MvPlanBuilderDependencies>;
 
+  /**
+   * Creates the plan builder instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<MvPlanBuilderDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Asserts the job access.
+   *
+   * @param ctx The ctx input.
+   * @param jobs The jobs input.
+   */
   private static async assertJobAccess(ctx: Ro<RunContext>, jobs: Ro<readonly MvJob[]>): Promise<void> {
     const entries: PermissionEntry[] = jobs.map((job: Ro<MvJob>): PermissionEntry => ({
       boundary: job.stats.isDirectory() ? job.target.full : path.dirname(job.target.full),
@@ -36,6 +49,13 @@ export class PlanBuilder {
     await ctx.permission.assert(entries);
   }
 
+  /**
+   * Collects the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param requestedSources The requested sources input.
+   * @returns The resulting value.
+   */
   public async collect(
     ctx: Ro<RunContext>,
     requestedSources: readonly string[],
@@ -55,6 +75,14 @@ export class PlanBuilder {
     return sources;
   }
 
+  /**
+   * Handles the plan operation.
+   *
+   * @param ctx The ctx input.
+   * @param sources The sources input.
+   * @param destination The destination input.
+   * @returns The resulting value.
+   */
   public async plan(
     ctx: Ro<RunContext>,
     sources: Ro<readonly MvSource[]>,
@@ -74,6 +102,11 @@ export class PlanBuilder {
     return { jobs };
   }
 
+  /**
+   * Asserts the not referent.
+   *
+   * @param job The job input.
+   */
   private async assertNotReferent(job: Ro<MvJob>): Promise<void> {
     const destinationStats: Stats | undefined = await this.dependencies.metadata.optionalLstat(job.destination);
     const { referent } = job;
@@ -90,6 +123,12 @@ export class PlanBuilder {
     throw new FsError(`"${job.requested}" refers to the destination file itself.`, 'invalid');
   }
 
+  /**
+   * Validates the jobs.
+   *
+   * @param ctx The ctx input.
+   * @param jobs The jobs input.
+   */
   private async validateJobs(ctx: Ro<RunContext>, jobs: Ro<readonly MvJob[]>): Promise<void> {
     await ctx.tasks.eachSequential(jobs, async (job: Ro<MvJob>): Promise<void> => {
       if (job.target.full === job.destination) {
@@ -103,7 +142,9 @@ export class PlanBuilder {
   }
 }
 
-/** Collaborators used by the mv plan builder. */
+/**
+ * Collaborators used by the mv plan builder.
+ */
 interface MvPlanBuilderDependencies {
   readonly metadata: Ro<FileMetadataReader>;
   readonly subpaths: Ro<LexicalSubpathChecker>;

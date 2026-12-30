@@ -7,10 +7,20 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 
-/** Shared gzip-style handler that resolves a transform mode and runs it. */
+/**
+ * Shared gzip-style handler that resolves a transform mode and runs it.
+ */
 export abstract class StyleHandler<I extends GzipTransformInput> implements ToolHandler<I> {
   private readonly runner: GzipTransformRunner = new GzipTransformRunner();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<I>,

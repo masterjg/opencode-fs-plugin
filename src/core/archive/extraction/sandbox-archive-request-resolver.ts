@@ -5,10 +5,19 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
-/** Resolves archive source requests with abort checks and sandbox stats. */
+/**
+ * Resolves archive source requests with abort checks and sandbox stats.
+ */
 export class SandboxArchiveRequestResolver {
   private readonly abort: Ro<AbortSignalChecking> = new FsAbortSignalChecker();
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async resolve(
     ctx: Ro<RunContext>,
     requested: string,

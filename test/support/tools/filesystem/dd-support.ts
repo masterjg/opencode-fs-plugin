@@ -5,6 +5,14 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
+/**
+ * Runs the stdin.
+ *
+ * @param ctx The ctx input.
+ * @param input The input argument.
+ * @param stdin The stdin input.
+ * @returns The resulting value.
+ */
 const runStdin = async (
   ctx: Ro<RunContext>,
   input: Ro<DdInput>,
@@ -16,5 +24,7 @@ const runStdin = async (
   textToolSupport.stdin(stdin),
 );
 
-/** Shared dd tool stdin invocation helpers. */
+/**
+ * Shared dd tool stdin invocation helpers.
+ */
 export const ddSupport = { runStdin };

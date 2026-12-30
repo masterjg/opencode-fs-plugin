@@ -17,7 +17,9 @@ interface UserTable {
   readonly byName: Map<string, number>;
 }
 
-/** Runtime-backed /etc/passwd user directory with lazy cached loading. */
+/**
+ * Runtime-backed /etc/passwd user directory with lazy cached loading.
+ */
 export class EtcPasswdUserDirectory extends RuntimeService {
   private readonly idField: number = ID_FIELD;
 
@@ -27,12 +29,24 @@ export class EtcPasswdUserDirectory extends RuntimeService {
 
   private table: UserTable | undefined = NO_VALUE;
 
+  /**
+   * Handles the name for uid operation.
+   *
+   * @param uid The uid input.
+   * @returns The resulting value.
+   */
   public async nameForUid(uid: number): Promise<string> {
     const table: UserTable | undefined = await this.load();
     const name: string | undefined = table?.byId.get(uid);
     return name ?? String(uid);
   }
 
+  /**
+   * Handles the uid for operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public async uidFor(value: string): Promise<number> {
     if (NUMERIC_PATTERN.test(value)) {
       return Number(value);
@@ -45,6 +59,11 @@ export class EtcPasswdUserDirectory extends RuntimeService {
     return id;
   }
 
+  /**
+   * Loads the configured value.
+   *
+   * @returns The resulting value.
+   */
   private async load(): Promise<UserTable | undefined> {
     if (typeof this.table !== 'undefined') {
       return this.table;
@@ -60,6 +79,12 @@ export class EtcPasswdUserDirectory extends RuntimeService {
     return table;
   }
 
+  /**
+   * Parses the configured value.
+   *
+   * @param text The text input.
+   * @returns The resulting value.
+   */
   private parse(text: string): UserTable {
     const table: UserTable = {
       byId: new Map<number, string>(),

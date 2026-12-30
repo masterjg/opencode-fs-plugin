@@ -15,11 +15,19 @@ import { RuntimeOutputFileOpener } from '@/core/fs/output/runtime-output-file-op
 import { SafeOutputWriter } from '@/core/fs/output/safe-output-writer.js';
 import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-detecting-chunk-writer.js';
 
-/** Builds safe output writers from runtime and error-normalizer services. */
+/**
+ * Builds safe output writers from runtime and error-normalizer services.
+ */
 export class SafeOutputWriterFactory {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
-  /** Builds the data writer chain for one output writer. */
+  /**
+   * Builds the data writer chain for one output writer.
+   *
+   * @param chunks The chunks input.
+   * @param signalChecker The signal checker input.
+   * @returns The resulting value.
+   */
   private static dataWriter(chunks: Ro<ChunkWriter>, signalChecker: Ro<AbortSignalChecking>): BufferOrStreamDataWriter {
     const completeWriter = new RecursiveCompleteBufferWriter({
       chunks,
@@ -31,7 +39,13 @@ export class SafeOutputWriterFactory {
     });
   }
 
-  /** Builds the runtime-backed output file opener. */
+  /**
+   * Builds the runtime-backed output file opener.
+   *
+   * @param calls The calls input.
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private static opener(calls: Ro<FsCallRunner>, runtime: Ro<Runtime>): RuntimeOutputFileOpener {
     return new RuntimeOutputFileOpener({
       calls,
@@ -39,7 +53,12 @@ export class SafeOutputWriterFactory {
     });
   }
 
-  /** Creates a safe output writer bound to the supplied runtime. */
+  /**
+   * Creates a safe output writer bound to the supplied runtime.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   public create(runtime: Ro<Runtime>): OutputWriter {
     const errors = new ErrnoErrorNormalizer();
     const calls: FsCallRunner = new ErrorMappingFsCallRunner(errors);

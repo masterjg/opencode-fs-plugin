@@ -7,18 +7,49 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Input as TrashInput } from '@/tools/filesystem/modify/trash/input.js';
 import { TrashTool } from '@/tools/filesystem/modify/trash-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
+/**
+ * Handles the data dir operation.
+ *
+ * @param root The root input.
+ * @returns The resulting value.
+ */
 const dataDir = (root: string): string => path.join(path.dirname(root), 'data');
 
+/**
+ * Handles the trash root operation.
+ *
+ * @param root The root input.
+ * @returns The resulting value.
+ */
 const trashRoot = (root: string): string => path.join(dataDir(root), 'Trash');
 
+/**
+ * Handles the files root operation.
+ *
+ * @param root The root input.
+ * @returns The resulting value.
+ */
 const filesRoot = (root: string): string => path.join(trashRoot(root), 'files');
 
+/**
+ * Handles the xdg env operation.
+ *
+ * @param root The root input.
+ * @returns The resulting value.
+ */
 const xdgEnv = (root: string): Readonly<Record<string, string | undefined>> => Object.fromEntries([
   ['XDG_DATA_HOME', dataDir(root)],
 ]);
 
+/**
+ * Reads the file.
+ *
+ * @param root The root input.
+ * @param relative The relative input.
+ * @returns The resulting value.
+ */
 const readFile = async (root: string, relative: string): Promise<string> => await fs.readFile(
   path.join(root, relative),
   'utf8',
@@ -39,6 +70,12 @@ interface TrashOptions {
   readonly runtimeOverrides?: Readonly<Record<string, unknown>>;
 }
 
+/**
+ * Handles the with fixture operation.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const withFixture = async (
   run: (fixture: Ro<TrashFixture>) => void | Promise<void>,
   options: Ro<TrashOptions> = {},
@@ -47,6 +84,13 @@ const withFixture = async (
     const tool = new TrashTool();
     await run({
       exists: base.exists,
+
+      /**
+       * Handles the invoke operation.
+       *
+       * @param input The input argument.
+       * @returns The resulting value.
+       */
       invoke: async (input: Ro<TrashInput>): Promise<ToolResult> => await writeFixtureSupport.invoke(
         tool,
         base,
@@ -64,6 +108,12 @@ const withFixture = async (
   });
 };
 
+/**
+ * Handles the expect failure operation.
+ *
+ * @param code The code input.
+ * @param options The options input.
+ */
 const expectFailure = async (code: string, options: Ro<TrashOptions> = {}): Promise<void> => {
   await withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha.txt', 'alpha');
@@ -71,7 +121,9 @@ const expectFailure = async (code: string, options: Ro<TrashOptions> = {}): Prom
   }, options);
 };
 
-/** Shared trash fixture, path, and failure assertion helpers. */
+/**
+ * Shared trash fixture, path, and failure assertion helpers.
+ */
 export const trashSupport = {
   dataDir,
   expectFailure,

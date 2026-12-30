@@ -18,12 +18,20 @@ interface MemberHeaderFields {
   readonly uid: number;
 }
 
-/** Appends files, directories, and symlinks as tar pack entries. */
+/**
+ * Appends files, directories, and symlinks as tar pack entries.
+ */
 export class MemberAppender {
   private readonly defaultDeviceNumber: number = TarHeaderDefaults.noDeviceNumber;
 
   private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
+  /**
+   * Handles the member kind operation.
+   *
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private static memberKind(stats: Ro<Stats>): 'file' | 'directory' | 'symlink' {
     if (stats.isDirectory()) {
       return 'directory';
@@ -34,6 +42,14 @@ export class MemberAppender {
     return 'file';
   }
 
+  /**
+   * Appends the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param pack The pack input.
+   * @param members The members input.
+   * @returns The resulting value.
+   */
   public async append(
     ctx: Ro<RunContext>,
     pack: Ro<tar.Pack>,
@@ -53,6 +69,12 @@ export class MemberAppender {
     return names;
   }
 
+  /**
+   * Handles the header operation.
+   *
+   * @param fields The fields input.
+   * @returns The resulting value.
+   */
   private header(fields: Ro<MemberHeaderFields>): tar.Header {
     return {
       ...fields,
@@ -63,6 +85,13 @@ export class MemberAppender {
     };
   }
 
+  /**
+   * Handles the member header operation.
+   *
+   * @param ctx The ctx input.
+   * @param member The member input.
+   * @returns The resulting value.
+   */
   private async memberHeader(
     ctx: Ro<RunContext>,
     member: Ro<SourceMember>,

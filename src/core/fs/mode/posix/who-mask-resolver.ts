@@ -9,7 +9,9 @@ const WHO_BITS: ReadonlyMap<string, number> = new Map<string, number>([
   ['u', PermissionBits.user],
 ]);
 
-/** POSIX who-selector resolver backed by injected bitwise operations. */
+/**
+ * POSIX who-selector resolver backed by injected bitwise operations.
+ */
 export class WhoMaskResolver {
   private readonly bitwise: IntegerBitwiseOperations;
 
@@ -17,10 +19,22 @@ export class WhoMaskResolver {
 
   private readonly whoBits: ReadonlyMap<string, number> = WHO_BITS;
 
+  /**
+   * Creates the who mask resolver instance.
+   *
+   * @param bitwise The bitwise input.
+   */
   public constructor(bitwise: IntegerBitwiseOperations) {
     this.bitwise = bitwise;
   }
 
+  /**
+   * Handles the mask operation.
+   *
+   * @param who The who input.
+   * @param umask The umask input.
+   * @returns The resulting value.
+   */
   public mask(who: string, umask: number): number {
     if (who.length === CollectionSizes.empty) {
       return this.bitwise.complement(umask, this.fullMask);

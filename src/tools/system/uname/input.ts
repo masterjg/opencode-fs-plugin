@@ -1,5 +1,7 @@
 
-/** Input for the `uname` tool. */
+/**
+ * Input for the `uname` tool.
+ */
 export interface Input {
   readonly kernel?: boolean;
   readonly machine?: boolean;

@@ -12,12 +12,20 @@ import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
 
-/** Walks directory trees into archive member entries with bounded concurrency. */
+/**
+ * Walks directory trees into archive member entries with bounded concurrency.
+ */
 export class ConcurrentArchiveMemberWalker {
   private readonly namer: SlashPathSeparatorNormalizer = new SlashPathSeparatorNormalizer();
 
   private readonly walker: Ro<TreeWalker>;
 
+  /**
+   * Creates the concurrent archive member walker instance.
+   *
+   * @param runtime The runtime input.
+   * @param errors The errors input.
+   */
   public constructor(
     runtime: Ro<Runtime>,
     errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer(),
@@ -30,6 +38,14 @@ export class ConcurrentArchiveMemberWalker {
     );
   }
 
+  /**
+   * Handles the walk operation.
+   *
+   * @param full The full input.
+   * @param name The name input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async walk(
     full: string,
     name: string,

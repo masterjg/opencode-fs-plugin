@@ -25,7 +25,9 @@ const MAGIC = '!<arch>\n';
 
 const PADDING_BYTE = '\n';
 
-/** Creates Unix ar archives with GNU short names, modes, and mtimes. */
+/**
+ * Creates Unix ar archives with GNU short names, modes, and mtimes.
+ */
 export class ArchiveWriter {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
@@ -45,6 +47,14 @@ export class ArchiveWriter {
 
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
+  /**
+   * Creates the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param archive The archive input.
+   * @returns The resulting value.
+   */
   public async create(
     ctx: Ro<RunContext>,
     input: Ro<ArInput>,
@@ -62,6 +72,13 @@ export class ArchiveWriter {
     );
   }
 
+  /**
+   * Creates the members.
+   *
+   * @param ctx The ctx input.
+   * @param paths The paths input.
+   * @returns The resulting value.
+   */
   private async createMembers(
     ctx: Ro<RunContext>,
     paths: readonly string[] | undefined,
@@ -78,6 +95,12 @@ export class ArchiveWriter {
     return members;
   }
 
+  /**
+   * Handles the encode operation.
+   *
+   * @param members The members input.
+   * @returns The resulting value.
+   */
   private encode(members: Ro<readonly ArchiveMember[]>): Buffer {
     const chunks: Buffer[] = [this.magic];
     for (const member of members) {
@@ -92,6 +115,13 @@ export class ArchiveWriter {
     return Buffer.concat(chunks);
   }
 
+  /**
+   * Handles the member for operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private async memberFor(ctx: Ro<RunContext>, requested: string): Promise<ArchiveMember> {
     const target: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);
     const boundary: string = this.nodePath.dirname(target.full);

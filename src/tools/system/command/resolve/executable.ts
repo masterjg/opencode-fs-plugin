@@ -7,15 +7,30 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Resolves an executable name through command paths and the runtime PATH. */
+/**
+ * Resolves an executable name through command paths and the runtime PATH.
+ */
 export class Executable extends RuntimeService {
   private readonly probe: ProbeExecutable;
 
+  /**
+   * Creates the executable instance.
+   *
+   * @param runtime The runtime input.
+   * @param probe The probe input.
+   */
   public constructor(runtime: Ro<Runtime>, probe: ProbeExecutable) {
     super(runtime);
     this.probe = probe;
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param command The command input.
+   * @param commandPaths The command paths input.
+   * @returns The resulting value.
+   */
   public async resolve(
     command: string,
     commandPaths?: readonly string[],

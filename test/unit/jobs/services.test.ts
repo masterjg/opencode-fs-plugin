@@ -50,6 +50,12 @@ it('resolves default and configured job limits', (): void => {
     ttlMs: TimeUnits.millisecondsPerHour,
   });
   expect(defaults.now()).toBeTypeOf('number');
+
+  /**
+   * Handles the fixed now operation.
+   *
+   * @returns The resulting value.
+   */
   const fixedNow = (): number => CONFIGURED_NOW_MS;
   const configured = {
     limit: CONFIGURED_JOB_LIMIT,
@@ -162,6 +168,9 @@ it('rejects symlinked and non-directory job directory components', async (): Pro
 it('maps job directory inspection failures to access errors', async (): Promise<void> => {
   await jobSupport.withManager({}, async (fixture): Promise<void> => {
     const runtime = runtimeOverrideSupport.overrideRuntime(fixture.runtime, {
+      /**
+       * Handles the lstat operation.
+       */
       lstat: async (): Promise<never> => {
         await Promise.resolve();
         throw jobSupport.codedError('EACCES', 'denied');

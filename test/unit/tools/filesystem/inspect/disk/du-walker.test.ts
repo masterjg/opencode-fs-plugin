@@ -7,7 +7,7 @@ import { NumericStatConverter } from '@/core/fs/paths/metadata/numeric-stat-conv
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const BLOCK_BYTES = 512;
 
@@ -17,7 +17,9 @@ const REPEATED_HARDLINK_BYTES = 0;
 
 const WALK_ENTRY_COUNT = 3;
 
-/** Data prepared for DuWalker walk tests. */
+/**
+ * Data prepared for DuWalker walk tests.
+ */
 interface DuWalkerFixture {
   readonly dirStats: Stats;
   readonly fileStats: Stats;
@@ -27,13 +29,30 @@ interface DuWalkerFixture {
   readonly walker: DuWalker;
 }
 
-/** Builds a DuWalker whose tree walk returns the supplied entries. */
+/**
+ * Builds a DuWalker whose tree walk returns the supplied entries.
+ *
+ * @param entries The entries input.
+ * @returns The resulting value.
+ */
 const makeWalker = (entries: readonly Ro<WalkEntry>[]): DuWalker => new DuWalker(
-  { walkAll: async (): Promise<readonly Ro<WalkEntry>[]> => await Promise.resolve(entries) },
+  {
+    /**
+     * Implements the configured callback.
+     *
+     * @returns The resulting value.
+     */
+    walkAll: async (): Promise<readonly Ro<WalkEntry>[]> => await Promise.resolve(entries),
+  },
   new NumericStatConverter(),
 );
 
-/** Converts named stats into walk entries. */
+/**
+ * Converts named stats into walk entries.
+ *
+ * @param raw The raw input.
+ * @returns The resulting value.
+ */
 const walkEntries = (
   raw: readonly (readonly [string, Ro<Stats>])[],
 ): WalkEntry[] => raw.map(([name, stats]: readonly [string, Ro<Stats>]): WalkEntry => ({
@@ -42,7 +61,13 @@ const walkEntries = (
   stats,
 }));
 
-/** Walks the DuWalker fixture with one walker request. */
+/**
+ * Walks the DuWalker fixture with one walker request.
+ *
+ * @param data The data input.
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const walk = async (
   data: Ro<DuWalkerFixture>,
   options: DuOptions,
@@ -58,7 +83,11 @@ const walk = async (
   });
 };
 
-/** Builds a fixture tree and DuWalker with three real-stat entries. */
+/**
+ * Builds a fixture tree and DuWalker with three real-stat entries.
+ *
+ * @param run The run input.
+ */
 const withWalkerEntries = async (
   run: (fixture: Ro<DuWalkerFixture>) => Promise<void>,
 ): Promise<void> => {
@@ -98,7 +127,14 @@ it('computes usage with hard-link deduplication', async (): Promise<void> => {
     const single = await fixture.runtime.fs.lstat(path.join(fixture.root, 'single.txt'));
     const dir = await fixture.runtime.fs.stat(fixture.root);
     const walker = new DuWalker(
-      { walkAll: async (): Promise<readonly WalkEntry[]> => await Promise.resolve([]) },
+      {
+        /**
+         * Implements the configured callback.
+         *
+         * @returns The resulting value.
+         */
+        walkAll: async (): Promise<readonly WalkEntry[]> => await Promise.resolve([]),
+      },
       new NumericStatConverter(),
     );
     const seen: Set<string> = new Set();

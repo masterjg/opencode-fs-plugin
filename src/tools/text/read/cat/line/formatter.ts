@@ -15,7 +15,9 @@ const LAST_EARLY_CONTROL = 8;
 
 const QUESTION_MARK_CODE = 63;
 
-/** Applies cat line decorations for tabs, non-printing characters, and line ends. */
+/**
+ * Applies cat line decorations for tabs, non-printing characters, and line ends.
+ */
 export class Formatter {
   private readonly caretOffset: number = CARET_OFFSET;
 
@@ -29,6 +31,14 @@ export class Formatter {
 
   private readonly questionMark: number = QUESTION_MARK_CODE;
 
+  /**
+   * Formats the configured value.
+   *
+   * @param text The text input.
+   * @param newline The newline input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public format(text: string, newline: boolean, input: Ro<CatInput>): string {
     const result: string = this.decorate(text, input);
     if (newline && (input.showEnds ?? false)) {
@@ -37,6 +47,13 @@ export class Formatter {
     return result;
   }
 
+  /**
+   * Handles the should number operation.
+   *
+   * @param text The text input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public shouldNumber(text: string, input: Ro<CatInput>): boolean {
     const number: boolean = input.number ?? false;
     const nonBlank: boolean = input.numberNonBlank ?? false;
@@ -46,6 +63,13 @@ export class Formatter {
     return !nonBlank || text.length > this.nonBlankThreshold;
   }
 
+  /**
+   * Handles the decorate operation.
+   *
+   * @param text The text input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private decorate(text: string, input: Ro<CatInput>): string {
     let result: string = text;
     if (input.showTabs ?? false) {
@@ -57,11 +81,23 @@ export class Formatter {
     return result;
   }
 
+  /**
+   * Checks the non printing condition.
+   *
+   * @param code The code input.
+   * @returns The resulting value.
+   */
   private isNonPrinting(code: number): boolean {
     const inRange: boolean = code >= this.firstControl && code <= this.lastControl;
     return code <= LAST_EARLY_CONTROL || inRange || code === this.deleteCode;
   }
 
+  /**
+   * Handles the visible operation.
+   *
+   * @param text The text input.
+   * @returns The resulting value.
+   */
   private visible(text: string): string {
     let result: string = '';
     for (let index: number = SequenceIndexes.first; index < text.length; index += SequenceIndexes.next) {

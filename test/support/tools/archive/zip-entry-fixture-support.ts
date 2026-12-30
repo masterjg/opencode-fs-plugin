@@ -6,17 +6,29 @@ import type { PlannedZipEntry } from '@/core/archive/zip/writing/planned-zip-ent
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
-import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entry-planner.js';
+import { EntryPlanner as ZipEntryPlanner } from '@/core/archive/zip/writing/entries/entry-planner.js';
 import type { OverwriteOptions as ZipOverwriteOptions } from '@/core/archive/zip/writing/overwrite-options.js';
 import { OverwritePolicy as ZipOverwritePolicy } from '@/core/archive/zip/writing/overwrite-policy.js';
 import { ZipTool } from '@/tools/archive/zip-tool.js';
 
+/**
+ * Handles the mutable entry operation.
+ *
+ * @param entry The entry input.
+ * @returns The resulting value.
+ */
 const mutableEntry = (entry: Ro<yauzl.Entry>): yauzl.Entry => {
   const raw: yauzl.Entry = new yauzl.Entry();
   Object.assign(raw, entry);
   return raw;
 };
 
+/**
+ * Creates the entry.
+ *
+ * @param fixture The fixture input.
+ * @returns The resulting value.
+ */
 const createEntry = async (
   fixture: Ro<ArchiveFixture>,
 ): Promise<{ readonly entry: yauzl.Entry; readonly zip: Ro<ZipContents> }> => {
@@ -33,6 +45,15 @@ const createEntry = async (
   };
 };
 
+/**
+ * Handles the plan operation.
+ *
+ * @param fixture The fixture input.
+ * @param zip The zip input.
+ * @param entries The entries input.
+ * @param input The input argument.
+ * @returns The resulting value.
+ */
 const plan = async (
   fixture: Ro<ArchiveFixture>,
   zip: Ro<ZipContents>,
@@ -45,6 +66,15 @@ const plan = async (
   fixture.root,
 );
 
+/**
+ * Handles the skip operation.
+ *
+ * @param fixture The fixture input.
+ * @param flags The flags input.
+ * @param relative The relative input.
+ * @param planned The planned input.
+ * @returns The resulting value.
+ */
 const skip = async (
   fixture: Ro<ArchiveFixture>,
   flags: Ro<ZipOverwriteOptions>,
@@ -57,7 +87,9 @@ const skip = async (
   new Set<string>(planned),
 );
 
-/** ZIP extraction planning fixtures and entry helpers for archive tests. */
+/**
+ * ZIP extraction planning fixtures and entry helpers for archive tests.
+ */
 export const zipEntryFixtureSupport = {
   createEntry,
   plan,

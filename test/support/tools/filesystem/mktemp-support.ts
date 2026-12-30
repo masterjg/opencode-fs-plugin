@@ -10,20 +10,26 @@ import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Optional overrides for one mktemp fixture run. */
+/**
+ * Optional overrides for one mktemp fixture run.
+ */
 interface MktempFixtureOptions {
   readonly randomBytes?: (size: number) => Buffer;
   readonly runtimeOverrides?: Readonly<Record<string, unknown>>;
   readonly tmpdir?: string;
 }
 
-/** Runtime construction options for one mktemp fixture run. */
+/**
+ * Runtime construction options for one mktemp fixture run.
+ */
 interface MktempRuntimeOptions {
   readonly randomBytes?: (size: number) => Buffer;
   readonly tmpdir: string;
 }
 
-/** Fixture values exposed to mktemp unit tests. */
+/**
+ * Fixture values exposed to mktemp unit tests.
+ */
 interface MktempFixture {
   readonly ctx: Ro<RunContext>;
   readonly permission: RecordingPermissionGate;
@@ -33,16 +39,33 @@ interface MktempFixture {
   readonly write: (relative: string, content?: string) => Promise<string>;
 }
 
-/** Builds a runtime wrapper with optional randomness and tmpdir overrides. */
+/**
+ * Builds a runtime wrapper with optional randomness and tmpdir overrides.
+ *
+ * @param base The base input.
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const makeRuntime = (
   base: Ro<Runtime>,
   options: Ro<MktempRuntimeOptions>,
 ): Ro<Runtime> => runtimeOverrideSupport.wrap(base, {
   ...typeof options.randomBytes === 'undefined' ? {} : { randomBytes: options.randomBytes },
+
+  /**
+   * Handles the tmpdir operation.
+   *
+   * @returns The resulting value.
+   */
   tmpdir: (): string => options.tmpdir,
 });
 
-/** Runs a callback with an isolated mktemp fixture. */
+/**
+ * Runs a callback with an isolated mktemp fixture.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const withMktempFixture = async (
   run: (fixture: Ro<MktempFixture>) => void | Promise<void>,
   options: Ro<MktempFixtureOptions> = {},
@@ -69,7 +92,13 @@ const withMktempFixture = async (
   });
 };
 
-/** Invokes the mktemp tool with a fixture context. */
+/**
+ * Invokes the mktemp tool with a fixture context.
+ *
+ * @param fixture The fixture input.
+ * @param input The input argument.
+ * @returns The resulting value.
+ */
 const invoke = async (
   fixture: Ro<MktempFixture>,
   input: Ro<MktempInput>,
@@ -79,7 +108,9 @@ const invoke = async (
   input,
 );
 
-/** Shared mktemp fixtures and invocation helpers. */
+/**
+ * Shared mktemp fixtures and invocation helpers.
+ */
 export const mktempSupport = {
   invoke,
   text: toolInvoker.text,

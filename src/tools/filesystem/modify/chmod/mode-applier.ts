@@ -12,7 +12,9 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
-/** Runtime-backed chmod mode computation and quiet application. */
+/**
+ * Runtime-backed chmod mode computation and quiet application.
+ */
 export class ModeApplier extends RuntimeService {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
@@ -22,15 +24,35 @@ export class ModeApplier extends RuntimeService {
 
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
+  /**
+   * Creates the mode applier instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     this.codec = new PosixFileModeCodec(runtime);
   }
 
+  /**
+   * Checks the symlink skip condition.
+   *
+   * @param input The input argument.
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private static isSymlinkSkip(input: Ro<ChmodInput>, stats: Ro<Stats>): boolean {
     return (input.noDereference ?? false) && stats.isSymbolicLink();
   }
 
+  /**
+   * Handles the stats operation.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private static async stats(
     ctx: Ro<RunContext>,
     input: Ro<ChmodInput>,
@@ -41,6 +63,15 @@ export class ModeApplier extends RuntimeService {
       : await ctx.sandbox.stat(target.full, target.requested);
   }
 
+  /**
+   * Applies the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param target The target input.
+   * @param referenceMode The reference mode input.
+   * @returns The resulting value.
+   */
   public async apply(
     ctx: Ro<RunContext>,
     input: Ro<ChmodInput>,
@@ -63,6 +94,15 @@ export class ModeApplier extends RuntimeService {
     );
   }
 
+  /**
+   * Applies the mode.
+   *
+   * @param input The input argument.
+   * @param target The target input.
+   * @param stats The stats input.
+   * @param referenceMode The reference mode input.
+   * @returns The resulting value.
+   */
   private async applyMode(
     input: Ro<ChmodInput>,
     target: Ro<ResolvedTarget>,
@@ -87,6 +127,13 @@ export class ModeApplier extends RuntimeService {
     return true;
   }
 
+  /**
+   * Handles the change mode operation.
+   *
+   * @param full The full input.
+   * @param mode The mode input.
+   * @param silent The silent input.
+   */
   private async changeMode(full: string, mode: number, silent: boolean): Promise<void> {
     try {
       await this.runtime.fs.chmod(full, mode);
@@ -98,6 +145,12 @@ export class ModeApplier extends RuntimeService {
     }
   }
 
+  /**
+   * Handles the current mode operation.
+   *
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private currentMode(stats: Ro<Stats>): number {
     return this.bitwise.and(
       this.numbers.toNumber(stats.mode),
@@ -105,6 +158,15 @@ export class ModeApplier extends RuntimeService {
     );
   }
 
+  /**
+   * Handles the next mode operation.
+   *
+   * @param input The input argument.
+   * @param stats The stats input.
+   * @param currentMode The current mode input.
+   * @param referenceMode The reference mode input.
+   * @returns The resulting value.
+   */
   private nextMode(
     input: Ro<ChmodInput>,
     stats: Ro<Stats>,

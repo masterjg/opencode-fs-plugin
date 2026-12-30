@@ -14,6 +14,7 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { TreeWalker } from '@/core/fs/traversal/tree-walker.js';
+import { VisibleDirectoryReader } from '@/core/fs/traversal/visible-directory-reader.js';
 import type { WalkEntry } from '@/core/fs/traversal/walk-entry.js';
 import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
 
@@ -24,24 +25,43 @@ interface WalkState {
   readonly options: Ro<WalkOptions>;
 }
 
-/** Bounded concurrent filesystem tree walker backed by an injected runtime. */
+/**
+ * Bounded concurrent filesystem tree walker backed by an injected runtime.
+ */
 export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
   private readonly abortChecker: AbortSignalChecking;
 
   private readonly concurrency: ConcurrencyResolver;
 
+  private readonly directoryReader: VisibleDirectoryReader;
+
   private readonly errors: ErrorNormalizer;
 
   private readonly merger: OrderedWalkEntryMerger;
 
+  /**
+   * Creates the concurrent tree walker instance.
+   *
+   * @param runtime The runtime input.
+   * @param errors The errors input.
+   * @param concurrency The concurrency input.
+   */
   public constructor(runtime: Ro<Runtime>, errors: ErrorNormalizer, concurrency: ConcurrencyResolver) {
     super(runtime);
     this.abortChecker = new FsAbortSignalChecker();
     this.concurrency = concurrency;
+    this.directoryReader = new VisibleDirectoryReader(runtime, errors);
     this.errors = errors;
     this.merger = new OrderedWalkEntryMerger();
   }
 
+  /**
+   * Handles the walk all operation.
+   *
+   * @param root The root input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async walkAll(root: string, options: Ro<WalkOptions> = {}): Promise<readonly WalkEntry[]> {
     const limit: number = this.concurrency.resolve(options.concurrency);
     const controller: ConcurrencyController = new BoundedConcurrencyController(limit);
@@ -60,28 +80,29 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
     );
   }
 
-  private async readDir(current: string): Promise<Dirent[]> {
-    return await this.runtime.fs.readdir(current, { withFileTypes: true });
-  }
-
-  private async readVisibleEntries(current: string, state: Ro<WalkState>): Promise<Dirent[]> {
-    let entries: Dirent[];
-    try {
-      entries = await state.gate.run(async (): Promise<Dirent[]> => await this.readDir(current));
-    } catch (error: unknown) {
-      throw this.errors.from(error, 'access');
-    }
-    if (state.options.includeHidden ?? false) {
-      return entries;
-    }
-    return entries.filter((dirent: Ro<Dirent>): boolean => !dirent.name.startsWith('.'));
-  }
-
+  /**
+   * Resolves the entries.
+   *
+   * @param current The current input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private async resolveEntries(current: string, state: Ro<WalkState>): Promise<(WalkEntry | undefined)[]> {
-    const entries: Dirent[] = await this.readVisibleEntries(current, state);
+    const entries: Dirent[] = await this.directoryReader.read(
+      current,
+      state.gate,
+      state.options.includeHidden ?? false,
+    );
     return await state.controller.map({
       ...typeof state.options.signal === 'undefined' ? {} : { signal: state.options.signal },
       items: entries,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param dirent The dirent input.
+       * @returns The resulting value.
+       */
       mapper: async (dirent: Ro<Dirent>): Promise<WalkEntry | undefined> => await this.statEntry(
         current,
         dirent,
@@ -90,6 +111,14 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
     });
   }
 
+  /**
+   * Handles the stat entry operation.
+   *
+   * @param current The current input.
+   * @param dirent The dirent input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private async statEntry(
     current: string,
     dirent: Ro<Dirent>,
@@ -116,12 +145,27 @@ export class ConcurrentTreeWalker extends RuntimeService implements TreeWalker {
     }
   }
 
+  /**
+   * Handles the walk dir operation.
+   *
+   * @param current The current input.
+   * @param depth The depth input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private async walkDir(current: string, depth: number, state: Ro<WalkState>): Promise<WalkEntry[]> {
     this.abortChecker.check(state.options.signal);
     const resolved: (WalkEntry | undefined)[] = await this.resolveEntries(current, state);
     const subtrees: readonly (WalkEntry[] | undefined)[] = await state.controller.map({
       ...typeof state.options.signal === 'undefined' ? {} : { signal: state.options.signal },
       items: resolved,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param entry The entry input.
+       * @returns The resulting value.
+       */
       mapper: async (entry: Ro<WalkEntry | undefined>): Promise<WalkEntry[] | undefined> => {
         if (typeof entry === 'undefined'
           || depth + SequenceIndexes.next >= state.maxDepth

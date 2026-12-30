@@ -16,7 +16,9 @@ const EMPTY_CHUNK_SIZE = 0;
 
 const NEWLINE = '\n';
 
-/** Splits buffers into byte or line chunks and derives output names. */
+/**
+ * Splits buffers into byte or line chunks and derives output names.
+ */
 export class ChunkPlanner {
   private readonly alphabetLength: number = ALPHABET_LENGTH;
 
@@ -28,7 +30,13 @@ export class ChunkPlanner {
 
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
-  /** Splits data into fixed-size byte chunks. */
+  /**
+   * Splits data into fixed-size byte chunks.
+   *
+   * @param data The data input.
+   * @param size The size input.
+   * @returns The resulting value.
+   */
   public bytes(data: Buf, size: number): Buffer[] {
     const chunks: Buffer[] = [];
     let offset: number = SequenceIndexes.first;
@@ -39,7 +47,13 @@ export class ChunkPlanner {
     return chunks.length === CollectionSizes.empty ? [Buffer.alloc(this.emptyChunkSize)] : chunks;
   }
 
-  /** Splits data into chunks containing at most the requested line count. */
+  /**
+   * Splits data into chunks containing at most the requested line count.
+   *
+   * @param data The data input.
+   * @param size The size input.
+   * @returns The resulting value.
+   */
   public async lines(data: Buf, size: number): Promise<Buffer[]> {
     const chunks: string[] = [];
     let current: string[] = [];
@@ -60,7 +74,13 @@ export class ChunkPlanner {
     return chunks.map((chunk: string): Buffer => Buffer.from(chunk, 'utf8'));
   }
 
-  /** Builds chunk output names for the requested count and options. */
+  /**
+   * Builds chunk output names for the requested count and options.
+   *
+   * @param count The count input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public names(count: number, options: Ro<SplitOptions>): string[] {
     const names: string[] = [];
     for (let index: number = SequenceIndexes.first; index < count; index += SequenceIndexes.next) {
@@ -75,7 +95,13 @@ export class ChunkPlanner {
     return names;
   }
 
-  /** Rejects a chunk count that cannot be named with the suffix length. */
+  /**
+   * Rejects a chunk count that cannot be named with the suffix length.
+   *
+   * @param count The count input.
+   * @param suffixLength The suffix length input.
+   * @param numeric The numeric input.
+   */
   public validateCapacity(count: number, suffixLength: number, numeric: boolean): void {
     const capacity: number = (numeric ? NumberRadices.decimal : this.alphabetLength) ** suffixLength;
     if (count > capacity) {
@@ -83,6 +109,14 @@ export class ChunkPlanner {
     }
   }
 
+  /**
+   * Handles the suffix operation.
+   *
+   * @param index The index input.
+   * @param length The length input.
+   * @param numeric The numeric input.
+   * @returns The resulting value.
+   */
   private suffix(index: number, length: number, numeric: boolean): string {
     if (numeric) {
       return String(index).padStart(length, '0');

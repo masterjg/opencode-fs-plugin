@@ -3,7 +3,9 @@ import type { Ownership } from '@/tools/filesystem/modify/chown/ownership.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Request describing one ownership application batch. */
+/**
+ * Request describing one ownership application batch.
+ */
 export interface OwnershipApplication {
   readonly ctx: Ro<RunContext>;
   readonly entries: readonly Ro<ChownEntry>[];

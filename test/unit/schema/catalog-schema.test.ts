@@ -9,6 +9,13 @@ const SAMPLE_LITERAL_VALUE = 3;
 
 const builder = new TypeBoxSchemaBuilder();
 
+/**
+ * Handles the spec operation.
+ *
+ * @param pipeable The pipeable input.
+ * @param schema The schema input.
+ * @returns The resulting value.
+ */
 const spec = (pipeable: string | boolean, schema: CatalogDocument['schema']): CatalogDocument => ({
   description: 'Demo tool.',
   mutates: false,
@@ -53,6 +60,13 @@ it('builds all supported schema node kinds and exposes metadata', (): void => {
 });
 
 it('rejects malformed array, literal, record, union, and pipe modes', (): void => {
+  /**
+   * Handles the bad operation.
+   *
+   * @param node The node input.
+   * @param pipeable The pipeable input.
+   * @returns The resulting value.
+   */
   const bad = (
     node: CatalogDocument['schema'],
     pipeable: string = 'filter',

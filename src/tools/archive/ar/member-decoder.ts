@@ -18,7 +18,9 @@ interface DecodedRecord {
   readonly next: number;
 }
 
-/** Decodes Unix ar archives with GNU short names and two-byte padding. */
+/**
+ * Decodes Unix ar archives with GNU short names and two-byte padding.
+ */
 export class MemberDecoder {
   private readonly headers: ArHeaderParser = new ArHeaderParser();
 
@@ -26,6 +28,14 @@ export class MemberDecoder {
 
   private readonly magicLength: number = MAGIC.length;
 
+  /**
+   * Handles the member for operation.
+   *
+   * @param header The header input.
+   * @param data The data input.
+   * @param dataStart The data start input.
+   * @returns The resulting value.
+   */
   private static memberFor(
     header: ArHeader,
     data: Buf,
@@ -48,6 +58,12 @@ export class MemberDecoder {
     };
   }
 
+  /**
+   * Handles the decode operation.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   public decode(data: Buf): ArchiveMember[] {
     if (data.subarray(SequenceIndexes.first, this.magicLength).toString('ascii') !== this.magic) {
       throw new FsError('Not an ar archive.', 'archive');
@@ -64,6 +80,13 @@ export class MemberDecoder {
     return members;
   }
 
+  /**
+   * Reads the member.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @returns The resulting value.
+   */
   private readMember(data: Buf, offset: number): DecodedRecord {
     const headerText: string = data
       .subarray(offset, offset + ArHeaderLayout.headerLength)

@@ -24,9 +24,19 @@ const STATFS = {
   type: EXT4_MAGIC,
 };
 
-/** Overrides statfs with synthetic ext4 filesystem statistics. */
+/**
+ * Overrides statfs with synthetic ext4 filesystem statistics.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const withStatfs = function withStatfs(runtime: Ro<Runtime>): Ro<Runtime> {
   return runtimeOverrideSupport.overrideRuntime(runtime, {
+    /**
+     * Handles the statfs operation.
+     *
+     * @returns The resulting value.
+     */
     statfs: async (): Promise<unknown> => await Promise.resolve(STATFS),
   });
 };
@@ -46,6 +56,11 @@ it('falls back to filesystem type magic when runtime ID is unavailable', async (
 it('formats runtime filesystem IDs for default output and %i', async (): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
     const withId = runtimeOverrideSupport.wrap(withStatfs(runtime), {
+      /**
+       * Handles the filesystem id operation.
+       *
+       * @returns The resulting value.
+       */
       filesystemId: async (): Promise<string | undefined> => await Promise.resolve(FILESYSTEM_ID),
     });
     const formatter = new StatFilesystemFormatter();

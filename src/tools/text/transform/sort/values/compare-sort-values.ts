@@ -4,94 +4,109 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Input as SortInput } from '@/tools/text/transform/sort/input.js';
 import type { KeySpec as SortKeySpec } from '@/tools/text/transform/sort/key-spec.js';
+import { SortValueNormalizer } from '@/tools/text/transform/sort/values/sort-value-normalizer.js';
 import { VersionComparator } from '@/tools/text/transform/sort/values/version-comparator.js';
-
-const EARLY_NON_PRINTING_END = 8;
 
 const FIRST_SUFFIX_EXPONENT = 1;
 
 const NO_SUFFIX_EXPONENT = 0;
 
-const NON_PRINTING_LAST = 31;
-
-const DELETE_CODEPOINT = 127;
-
 const ZERO_NUMERIC_VALUE = 0;
-
-const VERTICAL_TAB = 11;
 
 const NUMERIC_PATTERN: RegExp = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/u;
 
 const HUMAN_PATTERN: RegExp = /^(?<number>[+-]?(?:\d+\.?\d*|\.\d+))\s*(?<suffix>[KMGTPEZY]?)/iu;
 
-const NON_PRINTING: RegExp = new RegExp(
-  `[${String.fromCharCode(SequenceIndexes.first)}-${String.fromCharCode(EARLY_NON_PRINTING_END)}`
-  + `${String.fromCharCode(VERTICAL_TAB)}-${String.fromCharCode(NON_PRINTING_LAST)}`
-  + `${String.fromCharCode(DELETE_CODEPOINT)}]`,
-  'gu',
-);
-
-const NON_DICTIONARY: RegExp = /[^A-Za-z0-9\s]/gu;
-
 const HUMAN_SUFFIXES = 'KMGTPEZY';
-
-interface SortFilter {
-  readonly flag: SortValueFlag;
-  readonly modifier: string;
-  readonly pattern?: RegExp;
-}
-
-const CASE_FOLD_FILTER: SortFilter = { flag: 'ignoreCase', modifier: 'f' };
-
-const DICTIONARY_FILTER: SortFilter = {
-  flag: 'dictionary',
-  modifier: 'd',
-  pattern: NON_DICTIONARY,
-};
-
-const NON_PRINTING_FILTER: SortFilter = {
-  flag: 'ignoreNonPrinting',
-  modifier: 'i',
-  pattern: NON_PRINTING,
-};
 
 type SortValueFlag = 'dictionary' | 'generalNumeric' | 'humanNumeric'
   | 'ignoreCase' | 'ignoreNonPrinting' | 'numeric' | 'version';
 
-/** Compares sort values using text, numeric, human, and version modes. */
+/**
+ * Compares sort values using text, numeric, human, and version modes.
+ */
 export class CompareSortValues {
-  private readonly empty: string = String();
+  private readonly normalizer: SortValueNormalizer = new SortValueNormalizer();
 
   private readonly regexGroups: NamedRegexGroups = new NamedRegexGroups();
 
   private readonly versions: VersionComparator = new VersionComparator();
 
+  /**
+   * Handles the flag operation.
+   *
+   * @param input The input argument.
+   * @param key The key input.
+   * @returns The resulting value.
+   */
   private static flag(input: Ro<SortInput>, key: SortValueFlag): boolean {
     return input[key] ?? false;
   }
 
+  /**
+   * Handles the general enabled operation.
+   *
+   * @param input The input argument.
+   * @param spec The spec input.
+   * @returns The resulting value.
+   */
   private static generalEnabled(input: Ro<SortInput>, spec: Ro<SortKeySpec> | undefined): boolean {
     return (spec?.modifiers.has('g') ?? false) || CompareSortValues.flag(input, 'generalNumeric');
   }
 
+  /**
+   * Handles the human enabled operation.
+   *
+   * @param input The input argument.
+   * @param spec The spec input.
+   * @returns The resulting value.
+   */
   private static humanEnabled(input: Ro<SortInput>, spec: Ro<SortKeySpec> | undefined): boolean {
     return (spec?.modifiers.has('h') ?? false) || CompareSortValues.flag(input, 'humanNumeric');
   }
 
+  /**
+   * Handles the numeric operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static numeric(value: string): number {
     const match: RegExpExecArray | null = NUMERIC_PATTERN.exec(value);
     return match === null ? ZERO_NUMERIC_VALUE : Number(match[SequenceIndexes.first]);
   }
 
+  /**
+   * Handles the numeric enabled operation.
+   *
+   * @param input The input argument.
+   * @param spec The spec input.
+   * @returns The resulting value.
+   */
   private static numericEnabled(input: Ro<SortInput>, spec: Ro<SortKeySpec> | undefined): boolean {
     return (spec?.modifiers.has('n') ?? false) || CompareSortValues.flag(input, 'numeric');
   }
 
+  /**
+   * Handles the version enabled operation.
+   *
+   * @param input The input argument.
+   * @param spec The spec input.
+   * @returns The resulting value.
+   */
   private static versionEnabled(input: Ro<SortInput>, spec: Ro<SortKeySpec> | undefined): boolean {
     return (spec?.modifiers.has('V') ?? false) || CompareSortValues.flag(input, 'version');
   }
 
-  /** Compares two values under the first active sort value mode. */
+  /**
+   * Compares two values under the first active sort value mode.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @param input The input argument.
+   * @param spec The spec input.
+   * @returns The resulting value.
+   */
   public compare(
     left: string,
     right: string,
@@ -110,38 +125,34 @@ export class CompareSortValues {
     if (CompareSortValues.numericEnabled(input, spec)) {
       return CompareSortValues.numeric(left) - CompareSortValues.numeric(right);
     }
-    return this.normalize(
+    return this.normalizer.normalize(
       left,
       input,
       spec,
-    ).localeCompare(this.normalize(
+    ).localeCompare(this.normalizer.normalize(
       right,
       input,
       spec,
     ));
   }
 
-  /** Compares two natural version strings. */
+  /**
+   * Compares two natural version strings.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @returns The resulting value.
+   */
   public versionCompare(left: string, right: string): number {
     return this.versions.compare(left, right);
   }
 
-  private applyFilter(
-    value: string,
-    input: Ro<SortInput>,
-    spec: Ro<SortKeySpec> | undefined,
-    filter: Ro<SortFilter>,
-  ): string {
-    const enabled: boolean = (spec?.modifiers.has(filter.modifier) ?? false)
-      || CompareSortValues.flag(input, filter.flag);
-    if (!enabled) {
-      return value;
-    }
-    return typeof filter.pattern === 'undefined'
-      ? value.toLowerCase()
-      : value.replaceAll(filter.pattern, this.empty);
-  }
-
+  /**
+   * Handles the human numeric operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private humanNumeric(value: string): number {
     const match: RegExpExecArray | null = HUMAN_PATTERN.exec(value);
     if (match === null) {
@@ -158,30 +169,5 @@ export class CompareSortValues {
       : HUMAN_SUFFIXES.indexOf(suffix) + FIRST_SUFFIX_EXPONENT;
     const factor: number = ByteUnits.bytesPerKibibyte ** exponent;
     return Number(groups.number) * factor;
-  }
-
-  private normalize(
-    value: string,
-    input: Ro<SortInput>,
-    spec: Ro<SortKeySpec> | undefined,
-  ): string {
-    const withoutNonPrinting: string = this.applyFilter(
-      value,
-      input,
-      spec,
-      NON_PRINTING_FILTER,
-    );
-    const withoutSymbols: string = this.applyFilter(
-      withoutNonPrinting,
-      input,
-      spec,
-      DICTIONARY_FILTER,
-    );
-    return this.applyFilter(
-      withoutSymbols,
-      input,
-      spec,
-      CASE_FOLD_FILTER,
-    );
   }
 }

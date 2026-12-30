@@ -12,6 +12,14 @@ const results: BufferResultFactory = new BufferResultFactory();
 
 const IO_ARGUMENT_INDEX = 2;
 
+/**
+ * Creates the tool.
+ *
+ * @param name The name input.
+ * @param run The run input.
+ * @param pipeable The pipeable input.
+ * @returns The resulting value.
+ */
 const makeTool = function makeTool(
   name: string,
   run: (io: Ro<IO>) => Promise<ToolResult>,
@@ -22,6 +30,13 @@ const makeTool = function makeTool(
     mutates: false,
     name,
     pipeable,
+
+    /**
+     * Runs the configured value.
+     *
+     * @param args The args input.
+     * @returns The resulting value.
+     */
     run: async (...args: Ro<Parameters<AnyTool['run']>>): Promise<ToolResult> => await run(args[IO_ARGUMENT_INDEX]),
     schema: emptySchema,
   };
@@ -39,7 +54,9 @@ const numberedTool = makeTool('numbered', async (): Promise<ToolResult> => await
   ),
 ));
 
-/** Shared fake pipe stage tools and result factories for pipe tests. */
+/**
+ * Shared fake pipe stage tools and result factories for pipe tests.
+ */
 export const pipeFixtureSupport = {
   makeTool,
   numberedTool,

@@ -13,18 +13,37 @@ interface PermissionSource {
   readonly get: (input: Ro<InfoRecord>) => Promise<unknown>;
 }
 
-/** Reads and validates effective rules from host agent and session sources. */
+/**
+ * Reads and validates effective rules from host agent and session sources.
+ */
 export class PermissionRulesReader implements BasePermissionRulesReader {
   private readonly sources: Ro<PermissionRuleSources>;
 
+  /**
+   * Creates the permission rules reader instance.
+   *
+   * @param sources The sources input.
+   */
   public constructor(sources: Ro<PermissionRuleSources>) {
     this.sources = sources;
   }
 
+  /**
+   * Checks the effect condition.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isEffect(value: unknown): boolean {
     return value === 'allow' || value === 'ask' || value === 'deny';
   }
 
+  /**
+   * Checks the permission rule condition.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isPermissionRule(value: unknown): value is PermissionRule {
     return PermissionRulesReader.isRecord(value)
       && typeof value.action === 'string'
@@ -32,10 +51,22 @@ export class PermissionRulesReader implements BasePermissionRulesReader {
       && PermissionRulesReader.isEffect(value.effect);
   }
 
+  /**
+   * Checks the record condition.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isRecord(value: unknown): value is InfoRecord {
     return typeof value === 'object' && value !== null;
   }
 
+  /**
+   * Checks the source condition.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isSource(value: unknown): value is PermissionSource {
     if (!PermissionRulesReader.isRecord(value)) {
       return false;
@@ -43,6 +74,13 @@ export class PermissionRulesReader implements BasePermissionRulesReader {
     return typeof value.get === 'function';
   }
 
+  /**
+   * Reads the source.
+   *
+   * @param source The source input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static async readSource(
     source: unknown,
     input: Ro<InfoRecord>,
@@ -61,6 +99,12 @@ export class PermissionRulesReader implements BasePermissionRulesReader {
     }
   }
 
+  /**
+   * Handles the rules of operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static rulesOf(value: unknown): PermissionRules {
     return Array.isArray(value)
       ? value.filter(
@@ -69,6 +113,12 @@ export class PermissionRulesReader implements BasePermissionRulesReader {
       : [];
   }
 
+  /**
+   * Reads the configured value.
+   *
+   * @param identity The identity input.
+   * @returns The resulting value.
+   */
   public async read(identity: Ro<PermissionContext>): Promise<PermissionRules> {
     const results: readonly (InfoRecord | undefined)[] = await Promise.all([
       PermissionRulesReader.readSource(this.sources.agent, this.agentInput(identity.agent)),
@@ -85,6 +135,12 @@ export class PermissionRulesReader implements BasePermissionRulesReader {
     ];
   }
 
+  /**
+   * Handles the agent input operation.
+   *
+   * @param agent The agent argument.
+   * @returns The resulting value.
+   */
   private agentInput(agent: string): Ro<InfoRecord> {
     const location: Ro<{ readonly directory: string }> | undefined = this.sources.location;
     return typeof location === 'undefined'

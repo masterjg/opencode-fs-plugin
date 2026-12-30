@@ -3,7 +3,9 @@ import type { Approvals as NetworkApprovals } from '@/tools/system/command/netwo
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Final attempt, invocation identity, and approval state used for reporting. */
+/**
+ * Final attempt, invocation identity, and approval state used for reporting.
+ */
 export interface Report {
   readonly attempt: Ro<NetworkAttempt>;
   readonly invocation: { readonly args: readonly string[]; readonly command: string };

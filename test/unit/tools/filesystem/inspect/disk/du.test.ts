@@ -8,7 +8,7 @@ import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-support.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const BLOCK_BYTES = 512;
 

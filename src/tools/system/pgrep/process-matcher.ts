@@ -4,12 +4,21 @@ import type { ProcessInfo } from '@/core/process/process-info.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Matches and orders processes for pgrep. */
+/**
+ * Matches and orders processes for pgrep.
+ */
 export class ProcessMatcher {
   private readonly firstMatchIndex: number = SequenceIndexes.first;
 
   private readonly singleMatchCount: number = CollectionSizes.single;
 
+  /**
+   * Matches the configured value.
+   *
+   * @param rows The rows input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public match(rows: readonly ProcessInfo[], options: Ro<PgrepMatchOptions>): ProcessInfo[] {
     const found: ProcessInfo[] = rows
       .filter((row: ProcessInfo): boolean => typeof options.uid === 'undefined' || row.uid === options.uid)

@@ -37,6 +37,10 @@ it('runs sequential visitors in order and returns limiters', async (): Promise<v
     },
   );
   expect(visited).toEqual([SECOND_ITEM_VALUE * WEIGHT_FACTOR, WEIGHT_FACTOR + FIRST_ITEM_VALUE]);
+
+  /**
+   * Handles the empty operation.
+   */
   const empty = async (): Promise<void> => await Promise.resolve();
   await controller.eachSequential([], empty);
 });
@@ -53,6 +57,13 @@ it('maps items with bounded concurrency while preserving order', async (): Promi
   let peak: number = CollectionSizes.empty;
   const request: ParallelMapRequest<number, number> = {
     items,
+
+    /**
+     * Handles the mapper operation.
+     *
+     * @param item The item input.
+     * @returns The resulting value.
+     */
     mapper: async (item: number): Promise<number> => {
       active += TASK_COUNT_STEP;
       peak = Math.max(peak, active);
@@ -70,6 +81,13 @@ it('rejects when an operation is interrupted', async (): Promise<void> => {
   const controller = new BoundedConcurrencyController(SINGLE_CONCURRENCY_LIMIT);
   const aborted = new AbortController();
   aborted.abort();
+
+  /**
+   * Handles the mapper operation.
+   *
+   * @param item The item input.
+   * @returns The resulting value.
+   */
   const mapper = async (item: number): Promise<number> => await Promise.resolve(item);
   await expect(controller.map({
     items: [FIRST_ITEM_VALUE],
@@ -79,6 +97,12 @@ it('rejects when an operation is interrupted', async (): Promise<void> => {
   const running = new AbortController();
   await expect(controller.map({
     items: [FIRST_ITEM_VALUE, SECOND_ITEM_VALUE],
+
+    /**
+     * Handles the mapper operation.
+     *
+     * @returns The resulting value.
+     */
     mapper: async (): Promise<number> => {
       running.abort();
       return await Promise.resolve(FIRST_ITEM_VALUE);

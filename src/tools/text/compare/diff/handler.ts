@@ -21,7 +21,9 @@ interface FileDiffRequest {
   readonly targets: Ro<DiffTargets>;
 }
 
-/** Executes diff requests over files and directories. */
+/**
+ * Executes diff requests over files and directories.
+ */
 export class Handler implements ToolHandler<DiffInput> {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
@@ -39,7 +41,13 @@ export class Handler implements ToolHandler<DiffInput> {
     );
   }
 
-  /** Executes one diff request and returns equal or differing output. */
+  /**
+   * Executes one diff request and returns equal or differing output.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
@@ -59,6 +67,14 @@ export class Handler implements ToolHandler<DiffInput> {
     });
   }
 
+  /**
+   * Compares the content.
+   *
+   * @param input The input argument.
+   * @param leftData The left data input.
+   * @param rightData The right data input.
+   * @returns The resulting value.
+   */
   private compareContent(
     input: Ro<DiffInput>,
     leftData: Buf,
@@ -88,6 +104,12 @@ export class Handler implements ToolHandler<DiffInput> {
     );
   }
 
+  /**
+   * Compares the files.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private async compareFiles(request: Ro<FileDiffRequest>): Promise<ToolResult> {
     const {
       ctx,
@@ -110,6 +132,13 @@ export class Handler implements ToolHandler<DiffInput> {
     );
   }
 
+  /**
+   * Resolves the operands.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async resolveOperands(ctx: Ro<RunContext>, input: Ro<DiffInput>): Promise<DiffTargets> {
     const left = await ctx.sandbox.resolveFollow(input.left);
     const right = await ctx.sandbox.resolveFollow(input.right);

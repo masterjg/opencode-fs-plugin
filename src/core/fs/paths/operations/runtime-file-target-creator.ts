@@ -5,14 +5,30 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
-/** Creates file targets through the injected runtime and fs call runner. */
+/**
+ * Creates file targets through the injected runtime and fs call runner.
+ */
 export class RuntimeFileTargetCreator {
   private readonly calls: Ro<FsCallRunner>;
 
+  /**
+   * Creates the runtime file target creator instance.
+   *
+   * @param calls The calls input.
+   */
   public constructor(calls: Ro<FsCallRunner>) {
     this.calls = calls;
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param runtime The runtime input.
+   * @param sandbox The sandbox input.
+   * @param full The full input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async create(
     runtime: Ro<Runtime>,
     sandbox: Ro<Sandbox>,

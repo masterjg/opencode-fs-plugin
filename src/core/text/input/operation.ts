@@ -1,7 +1,9 @@
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Shared callback shape for opening, collecting, or splitting text inputs. */
+/**
+ * Shared callback shape for opening, collecting, or splitting text inputs.
+ */
 export type Operation<TResult> = (
   ctx: Ro<RunContext>,
   paths: readonly string[],

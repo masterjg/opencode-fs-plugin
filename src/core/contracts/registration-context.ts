@@ -5,7 +5,9 @@ import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/f
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 
-/** Plugin-scoped dependencies reused across tool invocations. */
+/**
+ * Plugin-scoped dependencies reused across tool invocations.
+ */
 export interface RegistrationContext {
   readonly commandEnvFiles: readonly EnvFileSource[];
   readonly commandEnvVars: Readonly<Record<string, string>>;

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { findSupport } from '@support/tools/search/find-support.js';
+import { support as findSupport } from '@support/tools/search/find/support.js';
 
 const DIFFERENT_ID_OFFSET = 1;
 

@@ -22,10 +22,21 @@ const TWO_CHUNK_COUNT = 2;
 
 const TWO_SUFFIX_LENGTH = 2;
 
-/** Allocates an empty buffer for split boundary cases. */
+/**
+ * Allocates an empty buffer for split boundary cases.
+ *
+ * @returns The resulting value.
+ */
 const emptyBuffer = (): Buffer => Buffer.alloc(CollectionSizes.empty);
 
-/** Splits text into chunks at the requested line size. */
+/**
+ * Splits text into chunks at the requested line size.
+ *
+ * @param planner The planner input.
+ * @param text The text input.
+ * @param size The size input.
+ * @returns The resulting value.
+ */
 const linesOf = async function linesOf(
   planner: SplitChunkPlanner,
   text: string,

@@ -8,7 +8,9 @@ const NEGATIVE_SIGN = -1;
 
 const POSITIVE_SIGN = 1;
 
-/** Compares numeric values against GNU `+N`, `-N`, and exact `N` expressions. */
+/**
+ * Compares numeric values against GNU `+N`, `-N`, and exact `N` expressions.
+ */
 export class SignedNumberMatcher {
   private readonly exactSign: number = EXACT_SIGN;
 
@@ -16,7 +18,14 @@ export class SignedNumberMatcher {
 
   private readonly positiveSign: number = POSITIVE_SIGN;
 
-  /** Compares an actual value against a parsed sign and expected number. */
+  /**
+   * Compares an actual value against a parsed sign and expected number.
+   *
+   * @param actual The actual input.
+   * @param sign The sign input.
+   * @param expected The expected input.
+   * @returns The resulting value.
+   */
   public compare(
     actual: number,
     sign: number,
@@ -31,7 +40,14 @@ export class SignedNumberMatcher {
     return actual === expected;
   }
 
-  /** Compares an actual value against an expression, optionally flooring it. */
+  /**
+   * Compares an actual value against an expression, optionally flooring it.
+   *
+   * @param actual The actual input.
+   * @param expression The expression input.
+   * @param whole The whole input.
+   * @returns The resulting value.
+   */
   public matches(
     actual: number,
     expression: string,
@@ -46,7 +62,12 @@ export class SignedNumberMatcher {
     );
   }
 
-  /** Splits an optional leading sign from an expression. */
+  /**
+   * Splits an optional leading sign from an expression.
+   *
+   * @param expression The expression input.
+   * @returns The resulting value.
+   */
   public split(expression: string): SignedExpression {
     if (expression.startsWith('+')) {
       return { body: expression.slice(SequenceIndexes.next), sign: this.positiveSign };

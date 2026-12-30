@@ -14,7 +14,9 @@ const MAX_NESTED_CALLBACKS = 3;
 
 const MAX_STATEMENTS = 20;
 
-/** Core ESLint rule entries. */
+/**
+ * Core ESLint rule entries.
+ */
 export const CORE_RULES: readonly RuleRow[] = [
   [
     'accessor-pairs',

@@ -14,7 +14,9 @@ const HARD_DENY_CLASSES: readonly string[] = [
   'container-engines',
 ];
 
-/** Procage hard-deny classes waived by the command policy builder. */
+/**
+ * Procage hard-deny classes waived by the command policy builder.
+ */
 export class HardDenyClasses {
   public readonly classes: readonly string[] = HARD_DENY_CLASSES;
 }

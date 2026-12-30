@@ -7,7 +7,9 @@ import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 
-/** Evicts oldest finished jobs and schedules cleanup timers. */
+/**
+ * Evicts oldest finished jobs and schedules cleanup timers.
+ */
 export class RetainedJobCapacityPolicy {
   private readonly dependencies: Ro<RetainedJobCapacityPolicyDependencies>;
 
@@ -15,10 +17,21 @@ export class RetainedJobCapacityPolicy {
 
   private readonly pendingCleanups: Set<Promise<void>> = new Set<Promise<void>>();
 
+  /**
+   * Creates the retained job capacity policy instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<RetainedJobCapacityPolicyDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Ensures the capacity.
+   *
+   * @param jobs The jobs input.
+   * @param retainedLimit The retained limit input.
+   */
   public async ensureCapacity(
     jobs: JobRegistry,
     retainedLimit: number,
@@ -43,6 +56,13 @@ export class RetainedJobCapacityPolicy {
     await this.ensureCapacity(jobs, retainedLimit);
   }
 
+  /**
+   * Handles the schedule cleanup operation.
+   *
+   * @param jobs The jobs input.
+   * @param job The job input.
+   * @param ttlMs The ttl ms input.
+   */
   public scheduleCleanup(
     jobs: JobRegistry,
     job: Ro<JobRecord>,
@@ -58,6 +78,12 @@ export class RetainedJobCapacityPolicy {
     });
   }
 
+  /**
+   * Handles the oldest finished job operation.
+   *
+   * @param jobs The jobs input.
+   * @returns The resulting value.
+   */
   private oldestFinishedJob(jobs: JobRegistry): Ro<JobRecord> | undefined {
     let oldest: Ro<JobRecord> | undefined = this.none;
     for (const job of jobs.list()) {
@@ -72,7 +98,9 @@ export class RetainedJobCapacityPolicy {
   }
 }
 
-/** Collaborators required by the retained job capacity policy. */
+/**
+ * Collaborators required by the retained job capacity policy.
+ */
 interface RetainedJobCapacityPolicyDependencies {
   readonly cleaner: Ro<CleanupErrorTolerator>;
   readonly store: Ro<AtomicJobStore>;

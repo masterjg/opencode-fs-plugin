@@ -8,14 +8,28 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Stats } from 'node:fs';
 
-/** Preserves file mode, access time, and modification time from source stats. */
+/**
+ * Preserves file mode, access time, and modification time from source stats.
+ */
 export class ModeTimeMetadataPreserver {
   private readonly dependencies: Ro<ModeTimeMetadataPreserverDependencies>;
 
+  /**
+   * Creates the mode time metadata preserver instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<ModeTimeMetadataPreserverDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Handles the preserve operation.
+   *
+   * @param dest The dest input.
+   * @param stats The stats input.
+   * @param limit The limit input.
+   */
   public async preserve(
     dest: string,
     stats: Ro<Stats>,
@@ -30,6 +44,12 @@ export class ModeTimeMetadataPreserver {
     });
   }
 
+  /**
+   * Applies the metadata.
+   *
+   * @param dest The dest input.
+   * @param stats The stats input.
+   */
   private async applyMetadata(dest: string, stats: Ro<Stats>): Promise<void> {
     const current: Stats = await this.dependencies.calls.run(
       async (): Promise<Stats> => await this.dependencies.runtime.fs.lstat(dest),
@@ -55,7 +75,9 @@ export class ModeTimeMetadataPreserver {
   }
 }
 
-/** Collaborators required by the metadata preserver. */
+/**
+ * Collaborators required by the metadata preserver.
+ */
 interface ModeTimeMetadataPreserverDependencies {
   readonly bitwise: Ro<IntegerBitwiseOperations>;
   readonly calls: Ro<FsCallRunner>;

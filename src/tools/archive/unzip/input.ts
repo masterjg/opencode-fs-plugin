@@ -1,5 +1,7 @@
 
-/** Input for the `unzip` tool. */
+/**
+ * Input for the `unzip` tool.
+ */
 export interface Input {
   readonly archive: string;
   readonly directory?: string;

@@ -9,7 +9,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { ValidateZipEntryOpener } from '@/core/archive/zip/reading/validate-zip-entry-opener.js';
 import type { Contents as ZipContents } from '@/core/archive/zip/reading/contents.js';
 
-/** Reads ZIP entry payloads and materializes their filesystem entries. */
+/**
+ * Reads ZIP entry payloads and materializes their filesystem entries.
+ */
 export class EntryStreamMaterializer {
   private readonly materializer: FileSystemArchiveMaterializer = new FileSystemArchiveMaterializer();
 
@@ -17,6 +19,13 @@ export class EntryStreamMaterializer {
 
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
+  /**
+   * Handles the materialize operation.
+   *
+   * @param ctx The ctx input.
+   * @param zip The zip input.
+   * @param item The item input.
+   */
   public async materialize(
     ctx: Ro<RunContext>,
     zip: Ro<ZipContents>,

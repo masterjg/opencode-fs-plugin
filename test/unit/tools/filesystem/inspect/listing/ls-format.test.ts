@@ -23,13 +23,42 @@ const ISO_DATE = new Date('2024-01-05T09:07:00.123Z');
 const OLD_LOCAL_DATE = new Date('2000-01-05T09:07:00');
 
 const IDENTITY = {
+  /**
+   * Handles the lookup group operation.
+   *
+   * @returns The resulting value.
+   */
   lookupGroup: async (): Promise<string> => await Promise.resolve('staff'),
+
+  /**
+   * Handles the lookup user operation.
+   *
+   * @returns The resulting value.
+   */
   lookupUser: async (): Promise<string> => await Promise.resolve('alice'),
+
+  /**
+   * Resolves the gid.
+   *
+   * @returns The resulting value.
+   */
   resolveGid: async (): Promise<number> => await Promise.resolve(UNMAPPED_OWNER_ID),
+
+  /**
+   * Resolves the uid.
+   *
+   * @returns The resulting value.
+   */
   resolveUid: async (): Promise<number> => await Promise.resolve(UNMAPPED_OWNER_ID),
 };
 
-/** Builds a synthetic classification stat view. */
+/**
+ * Builds a synthetic classification stat view.
+ *
+ * @param kind The kind input.
+ * @param mode The mode input.
+ * @returns The resulting value.
+ */
 const classificationStats = function classificationStats(
   kind: string,
   mode: number,

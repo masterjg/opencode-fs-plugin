@@ -21,7 +21,9 @@ const DEFAULT_DELIMITER = '\n';
 
 const ORDERING_MESSAGE = 'newest and oldest are mutually exclusive.';
 
-/** Executes pgrep matching, ordering, and output formatting. */
+/**
+ * Executes pgrep matching, ordering, and output formatting.
+ */
 export class Handler implements ToolHandler<PgrepInput> {
   private readonly compiler: ValidatedPatternCompiler = new ValidatedPatternCompiler();
 
@@ -31,7 +33,13 @@ export class Handler implements ToolHandler<PgrepInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Renders matched process ids with the requested delimiter. */
+  /**
+   * Renders matched process ids with the requested delimiter.
+   *
+   * @param matches The matches input.
+   * @param delimiter The delimiter input.
+   * @returns The resulting value.
+   */
   private static matchText(matches: readonly ProcessInfo[], delimiter: string): string {
     if (matches.length === CollectionSizes.empty) {
       return '';
@@ -39,6 +47,13 @@ export class Handler implements ToolHandler<PgrepInput> {
     return `${matches.map((row: ProcessInfo): number => row.pid).join(delimiter)}${delimiter}`;
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<PgrepInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted([input.pattern]);
     const options: PgrepMatchOptions = await this.matchOptions(ctx, input);
@@ -58,12 +73,24 @@ export class Handler implements ToolHandler<PgrepInput> {
     );
   }
 
+  /**
+   * Asserts the ordering.
+   *
+   * @param input The input argument.
+   */
   private assertOrdering(input: Ro<PgrepInput>): void {
     if ((input.newest ?? false) && (input.oldest ?? false)) {
       throw new FsError(this.orderingMessage, 'invalid');
     }
   }
 
+  /**
+   * Matches the options.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async matchOptions(ctx: Ro<RunContext>, input: Ro<PgrepInput>): Promise<PgrepMatchOptions> {
     this.assertOrdering(input);
     const regex: RegExp = this.compiler.compile(input.pattern, input.ignoreCase ?? false ? 'i' : '');

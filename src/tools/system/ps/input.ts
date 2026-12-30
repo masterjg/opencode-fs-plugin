@@ -1,5 +1,7 @@
 
-/** Validated input for the ps tool. */
+/**
+ * Validated input for the ps tool.
+ */
 export interface Input {
   readonly command?: string;
   readonly format?: 'json' | 'table';

@@ -24,7 +24,9 @@ const PRINT_FLAG = 'p';
 
 const SCRIPT_BODY_START = 2;
 
-/** Parses sed s/pattern/replacement/flags scripts. */
+/**
+ * Parses sed s/pattern/replacement/flags scripts.
+ */
 export class ParseSedScript {
   private readonly backslash: string = BACKSLASH;
 
@@ -38,7 +40,13 @@ export class ParseSedScript {
 
   private readonly printFlag: string = PRINT_FLAG;
 
-  /** Parses one sed substitution script. */
+  /**
+   * Parses one sed substitution script.
+   *
+   * @param script The script input.
+   * @param extended The extended input.
+   * @returns The resulting value.
+   */
   public parse(script: string, extended: boolean): SedSubstitution {
     if (!script.startsWith('s') || script.length < MINIMUM_SCRIPT_LENGTH) {
       throw new FsError(`Unsupported sed expression: ${script}`, 'unsupported');
@@ -61,12 +69,27 @@ export class ParseSedScript {
     };
   }
 
+  /**
+   * Builds the pattern.
+   *
+   * @param pattern The pattern input.
+   * @param flags The flags input.
+   * @param extended The extended input.
+   * @returns The resulting value.
+   */
   private buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
     const caseFlag: string = flags.includes(this.caseFlag) ? this.caseFlag : '';
     const extendedPrefix: string = extended ? '' : '';
     return new RegExp(pattern, `${extendedPrefix}${caseFlag}g`);
   }
 
+  /**
+   * Handles the split parts operation.
+   *
+   * @param script The script input.
+   * @param delimiter The delimiter input.
+   * @returns The resulting value.
+   */
   private splitParts(script: string, delimiter: string): string[] {
     const parts: string[] = [];
     let current: string = '';
@@ -86,6 +109,12 @@ export class ParseSedScript {
     return parts;
   }
 
+  /**
+   * Handles the to js replacement operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private toJsReplacement(value: string): string {
     const amp: string = value.replaceAll('&', '$$&');
     return amp.replaceAll(this.digitPattern, `${this.flagSeparator}$${this.flagSeparator}<digit>`);

@@ -12,17 +12,33 @@ const SAMPLE_PARAM = 1;
 
 const MULTI_TOOL_COUNT = 2;
 
+/**
+ * Handles the bare schema operation.
+ *
+ * @returns The resulting value.
+ */
 const bareSchema = (): TSchema => {
   const bare: TSchema = { ...schema };
   Reflect.deleteProperty(bare, 'params');
   return bare;
 };
 
+/**
+ * Handles the bare tool operation.
+ *
+ * @returns The resulting value.
+ */
 const bareTool = (): AnyTool => ({
   ...pluginSupport.demoTool('without-params', schema),
   schema: bareSchema(),
 });
 
+/**
+ * Handles the only entry operation.
+ *
+ * @param listed The listed input.
+ * @returns The resulting value.
+ */
 const onlyEntry = (listed: readonly Ro<AnyTool>[]): Ro<AnyTool> => {
   expect(listed).toHaveLength(CollectionSizes.single);
   const first = listed[SequenceIndexes.first];

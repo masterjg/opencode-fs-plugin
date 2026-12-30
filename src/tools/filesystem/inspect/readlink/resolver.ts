@@ -7,16 +7,31 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 
 const MISSING_MODE: ReadlinkMode = 'missing';
 
-/** Resolves readlink request paths and dispatches to the selected mode. */
+/**
+ * Resolves readlink request paths and dispatches to the selected mode.
+ */
 export class Resolver {
   private readonly missingMode: ReadlinkMode = MISSING_MODE;
 
   private readonly targets: ReadLinkTarget;
 
+  /**
+   * Creates the resolver instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     this.targets = new ReadLinkTarget(runtime);
   }
 
+  /**
+   * Handles the requested operation.
+   *
+   * @param ctx The ctx input.
+   * @param mode The mode input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async requested(
     ctx: Ro<RunContext>,
     mode: ReadlinkMode,
@@ -28,6 +43,15 @@ export class Resolver {
     return await ctx.sandbox.resolveExisting(requested, { allowRoot: true });
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param mode The mode input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async resolve(
     ctx: Ro<RunContext>,
     target: Ro<ResolvedTarget>,

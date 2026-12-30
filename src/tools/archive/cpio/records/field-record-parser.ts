@@ -30,7 +30,9 @@ const SPECIAL_DEVICE_MAJOR_FIELD_INDEX = 9;
 
 const SPECIAL_DEVICE_MINOR_FIELD_INDEX = 10;
 
-/** Parses cpio numeric field records and chooses hexadecimal or octal radix. */
+/**
+ * Parses cpio numeric field records and chooses hexadecimal or octal radix.
+ */
 export class FieldRecordParser {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
@@ -46,6 +48,14 @@ export class FieldRecordParser {
 
   private readonly octalField: RegExp = OCTAL_FIELD;
 
+  /**
+   * Handles the name fits operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param size The size input.
+   * @returns The resulting value.
+   */
   public nameFits(data: Buf, offset: number, size: number): boolean {
     const start: number = offset + this.headerLength;
     return size >= this.nameTerminatorLength
@@ -53,6 +63,14 @@ export class FieldRecordParser {
       && data[start + size - this.nameTerminatorLength] === NAME_TERMINATOR_BYTE;
   }
 
+  /**
+   * Parses the configured value.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param preferred The preferred input.
+   * @returns The resulting value.
+   */
   public parse(data: Buf, offset: number, preferred?: CpioRadix): CpioFieldRecord {
     const radix: CpioRadix = preferred ?? this.detectRadix(data, offset);
     const read = this.fieldReader(data, offset);
@@ -77,6 +95,13 @@ export class FieldRecordParser {
     };
   }
 
+  /**
+   * Handles the detect radix operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @returns The resulting value.
+   */
   private detectRadix(data: Buf, offset: number): CpioRadix {
     const modeText: string = this.rawField(
       data,
@@ -97,6 +122,13 @@ export class FieldRecordParser {
     return this.zeroModeRadix(data, offset);
   }
 
+  /**
+   * Handles the field reader operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @returns The resulting value.
+   */
   private fieldReader(
     data: Buf,
     offset: number,
@@ -111,6 +143,14 @@ export class FieldRecordParser {
     );
   }
 
+  /**
+   * Handles the raw field operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   private rawField(data: Buf, offset: number, index: number): string {
     const shift: number = index * this.fieldWidth;
     const start: number = offset + this.magicLength + shift;
@@ -121,6 +161,13 @@ export class FieldRecordParser {
     return data.subarray(start, end).toString('ascii');
   }
 
+  /**
+   * Handles the zero mode radix operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @returns The resulting value.
+   */
   private zeroModeRadix(data: Buf, offset: number): CpioRadix {
     const nameText: string = this.rawField(
       data,

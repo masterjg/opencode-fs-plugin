@@ -9,6 +9,12 @@ interface IdFiles {
   readonly user: string;
 }
 
+/**
+ * Handles the seed id files operation.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const seedIdFiles = async function seedIdFiles(runtime: Ro<TestRuntime>): Promise<IdFiles> {
   const root: string = await runtime.createTempRoot('fs-ids-');
   const user: string = path.join(root, 'passwd');
@@ -18,12 +24,24 @@ const seedIdFiles = async function seedIdFiles(runtime: Ro<TestRuntime>): Promis
   return { group, user };
 };
 
+/**
+ * Handles the seed missing files operation.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const seedMissingFiles = async function seedMissingFiles(runtime: Ro<TestRuntime>): Promise<IdFiles> {
   const root: string = await runtime.createTempRoot('fs-ids-missing-');
   const missing: string = path.join(root, 'missing');
   return { group: missing, user: missing };
 };
 
+/**
+ * Handles the with resolver operation.
+ *
+ * @param createFiles The create files input.
+ * @param run The run input.
+ */
 const withResolver = async function withResolver(
   createFiles: (runtime: Ro<TestRuntime>) => Promise<IdFiles>,
   run: (resolver: Ro<PasswdGroupIdentityResolver>) => Promise<void>,
@@ -34,19 +52,31 @@ const withResolver = async function withResolver(
   });
 };
 
+/**
+ * Handles the with identity resolver operation.
+ *
+ * @param run The run input.
+ */
 const withIdentityResolver = async function withIdentityResolver(
   run: (resolver: Ro<PasswdGroupIdentityResolver>) => Promise<void>,
 ): Promise<void> {
   await withResolver(seedIdFiles, run);
 };
 
+/**
+ * Handles the with missing identity resolver operation.
+ *
+ * @param run The run input.
+ */
 const withMissingIdentityResolver = async function withMissingIdentityResolver(
   run: (resolver: Ro<PasswdGroupIdentityResolver>) => Promise<void>,
 ): Promise<void> {
   await withResolver(seedMissingFiles, run);
 };
 
-/** Shared identity resolver test fixtures. */
+/**
+ * Shared identity resolver test fixtures.
+ */
 export const identitySupport = {
   withIdentityResolver,
   withMissingIdentityResolver,

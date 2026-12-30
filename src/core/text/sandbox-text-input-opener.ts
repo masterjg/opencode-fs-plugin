@@ -5,17 +5,33 @@ import type { ReadTargetResolver } from '@/core/sandbox/targets/read-target-reso
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
 
-/** Opens text-tool inputs with permission-checked target resolution and streaming. */
+/**
+ * Opens text-tool inputs with permission-checked target resolution and streaming.
+ */
 export class SandboxTextInputOpener implements TextInputOpener {
   private readonly reader: BufferedStreamReader;
 
   private readonly targets: ReadTargetResolver;
 
+  /**
+   * Creates the sandbox text input opener instance.
+   *
+   * @param targets The targets argument.
+   * @param reader The reader argument.
+   */
   public constructor(targets: ReadTargetResolver, reader: BufferedStreamReader) {
     this.reader = reader;
     this.targets = targets;
   }
 
+  /**
+   * Opens the configured value.
+   *
+   * @param ctx The ctx input. Supplied by the caller.
+   * @param paths The paths input. Supplied by the caller.
+   * @param stdin The stdin input. Supplied by the caller.
+   * @returns The resulting value.
+   */
   public readonly open: TextInputOpener['open'] = async (
     ctx,
     paths,

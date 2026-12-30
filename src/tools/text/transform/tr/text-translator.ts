@@ -3,14 +3,29 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Input as TrInput } from '@/tools/text/transform/tr/input.js';
 import type { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
-/** Translates, deletes, and squeezes tr characters using Unicode code points. */
+/**
+ * Translates, deletes, and squeezes tr characters using Unicode code points.
+ */
 export class TextTranslator {
   private readonly text: Ro<UnicodeTextUtilities>;
 
+  /**
+   * Creates the text translator instance.
+   *
+   * @param text The text input.
+   */
   public constructor(text: Ro<UnicodeTextUtilities>) {
     this.text = text;
   }
 
+  /**
+   * Maps the char.
+   *
+   * @param char The char input.
+   * @param source The source input.
+   * @param replacement The replacement input.
+   * @returns The resulting value.
+   */
   private static mapChar(char: string, source: readonly string[], replacement: readonly string[]): string {
     const index: number = source.indexOf(char);
     if (index < SequenceIndexes.first) {
@@ -23,6 +38,15 @@ export class TextTranslator {
     return mapped ?? char;
   }
 
+  /**
+   * Handles the translate operation.
+   *
+   * @param text The text input.
+   * @param source The source input.
+   * @param replacement The replacement input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public translate(
     text: string,
     source: readonly string[],
@@ -40,6 +64,13 @@ export class TextTranslator {
     );
   }
 
+  /**
+   * Deletes the chars.
+   *
+   * @param text The text input.
+   * @param source The source input.
+   * @returns The resulting value.
+   */
   private deleteChars(text: string, source: readonly string[]): string {
     let output: string = '';
     for (const char of this.text.codePoints(text)) {
@@ -50,6 +81,15 @@ export class TextTranslator {
     return output;
   }
 
+  /**
+   * Handles the translate chars operation.
+   *
+   * @param text The text input.
+   * @param source The source input.
+   * @param replacement The replacement input.
+   * @param squeeze The squeeze input.
+   * @returns The resulting value.
+   */
   private translateChars(
     text: string,
     source: readonly string[],

@@ -13,6 +13,13 @@ it('exposes the id tool and reads default identity files through runtime overrid
     pipeable: false,
     schema: { type: 'object' },
   });
+
+  /**
+   * Reads the file.
+   *
+   * @param file The file input.
+   * @returns The resulting value.
+   */
   const readFile = async (file: string): Promise<string> => {
     await Promise.resolve();
     return file === PASSWD_PATH

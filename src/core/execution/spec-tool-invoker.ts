@@ -14,14 +14,29 @@ import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/
 import type { Invoker as ToolInvoker } from '@/core/contracts/tool/invoker.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Validates, authorizes, executes, and renders one specification tool call. */
+/**
+ * Validates, authorizes, executes, and renders one specification tool call.
+ */
 export class SpecToolInvoker implements ToolInvoker {
   private readonly dependencies: Ro<SpecToolInvokerDependencies>;
 
+  /**
+   * Creates the spec tool invoker instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<SpecToolInvokerDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Handles the invoke operation.
+   *
+   * @param tool The tool input.
+   * @param input The input argument.
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   public async invoke(
     tool: Ro<AnyTool>,
     input: unknown,
@@ -53,6 +68,14 @@ export class SpecToolInvoker implements ToolInvoker {
     }
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param tool The tool input.
+   * @param parsed The parsed input.
+   * @param call The call input.
+   * @returns The resulting value.
+   */
   private async execute(
     tool: Ro<AnyTool>,
     parsed: never,
@@ -69,6 +92,14 @@ export class SpecToolInvoker implements ToolInvoker {
     );
   }
 
+  /**
+   * Handles the invoke background operation.
+   *
+   * @param tool The tool input.
+   * @param parsed The parsed input.
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   private async invokeBackground(
     tool: Ro<AnyTool>,
     parsed: never,
@@ -76,6 +107,13 @@ export class SpecToolInvoker implements ToolInvoker {
   ): Promise<RenderedResult> {
     const request: Ro<BackgroundRequest> = {
       owner: context.sessionID,
+
+      /**
+       * Runs the configured value.
+       *
+       * @param signal The signal input.
+       * @returns The resulting value.
+       */
       run: async (signal: Ro<AbortSignal>): Promise<RenderedResult> => await this.runForeground(
         tool,
         parsed,
@@ -88,6 +126,13 @@ export class SpecToolInvoker implements ToolInvoker {
     return started.rendered;
   }
 
+  /**
+   * Runs the context.
+   *
+   * @param tool The tool input.
+   * @param call The call input.
+   * @returns The resulting value.
+   */
   private runContext(
     tool: Ro<AnyTool>,
     call: Ro<{
@@ -117,6 +162,15 @@ export class SpecToolInvoker implements ToolInvoker {
     };
   }
 
+  /**
+   * Runs the foreground.
+   *
+   * @param tool The tool input.
+   * @param parsed The parsed input.
+   * @param context The context input.
+   * @param signal The signal input.
+   * @returns The resulting value.
+   */
   private async runForeground(
     tool: Ro<AnyTool>,
     parsed: never,
@@ -135,7 +189,9 @@ export class SpecToolInvoker implements ToolInvoker {
   }
 }
 
-/** Collaborators required by the specification tool invoker. */
+/**
+ * Collaborators required by the specification tool invoker.
+ */
 interface SpecToolInvokerDependencies extends InvocationServices {
   readonly background: Ro<JobBackgroundRunner>;
   readonly registration: Ro<RegistrationContext>;

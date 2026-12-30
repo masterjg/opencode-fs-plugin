@@ -1,6 +1,8 @@
 import type { PathInput } from '@/core/input/path-input.js';
 
-/** Input for the sed tool. */
+/**
+ * Input for the sed tool.
+ */
 export interface Input extends PathInput {
   readonly expression?: string;
   readonly expressions?: readonly string[];

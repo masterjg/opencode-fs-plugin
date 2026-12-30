@@ -9,19 +9,32 @@ const FORMAT_PATTERN: RegExp = /\\(?<escaped>[\s\S])|%(?<token>[\s\S])?/gu;
 
 const PERCENT = '%';
 
-/** Renders printf-style stat format strings with escapes and percent tokens. */
+/**
+ * Renders printf-style stat format strings with escapes and percent tokens.
+ */
 export class FormatParser {
   private readonly groups: Ro<NamedRegexGroups>;
 
   private readonly text: Ro<UnicodeTextUtilities>;
 
-  /** Creates a parser from text and regex-group helpers. */
+  /**
+   * Creates a parser from text and regex-group helpers.
+   *
+   * @param text The text input.
+   * @param groups The groups input.
+   */
   public constructor(text: Ro<UnicodeTextUtilities>, groups: Ro<NamedRegexGroups>) {
     this.groups = groups;
     this.text = text;
   }
 
-  /** Renders a format string with escapes and token substitutions. */
+  /**
+   * Renders a format string with escapes and token substitutions.
+   *
+   * @param format The format input.
+   * @param values The values input.
+   * @returns The resulting value.
+   */
   public render(format: string, values: Ro<ReadonlyMap<string, string>>): string {
     let output: string = EMPTY;
     let index: number = SequenceIndexes.first;
@@ -34,7 +47,13 @@ export class FormatParser {
     return output + format.slice(index);
   }
 
-  /** Renders one matched escape or percent token. */
+  /**
+   * Renders one matched escape or percent token.
+   *
+   * @param match The match input.
+   * @param values The values input.
+   * @returns The resulting value.
+   */
   private renderMatch(
     match: Ro<RegExpExecArray>,
     values: Ro<ReadonlyMap<string, string>>,

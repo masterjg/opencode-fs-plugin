@@ -12,17 +12,32 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 
-/** Runtime-backed hard and symbolic link installer. */
+/**
+ * Runtime-backed hard and symbolic link installer.
+ */
 export class Installer extends RuntimeService {
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
   private readonly resolver: LinkPathResolver;
 
+  /**
+   * Creates the installer instance.
+   *
+   * @param runtime The runtime input.
+   * @param resolver The resolver input.
+   */
   public constructor(runtime: Ro<Runtime>, resolver: LinkPathResolver) {
     super(runtime);
     this.resolver = resolver;
   }
 
+  /**
+   * Handles the permission entry operation.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private static permissionEntry(ctx: Ro<RunContext>, target: Ro<ResolvedTarget>): PermissionEntry {
     return {
       boundary: path.dirname(target.full),
@@ -31,6 +46,12 @@ export class Installer extends RuntimeService {
     };
   }
 
+  /**
+   * Creates the all.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async createAll(request: Ro<LinkCreationRequest>): Promise<string[]> {
     const {
       ctx,
@@ -57,6 +78,14 @@ export class Installer extends RuntimeService {
     return created;
   }
 
+  /**
+   * Handles the install operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param link The link input.
+   * @param input The input argument.
+   */
   private async install(
     ctx: Ro<RunContext>,
     requested: string,
@@ -83,6 +112,13 @@ export class Installer extends RuntimeService {
     );
   }
 
+  /**
+   * Creates the link.
+   *
+   * @param full The full input.
+   * @param text The text input.
+   * @param symbolic The symbolic input.
+   */
   private async makeLink(full: string, text: string, symbolic: boolean): Promise<void> {
     try {
       if (symbolic) {
@@ -95,6 +131,11 @@ export class Installer extends RuntimeService {
     }
   }
 
+  /**
+   * Removes the existing.
+   *
+   * @param full The full input.
+   */
   private async removeExisting(full: string): Promise<void> {
     await this.runtime.fs.unlink(full).catch((error: unknown): void => {
       if (!this.errors.isMissing(error)) {

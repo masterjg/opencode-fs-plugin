@@ -2,25 +2,39 @@ import type { RuleRow } from './rule-row.js';
 
 const VARIABLE_DECLARATOR_OPTION = 'VariableDeclarator';
 
-/** Minimum elements required to wrap multiline blocks and objects. */
+/**
+ * Minimum elements required to wrap multiline blocks and objects.
+ */
 const MIN_MULTILINE_ELEMENTS = 1;
 
-/** Indentation width in spaces. */
+/**
+ * Indentation width in spaces.
+ */
 const INDENT_WIDTH = 2;
 
-/** Tab visual width in spaces. */
+/**
+ * Tab visual width in spaces.
+ */
 const TAB_WIDTH = 2;
 
-/** Maximum consecutive empty lines. */
+/**
+ * Maximum consecutive empty lines.
+ */
 const MAX_CONSECUTIVE_EMPTY_LINES = 1;
 
-/** Maximum items kept on one line. */
+/**
+ * Maximum items kept on one line.
+ */
 const MAX_INLINE_ITEMS = 2;
 
-/** Maximum source line length. */
+/**
+ * Maximum source line length.
+ */
 const MAX_LINE_LENGTH = 120;
 
-/** Stylistic ESLint rule entries. */
+/**
+ * Stylistic ESLint rule entries.
+ */
 export const STYLISTIC_RULES: readonly RuleRow[] = [
   [
     '@stylistic/arrow-parens',

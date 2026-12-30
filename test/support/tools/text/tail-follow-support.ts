@@ -42,6 +42,11 @@ interface FollowOutcome {
   readonly result: Ro<ToolResult>;
 }
 
+/**
+ * Handles the late clock operation.
+ *
+ * @returns The resulting value.
+ */
 const lateClock = (): () => number => {
   let calls: number = RecordingCounts.initial;
   return (): number => {
@@ -50,31 +55,75 @@ const lateClock = (): () => number => {
   };
 };
 
+/**
+ * Reads the file.
+ *
+ * @param content The content input.
+ * @returns The resulting value.
+ */
 const readFile = (content: string): Readonly<Record<string, unknown>> => ({
+  /**
+   * Reads the file.
+   *
+   * @returns The resulting value.
+   */
   readFile: async (): Promise<Buffer> => {
     await Promise.resolve();
     return Buffer.from(content);
   },
 });
 
-const statSize = (size: number): Readonly<Record<string, unknown>> => ({
+/**
+ * Builds a stat override backed by a fixed size.
+ *
+ * @param size The size input.
+ * @param beforeReturn The before return callback.
+ * @returns The resulting value.
+ */
+const statResponse = (
+  size: number,
+  beforeReturn?: () => void,
+): Readonly<Record<string, unknown>> => ({
+  /**
+   * Handles the stat operation.
+   *
+   * @returns The resulting value.
+   */
   stat: async (): Promise<{ readonly size: number }> => {
     await Promise.resolve();
+    beforeReturn?.();
     return { size };
   },
 });
 
+/**
+ * Handles the stat size operation.
+ *
+ * @param size The size input.
+ * @returns The resulting value.
+ */
+const statSize = (size: number): Readonly<Record<string, unknown>> => statResponse(size);
+
+/**
+ * Handles the abort on stat operation.
+ *
+ * @param controller The controller input.
+ * @param size The size input.
+ * @returns The resulting value.
+ */
 const abortOnStat = (
   controller: Ro<AbortController>,
   size: number,
-): Readonly<Record<string, unknown>> => ({
-  stat: async (): Promise<{ readonly size: number }> => {
-    await Promise.resolve();
-    controller.abort();
-    return { size };
-  },
+): Readonly<Record<string, unknown>> => statResponse(size, (): void => {
+  controller.abort();
 });
 
+/**
+ * Handles the input for operation.
+ *
+ * @param options The options argument.
+ * @returns The resulting value.
+ */
 const inputFor = (options: Ro<FollowOptions>): Ro<TailInput> => ({
   ...typeof options.bytes === 'undefined' ? {} : { bytes: options.bytes },
   follow: true,
@@ -85,6 +134,13 @@ const inputFor = (options: Ro<FollowOptions>): Ro<TailInput> => ({
   timeoutMs: TIMEOUT_MS,
 });
 
+/**
+ * Handles the follow operation.
+ *
+ * @param fixture The fixture input.
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const follow = async (
   fixture: TextFixture,
   options: Ro<FollowOptions>,
@@ -113,6 +169,12 @@ const follow = async (
   };
 };
 
+/**
+ * Runs the configured value.
+ *
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const run = async (options: Ro<FollowOptions>): Promise<FollowOutcome> => {
   let outcome: FollowOutcome | undefined;
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
@@ -124,7 +186,9 @@ const run = async (options: Ro<FollowOptions>): Promise<FollowOutcome> => {
   return outcome;
 };
 
-/** Shared tail follow fixture helpers. */
+/**
+ * Shared tail follow fixture helpers.
+ */
 export const tailFollowSupport = {
   abortOnStat,
   lateClock,

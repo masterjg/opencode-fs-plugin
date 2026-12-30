@@ -10,11 +10,11 @@ import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import { TextColumnWidths } from '@/tools/text/shared/text-column-widths.js';
 import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Counts as WcCounts } from '@/tools/text/read/wc/counts.js';
+import { WcFormatter } from '@/tools/text/read/wc/wc-formatter.js';
 import type { Input as WcInput } from '@/tools/text/read/wc/input.js';
 import type { NamedCounts as WcNamedCounts } from '@/tools/text/read/wc/named-counts.js';
 
@@ -26,37 +26,28 @@ const COUNT_FLAGS: readonly (keyof WcInput)[] = [
   'words',
 ];
 
-/** Executes wc requests by measuring inputs and formatting count rows. */
+/**
+ * Executes wc requests by measuring inputs and formatting count rows.
+ */
 export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcInput> {
   private readonly checker: AnyTrueFlagChecker = new AnyTrueFlagChecker();
 
   private readonly computer: CountWc = new CountWc();
 
-  private readonly countColumnWidth: number = TextColumnWidths.countColumn;
-
   private readonly emptyCount: number = CollectionSizes.empty;
+
+  private readonly formatter: WcFormatter = new WcFormatter();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  private static columns(
-    counts: Ro<WcCounts>,
-    input: Ro<WcInput>,
-    defaults: boolean,
-  ): [boolean, number][] {
-    return [
-      [Handler.enabled(defaults, input.lines), counts.lines],
-      [Handler.enabled(defaults, input.words), counts.words],
-      [Handler.enabled(defaults, input.bytes), counts.bytes],
-      [input.chars ?? false, counts.chars],
-      [input.maxLineLength ?? false, counts.maxLine],
-    ];
-  }
-
-  private static enabled(defaults: boolean, flag: boolean | undefined): boolean {
-    return defaults || (flag ?? false);
-  }
-
-  /** Executes one wc call and returns formatted count rows. */
+  /**
+   * Executes one wc call and returns formatted count rows.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public readonly execute: ToolHandler<WcInput>['execute'] = async (
     ctx,
     input,
@@ -77,7 +68,7 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
     }
     const defaults: boolean = !this.checker.anyTrue(input, COUNT_FLAGS);
     const rows: string[] = measured.map(
-      (result: Ro<WcNamedCounts>): string => this.format(
+      (result: Ro<WcNamedCounts>): string => this.formatter.format(
         result,
         input,
         defaults,
@@ -87,27 +78,14 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
     return builder.build(rows, { total });
   };
 
-  private format(
-    result: Ro<WcNamedCounts>,
-    input: Ro<WcInput>,
-    defaults: boolean,
-  ): string {
-    const values: number[] = [];
-    for (const [enabled, value] of Handler.columns(
-      result.counts,
-      input,
-      defaults,
-    )) {
-      if (enabled) {
-        values.push(value);
-      }
-    }
-    const joined: string = values
-      .map((value: number): string => String(value).padStart(this.countColumnWidth))
-      .join(' ');
-    return `${joined}${result.name === '' ? '' : ` ${result.name}`}`;
-  }
-
+  /**
+   * Handles the measure operation.
+   *
+   * @param ctx The ctx input.
+   * @param targets The targets input.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   private async measure(
     ctx: Ro<RunContext>,
     targets: readonly InputTarget[],
@@ -134,6 +112,12 @@ export class Handler extends TextToolHandler<WcInput> implements ToolHandler<WcI
     return measured;
   }
 
+  /**
+   * Handles the sum operation.
+   *
+   * @param results The results input.
+   * @returns The resulting value.
+   */
   private sum(results: Ro<WcNamedCounts[]>): WcCounts {
     return results.reduce(
       (total: Ro<WcCounts>, result: Ro<WcNamedCounts>): WcCounts => ({

@@ -18,7 +18,9 @@ const HEX_GROUP_WIDTH = 4;
 
 const OFFSET_WIDTH = 8;
 
-/** Formats binary rows into od offset, hex, and ASCII columns. */
+/**
+ * Formats binary rows into od offset, hex, and ASCII columns.
+ */
 export class FormatOdDump {
   private readonly bytesPerHexGroup: number = BYTES_PER_HEX_GROUP;
 
@@ -28,7 +30,14 @@ export class FormatOdDump {
 
   private readonly printableLow: number = PRINTABLE_ASCII_MINIMUM;
 
-  /** Formats a byte slice into dump output lines. */
+  /**
+   * Formats a byte slice into dump output lines.
+   *
+   * @param slice The slice input.
+   * @param offset The offset input.
+   * @param width The width input.
+   * @returns The resulting value.
+   */
   public format(slice: Buf, offset: number, width: number): string[] {
     const lines: string[] = [];
     for (let position: number = SequenceIndexes.first; position < slice.length; position += width) {
@@ -43,6 +52,12 @@ export class FormatOdDump {
     return lines;
   }
 
+  /**
+   * Handles the ascii column operation.
+   *
+   * @param row The row input.
+   * @returns The resulting value.
+   */
   private asciiColumn(row: Buf): string {
     const characters: string[] = [];
     for (const byte of row) {
@@ -52,6 +67,12 @@ export class FormatOdDump {
     return characters.join('');
   }
 
+  /**
+   * Handles the hex groups operation.
+   *
+   * @param row The row input.
+   * @returns The resulting value.
+   */
   private hexGroups(row: Buf): string {
     const groups: string[] = [];
     for (let index: number = SequenceIndexes.first; index < row.length; index += this.bytesPerHexGroup) {

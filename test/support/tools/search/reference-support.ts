@@ -9,17 +9,49 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 
-/** Provides failing identity lookups for reference error tests. */
+/**
+ * Provides failing identity lookups for reference error tests.
+ *
+ * @returns The resulting value.
+ */
 const failingIdentity = (): FileIdentityResolver => ({
+  /**
+   * Handles the lookup group operation.
+   *
+   * @returns The resulting value.
+   */
   lookupGroup: async (): Promise<string> => await Promise.resolve('group'),
+
+  /**
+   * Handles the lookup user operation.
+   *
+   * @returns The resulting value.
+   */
   lookupUser: async (): Promise<string> => await Promise.resolve('user'),
+
+  /**
+   * Resolves the gid.
+   *
+   * @returns The resulting value.
+   */
   resolveGid: async (): Promise<number> => await Promise.reject(
     new FsError('group failure', 'access'),
   ),
+
+  /**
+   * Resolves the uid.
+   *
+   * @returns The resulting value.
+   */
   resolveUid: async (): Promise<number> => await Promise.reject(new Error('identity failure')),
 });
 
-/** Builds a find reference resolver with failing identity lookups. */
+/**
+ * Builds a find reference resolver with failing identity lookups.
+ *
+ * @param fixture The fixture input.
+ * @returns The resulting value.
+ */
 const resolverFor = (
   fixture: Readonly<{ readonly runtime: Ro<Runtime> }>,
 ): ParseFindReference => new ParseFindReference({
@@ -33,5 +65,7 @@ const resolverFor = (
   times: new MatchFindTime((): number => fixture.runtime.now()),
 });
 
-/** Shared find reference resolver fixtures. */
+/**
+ * Shared find reference resolver fixtures.
+ */
 export const referenceSupport = { resolverFor };

@@ -9,7 +9,9 @@ import type { Stats } from 'node:fs';
 
 const SYMLINK = 'symlink';
 
-/** Resolves archive destinations while refusing symlink and root-escape hazards. */
+/**
+ * Resolves archive destinations while refusing symlink and root-escape hazards.
+ */
 export class SandboxArchiveTargetResolver {
   private readonly paths: LexicalSubpathChecker = new LexicalSubpathChecker();
 
@@ -17,6 +19,15 @@ export class SandboxArchiveTargetResolver {
 
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param sandbox The sandbox input.
+   * @param root The root input.
+   * @param destination The destination input.
+   * @param kind The kind input.
+   * @returns The resulting value.
+   */
   public async resolve(
     sandbox: Ro<Sandbox>,
     root: string,
@@ -45,6 +56,13 @@ export class SandboxArchiveTargetResolver {
     return target;
   }
 
+  /**
+   * Asserts the existing.
+   *
+   * @param destination The destination input.
+   * @param kind The kind input.
+   * @param stats The stats input.
+   */
   private assertExisting(
     destination: string,
     kind: ArchiveEntryKind,

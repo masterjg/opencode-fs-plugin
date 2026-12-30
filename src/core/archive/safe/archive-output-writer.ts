@@ -19,12 +19,21 @@ import { ShortWriteDetectingChunkWriter } from '@/core/fs/output/short-write-det
 
 const DEFAULT_ARCHIVE_OUTPUT_MODE = 0o666;
 
-/** Safe archive output writer backed by core no-follow output services. */
+/**
+ * Safe archive output writer backed by core no-follow output services.
+ */
 export class ArchiveOutputWriter {
   private readonly defaultMode: number = DEFAULT_ARCHIVE_OUTPUT_MODE;
 
   private readonly errors: Ro<ErrorNormalizer> = new ErrnoErrorNormalizer();
 
+  /**
+   * Writes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param data The data input.
+   */
   public async write(ctx: Ro<RunContext>, full: string, data: Buf): Promise<void> {
     const writer: OutputWriter = this.createWriter(ctx.runtime);
     await writer.write(full, data, {
@@ -33,6 +42,14 @@ export class ArchiveOutputWriter {
     });
   }
 
+  /**
+   * Writes the with mode.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param data The data input.
+   * @param mode The mode input.
+   */
   public async writeWithMode(
     ctx: Ro<RunContext>,
     full: string,
@@ -48,6 +65,12 @@ export class ArchiveOutputWriter {
     });
   }
 
+  /**
+   * Creates the writer.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private createWriter(runtime: Ro<Runtime>): OutputWriter {
     const calls = new ErrorMappingFsCallRunner(this.errors);
     const signalChecker = new FsAbortSignalChecker();

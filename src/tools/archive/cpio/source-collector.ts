@@ -15,7 +15,9 @@ import { SandboxArchiveRequestResolver } from '@/core/archive/extraction/sandbox
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Stats } from 'node:fs';
 
-/** Collects cpio members from stdin or requested filesystem paths. */
+/**
+ * Collects cpio members from stdin or requested filesystem paths.
+ */
 export class SourceCollector {
   private readonly members: CpioMemberFactory = new CpioMemberFactory();
 
@@ -23,6 +25,12 @@ export class SourceCollector {
 
   private readonly sourceNames: RelativeArchiveSourceNamer = new RelativeArchiveSourceNamer();
 
+  /**
+   * Asserts the permission.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   */
   private static async assertPermission(
     ctx: Ro<RunContext>,
     request: Ro<ArchiveRequest>,
@@ -37,6 +45,13 @@ export class SourceCollector {
     }]);
   }
 
+  /**
+   * Handles the source base operation.
+   *
+   * @param ctx The ctx input.
+   * @param directory The directory input.
+   * @returns The resulting value.
+   */
   private static async sourceBase(ctx: Ro<RunContext>, directory?: string): Promise<string> {
     if (typeof directory === 'undefined') {
       return ctx.sandbox.root;
@@ -45,6 +60,14 @@ export class SourceCollector {
     return target.full;
   }
 
+  /**
+   * Collects the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async collect(
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,
@@ -70,6 +93,14 @@ export class SourceCollector {
     return entries;
   }
 
+  /**
+   * Collects the entry.
+   *
+   * @param ctx The ctx input.
+   * @param base The base input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private async collectEntry(
     ctx: Ro<RunContext>,
     base: string,
@@ -98,6 +129,14 @@ export class SourceCollector {
     };
   }
 
+  /**
+   * Collects the path.
+   *
+   * @param ctx The ctx input.
+   * @param base The base input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private async collectPath(
     ctx: Ro<RunContext>,
     base: string,
@@ -121,6 +160,14 @@ export class SourceCollector {
     ];
   }
 
+  /**
+   * Handles the directory children operation.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   private async directoryChildren(
     ctx: Ro<RunContext>,
     target: Ro<ResolvedTarget>,
@@ -133,6 +180,13 @@ export class SourceCollector {
     });
     return await ctx.tasks.map({
       items: children,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param child The child input.
+       * @returns The resulting value.
+       */
       mapper: async (child: Ro<SourceMember>): Promise<ArchiveMember> => await this.members.buildPath(
         ctx,
         child.full,

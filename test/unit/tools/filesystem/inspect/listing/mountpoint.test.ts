@@ -3,7 +3,7 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
 import { ExitCodes } from '@/core/exit-codes.js';
 import { MountpointTool } from '@/tools/filesystem/inspect/mountpoint-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 it('reports non-mount paths with exit code one', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-external-paths.js';
 import { ExitCodes } from '@/core/exit-codes.js';

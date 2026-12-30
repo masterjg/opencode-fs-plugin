@@ -19,7 +19,9 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import type { Input as UniqInput } from '@/tools/text/transform/uniq/input.js';
 
-/** Executes uniq requests over decoded line inputs. */
+/**
+ * Executes uniq requests over decoded line inputs.
+ */
 export class Handler implements ToolHandler<UniqInput> {
   private readonly builder: FactoryResultBuilder;
 
@@ -39,7 +41,14 @@ export class Handler implements ToolHandler<UniqInput> {
     this.builder = new NewlineResultBuilder(this.results);
   }
 
-  /** Executes an uniq request and builds newline-terminated output. */
+  /**
+   * Executes an uniq request and builds newline-terminated output.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<UniqInput>,

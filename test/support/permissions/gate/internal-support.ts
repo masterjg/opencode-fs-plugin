@@ -5,6 +5,11 @@ import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js'
 import type { Reader as PermissionRulesReader } from '@/core/permissions/rule/reader.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
+/**
+ * Handles the internal scenario operation.
+ *
+ * @returns The resulting value.
+ */
 const internalScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withInternalGate(
   'fs_cp',
   async ({
@@ -22,6 +27,11 @@ const internalScenario = async (): Promise<GateOutcome> => await permissionGateF
   },
 );
 
+/**
+ * Handles the empty scenario operation.
+ *
+ * @returns The resulting value.
+ */
 const emptyScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withInternalGate(
   'fs_pipe',
   async ({ gate, requests }): Promise<GateOutcome> => {
@@ -34,6 +44,11 @@ const emptyScenario = async (): Promise<GateOutcome> => await permissionGateFixt
   },
 );
 
+/**
+ * Handles the trusted scenario operation.
+ *
+ * @returns The resulting value.
+ */
 const trustedScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withInternalGate(
   'fs_mktemp',
   async ({ gate, requests }): Promise<GateOutcome> => {
@@ -50,6 +65,11 @@ const trustedScenario = async (): Promise<GateOutcome> => await permissionGateFi
   },
 );
 
+/**
+ * Handles the network scenario operation.
+ *
+ * @returns The resulting value.
+ */
 const networkScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withInternalGate(
   'fs_command_network',
   async ({ gate, requests }): Promise<GateOutcome> => {
@@ -62,6 +82,11 @@ const networkScenario = async (): Promise<GateOutcome> => await permissionGateFi
   },
 );
 
+/**
+ * Handles the tar scenario operation.
+ *
+ * @returns The resulting value.
+ */
 const tarScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withInternalGate(
   'fs_tar',
   async ({
@@ -85,6 +110,11 @@ const tarScenario = async (): Promise<GateOutcome> => await permissionGateFixtur
   },
 );
 
+/**
+ * Runs the cases.
+ *
+ * @returns The resulting value.
+ */
 const runCases = async (): Promise<readonly GateOutcome[]> => [
   await internalScenario(),
   await emptyScenario(),
@@ -93,6 +123,11 @@ const runCases = async (): Promise<readonly GateOutcome[]> => [
   await tarScenario(),
 ];
 
+/**
+ * Reads the rules.
+ *
+ * @returns The resulting value.
+ */
 const readRules = async (): Promise<{
   readonly absent: PermissionRules;
   readonly identities: readonly PermissionContext[];
@@ -100,6 +135,12 @@ const readRules = async (): Promise<{
 }> => {
   const identities: PermissionContext[] = [];
   const reader: PermissionRulesReader = {
+    /**
+     * Reads the configured value.
+     *
+     * @param identity The identity input.
+     * @returns The resulting value.
+     */
     read: async (identity: Ro<PermissionContext>): Promise<PermissionRules> => {
       await Promise.resolve();
       identities.push({ ...identity });
@@ -121,7 +162,9 @@ const readRules = async (): Promise<{
   };
 };
 
-/** Shared internal and trusted-resource permission gate scenarios. */
+/**
+ * Shared internal and trusted-resource permission gate scenarios.
+ */
 export const internalSupport = {
   readRules,
   runCases,

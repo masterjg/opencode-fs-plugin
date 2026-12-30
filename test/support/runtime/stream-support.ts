@@ -5,13 +5,30 @@ import { FileStreamWriter } from '@/core/runtime/stream/file-stream-writer.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 
+/**
+ * Creates the reader.
+ *
+ * @returns The resulting value.
+ */
 const makeReader = (): BufferedStreamReader => new BufferedStreamReader(new ErrnoErrorNormalizer());
 
+/**
+ * Creates the writer.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const makeWriter = (runtime: Ro<TestRuntime>): FileStreamWriter => new FileStreamWriter(
   runtime,
   new ErrnoErrorNormalizer(),
 );
 
+/**
+ * Handles the seed reader files operation.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const seedReaderFiles = async function seedReaderFiles(
   runtime: Ro<TestRuntime>,
 ): Promise<{
@@ -31,6 +48,12 @@ const seedReaderFiles = async function seedReaderFiles(
   };
 };
 
+/**
+ * Handles the seed writer file operation.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const seedWriterFile = async function seedWriterFile(
   runtime: Ro<TestRuntime>,
 ): Promise<{ readonly file: string; readonly missing: string }> {
@@ -45,7 +68,9 @@ const seedWriterFile = async function seedWriterFile(
   };
 };
 
-/** Shared stream reader and writer test fixtures. */
+/**
+ * Shared stream reader and writer test fixtures.
+ */
 export const streamSupport = {
   makeReader,
   makeWriter,

@@ -10,12 +10,22 @@ interface InvocationRecord {
   readonly tool: Ro<AnyTool>;
 }
 
-/** Tool invoker double recording calls and returning a fixed result. */
+/**
+ * Tool invoker double recording calls and returning a fixed result.
+ */
 export class ToolInvoker implements BaseToolInvoker {
   public readonly invocations: InvocationRecord[] = [];
 
   public result: RenderedResult = { content: '', metadata: {} };
 
+  /**
+   * Handles the invoke operation.
+   *
+   * @param tool The tool input.
+   * @param input The input argument.
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   public async invoke(
     tool: Ro<AnyTool>,
     input: unknown,

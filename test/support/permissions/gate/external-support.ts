@@ -2,6 +2,11 @@ import * as path from 'node:path';
 import type { Outcome as GateOutcome } from '@support/permissions/gate/outcome.js';
 import { fixtures as permissionGateFixtures } from '@support/permissions/gate/fixtures.js';
 
+/**
+ * Handles the external scenario operation.
+ *
+ * @returns The resulting value.
+ */
 const externalScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withOutsideGate(
   'fs_rm',
   async ({
@@ -24,6 +29,11 @@ const externalScenario = async (): Promise<GateOutcome> => await permissionGateF
   },
 );
 
+/**
+ * Handles the dedupe scenario operation.
+ *
+ * @returns The resulting value.
+ */
 const dedupeScenario = async (): Promise<GateOutcome> => await permissionGateFixtures.withOutsideGate(
   'fs_cp',
   async ({
@@ -47,10 +57,17 @@ const dedupeScenario = async (): Promise<GateOutcome> => await permissionGateFix
   },
 );
 
+/**
+ * Runs the cases.
+ *
+ * @returns The resulting value.
+ */
 const runCases = async (): Promise<readonly GateOutcome[]> => [
   await externalScenario(),
   await dedupeScenario(),
 ];
 
-/** Shared external-boundary permission gate scenarios. */
+/**
+ * Shared external-boundary permission gate scenarios.
+ */
 export const externalSupport = { runCases };

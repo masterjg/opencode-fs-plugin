@@ -10,10 +10,18 @@ import type { Stats } from 'node:fs';
 
 const ALLOW: boolean = true;
 
-/** Decides ungranted file opens through the external-directory permission gate. */
+/**
+ * Decides ungranted file opens through the external-directory permission gate.
+ */
 export class DecidePath {
   private readonly allow: boolean = ALLOW;
 
+  /**
+   * Asserts the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param open The open input.
+   */
   private static async assert(ctx: Ro<RunContext>, open: Ro<Procage.PathRequest>): Promise<void> {
     if (ctx.sandbox.isWithin(open.path)) {
       return;
@@ -29,6 +37,13 @@ export class DecidePath {
     await ctx.permission.assertExternal([entry]);
   }
 
+  /**
+   * Handles the boundary operation.
+   *
+   * @param ctx The ctx input.
+   * @param open The open input.
+   * @returns The resulting value.
+   */
   private static async boundary(ctx: Ro<RunContext>, open: Ro<Procage.PathRequest>): Promise<string> {
     if (open.creates) {
       return path.dirname(open.path);
@@ -38,6 +53,12 @@ export class DecidePath {
     return directory ? open.path : path.dirname(open.path);
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   public create(ctx: Ro<RunContext>): PathDecider {
     const allow: boolean = this.allow;
     return async (open: Ro<Procage.PathRequest>): Promise<boolean> => {

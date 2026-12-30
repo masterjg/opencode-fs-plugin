@@ -2,7 +2,9 @@ import type { ApprovedPath } from '@/tools/system/command/approval/approved-path
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Network host and external path approvals tracked for one command call. */
+/**
+ * Network host and external path approvals tracked for one command call.
+ */
 export class Approvals {
   private readonly approvedEntries: ApprovedPath[] = [];
 
@@ -10,19 +12,40 @@ export class Approvals {
 
   private readonly resourcesList: string[] = [];
 
+  /**
+   * Creates the approvals instance.
+   *
+   * @param gate The gate input.
+   * @param entries The entries input.
+   */
   public constructor(gate: Ro<PermissionGate>, entries: readonly Ro<ApprovedPath>[] = []) {
     this.gate = gate;
     this.approve(entries);
   }
 
+  /**
+   * Gets the approved value.
+   *
+   * @returns The resulting value.
+   */
   public get approved(): readonly Ro<ApprovedPath>[] {
     return this.approvedEntries.map((entry: ApprovedPath): ApprovedPath => ({ full: entry.full }));
   }
 
+  /**
+   * Gets the resources value.
+   *
+   * @returns The resulting value.
+   */
   public get resources(): readonly string[] {
     return [...this.resourcesList];
   }
 
+  /**
+   * Handles the approve operation.
+   *
+   * @param entries The entries input.
+   */
   public approve(entries: readonly Ro<ApprovedPath>[]): void {
     for (const entry of entries) {
       if (!this.approvedEntries.some(
@@ -33,6 +56,11 @@ export class Approvals {
     }
   }
 
+  /**
+   * Asserts the configured value.
+   *
+   * @param resource The resource input.
+   */
   public async assert(resource: string): Promise<void> {
     await this.gate.assertTrusted([resource]);
     if (!this.resourcesList.includes(resource)) {

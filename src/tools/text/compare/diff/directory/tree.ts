@@ -20,16 +20,30 @@ interface PairStats {
   readonly right: Stats;
 }
 
-/** Recursively collects diff entries for a directory pair. */
+/**
+ * Recursively collects diff entries for a directory pair.
+ */
 export class Tree {
   private readonly entries: DiffDirectoryEntry;
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
+  /**
+   * Creates the tree instance.
+   *
+   * @param entries The entries input.
+   */
   public constructor(entries: DiffDirectoryEntry) {
     this.entries = entries;
   }
 
+  /**
+   * Handles the optional lstat operation.
+   *
+   * @param ctx The ctx input.
+   * @param file The file input.
+   * @returns The resulting value.
+   */
   private static async optionalLstat(ctx: Ro<RunContext>, file: string): Promise<Stats | undefined> {
     try {
       return await ctx.runtime.fs.lstat(file);
@@ -38,6 +52,13 @@ export class Tree {
     }
   }
 
+  /**
+   * Handles the stats for operation.
+   *
+   * @param ctx The ctx input.
+   * @param paths The paths input.
+   * @returns The resulting value.
+   */
   private static async statsFor(
     ctx: Ro<RunContext>,
     paths: Ro<PathPair>,
@@ -50,7 +71,14 @@ export class Tree {
     };
   }
 
-  /** Collects sorted diff entries for one directory pair. */
+  /**
+   * Collects sorted diff entries for one directory pair.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param pair The pair input.
+   * @returns The resulting value.
+   */
   public async collect(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
@@ -74,6 +102,15 @@ export class Tree {
     return items;
   }
 
+  /**
+   * Collects the entry.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param pair The pair input.
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   private async collectEntry(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
@@ -99,6 +136,14 @@ export class Tree {
     });
   }
 
+  /**
+   * Handles the directory pair operation.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param paths The paths input.
+   * @returns The resulting value.
+   */
   private async directoryPair(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
@@ -117,6 +162,15 @@ export class Tree {
     );
   }
 
+  /**
+   * Handles the entry for operation.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param paths The paths input.
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private async entryFor(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,

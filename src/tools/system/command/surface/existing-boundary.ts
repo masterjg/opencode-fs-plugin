@@ -5,8 +5,17 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Finds the nearest existing non-root ancestor for a denied path. */
+/**
+ * Finds the nearest existing non-root ancestor for a denied path.
+ */
 export class ExistingBoundary implements ExistingBoundaryResolving {
+  /**
+   * Resolves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param candidate The candidate input.
+   * @returns The resulting value.
+   */
   public async resolve(ctx: Ro<RunContext>, candidate: string): Promise<ResolvedTarget | undefined> {
     return await this.resolveFrom(
       ctx,
@@ -15,6 +24,14 @@ export class ExistingBoundary implements ExistingBoundaryResolving {
     );
   }
 
+  /**
+   * Resolves the from.
+   *
+   * @param ctx The ctx input.
+   * @param candidate The candidate input.
+   * @param current The current input.
+   * @returns The resulting value.
+   */
   private async resolveFrom(
     ctx: Ro<RunContext>,
     candidate: string,

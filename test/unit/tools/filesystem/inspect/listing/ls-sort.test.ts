@@ -14,7 +14,12 @@ const FIXTURE_ENTRY_COUNT = 3;
 
 const VERSION_ENTRY_COUNT = 4;
 
-/** Splits ls output into lines. */
+/**
+ * Splits ls output into lines.
+ *
+ * @param text The text input.
+ * @returns The resulting value.
+ */
 const orderOf = function orderOf(text: string): string[] {
   return text.split('\n');
 };

@@ -5,10 +5,19 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 
 const CURRENT_DIRECTORY = '.';
 
-/** Resolves archive extraction roots through the sandbox write resolver. */
+/**
+ * Resolves archive extraction roots through the sandbox write resolver.
+ */
 export class RootResolver {
   private readonly defaultDirectory: string = CURRENT_DIRECTORY;
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param directory The directory input.
+   * @returns The resulting value.
+   */
   public async resolve(
     ctx: Ro<RunContext>,
     directory?: string,

@@ -19,12 +19,21 @@ interface PlannedArMember {
   readonly target: ResolvedTarget;
 }
 
-/** Extracts ar members as regular files through planned permission checks. */
+/**
+ * Extracts ar members as regular files through planned permission checks.
+ */
 export class ArchiveExtractor implements ArchiveMemberExtracting {
   private readonly files: ModeApplyingArchiveFileWriter = new ModeApplyingArchiveFileWriter();
 
   private readonly planning: SafeArchiveExtractionPipeline = new SafeArchiveExtractionPipeline();
 
+  /**
+   * Handles the extract operation.
+   *
+   * @param ctx The ctx input.
+   * @param members The members input.
+   * @param directory The directory input.
+   */
   public readonly extract: ArchiveMemberExtracting['extract'] = async (
     ctx,
     members,
@@ -32,8 +41,28 @@ export class ArchiveExtractor implements ArchiveMemberExtracting {
   ): Promise<void> => {
     const request: ArchiveExtractionRequest<ArchiveMember, PlannedArMember> = {
       directory,
+
+      /**
+       * Runs the configured value.
+       *
+       * @param root The root input.
+       * @returns The resulting value.
+       */
       run: (root: ResolvedTarget): ExtractionRun<ArchiveMember, PlannedArMember> => ({
+        /**
+         * Handles the name of operation.
+         *
+         * @param item The item input.
+         * @returns The resulting value.
+         */
         nameOf: (item: Ro<PlannedArMember>): string => item.member.name,
+
+        /**
+         * Handles the plan operation.
+         *
+         * @param member The member input.
+         * @returns The resulting value.
+         */
         plan: async (member: Ro<ArchiveMember>): Promise<PlannedArMember> => await this.planMember(
           ctx,
           root,
@@ -41,6 +70,12 @@ export class ArchiveExtractor implements ArchiveMemberExtracting {
         ),
         root,
         sources: members,
+
+        /**
+         * Writes the configured value.
+         *
+         * @param item The item input.
+         */
         write: async (item: Ro<PlannedArMember>): Promise<void> => await this.writeMember(
           ctx,
           item,
@@ -50,6 +85,14 @@ export class ArchiveExtractor implements ArchiveMemberExtracting {
     await this.planning.extract(ctx, request);
   };
 
+  /**
+   * Handles the plan member operation.
+   *
+   * @param ctx The ctx input.
+   * @param root The root input.
+   * @param member The member input.
+   * @returns The resulting value.
+   */
   private async planMember(
     ctx: Ro<RunContext>,
     root: ResolvedTarget,
@@ -67,6 +110,12 @@ export class ArchiveExtractor implements ArchiveMemberExtracting {
     };
   }
 
+  /**
+   * Writes the member.
+   *
+   * @param ctx The ctx input.
+   * @param item The item input.
+   */
   private async writeMember(ctx: Ro<RunContext>, item: Ro<PlannedArMember>): Promise<void> {
     await this.files.write(
       ctx,

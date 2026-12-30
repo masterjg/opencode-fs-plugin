@@ -10,18 +10,34 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Handler implementing the `ln` tool. */
+/**
+ * Handler implementing the `ln` tool.
+ */
 export class Handler implements ToolHandler<LnInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Reports the configured value.
+   *
+   * @param created The created input.
+   * @param verbose The verbose input.
+   * @returns The resulting value.
+   */
   private static report(created: readonly string[], verbose: boolean = false): string {
     return verbose
       ? created.map((item: string): string => `'${item}' created`).join('\n')
       : '';
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<LnInput>): Promise<ToolResult> {
     const sourcePaths: readonly string[] = this.aliases.sourcesFrom(input);
     if (sourcePaths.length === CollectionSizes.empty) {

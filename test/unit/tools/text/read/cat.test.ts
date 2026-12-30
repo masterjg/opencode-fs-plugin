@@ -13,8 +13,18 @@ const REQUESTED_PATH_COUNT = 2;
 
 const SAMPLE_LINE_NUMBER = 7;
 
+/**
+ * Handles the reader operation.
+ *
+ * @returns The resulting value.
+ */
 const reader = (): BufferedStreamReader => new BufferedStreamReader(new ErrnoErrorNormalizer());
 
+/**
+ * Handles the renderer operation.
+ *
+ * @returns The resulting value.
+ */
 const renderer = (): CatLineRenderer => new CatLineRenderer(
   new CatLineFormatter(),
   new CatLineNumberer(),

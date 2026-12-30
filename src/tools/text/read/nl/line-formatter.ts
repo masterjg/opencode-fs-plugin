@@ -10,7 +10,9 @@ const DEFAULT_SEPARATOR = '\t';
 
 const NEWLINE = '\n';
 
-/** Formats nl lines with right-aligned numbers or blank padding. */
+/**
+ * Formats nl lines with right-aligned numbers or blank padding.
+ */
 export class LineFormatter {
   private readonly blank: string = BLANK;
 
@@ -20,6 +22,15 @@ export class LineFormatter {
 
   private readonly nonBlankThreshold: number = CollectionSizes.empty;
 
+  /**
+   * Formats the configured value.
+   *
+   * @param line The line input.
+   * @param value The value input.
+   * @param input The input argument.
+   * @param numbered The numbered input.
+   * @returns The resulting value.
+   */
   public format(
     line: Ro<TextLine>,
     value: number,
@@ -38,10 +49,26 @@ export class LineFormatter {
     return `${prefix}${line.text}${end}`;
   }
 
+  /**
+   * Handles the should number operation.
+   *
+   * @param line The line input.
+   * @param all The all input.
+   * @returns The resulting value.
+   */
   public shouldNumber(line: Ro<TextLine>, all: boolean): boolean {
     return all || line.text.length > this.nonBlankThreshold;
   }
 
+  /**
+   * Handles the prefix operation.
+   *
+   * @param value The value input.
+   * @param width The width input.
+   * @param separator The separator input.
+   * @param numbered The numbered input.
+   * @returns The resulting value.
+   */
   private prefix(
     value: number,
     width: number,

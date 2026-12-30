@@ -13,7 +13,9 @@ interface RenderedLine {
   readonly text: string;
 }
 
-/** Renders cat lines with optional numbering and blank-line squeezing. */
+/**
+ * Renders cat lines with optional numbering and blank-line squeezing.
+ */
 export class Renderer {
   private readonly formatter: CatLineFormatter;
 
@@ -21,11 +23,24 @@ export class Renderer {
 
   private readonly numberer: CatLineNumberer;
 
+  /**
+   * Creates the renderer instance.
+   *
+   * @param formatter The formatter input.
+   * @param numberer The numberer input.
+   */
   public constructor(formatter: CatLineFormatter, numberer: CatLineNumberer) {
     this.formatter = formatter;
     this.numberer = numberer;
   }
 
+  /**
+   * Renders the configured value.
+   *
+   * @param stream The stream input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async render(
     stream: Ro<AsyncIterable<TextLine>>,
     input: Ro<CatInput>,
@@ -52,6 +67,14 @@ export class Renderer {
     return rows;
   }
 
+  /**
+   * Renders the line.
+   *
+   * @param line The line input.
+   * @param input The input argument.
+   * @param count The count input.
+   * @returns The resulting value.
+   */
   private renderLine(
     line: Ro<TextLine>,
     input: Ro<CatInput>,

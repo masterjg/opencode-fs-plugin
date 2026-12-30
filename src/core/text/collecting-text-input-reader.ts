@@ -6,17 +6,33 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Collector as TextInputCollector } from '@/core/text/input/collector.js';
 import type { Opener as TextInputOpener } from '@/core/text/input/opener.js';
 
-/** Collects complete text-tool input buffers after opening its stream. */
+/**
+ * Collects complete text-tool input buffers after opening its stream.
+ */
 export class CollectingTextInputReader implements TextInputCollector {
   protected readonly opener: TextInputOpener;
 
   protected readonly reader: BufferedStreamReader;
 
+  /**
+   * Creates the collecting text input reader instance.
+   *
+   * @param opener The opener argument.
+   * @param reader The reader argument.
+   */
   public constructor(opener: TextInputOpener, reader: BufferedStreamReader) {
     this.opener = opener;
     this.reader = reader;
   }
 
+  /**
+   * Reads the configured value.
+   *
+   * @param ctx The ctx input. Supplied by the caller.
+   * @param paths The paths input. Supplied by the caller.
+   * @param stdin The stdin input. Supplied by the caller.
+   * @returns The resulting value.
+   */
   public readonly read: TextInputCollector['read'] = async (
     ctx,
     paths,
@@ -33,6 +49,14 @@ export class CollectingTextInputReader implements TextInputCollector {
     };
   };
 
+  /**
+   * Opens the input.
+   *
+   * @param ctx The ctx argument.
+   * @param paths The paths argument.
+   * @param stdin The stdin argument.
+   * @returns The resulting value.
+   */
   protected async openInput(
     ctx: Ro<RunContext>,
     paths: readonly string[],

@@ -15,7 +15,9 @@ import { SetParser as TrSetParser } from '@/tools/text/transform/tr/set-parser.j
 import { TextTranslator as TrTextTranslator } from '@/tools/text/transform/tr/text-translator.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
-/** Executes tr calls by translating or deleting characters per line. */
+/**
+ * Executes tr calls by translating or deleting characters per line.
+ */
 export class Handler extends TextToolHandler<TrInput> implements ToolHandler<TrInput> {
   private readonly results: FactoryResultBuilder = new NewlineResultBuilder(new BufferResultFactory());
 
@@ -25,6 +27,11 @@ export class Handler extends TextToolHandler<TrInput> implements ToolHandler<TrI
     new UnicodeTextUtilities(new NamedRegexGroups()),
   );
 
+  /**
+   * Asserts the mode.
+   *
+   * @param input The input argument.
+   */
   private static assertMode(input: Ro<TrInput>): void {
     if (
       typeof input.set2 === 'undefined'
@@ -35,6 +42,14 @@ export class Handler extends TextToolHandler<TrInput> implements ToolHandler<TrI
     }
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<TrInput>,
@@ -47,6 +62,13 @@ export class Handler extends TextToolHandler<TrInput> implements ToolHandler<TrI
     const replacement: readonly string[] = typeof input.set2 === 'undefined'
       ? []
       : this.sets.expand(input.set2);
+
+    /**
+     * Renders the configured value.
+     *
+     * @param line The line input.
+     * @returns The resulting value.
+     */
     const render = (line: Ro<TextLine>): string => this.translator.translate(
       line.text,
       source,

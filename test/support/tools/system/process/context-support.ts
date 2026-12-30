@@ -21,6 +21,12 @@ interface ContextParts {
   readonly sessionID?: string;
 }
 
+/**
+ * Builds the configured value.
+ *
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const build = (parts: Ro<ContextParts>): ContextFixture => {
   const permission = new RecordingPermissionGate();
   const base: RunContext = runContextSupport.create({
@@ -51,6 +57,13 @@ const build = (parts: Ro<ContextParts>): ContextFixture => {
   };
 };
 
+/**
+ * Handles the with context operation.
+ *
+ * @param run The run input.
+ * @param sessionID The session id input.
+ * @param jobs The jobs input.
+ */
 const withContext = async function withContext(
   run: (fixture: Ro<ContextFixture>) => Promise<void> | void,
   sessionID?: string,
@@ -67,7 +80,9 @@ const withContext = async function withContext(
   });
 };
 
-/** Shared sandbox-backed run contexts for process tool tests. */
+/**
+ * Shared sandbox-backed run contexts for process tool tests.
+ */
 export const contextSupport = {
   withContext,
 };

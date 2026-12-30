@@ -18,6 +18,12 @@ interface ProcFixture {
   readonly sandbox: Ro<Sandbox>;
 }
 
+/**
+ * Handles the with proc operation.
+ *
+ * @param config The config input.
+ * @param run The run input.
+ */
 const withProc = async function withProc(
   config: Ro<ProcConfig>,
   run: (fixture: Ro<ProcFixture>) => Promise<void> | void,
@@ -47,7 +53,9 @@ const withProc = async function withProc(
   });
 };
 
-/** Shared synthetic /proc and /etc/passwd runtime fixtures for process tool tests. */
+/**
+ * Shared synthetic /proc and /etc/passwd runtime fixtures for process tool tests.
+ */
 export const fixtureSupport = {
   makeStatRow: procRuntimeSupport.makeStatRow,
   withProc,

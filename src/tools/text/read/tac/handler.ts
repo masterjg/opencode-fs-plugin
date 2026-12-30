@@ -12,12 +12,22 @@ import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Executes tac calls by collecting input lines and reversing their order. */
+/**
+ * Executes tac calls by collecting input lines and reversing their order.
+ */
 export class Handler extends TextToolHandler<TacInput> implements ToolHandler<TacInput> {
   private readonly results: FactoryResultBuilder = new BlockResultBuilder(new BufferResultFactory());
 
   private readonly reverser: TacLineReverser = new TacLineReverser();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<TacInput>,

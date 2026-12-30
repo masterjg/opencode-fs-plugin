@@ -19,7 +19,9 @@ const DEFAULT_PREFIX = 'x';
 
 const DEFAULT_SUFFIX_LENGTH = 2;
 
-/** Executes split requests by chunking input and writing output files. */
+/**
+ * Executes split requests by chunking input and writing output files.
+ */
 export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<SplitInput> {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
@@ -29,6 +31,11 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
 
   private readonly writer: WriteSplitChunks = new WriteSplitChunks();
 
+  /**
+   * Asserts the split input.
+   *
+   * @param input The input argument.
+   */
   private static assertSplitInput(input: Ro<SplitInput>): void {
     const hasLines: boolean = typeof input.lines !== 'undefined';
     const hasBytes: boolean = typeof input.bytes !== 'undefined';
@@ -37,6 +44,12 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
     }
   }
 
+  /**
+   * Handles the options for operation.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static optionsFor(input: Ro<SplitInput>): SplitOptions {
     return {
       additional: input.additionalSuffix ?? '',
@@ -46,7 +59,14 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
     };
   }
 
-  /** Executes one split request and reports written chunks. */
+  /**
+   * Executes one split request and reports written chunks.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<SplitInput>,
@@ -77,6 +97,13 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
     });
   }
 
+  /**
+   * Resolves the input.
+   *
+   * @param ctx The ctx argument.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async resolveInput(ctx: Ro<RunContext>, input: Ro<SplitInput>): Promise<string | undefined> {
     const requested: string | undefined = input.input;
     if (typeof requested === 'undefined') {
@@ -88,6 +115,13 @@ export class Handler extends TextToolHandler<SplitInput> implements ToolHandler<
     return target.full;
   }
 
+  /**
+   * Handles the split chunks operation.
+   *
+   * @param data The data input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async splitChunks(data: Buf, input: Ro<SplitInput>): Promise<Buffer[]> {
     if (typeof input.lines === 'undefined') {
       return this.planner.bytes(data, Number(input.bytes));

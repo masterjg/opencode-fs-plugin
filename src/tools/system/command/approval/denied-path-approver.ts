@@ -3,7 +3,9 @@ import type { Approvals as NetworkApprovals } from '@/tools/system/command/netwo
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Requests external-directory approval for denied write paths. */
+/**
+ * Requests external-directory approval for denied write paths.
+ */
 export interface DeniedPathApprover {
   readonly approve: (
     ctx: Ro<RunContext>,

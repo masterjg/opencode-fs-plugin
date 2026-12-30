@@ -20,7 +20,9 @@ const TRAILER = 'TRAILER!!!';
 
 const TRAILING_PADDING_BYTE = 0;
 
-/** Decodes cpio member headers, trailers, and payload records. */
+/**
+ * Decodes cpio member headers, trailers, and payload records.
+ */
 export class RecordDecoder {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
@@ -42,6 +44,15 @@ export class RecordDecoder {
 
   private readonly userIdFieldIndex: typeof CpioHeaderLayout.userIdFieldIndex = CpioHeaderLayout.userIdFieldIndex;
 
+  /**
+   * Handles the decode operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param legacyNamePadding The legacy name padding input.
+   * @param preferred The preferred input.
+   * @returns The resulting value.
+   */
   public decode(
     data: Buf,
     offset: number,
@@ -73,6 +84,12 @@ export class RecordDecoder {
     };
   }
 
+  /**
+   * Asserts the header start.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   */
   private assertHeaderStart(data: Buf, offset: number): void {
     if (offset + CpioHeaderLayout.headerLength > data.length) {
       throw new FsError('Truncated cpio header.', 'archive');
@@ -82,6 +99,11 @@ export class RecordDecoder {
     }
   }
 
+  /**
+   * Asserts the mode.
+   *
+   * @param header The header input.
+   */
   private assertMode(header: Ro<CpioHeader>): void {
     const mode: number = header.fields[this.modeFieldIndex];
     if (
@@ -92,6 +114,15 @@ export class RecordDecoder {
     }
   }
 
+  /**
+   * Handles the decode header operation.
+   *
+   * @param data The data input.
+   * @param offset The offset input.
+   * @param legacyNamePadding The legacy name padding input.
+   * @param preferred The preferred input.
+   * @returns The resulting value.
+   */
   private decodeHeader(
     data: Buf,
     offset: number,
@@ -122,6 +153,13 @@ export class RecordDecoder {
     };
   }
 
+  /**
+   * Handles the entry from operation.
+   *
+   * @param header The header input.
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   private entryFrom(header: Ro<CpioHeader>, data: Buf): ArchiveMember {
     return {
       data: data.subarray(
@@ -136,6 +174,14 @@ export class RecordDecoder {
     };
   }
 
+  /**
+   * Handles the trailer member operation.
+   *
+   * @param data The data input.
+   * @param end The end input.
+   * @param radix The radix input.
+   * @returns The resulting value.
+   */
   private trailerMember(data: Buf, end: number, radix: CpioRadix): CpioDecodedMember {
     if (data.subarray(end).some((byte: number): boolean => byte !== this.trailingPaddingByte)) {
       throw new FsError('Trailing cpio data.', 'archive');

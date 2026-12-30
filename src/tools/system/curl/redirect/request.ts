@@ -1,6 +1,8 @@
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Inputs for applying cross-origin redirect header policy. */
+/**
+ * Inputs for applying cross-origin redirect header policy.
+ */
 export interface Request {
   readonly from: Ro<URL>;
   readonly hasBody: boolean;

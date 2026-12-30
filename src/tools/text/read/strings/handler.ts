@@ -12,9 +12,18 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_MIN_LENGTH = 4;
 
-/** Executes strings requests over files or stdin. */
+/**
+ * Executes strings requests over files or stdin.
+ */
 export class Handler extends TextToolHandler<StringsInput> implements ToolHandler<StringsInput> {
-  /** Executes one strings request and joins extracted runs. */
+  /**
+   * Executes one strings request and joins extracted runs.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<StringsInput>,
@@ -32,6 +41,13 @@ export class Handler extends TextToolHandler<StringsInput> implements ToolHandle
     }
     const chunks: string[] = await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: InputTarget): Promise<string> => extractor.extract(
         await this.readTargetBuffer(target),
         minLength,

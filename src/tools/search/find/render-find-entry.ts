@@ -5,16 +5,28 @@ import type { FormatFindPrintf } from '@/tools/search/find/expressions/format-fi
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Renders matched entries as requested paths or `-printf` strings. */
+/**
+ * Renders matched entries as requested paths or `-printf` strings.
+ */
 export class RenderFindEntry {
   private readonly printf: Ro<FormatFindPrintf>;
 
-  /** Creates a renderer using a printf formatter. */
+  /**
+   * Creates a renderer using a printf formatter.
+   *
+   * @param printf The printf input.
+   */
   public constructor(printf: Ro<FormatFindPrintf>) {
     this.printf = printf;
   }
 
-  /** Renders one entry as its display path or printf output. */
+  /**
+   * Renders one entry as its display path or printf output.
+   *
+   * @param entry The entry input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async render(entry: Ro<FindEntry>, options: Ro<FindOptions>): Promise<string> {
     const format: string | undefined = options.input.printf;
     if (typeof format === 'undefined') {
@@ -32,7 +44,14 @@ export class RenderFindEntry {
     return await this.printf.format(view, format);
   }
 
-  /** Renders all entries in parallel and optionally sorts output lines. */
+  /**
+   * Renders all entries in parallel and optionally sorts output lines.
+   *
+   * @param ctx The ctx input.
+   * @param entries The entries input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async renderAll(
     ctx: Ro<RunContext>,
     entries: readonly Ro<FindEntry>[],
@@ -40,6 +59,13 @@ export class RenderFindEntry {
   ): Promise<string[]> {
     const rendered: string[] = await ctx.tasks.map({
       items: entries,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param entry The entry input.
+       * @returns The resulting value.
+       */
       mapper: async (entry: Ro<FindEntry>): Promise<string> => await this.render(entry, options),
       signal: ctx.signal,
     });

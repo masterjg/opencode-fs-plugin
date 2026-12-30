@@ -1,4 +1,6 @@
-/** Input for the `mktemp` tool. */
+/**
+ * Input for the `mktemp` tool.
+ */
 export interface Input {
   readonly directory?: boolean;
   readonly suffix?: string;

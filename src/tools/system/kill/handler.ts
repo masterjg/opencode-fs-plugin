@@ -11,7 +11,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const EMPTY_TEXT = '';
 
-/** Validates targets, authorizes pids, and delivers process signals. */
+/**
+ * Validates targets, authorizes pids, and delivers process signals.
+ */
 export class Handler implements ToolHandler<KillInput> {
   private readonly emptyText: string = EMPTY_TEXT;
 
@@ -23,6 +25,13 @@ export class Handler implements ToolHandler<KillInput> {
 
   private readonly targets: KillTargetValidator = new KillTargetValidator();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<KillInput>): Promise<ToolResult> {
     this.targets.validate(input.pids);
     await ctx.permission.assertTrusted(input.pids.map((pid: number): string => String(pid)));
@@ -42,6 +51,14 @@ export class Handler implements ToolHandler<KillInput> {
     );
   }
 
+  /**
+   * Handles the dry run report operation.
+   *
+   * @param input The input argument.
+   * @param signalled The signalled input.
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   private dryRunReport(input: Ro<KillInput>, signalled: readonly number[], name: string): string {
     if (!(input.dryRun ?? false)) {
       return this.emptyText;
@@ -52,6 +69,13 @@ export class Handler implements ToolHandler<KillInput> {
     return `${lines.join('\n')}\n`;
   }
 
+  /**
+   * Handles the signal pids operation.
+   *
+   * @param input The input argument.
+   * @param signal The signal input.
+   * @returns The resulting value.
+   */
   private signalPids(input: Ro<KillInput>, signal: NodeJS.Signals): number[] {
     const signalled: number[] = [];
     for (const pid of input.pids) {

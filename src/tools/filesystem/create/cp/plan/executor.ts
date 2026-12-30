@@ -17,14 +17,29 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 import type { TreeCopier } from '@/core/fs/copy/operations/tree-copier.js';
 
-/** Cp plan safety validator, permission requester, and copy executor. */
+/**
+ * Cp plan safety validator, permission requester, and copy executor.
+ */
 export class Executor {
   private readonly dependencies: Ro<CpPlanExecutorDependencies>;
 
+  /**
+   * Creates the executor instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<CpPlanExecutorDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Handles the permission entries operation.
+   *
+   * @param ctx The ctx input.
+   * @param flags The flags input.
+   * @param plan The plan input.
+   * @returns The resulting value.
+   */
   private static async permissionEntries(
     ctx: Ro<RunContext>,
     flags: Ro<CpFlags>,
@@ -49,6 +64,12 @@ export class Executor {
     return entries;
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async execute(request: Ro<CpExecutionRequest>): Promise<CpJobOutcome[]> {
     const {
       ctx,
@@ -70,6 +91,12 @@ export class Executor {
     );
   }
 
+  /**
+   * Asserts the jobs safe.
+   *
+   * @param ctx The ctx input.
+   * @param jobs The jobs input.
+   */
   private async assertJobsSafe(ctx: Ro<RunContext>, jobs: readonly CpEntry[]): Promise<void> {
     await ctx.tasks.eachSequential(jobs, async (job: Ro<CpEntry>): Promise<void> => {
       this.assertNotSelf(job);
@@ -95,6 +122,11 @@ export class Executor {
     });
   }
 
+  /**
+   * Asserts the not self.
+   *
+   * @param job The job input.
+   */
   private assertNotSelf(job: Ro<CpEntry>): void {
     if (job.source.full === job.destination.full) {
       throw new FsError(`"${job.source.requested}" and destination are the same file.`, 'invalid');
@@ -104,6 +136,15 @@ export class Executor {
     }
   }
 
+  /**
+   * Copies the jobs.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param flags The flags input.
+   * @param jobs The jobs input.
+   * @returns The resulting value.
+   */
   private async copyJobs(
     ctx: Ro<RunContext>,
     input: Ro<CpInput>,
@@ -113,6 +154,13 @@ export class Executor {
     const limiter: Ro<CopyLimiter> = ctx.tasks.createLimiter();
     return await ctx.tasks.map({
       items: jobs,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param job The job input.
+       * @returns The resulting value.
+       */
       mapper: async (job: Ro<CpEntry>): Promise<CpJobOutcome> => ({
         copied: await this.dependencies.copier.copyTree(
           job.source.full,
@@ -135,7 +183,9 @@ export class Executor {
   }
 }
 
-/** Collaborators used by the cp plan executor. */
+/**
+ * Collaborators used by the cp plan executor.
+ */
 interface CpPlanExecutorDependencies {
   readonly copier: Ro<TreeCopier>;
   readonly metadata: Ro<FileMetadataReader>;

@@ -2,7 +2,7 @@ import type { Input as DfInput } from '@/tools/filesystem/inspect/df/input.js';
 import { DfTool } from '@/tools/filesystem/inspect/df-tool.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const BLOCKS = 1000;
 
@@ -55,10 +55,26 @@ interface DfOptions {
   readonly statfs?: () => Promise<unknown>;
 }
 
+/**
+ * Handles the default statfs operation.
+ *
+ * @returns The resulting value.
+ */
 const defaultStatfs = async (): Promise<unknown> => await Promise.resolve(STATS);
 
+/**
+ * Handles the default read file operation.
+ *
+ * @returns The resulting value.
+ */
 const defaultReadFile = async (): Promise<unknown> => await Promise.resolve(MOUNTINFO);
 
+/**
+ * Handles the with fixture operation.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const withFixture = async (
   run: (fixture: Ro<DfFixture>) => void | Promise<void>,
   options: Ro<DfOptions> = {},
@@ -66,6 +82,12 @@ const withFixture = async (
   await writeFixtureSupport.withWriteFixture(async (base): Promise<void> => {
     const tool = new DfTool();
     await run({
+      /**
+       * Handles the invoke operation.
+       *
+       * @param input The input argument.
+       * @returns The resulting value.
+       */
       invoke: async (input: Ro<DfInput>): Promise<ToolResult> => await writeFixtureSupport.invoke(
         tool,
         base,
@@ -82,7 +104,9 @@ const withFixture = async (
   });
 };
 
-/** Shared statfs fixture helpers for df tool tests. */
+/**
+ * Shared statfs fixture helpers for df tool tests.
+ */
 export const dfSupport = {
   mountinfo: MOUNTINFO,
   stats: STATS,

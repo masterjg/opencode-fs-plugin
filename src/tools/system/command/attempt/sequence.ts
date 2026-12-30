@@ -4,7 +4,9 @@ import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/a
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Runs the initial attempt and any approved follow-up rounds. */
+/**
+ * Runs the initial attempt and any approved follow-up rounds.
+ */
 export interface Sequence {
   readonly run: (
     ctx: Ro<RunContext>,

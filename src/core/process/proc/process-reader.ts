@@ -6,15 +6,29 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
-/** Runtime-backed /proc process reader with tolerant missing-file handling. */
+/**
+ * Runtime-backed /proc process reader with tolerant missing-file handling.
+ */
 export class ProcessReader extends RuntimeService {
   private readonly parser: ProcStatLineParser;
 
+  /**
+   * Creates the process reader instance.
+   *
+   * @param runtime The runtime input.
+   * @param parser The parser input.
+   */
   public constructor(runtime: Ro<Runtime>, parser: ProcStatLineParser) {
     super(runtime);
     this.parser = parser;
   }
 
+  /**
+   * Reads the configured value.
+   *
+   * @param pid The pid input.
+   * @returns The resulting value.
+   */
   public async read(pid: number): Promise<ProcessInfo | undefined> {
     const base: string = `/proc/${String(pid)}`;
     const [statText, cmdline, stats]: [

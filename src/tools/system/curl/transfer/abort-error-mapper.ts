@@ -4,7 +4,9 @@ import { FsError } from '@/core/errors/fs-error.js';
 import type { FsErrorMapper } from '@/core/execution/fs-error-mapper.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Maps curl failures using timeout and abort state from the request guard. */
+/**
+ * Maps curl failures using timeout and abort state from the request guard.
+ */
 export class AbortErrorMapper implements FsErrorMapper {
   private readonly controller: Ro<AbortController>;
 
@@ -14,6 +16,14 @@ export class AbortErrorMapper implements FsErrorMapper {
 
   private readonly timeoutMs: number;
 
+  /**
+   * Creates the abort error mapper instance.
+   *
+   * @param controller The controller input.
+   * @param isTimedOut The is timed out input.
+   * @param timeoutMs The timeout ms input.
+   * @param messages The messages input.
+   */
   public constructor(
     controller: Ro<AbortController>,
     isTimedOut: () => boolean,
@@ -26,6 +36,12 @@ export class AbortErrorMapper implements FsErrorMapper {
     this.messages = messages;
   }
 
+  /**
+   * Maps the configured value.
+   *
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   public map(error: unknown): FsError {
     if (FsError.is(error)) {
       return error;

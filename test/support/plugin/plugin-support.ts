@@ -43,16 +43,29 @@ const defaultLocation: SetupContext['location'] = {
 const defaultOptions: SetupContext['options'] = {};
 
 const defaultPermission: PermissionAssert = {
+  /**
+   * Asserts the configured value.
+   */
   assert: async (): Promise<void> => await Promise.resolve(),
 };
 
 const unusedToolHost: ToolEditorHost = {
+  /**
+   * Handles the transform operation.
+   */
   transform: async (): Promise<Disposable> => {
     await Promise.resolve();
     throw new Error('tool transform is unused');
   },
 };
 
+/**
+ * Handles the with default operation.
+ *
+ * @param value The value input.
+ * @param fallback The fallback input.
+ * @returns The resulting value.
+ */
 const withDefault = <T>(value: T | undefined, fallback: T): T => {
   if (typeof value === 'undefined') {
     return fallback;
@@ -60,6 +73,12 @@ const withDefault = <T>(value: T | undefined, fallback: T): T => {
   return value;
 };
 
+/**
+ * Handles the agent field operation.
+ *
+ * @param agent The agent input.
+ * @returns The resulting value.
+ */
 const agentField = (
   agent: AgentInfoSource | undefined,
 ): { readonly agent?: AgentInfoSource } => {
@@ -69,6 +88,12 @@ const agentField = (
   return { agent };
 };
 
+/**
+ * Handles the session field operation.
+ *
+ * @param session The session input.
+ * @returns The resulting value.
+ */
 const sessionField = (
   session: SessionInfoSource | undefined,
 ): { readonly session?: SessionInfoSource } => {
@@ -78,6 +103,12 @@ const sessionField = (
   return { session };
 };
 
+/**
+ * Handles the setup context operation.
+ *
+ * @param overrides The overrides input.
+ * @returns The resulting value.
+ */
 const setupContext = (overrides: Ro<SetupContextOverrides> = {}): SetupContext => {
   const agent: AgentInfoSource | undefined = overrides.agent;
   const session: SessionInfoSource | undefined = overrides.session;
@@ -91,6 +122,12 @@ const setupContext = (overrides: Ro<SetupContextOverrides> = {}): SetupContext =
   };
 };
 
+/**
+ * Handles the registration operation.
+ *
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const registration = (parts: Ro<RegistrationParts>): RegistrationContext => ({
   commandEnvFiles: [],
   commandEnvVars: {},
@@ -103,6 +140,13 @@ const registration = (parts: Ro<RegistrationParts>): RegistrationContext => ({
   tasks: new BoundedConcurrencyController(ConcurrencyLimits.sequential),
 });
 
+/**
+ * Handles the demo tool operation.
+ *
+ * @param name The name input.
+ * @param toolSchema The tool schema input.
+ * @returns The resulting value.
+ */
 const demoTool = (name: string, toolSchema: Ro<TSchema>): AnyTool => {
   const result: ToolResult = {
     metadata: {},
@@ -113,12 +157,20 @@ const demoTool = (name: string, toolSchema: Ro<TSchema>): AnyTool => {
     mutates: false,
     name,
     pipeable: false,
+
+    /**
+     * Runs the configured value.
+     *
+     * @returns The resulting value.
+     */
     run: async (): Promise<ToolResult> => await Promise.resolve(result),
     schema: new MutableSchemaParameterCopier().copy(toolSchema),
   };
 };
 
-/** Shared plugin setup, registration, and context fixtures. */
+/**
+ * Shared plugin setup, registration, and context fixtures.
+ */
 export const pluginSupport = {
   demoTool,
   registration,

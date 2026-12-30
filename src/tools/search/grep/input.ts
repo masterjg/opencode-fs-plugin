@@ -1,6 +1,8 @@
 import type { PathInput } from '@/core/input/path-input.js';
 
-/** Validated input for the grep tool. */
+/**
+ * Validated input for the grep tool.
+ */
 export interface Input extends PathInput {
   readonly after?: number;
   readonly before?: number;

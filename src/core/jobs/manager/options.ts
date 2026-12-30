@@ -1,4 +1,6 @@
-/** Optional configuration for constructing a job manager. */
+/**
+ * Optional configuration for constructing a job manager.
+ */
 export interface Options {
   readonly dir?: string;
   readonly limit?: number;

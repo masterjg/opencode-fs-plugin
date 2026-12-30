@@ -98,6 +98,9 @@ it('tolerates chmod failure during in-place rewrites', async (): Promise<void> =
   await textToolSupport.withContext(async (fixture): Promise<void> => {
     await fixture.write('f.txt', 'a\n');
     const runtime = runtimeOverrideSupport.overrideRuntime(fixture.runtime, {
+      /**
+       * Handles the chmod operation.
+       */
       chmod: async (): Promise<void> => await Promise.reject(new Error('chmod failed')),
     });
     const faultCtx = textToolSupport.contextFor(runtime, fixture.sandbox);

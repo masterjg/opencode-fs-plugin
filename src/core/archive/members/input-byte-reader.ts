@@ -9,10 +9,19 @@ const REQUIRED_MESSAGE = 'create requires paths, input, or stdin.';
 
 const STRING_MESSAGE = 'input must be a string.';
 
-/** Reads archive input bytes from inline text or stdin with validation. */
+/**
+ * Reads archive input bytes from inline text or stdin with validation.
+ */
 export class InputByteReader {
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
+  /**
+   * Reads the configured value.
+   *
+   * @param input The input argument.
+   * @param io The io input. Supplied by the caller.
+   * @returns The resulting value.
+   */
   public async read(
     input: Ro<{ readonly input?: unknown }>,
     io: Ro<IO>,

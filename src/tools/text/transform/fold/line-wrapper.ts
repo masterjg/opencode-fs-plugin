@@ -5,12 +5,22 @@ const LEADING_SPACES = /^ +/u;
 
 const SPACE = ' ';
 
-/** Wraps fold lines at a fixed width and optionally breaks at spaces. */
+/**
+ * Wraps fold lines at a fixed width and optionally breaks at spaces.
+ */
 export class LineWrapper {
   private readonly leadingSpaces: RegExp = LEADING_SPACES;
 
   private readonly space: string = SPACE;
 
+  /**
+   * Handles the wrap operation.
+   *
+   * @param text The text input.
+   * @param width The width input.
+   * @param spaces The spaces input.
+   * @returns The resulting value.
+   */
   public wrap(text: string, width: number, spaces: boolean): string[] {
     if (text.length === CollectionSizes.empty) {
       return [''];

@@ -9,7 +9,11 @@ import { Comparator as SortComparator } from '@/tools/text/transform/sort/compar
 import { Order as SortOrder } from '@/tools/text/transform/sort/order.js';
 import { toolRunnerSupport as textToolSupport } from '@support/tools/text/tool-runner-support.js';
 
-/** Creates a sort order wired with its default collaborators. */
+/**
+ * Creates a sort order wired with its default collaborators.
+ *
+ * @returns The resulting value.
+ */
 const makeOrder = function makeOrder(): SortOrder {
   return new SortOrder({
     comparator: new SortComparator(),

@@ -21,7 +21,13 @@ const THIRD_SORT_FIELD = 3;
 
 const values = new CompareSortValues();
 
-/** Builds a comparator for the given sort input and key spec. */
+/**
+ * Builds a comparator for the given sort input and key spec.
+ *
+ * @param input The input argument.
+ * @param spec The spec input.
+ * @returns The resulting value.
+ */
 const compareWith = function compareWith(
   input: Ro<SortInput>,
   spec?: Ro<SortKeySpec>,

@@ -13,7 +13,9 @@ import { JsonFormatting } from '@/tools/system/shared/json-formatting.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { ExitCode as ToolExitCode } from '@/core/contracts/tool/exit-code.js';
 
-/** Builds direct JSON or raw-stdout pipe results for a command report. */
+/**
+ * Builds direct JSON or raw-stdout pipe results for a command report.
+ */
 export class CommandResult implements CommandResultBuilder {
   private readonly builders: {
     readonly blocked: Ro<IsSandboxBlocked>;
@@ -23,6 +25,13 @@ export class CommandResult implements CommandResultBuilder {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Creates the command result instance.
+   *
+   * @param metadata The metadata input.
+   * @param body The body input.
+   * @param blocked The blocked input.
+   */
   public constructor(
     metadata: BuildCommandMetadata,
     body: BuildCommandBody,
@@ -36,10 +45,23 @@ export class CommandResult implements CommandResultBuilder {
     this.builders = builders;
   }
 
+  /**
+   * Handles the exit code operation.
+   *
+   * @param outcome The outcome input.
+   * @returns The resulting value.
+   */
   private static exitCode(outcome: Ro<ExecOutcome>): ToolExitCode {
     return outcome.exitCode === ExitCodes.success ? ExitCodes.success : ExitCodes.failure;
   }
 
+  /**
+   * Handles the piped result operation.
+   *
+   * @param outcome The outcome input.
+   * @param metadata The metadata input.
+   * @returns The resulting value.
+   */
   private static pipedResult(
     outcome: Ro<ExecOutcome>,
     metadata: Ro<CommandMetadata>,
@@ -52,6 +74,12 @@ export class CommandResult implements CommandResultBuilder {
     };
   }
 
+  /**
+   * Builds the configured value.
+   *
+   * @param report The report input.
+   * @returns The resulting value.
+   */
   public build(report: Ro<CommandReport>): BaseCommandResult {
     const outcome: Ro<ExecOutcome> = report.attempt.outcome;
     const sandboxBlocked: boolean = this.builders.blocked.blocked(outcome);

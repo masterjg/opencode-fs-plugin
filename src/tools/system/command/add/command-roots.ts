@@ -3,8 +3,17 @@ import type { RootsAdding as ProcagePolicyRootsAdding } from '@/tools/system/com
 import type { Ro } from '@/core/readonly/ro.js';
 import { RootsRuleAdder } from '@/tools/system/command/guards/roots-rule-adder.js';
 
-/** Adds read and exec rules for every trusted command directory root. */
+/**
+ * Adds read and exec rules for every trusted command directory root.
+ */
 export class CommandRoots extends RootsRuleAdder implements ProcagePolicyRootsAdding {
+  /**
+   * Adds the configured value.
+   *
+   * @param doc The doc input.
+   * @param roots The roots input.
+   * @returns The resulting value.
+   */
   public add(
     doc: Ro<ProcagePolicyDocument>,
     roots: readonly string[],

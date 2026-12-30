@@ -2,11 +2,20 @@ import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Collects removed paths and warnings across sequential removals. */
+/**
+ * Collects removed paths and warnings across sequential removals.
+ */
 export class SequentialPathRemovalCollector {
   private readonly empty: readonly string[] = [];
 
-  /** Removes each requested path in order and aggregates the outcomes. */
+  /**
+   * Removes each requested path in order and aggregates the outcomes.
+   *
+   * @param ctx The ctx input.
+   * @param paths The paths input.
+   * @param remove The remove input.
+   * @returns The resulting value.
+   */
   public async collect(
     ctx: Ro<RunContext>,
     paths: readonly string[],
@@ -22,7 +31,15 @@ export class SequentialPathRemovalCollector {
     return { removed, warnings };
   }
 
-  /** Removes each requested path through one remover and aggregates the outcomes. */
+  /**
+   * Removes each requested path through one remover and aggregates the outcomes.
+   *
+   * @param context The context input.
+   * @param paths The paths input.
+   * @param input The input argument.
+   * @param remover The remover input.
+   * @returns The resulting value.
+   */
   public async collectRemoving<TInput>(
     context: Ro<RunContext>,
     paths: readonly string[],

@@ -15,7 +15,9 @@ import { TarFileMatcher } from '@/tools/filesystem/inspect/file/tar-file-matcher
 
 const OPEN_READ = 'r';
 
-/** Reads a leading sample from a file and classifies its content type. */
+/**
+ * Reads a leading sample from a file and classifies its content type.
+ */
 export class DetectFileType {
   private readonly bufferSize: number = ByteUnits.bytesPerKibibyte;
 
@@ -29,6 +31,11 @@ export class DetectFileType {
 
   private readonly tar: TarFileMatcher;
 
+  /**
+   * Creates the detect file type instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
     this.runtime = runtime;
@@ -38,11 +45,23 @@ export class DetectFileType {
     this.tar = new TarFileMatcher(this.detector);
   }
 
+  /**
+   * Handles the detect operation.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   public async detect(full: string): Promise<FileType> {
     const data: Buf = await this.readSample(full);
     return this.classify(data);
   }
 
+  /**
+   * Handles the classify operation.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   private classify(data: Buf): FileType {
     const magic: FileType | undefined = this.magic.match(data);
     if (typeof magic !== 'undefined') {
@@ -55,6 +74,12 @@ export class DetectFileType {
     return this.detector.detect(data);
   }
 
+  /**
+   * Reads the sample.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async readSample(full: string): Promise<Buffer> {
     const handle: FileHandle = await this.calls.run(
       async (): Promise<FileHandle> => await this.runtime.fs.open(full, OPEN_READ),

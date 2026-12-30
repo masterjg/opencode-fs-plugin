@@ -7,16 +7,29 @@ import type { Ro } from '@/core/readonly/ro.js';
 
 const JSON_INDENT_SPACES = 2;
 
-/** Starts background jobs and renders their immediate job-handle response. */
+/**
+ * Starts background jobs and renders their immediate job-handle response.
+ */
 export class JobBackgroundRunner {
   private readonly dependencies: Ro<JobBackgroundRunnerDependencies>;
 
   private readonly jsonSpacing: number = JSON_INDENT_SPACES;
 
+  /**
+   * Creates the job background runner instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<JobBackgroundRunnerDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Starts the configured value.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async start(request: Ro<BackgroundRequest>): Promise<BackgroundResult> {
     const status: JobStatus = await this.dependencies.jobs.start(
       request.tool,
@@ -29,6 +42,12 @@ export class JobBackgroundRunner {
     };
   }
 
+  /**
+   * Handles the rendered handle operation.
+   *
+   * @param status The status input.
+   * @returns The resulting value.
+   */
   private renderedHandle(status: Ro<JobStatus>): RenderedResult {
     return {
       content: JSON.stringify(
@@ -51,7 +70,9 @@ export class JobBackgroundRunner {
   }
 }
 
-/** Collaborators required by the job-backed background runner. */
+/**
+ * Collaborators required by the job-backed background runner.
+ */
 interface JobBackgroundRunnerDependencies {
   readonly jobs: Ro<JobManager>;
 }

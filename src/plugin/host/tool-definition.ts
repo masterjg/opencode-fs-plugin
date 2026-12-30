@@ -3,7 +3,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
 import type { TSchema } from '@sinclair/typebox';
 
-/** Tool definition handed to the host tool editor. */
+/**
+ * Tool definition handed to the host tool editor.
+ */
 export interface ToolDefinition {
   readonly description: string;
   readonly execute: (

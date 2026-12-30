@@ -11,7 +11,9 @@ import type { BatchRegistrar as ToolBatchRegistrar } from '@/plugin/tool/batch-r
 
 const PLUGIN_ID = 'opencode-fs-plugin';
 
-/** Filesystem plugin entrypoint wiring sandbox, registration, and tool setup. */
+/**
+ * Filesystem plugin entrypoint wiring sandbox, registration, and tool setup.
+ */
 export class FsPlugin implements PluginEntrypoint {
   public readonly id: string = PLUGIN_ID;
 
@@ -22,6 +24,14 @@ export class FsPlugin implements PluginEntrypoint {
     readonly toolRegistrar: Ro<ToolBatchRegistrar>;
   };
 
+  /**
+   * Creates the fs plugin instance.
+   *
+   * @param rootResolver The root resolver input.
+   * @param sandboxFactory The sandbox factory input.
+   * @param registrationContextFactory The registration context factory input.
+   * @param toolRegistrar The tool registrar input.
+   */
   public constructor(
     rootResolver: Ro<SandboxRootResolver>,
     sandboxFactory: Ro<SandboxFactory>,
@@ -36,6 +46,12 @@ export class FsPlugin implements PluginEntrypoint {
     };
   }
 
+  /**
+   * Handles the setup operation.
+   *
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   public async setup(context: Ro<SetupContext>): Promise<Disposable> {
     const root: string = this.services.rootResolver.resolve(context);
     const sandbox: Sandbox = await this.services.sandboxFactory.create(root);
@@ -46,6 +62,9 @@ export class FsPlugin implements PluginEntrypoint {
       registration,
     );
     return {
+      /**
+       * Handles the dispose operation.
+       */
       dispose: async (): Promise<void> => {
         try {
           await registration.jobs.dispose();

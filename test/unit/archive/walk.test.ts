@@ -17,6 +17,13 @@ const ROOT_BOUNDARY_INDEX = 2;
 
 const SERIAL_CONCURRENCY = 1;
 
+/**
+ * Handles the source member operation.
+ *
+ * @param fixture The fixture input.
+ * @param relative The relative input.
+ * @returns The resulting value.
+ */
 const sourceMember = async (
   fixture: Ro<ArchiveFixture>,
   relative: string,
@@ -49,6 +56,14 @@ it('filters walked archive members', async (): Promise<void> => {
     await archiveToolSupport.seedWalk(fixture);
     const filtered = await walker.walk(path.join(fixture.root, 'walk'), 'top', {
       concurrency: SERIAL_CONCURRENCY,
+
+      /**
+       * Handles the include operation.
+       *
+       * @param entry The entry input.
+       * @param member The member input.
+       * @returns The resulting value.
+       */
       include: (entry: Ro<WalkEntry>, member: string): boolean => entry.path.length > CollectionSizes.empty
         && !member.endsWith('b.txt'),
       signal: fixture.ctx.signal,

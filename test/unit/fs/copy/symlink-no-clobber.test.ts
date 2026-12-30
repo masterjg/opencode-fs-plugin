@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
-import { copySupport } from '@support/fs/copy-support.js';
+import { support as copySupport } from '@support/fs/copy/support.js';
 
 it('skips existing symlink destinations under no-clobber', async (): Promise<void> => {
   await copySupport.withCopyFixture(async (fixture): Promise<void> => {

@@ -13,10 +13,18 @@ const LEADING_SLASHES: RegExp = /^\/+/u;
 
 const EMPTY = '';
 
-/** Normalizes archive member names and rejects unsafe paths. */
+/**
+ * Normalizes archive member names and rejects unsafe paths.
+ */
 export class ArchiveMemberNameNormalizer {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
+  /**
+   * Normalizes the configured value.
+   *
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   public normalize(name: string): string {
     const normalized: string = name
       .replaceAll(BACKSLASH, SLASH)

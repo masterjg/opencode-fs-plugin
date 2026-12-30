@@ -10,6 +10,12 @@ interface InvocationOptions {
   readonly tool?: 'outsideTool' | 'tool';
 }
 
+/**
+ * Handles the invoke fixture operation.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const invokeFixture = async (
   run: (fixture: Ro<InvokerFixture>, result: Ro<RenderedResult>) => Promise<void> | void,
   options: Ro<InvocationOptions>,
@@ -28,7 +34,9 @@ const invokeFixture = async (
   });
 };
 
-/** Shared invocation helpers for tool execution tests. */
+/**
+ * Shared invocation helpers for tool execution tests.
+ */
 export const invocationSupport = {
   invokeFixture,
 };

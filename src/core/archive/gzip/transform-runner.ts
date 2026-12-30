@@ -20,7 +20,9 @@ interface FileResults {
   readonly stdout: boolean;
 }
 
-/** Runs gzip-style transforms for files or stdin with permission checks. */
+/**
+ * Runs gzip-style transforms for files or stdin with permission checks.
+ */
 export class TransformRunner {
   private readonly executor: SingleTransformExecutor = new SingleTransformExecutor();
 
@@ -32,6 +34,13 @@ export class TransformRunner {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Runs the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async run(
     ctx: Ro<RunContext>,
     request: Ro<TransformRequest>,
@@ -59,6 +68,13 @@ export class TransformRunner {
     });
   }
 
+  /**
+   * Handles the file result operation.
+   *
+   * @param paths The paths input.
+   * @param file The file input.
+   * @returns The resulting value.
+   */
   private fileResult(paths: readonly string[], file: Ro<FileResults>): ToolResult {
     if (file.stdout) {
       return this.results.binary(
@@ -69,6 +85,13 @@ export class TransformRunner {
     return this.results.text('', { files: paths });
   }
 
+  /**
+   * Handles the permission entries operation.
+   *
+   * @param targets The targets input.
+   * @param stdout The stdout input.
+   * @returns The resulting value.
+   */
   private permissionEntries(
     targets: Ro<readonly TransformTask[]>,
     stdout: boolean,
@@ -87,6 +110,13 @@ export class TransformRunner {
     ]);
   }
 
+  /**
+   * Handles the stdin result operation.
+   *
+   * @param io The io input.
+   * @param mode The mode input.
+   * @returns The resulting value.
+   */
   private async stdinResult(
     io: Ro<IO>,
     mode: Ro<TransformMode>,
@@ -98,6 +128,14 @@ export class TransformRunner {
     return this.results.binary(data, { stdin: true });
   }
 
+  /**
+   * Handles the transform all operation.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @param targets The targets input.
+   * @returns The resulting value.
+   */
   private async transformAll(
     ctx: Ro<RunContext>,
     request: Ro<TransformRequest>,
@@ -105,6 +143,13 @@ export class TransformRunner {
   ): Promise<Buffer[]> {
     return await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param task The task input.
+       * @returns The resulting value.
+       */
       mapper: async (task: Ro<TransformTask>): Promise<Buffer> => await this.executor.execute(
         ctx,
         request.input,

@@ -1,10 +1,22 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { ReadlinkTool } from '@/tools/filesystem/inspect/readlink-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
-const SYMLINK_STATS = { isSymbolicLink: (): boolean => true };
+const SYMLINK_STATS = {
+  /**
+   * Implements the configured callback.
+   *
+   * @returns The resulting value.
+   */
+  isSymbolicLink: (): boolean => true,
+};
 
+/**
+ * Handles the lstat symlink operation.
+ *
+ * @returns The resulting value.
+ */
 const lstatSymlink = async (): Promise<typeof SYMLINK_STATS> => {
   await Promise.resolve();
   return SYMLINK_STATS;
@@ -66,6 +78,12 @@ it('rejects canonical chains beyond the hop limit', async (): Promise<void> => {
   }, {
     runtimeOverrides: {
       lstat: lstatSymlink,
+
+      /**
+       * Handles the readlink operation.
+       *
+       * @returns The resulting value.
+       */
       readlink: async (): Promise<string> => {
         await Promise.resolve();
         return 'next';

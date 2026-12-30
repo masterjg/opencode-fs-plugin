@@ -1,6 +1,8 @@
 import type { Options as DuOptions } from '@/tools/filesystem/inspect/du/options.js';
 
-/** Request for measuring usage below one du root. */
+/**
+ * Request for measuring usage below one du root.
+ */
 export interface WalkRequest {
   readonly concurrency: number;
   readonly options: DuOptions;

@@ -7,10 +7,20 @@ import type { Ro } from '@/core/readonly/ro.js';
 
 const PROXY_MODE: NetworkMode = 'proxy';
 
-/** Builds structured command result metadata from one report. */
+/**
+ * Builds structured command result metadata from one report.
+ */
 export class CommandMetadata {
   private readonly proxyMode: NetworkMode = PROXY_MODE;
 
+  /**
+   * Builds the configured value.
+   *
+   * @param report The report input.
+   * @param outcome The outcome input.
+   * @param sandboxBlocked The sandbox blocked input.
+   * @returns The resulting value.
+   */
   public build(
     report: Ro<CommandReport>,
     outcome: Ro<ExecOutcome>,

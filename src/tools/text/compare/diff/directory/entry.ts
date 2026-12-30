@@ -13,7 +13,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 
 const ONLY_PREFIX = 'Only in ';
 
-/** Finds diff directory names, missing entries, and file contents. */
+/**
+ * Finds diff directory names, missing entries, and file contents.
+ */
 export class Entry {
   private readonly boundaryResolver: ParentDirectoryBoundaryResolver = new ParentDirectoryBoundaryResolver();
 
@@ -23,12 +25,26 @@ export class Entry {
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
+  /**
+   * Checks the excluded condition.
+   *
+   * @param name The name input.
+   * @param exclude The exclude input.
+   * @returns The resulting value.
+   */
   private static isExcluded(name: string, exclude: readonly string[] | undefined): boolean {
     const patterns: readonly string[] = exclude ?? [];
     return patterns.some((pattern: string): boolean => name.includes(pattern.replaceAll('*', '')));
   }
 
-  /** Collects sorted-unique names from both directories with excludes applied. */
+  /**
+   * Collects sorted-unique names from both directories with excludes applied.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param dirs The dirs input.
+   * @returns The resulting value.
+   */
   public async collectNames(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
@@ -52,7 +68,14 @@ export class Entry {
     return names;
   }
 
-  /** Builds the text entry for a name present only in one directory. */
+  /**
+   * Builds the text entry for a name present only in one directory.
+   *
+   * @param pair The pair input.
+   * @param name The name input.
+   * @param leftExists The left exists input.
+   * @returns The resulting value.
+   */
   public missingItem(
     pair: Ro<PathPair>,
     name: string,
@@ -62,7 +85,13 @@ export class Entry {
     return { kind: 'text', text: `${this.onlyPrefix}${source}: ${name}\n` };
   }
 
-  /** Reads one diff file, authorizing symlink referents separately. */
+  /**
+   * Reads one diff file, authorizing symlink referents separately.
+   *
+   * @param ctx The ctx input.
+   * @param file The file input.
+   * @returns The resulting value.
+   */
   public async readFile(ctx: Ro<RunContext>, file: string): Promise<Buffer> {
     const stats = await this.calls.run(
       async (): Promise<{ isSymbolicLink: () => boolean }> => await ctx.runtime.fs.lstat(file),

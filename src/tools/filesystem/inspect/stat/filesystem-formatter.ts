@@ -14,7 +14,9 @@ import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const NAMELEN = '255';
 
-/** Formats stat -f filesystem status blocks and format tokens. */
+/**
+ * Formats stat -f filesystem status blocks and format tokens.
+ */
 export class FilesystemFormatter {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
@@ -24,13 +26,23 @@ export class FilesystemFormatter {
 
   private readonly typeNames: FilesystemTypeNameResolver = new FilesystemTypeNameResolver();
 
-  /** Creates a filesystem formatter with text parsing helpers. */
+  /**
+   * Creates a filesystem formatter with text parsing helpers.
+   */
   public constructor() {
     const groups: NamedRegexGroups = new NamedRegexGroups();
     this.formatParser = new StatFormatParser(new UnicodeTextUtilities(groups), groups);
   }
 
-  /** Formats one filesystem status block or format string. */
+  /**
+   * Formats one filesystem status block or format string.
+   *
+   * @param runtime The runtime input.
+   * @param requested The requested input.
+   * @param full The full input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async format(
     runtime: Ro<Runtime>,
     requested: string,
@@ -61,7 +73,15 @@ export class FilesystemFormatter {
     );
   }
 
-  /** Renders the default human-readable filesystem status block. */
+  /**
+   * Renders the default human-readable filesystem status block.
+   *
+   * @param requested The requested input.
+   * @param stats The stats input.
+   * @param fsid The fsid input.
+   * @param typeName The type name input.
+   * @returns The resulting value.
+   */
   private defaultText(
     requested: string,
     stats: Ro<StatsFs | BigIntStatsFs>,
@@ -82,7 +102,13 @@ export class FilesystemFormatter {
     ].join('\n');
   }
 
-  /** Reads statfs for a target with error mapping. */
+  /**
+   * Reads statfs for a target with error mapping.
+   *
+   * @param runtime The runtime input.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async readStats(runtime: Ro<Runtime>, full: string): Promise<StatsFs | BigIntStatsFs> {
     return await this.calls.run(
       async (): Promise<StatsFs | BigIntStatsFs> => await runtime.fs.statfs(full),
@@ -90,7 +116,16 @@ export class FilesystemFormatter {
     );
   }
 
-  /** Builds printf token values for filesystem status. */
+  /**
+   * Builds printf token values for filesystem status.
+   *
+   * @param requested The requested input.
+   * @param stats The stats input.
+   * @param fsid The fsid input.
+   * @param typeHex The type hex input.
+   * @param typeName The type name input.
+   * @returns The resulting value.
+   */
   private tokens(
     requested: string,
     stats: Ro<StatsFs | BigIntStatsFs>,

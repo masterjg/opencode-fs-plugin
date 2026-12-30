@@ -1,4 +1,6 @@
-/** Naming options for split output chunks. */
+/**
+ * Naming options for split output chunks.
+ */
 export interface Options {
   readonly additional: string;
   readonly numeric: boolean;

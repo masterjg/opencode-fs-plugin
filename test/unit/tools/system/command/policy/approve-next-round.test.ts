@@ -3,7 +3,7 @@ import type { ApprovedPath } from '@/tools/system/command/approval/approved-path
 import { ApproveNextRound } from '@/tools/system/command/approval/approve-next-round.js';
 import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
 import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
@@ -26,12 +26,26 @@ const SECOND_ROUND_CALL_COUNT = 2;
 
 const base: CagedInput = commandFixtures.cagedInput();
 
+/**
+ * Handles the attempt of operation.
+ *
+ * @param outcome The outcome input.
+ * @returns The resulting value.
+ */
 const attemptOf = (outcome: Ro<ReturnType<typeof commandFixtures.outcome>>): NetworkAttempt => ({
   mode: 'disabled',
   outcome,
 });
 
 const deniedApprover: DeniedPathApprover = {
+  /**
+   * Handles the approve operation.
+   *
+   * @param ctx The ctx input.
+   * @param network The network input.
+   * @param deniedPaths The denied paths input.
+   * @returns The resulting value.
+   */
   approve: async (
     ctx: Ro<RunContext>,
     network: Ro<NetworkApprovals>,
@@ -44,7 +58,18 @@ const deniedApprover: DeniedPathApprover = {
   },
 };
 
+/**
+ * Handles the simple executor operation.
+ *
+ * @param attempt The attempt input.
+ * @returns The resulting value.
+ */
 const simpleExecutor = (attempt: NetworkAttempt): AttemptExecutor => ({
+  /**
+   * Executes the configured value.
+   *
+   * @returns The resulting value.
+   */
   execute: async (): Promise<NetworkAttempt> => {
     await Promise.resolve();
     return attempt;
@@ -57,6 +82,11 @@ it('approves denied paths and reruns until no new approvals are found', async ()
     const second = attemptOf(commandFixtures.outcome());
     let roundCalls = INITIAL_ROUND_CALL_COUNT;
     const finder: UnapprovedPathFinder = {
+      /**
+       * Finds the configured value.
+       *
+       * @returns The resulting value.
+       */
       find: (): string[] => {
         roundCalls += ROUND_CALL_INCREMENT;
         return roundCalls === FIRST_ROUND_CALL_COUNT ? ['/denied'] : [];
@@ -86,6 +116,11 @@ it('stops after twelve approval rounds even when paths were added', async (): Pr
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
     const attempt = attemptOf(commandFixtures.outcome());
     const finder: UnapprovedPathFinder = {
+      /**
+       * Finds the configured value.
+       *
+       * @returns The resulting value.
+       */
       find: (): string[] => ['/denied'],
     };
     const network = commandFixtures.approvals();

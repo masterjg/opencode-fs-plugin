@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
-import { findSupport } from '@support/tools/search/find-support.js';
+import { support as findSupport } from '@support/tools/search/find/support.js';
 import { FindType as MatchFindType } from '@/tools/search/find/match/find-type.js';
 
 const OLD_DATE = new Date('2020-01-01T00:00:00.000Z');

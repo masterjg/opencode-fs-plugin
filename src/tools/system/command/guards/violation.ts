@@ -1,4 +1,6 @@
-/** One sandbox violation normalized for command result reporting. */
+/**
+ * One sandbox violation normalized for command result reporting.
+ */
 export interface Violation {
   readonly deniedBy: string;
   readonly kind: string;

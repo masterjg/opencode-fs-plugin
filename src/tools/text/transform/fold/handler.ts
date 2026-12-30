@@ -16,12 +16,22 @@ const DEFAULT_WIDTH = 80;
 
 const NEWLINE = '\n';
 
-/** Executes fold calls by wrapping decoded input lines. */
+/**
+ * Executes fold calls by wrapping decoded input lines.
+ */
 export class Handler extends TextToolHandler<FoldInput> implements ToolHandler<FoldInput> {
   private readonly results: FactoryResultBuilder = new JoinedResultBuilder(new BufferResultFactory());
 
   private readonly wrapper: FoldLineWrapper = new FoldLineWrapper();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<FoldInput>,

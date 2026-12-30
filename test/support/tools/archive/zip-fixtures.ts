@@ -12,8 +12,20 @@ const EOCD_CENTRAL_OFFSET = 16;
 
 const LOCAL_FLAG = 6;
 
+/**
+ * Handles the central offset operation.
+ *
+ * @param buffer The buffer input.
+ * @returns The resulting value.
+ */
 const centralOffset = (buffer: Buf): number => buffer.lastIndexOf(EOCD) + EOCD_CENTRAL_OFFSET;
 
+/**
+ * Handles the encrypt operation.
+ *
+ * @param buffer The buffer input.
+ * @returns The resulting value.
+ */
 const encrypt = (buffer: Buf): Buffer => {
   const copy: Buffer = Buffer.from(Uint8Array.from(buffer));
   copy[LOCAL_FLAG] = ENCRYPTED_FLAG_BYTE;
@@ -21,11 +33,19 @@ const encrypt = (buffer: Buf): Buffer => {
   return copy;
 };
 
+/**
+ * Handles the corrupt central operation.
+ *
+ * @param buffer The buffer input.
+ * @returns The resulting value.
+ */
 const corruptCentral = (buffer: Buf): Buffer => {
   const copy: Buffer = Buffer.from(Uint8Array.from(buffer));
   copy[buffer.readUInt32LE(centralOffset(buffer))] = CLEARED_FLAG_BYTE;
   return copy;
 };
 
-/** ZIP fixture byte mutators for encrypted and corrupt archive tests. */
+/**
+ * ZIP fixture byte mutators for encrypted and corrupt archive tests.
+ */
 export const zipFixtures = { corruptCentral, encrypt };

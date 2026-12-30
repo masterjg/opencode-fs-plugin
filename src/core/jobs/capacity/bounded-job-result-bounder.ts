@@ -5,14 +5,27 @@ import { TRUNCATION_MARKER } from '@/core/jobs/waiting/truncation-marker.js';
 
 const MINIMUM_RESULT_BYTE_LIMIT: number = 0;
 
-/** Bounds job results by byte length and marks truncated metadata. */
+/**
+ * Bounds job results by byte length and marks truncated metadata.
+ */
 export class BoundedJobResultBounder {
   private readonly dependencies: Ro<BoundedJobResultBounderDependencies>;
 
+  /**
+   * Creates the bounded job result bounder instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<BoundedJobResultBounderDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Handles the bound operation.
+   *
+   * @param result The result input.
+   * @returns The resulting value.
+   */
   public bound(result: Ro<RenderedResult>): RenderedResult {
     const bytes: number = Buffer.byteLength(result.content, 'utf8');
     if (bytes <= this.dependencies.maxResultBytes) {
@@ -39,7 +52,9 @@ export class BoundedJobResultBounder {
   }
 }
 
-/** Collaborators and limits required by the bounded job result bounder. */
+/**
+ * Collaborators and limits required by the bounded job result bounder.
+ */
 interface BoundedJobResultBounderDependencies {
   readonly maxResultBytes: number;
   readonly truncator: Ro<ByteSafeUtf8Truncator>;

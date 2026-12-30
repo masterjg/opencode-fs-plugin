@@ -61,6 +61,12 @@ it('starts background jobs and renders a job handle response', async (): Promise
     const gate = jobSupport.hold();
     const started = await runner.start({
       owner: 'session',
+
+      /**
+       * Runs the configured value.
+       *
+       * @returns The resulting value.
+       */
       run: async (): Promise<typeof jobSupport.ok> => await gate.promise,
       tool: 'demo',
     });

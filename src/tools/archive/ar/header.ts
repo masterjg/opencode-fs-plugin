@@ -1,4 +1,6 @@
-/** Parsed 60-byte Unix ar member header fields. */
+/**
+ * Parsed 60-byte Unix ar member header fields.
+ */
 export interface Header {
   readonly gid: number;
   readonly mode: number;

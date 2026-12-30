@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { FileModeMasks } from '@/core/fs/mode/file-mode-masks.js';
 import { IntegerBitwiseOperations } from '@/core/integer-bitwise-operations.js';
-import { modeSupport } from '@support/fs/mode-support.js';
+import { support as modeSupport } from '@support/fs/mode/support.js';
 import { WhoMaskResolver as PosixWhoMaskResolver } from '@/core/fs/mode/posix/who-mask-resolver.js';
 
 const NO_PERMISSIONS = 0;
@@ -40,6 +40,11 @@ it('parses octal and symbolic modes', async (): Promise<void> => {
 it('rejects or accepts edge-case mode strings', async (): Promise<void> => {
   await modeSupport.withModeCodec((codec): void => {
     for (const [mode, throws] of modeSupport.invalidCases) {
+      /**
+       * Runs the configured value.
+       *
+       * @returns The resulting value.
+       */
       const run: () => number = (): number => codec.parse(
         mode,
         modeSupport.mode644,

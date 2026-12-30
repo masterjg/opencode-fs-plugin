@@ -3,7 +3,9 @@ import { Handler as TrashHandler } from '@/tools/filesystem/modify/trash/handler
 import type { Input as TrashInput } from '@/tools/filesystem/modify/trash/input.js';
 import { Schema as TrashSchema } from '@/tools/filesystem/modify/trash/schema.js';
 
-/** Tool specification for the `trash` tool. */
+/**
+ * Tool specification for the `trash` tool.
+ */
 export class TrashTool extends CatalogTool<TrashInput> {
   public constructor() {
     super(new TrashSchema(), new TrashHandler());

@@ -3,8 +3,8 @@ import { PermissionGateFactory as HostPermissionGateFactory } from '@/core/permi
 import { NO_VALUE } from '@/core/no-value.js';
 import { pluginSupport } from '@support/plugin/plugin-support.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
-import type { RegistrationFactoryHarness } from '@support/plugin/registration-factory-harness.js';
-import { registrationSupport } from '@support/plugin/registration-support.js';
+import type { FactoryHarness as RegistrationFactoryHarness } from '@support/plugin/registration/factory-harness.js';
+import { support as registrationSupport } from '@support/plugin/registration/support.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
@@ -19,6 +19,12 @@ interface FixtureFields {
   readonly sandbox: Sandbox;
 }
 
+/**
+ * Handles the wired context operation.
+ *
+ * @param harness The harness input.
+ * @returns The resulting value.
+ */
 const wiredContext = (harness: Ro<RegistrationFactoryHarness>): SetupContext => pluginSupport.setupContext({
   options: {
     commandEnvFiles: ['a.env'],
@@ -30,6 +36,13 @@ const wiredContext = (harness: Ro<RegistrationFactoryHarness>): SetupContext => 
   permission: harness.permission(),
 });
 
+/**
+ * Asserts the wiring.
+ *
+ * @param fixture The fixture input.
+ * @param harness The harness input.
+ * @param registration The registration input.
+ */
 const assertWiring = (
   fixture: Ro<FixtureFields>,
   harness: Ro<RegistrationFactoryHarness>,
@@ -59,6 +72,14 @@ const assertWiring = (
   expect(registration.commandPaths).toEqual(['/bin']);
 };
 
+/**
+ * Asserts the empty options.
+ *
+ * @param fixture The parameter object.
+ * @param fixture.root The fixture root input.
+ * @param harness The harness input.
+ * @param registration The registration input.
+ */
 const assertEmptyOptions = async (
   fixture: { readonly root: string },
   harness: Ro<RegistrationFactoryHarness>,

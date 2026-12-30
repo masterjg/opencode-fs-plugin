@@ -3,7 +3,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
-import { findSupport } from '@support/tools/search/find-support.js';
+import { support as findSupport } from '@support/tools/search/find/support.js';
 import { trashSupport } from '@support/tools/filesystem/trash-support.js';
 
 it('trashes matched files into the XDG trash and asserts trusted access', async (): Promise<void> => {

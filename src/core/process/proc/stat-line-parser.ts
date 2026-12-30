@@ -18,10 +18,19 @@ const TAIL_FIELD_OFFSET = 2;
 
 const THREADS_INDEX = 17;
 
-/** Parses one /proc/[pid]/stat row and optional command line. */
+/**
+ * Parses one /proc/[pid]/stat row and optional command line.
+ */
 export class StatLineParser {
   private readonly pageSize: number = PAGE_SIZE;
 
+  /**
+   * Processes the command.
+   *
+   * @param cmdline The cmdline input.
+   * @param comm The comm input.
+   * @returns The resulting value.
+   */
   private static processCommand(cmdline: Ro<Buffer | undefined>, comm: string): string {
     if (typeof cmdline === 'undefined') {
       return comm;
@@ -34,6 +43,15 @@ export class StatLineParser {
     return commandText.length > CollectionSizes.empty ? commandText : comm;
   }
 
+  /**
+   * Parses the configured value.
+   *
+   * @param pid The pid input.
+   * @param text The text input.
+   * @param cmdline The cmdline input.
+   * @param uid The uid input.
+   * @returns The resulting value.
+   */
   public parse(
     pid: number,
     text: string,

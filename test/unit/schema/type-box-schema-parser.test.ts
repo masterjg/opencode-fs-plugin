@@ -26,6 +26,12 @@ it('accepts valid input and copies present parameter lists', (): void => {
 
 it('rejects invalid input with labelled error details', (): void => {
   const parser = new TypeBoxSchemaParser();
+
+  /**
+   * Parses the invalid.
+   *
+   * @returns The resulting value.
+   */
   const parseInvalid = (): unknown => parser.parse(
     schema,
     { name: INVALID_NAME_VALUE },
@@ -38,6 +44,12 @@ it('rejects invalid input with labelled error details', (): void => {
     {},
     'tool input',
   )).toThrow(/Invalid tool input/u);
+
+  /**
+   * Handles the extra operation.
+   *
+   * @returns The resulting value.
+   */
   const extra: () => unknown = (): unknown => parser.parse(
     schema,
     { extra: true, name: 'x' },

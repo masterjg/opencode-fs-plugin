@@ -6,7 +6,6 @@ import { ArchiveMemberNameNormalizer } from '@/core/archive/safe/archive-member-
 import { ArchiveMemberPathResolver } from '@/core/archive/safe/archive-member-path-resolver.js';
 import type { Plan as ArchivePlan } from '@/core/archive/extraction/plan.js';
 import { DeepestDirectoryPlanSelector } from '@/core/archive/extraction/deepest-directory-plan-selector.js';
-import { FsErrorNormalizingRunner } from '@/core/archive/shared/fs-error-normalizing-runner.js';
 import { NameFilterSelector } from '@/core/archive/members/name-filter-selector.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { PlanPermissionChecker } from '@/core/archive/checks/plan-permission-checker.js';
@@ -28,6 +27,12 @@ const STRIP_ONE_SEGMENT = 1;
 
 const STRIP_TWO_SEGMENTS = 2;
 
+/**
+ * Handles the target operation.
+ *
+ * @param full The full input.
+ * @returns The resulting value.
+ */
 const target = (full: string): ResolvedTarget => ({
   full,
   outside: false,
@@ -35,6 +40,13 @@ const target = (full: string): ResolvedTarget => ({
   requested: path.basename(full),
 });
 
+/**
+ * Handles the plan operation.
+ *
+ * @param full The full input.
+ * @param kind The kind input.
+ * @returns The resulting value.
+ */
 const plan = (full: string, kind: ArchiveEntryKind): ArchivePlan => ({ kind, target: target(full) });
 
 it('resolves archive kinds and filters names', (): void => {
@@ -179,13 +191,4 @@ it('checks plan permissions with ancestor boundaries', async (): Promise<void> =
     { boundary: '/r/dir', target: target('/r/dir/file') },
     { boundary: '/r', target: target('/r') },
   ]);
-});
-
-it('wraps filesystem errors with a stable code', async (): Promise<void> => {
-  const runner = new FsErrorNormalizingRunner();
-  expect(await runner.run(async (): Promise<string> => await Promise.resolve('ok'))).toBe('ok');
-  await expect(runner.run(async (): Promise<never> => {
-    await Promise.resolve();
-    throw new Error('boom');
-  })).rejects.toMatchObject({ code: 'io', message: 'boom' });
 });

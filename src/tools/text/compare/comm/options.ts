@@ -1,4 +1,6 @@
-/** Comm column suppression and delimiter options. */
+/**
+ * Comm column suppression and delimiter options.
+ */
 export interface Options {
   readonly outputDelimiter?: string;
   readonly suppress1?: boolean;

@@ -1,4 +1,4 @@
-import { CollectionSizes } from '@/core/collection-sizes.js';
+import { CrossOriginGuard } from '@/tools/system/curl/redirect/cross-origin-guard.js';
 import type { Request as CurlRedirectRequest } from '@/tools/system/curl/redirect/request.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { FsErrorMapper } from '@/core/execution/fs-error-mapper.js';
@@ -7,8 +7,6 @@ import { RedirectStatusRange } from '@/tools/system/shared/redirect-status-range
 import type { Ro } from '@/core/readonly/ro.js';
 
 const GET_METHOD = 'GET';
-
-const HEAD_METHOD = 'HEAD';
 
 const HTTP_FOUND = 302;
 
@@ -20,26 +18,15 @@ const HTTPS_PROTOCOL = 'https:';
 
 const POST_METHOD = 'POST';
 
-const SAFE_CROSS_ORIGIN_HEADERS: ReadonlySet<string> = new Set([
-  'accept',
-  'accept-language',
-  'cache-control',
-  'pragma',
-  'range',
-  'user-agent',
-]);
-
-/** URL parsing, redirect header policy, and status rewriting for curl. */
+/**
+ * URL parsing, redirect header policy, and status rewriting for curl.
+ */
 export class Resolver {
+  private readonly crossOrigin: CrossOriginGuard = new CrossOriginGuard();
+
   private readonly found: number = HTTP_FOUND;
 
   private readonly getMethod: string = GET_METHOD;
-
-  private readonly headMethod: string = HEAD_METHOD;
-
-  private readonly httpProtocol: string = HTTP_PROTOCOL;
-
-  private readonly httpsProtocol: string = HTTPS_PROTOCOL;
 
   private readonly moved: number = HTTP_MOVED_PERMANENTLY;
 
@@ -49,41 +36,37 @@ export class Resolver {
 
   private readonly redirectMin: number = RedirectStatusRange.minimum;
 
-  private readonly safeHeaders: ReadonlySet<string> = SAFE_CROSS_ORIGIN_HEADERS;
-
   private readonly schemes: ReadonlySet<string> = new Set([
     HTTP_PROTOCOL,
     HTTPS_PROTOCOL,
   ]);
 
-  private static credentialRefusal(to: Ro<URL>): string | undefined {
-    if (to.username.length > CollectionSizes.empty || to.password.length > CollectionSizes.empty) {
-      return 'Refusing a cross-origin redirect to a URL with embedded credentials: '
-        + `"${to.origin}".`;
-    }
-    return NO_VALUE;
-  }
-
+  /**
+   * Handles the headers for redirect operation.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public headersForRedirect(request: Ro<CurlRedirectRequest>): Record<string, string> {
     const {
       from,
-      hasBody,
       headers,
-      method,
       to,
     } = request;
     if (from.origin !== to.origin) {
-      this.assertCrossOrigin(
-        from,
-        to,
-        method,
-        hasBody,
-        headers,
-      );
+      this.crossOrigin.assert(request);
     }
     return { ...headers };
   }
 
+  /**
+   * Handles the next redirect url operation.
+   *
+   * @param location The location input.
+   * @param current The current input.
+   * @param errors The errors input.
+   * @returns The resulting value.
+   */
   public nextRedirectUrl(location: string, current: Ro<URL>, errors: Ro<FsErrorMapper>): URL {
     const next: URL | null = URL.parse(location, current.href);
     if (next === null) {
@@ -92,6 +75,12 @@ export class Resolver {
     return this.parseUrl(next.toString());
   }
 
+  /**
+   * Parses the url.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public parseUrl(value: string): URL {
     let url: URL;
     try {
@@ -105,6 +94,12 @@ export class Resolver {
     return url;
   }
 
+  /**
+   * Handles the redirect location operation.
+   *
+   * @param response The response input.
+   * @returns The resulting value.
+   */
   public redirectLocation(response: Ro<Response>): string | null {
     const location: string | null = response.headers.get('location');
     if (
@@ -117,6 +112,14 @@ export class Resolver {
     return location;
   }
 
+  /**
+   * Handles the rewrite after policy operation.
+   *
+   * @param status The status input.
+   * @param method The method input.
+   * @param body The body input.
+   * @returns The resulting value.
+   */
   public rewriteAfterPolicy(
     status: number,
     method: string,
@@ -126,63 +129,5 @@ export class Resolver {
       return { body: NO_VALUE, method: this.getMethod };
     }
     return { body, method };
-  }
-
-  private assertCrossOrigin(
-    from: Ro<URL>,
-    to: Ro<URL>,
-    method: string,
-    hasBody: boolean,
-    headers: Readonly<Record<string, string>>,
-  ): void {
-    const refusal: string | undefined = this.crossOriginRefusal(
-      from,
-      to,
-      method,
-      hasBody,
-    );
-    if (typeof refusal !== 'undefined') {
-      throw new FsError(refusal, 'unsupported');
-    }
-    const unsafe: string[] = Object.keys(headers).filter(
-      (name: string): boolean => !this.safeHeaders.has(name.toLowerCase()),
-    );
-    if (unsafe.length > CollectionSizes.empty) {
-      throw new FsError(`Refusing a cross-origin redirect with caller headers: ${unsafe.join(', ')}.`, 'unsupported');
-    }
-  }
-
-  private crossOriginRefusal(
-    from: Ro<URL>,
-    to: Ro<URL>,
-    method: string,
-    hasBody: boolean,
-  ): string | undefined {
-    const downgrade: string | undefined = this.downgradeRefusal(from, to);
-    if (typeof downgrade !== 'undefined') {
-      return downgrade;
-    }
-    const credentials: string | undefined = Resolver.credentialRefusal(to);
-    if (typeof credentials !== 'undefined') {
-      return credentials;
-    }
-    if (hasBody) {
-      return `Refusing a cross-origin redirect that would resend a request body to "${to.origin}".`;
-    }
-    return this.methodRefusal(method, to);
-  }
-
-  private downgradeRefusal(from: Ro<URL>, to: Ro<URL>): string | undefined {
-    if (from.protocol === this.httpsProtocol && to.protocol === this.httpProtocol) {
-      return `Refusing an HTTPS to HTTP redirect to "${String(to)}".`;
-    }
-    return NO_VALUE;
-  }
-
-  private methodRefusal(method: string, to: Ro<URL>): string | undefined {
-    if (method !== this.getMethod && method !== this.headMethod) {
-      return `Refusing a cross-origin redirect for a ${method} request to "${to.origin}".`;
-    }
-    return NO_VALUE;
   }
 }

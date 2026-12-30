@@ -22,7 +22,9 @@ const REGULAR_FILE_LINK_COUNT = 1;
 
 const TRAILER_NAME = 'TRAILER!!!\0';
 
-/** Encodes cpio members and a trailer into a GNU-padded newc archive. */
+/**
+ * Encodes cpio members and a trailer into a GNU-padded newc archive.
+ */
 export class CpioEncoder {
   private readonly absentChecksum: number = ABSENT_CHECKSUM;
 
@@ -34,10 +36,22 @@ export class CpioEncoder {
 
   private readonly trailerName: Buffer = Buffer.from(TRAILER_NAME, 'utf8');
 
+  /**
+   * Creates the cpio encoder instance.
+   *
+   * @param headers The headers input.
+   */
   public constructor(headers: NewcCpioHeaderEncoder = new NewcCpioHeaderEncoder()) {
     this.headers = headers;
   }
 
+  /**
+   * Handles the encode operation.
+   *
+   * @param entries The entries input.
+   * @param now The now input.
+   * @returns The resulting value.
+   */
   public encode(entries: Ro<readonly ArchiveMember[]>, now: number = Date.now()): Buffer {
     const chunks: Buffer[] = [];
     let inode: number = FIRST_MEMBER_INODE;
@@ -49,6 +63,14 @@ export class CpioEncoder {
     return Buffer.concat(chunks);
   }
 
+  /**
+   * Appends the member.
+   *
+   * @param fields The fields input.
+   * @param name The name input.
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   private appendMember(fields: Ro<readonly number[]>, name: Ro<Buffer>, data: Ro<Buffer>): Buffer[] {
     return [
       this.headers.encode(fields),
@@ -59,6 +81,13 @@ export class CpioEncoder {
     ];
   }
 
+  /**
+   * Handles the member chunks operation.
+   *
+   * @param entry The entry input.
+   * @param inode The inode input.
+   * @returns The resulting value.
+   */
   private memberChunks(entry: Ro<ArchiveMember>, inode: number): Buffer[] {
     const name: Buffer = Buffer.from(`${entry.name}\0`, 'utf8');
     const head: number[] = [
@@ -77,6 +106,13 @@ export class CpioEncoder {
     );
   }
 
+  /**
+   * Handles the newc fields operation.
+   *
+   * @param head The head input.
+   * @param nameSize The name size input.
+   * @returns The resulting value.
+   */
   private newcFields(head: Ro<readonly number[]>, nameSize: number): number[] {
     return [
       ...head,
@@ -89,10 +125,22 @@ export class CpioEncoder {
     ];
   }
 
+  /**
+   * Handles the pad4 operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private pad4(value: number): Buffer {
     return Buffer.alloc(this.padding.padding(value), PADDING_FILL_BYTE);
   }
 
+  /**
+   * Handles the trailer chunks operation.
+   *
+   * @param now The now input.
+   * @returns The resulting value.
+   */
   private trailerChunks(now: number): Buffer[] {
     const head: number[] = [
       ABSENT_INODE,

@@ -14,7 +14,9 @@ const TIME_FIELDS: ReadonlyMap<string, TimeFieldKey> = new Map<string, TimeField
   ['m', 'mtimeMs'],
 ]);
 
-/** Evaluates find age windows, `-newer` references, and time-field values. */
+/**
+ * Evaluates find age windows, `-newer` references, and time-field values.
+ */
 export class FindTime {
   private readonly clock: () => number;
 
@@ -22,12 +24,22 @@ export class FindTime {
 
   private readonly timeFields: ReadonlyMap<string, TimeFieldKey> = TIME_FIELDS;
 
-  /** Creates a time matcher using the supplied clock. */
+  /**
+   * Creates a time matcher using the supplied clock.
+   *
+   * @param clock The clock input.
+   */
   public constructor(clock: () => number) {
     this.clock = clock;
   }
 
-  /** Matches mtime and mmin age expressions. */
+  /**
+   * Matches mtime and mmin age expressions.
+   *
+   * @param stats The stats input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public matchesAge(stats: Ro<Stats>, input: Ro<FindInput>): boolean {
     const elapsed: number = this.clock() - stats.mtimeMs;
     const days: boolean = this.windowMatches(
@@ -43,7 +55,13 @@ export class FindTime {
     return days && minutes;
   }
 
-  /** Matches `-newer` and `-newerXY` reference timestamps. */
+  /**
+   * Matches `-newer` and `-newerXY` reference timestamps.
+   *
+   * @param stats The stats input.
+   * @param patterns The patterns input.
+   * @returns The resulting value.
+   */
   public newerMatches(stats: Ro<Stats>, patterns: Ro<FindPatterns>): boolean {
     if (typeof patterns.newer !== 'undefined' && stats.mtimeMs <= patterns.newer) {
       return false;
@@ -55,13 +73,26 @@ export class FindTime {
     return true;
   }
 
-  /** Reads one numeric stat time field by its GNU letter. */
+  /**
+   * Reads one numeric stat time field by its GNU letter.
+   *
+   * @param stats The stats input.
+   * @param field The field input.
+   * @returns The resulting value.
+   */
   public timeValue(stats: Ro<Stats>, field: string): number {
     const key: TimeFieldKey = this.timeFields.get(field) ?? 'mtimeMs';
     return stats[key];
   }
 
-  /** Matches one optional age window expression in whole units. */
+  /**
+   * Matches one optional age window expression in whole units.
+   *
+   * @param elapsed The elapsed input.
+   * @param expression The expression input.
+   * @param unit The unit input.
+   * @returns The resulting value.
+   */
   private windowMatches(
     elapsed: number,
     expression: string | undefined,

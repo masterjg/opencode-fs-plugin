@@ -3,7 +3,9 @@ import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/a
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Executes one proxied attempt and falls back to networking off when needed. */
+/**
+ * Executes one proxied attempt and falls back to networking off when needed.
+ */
 export interface Executor {
   readonly execute: (
     ctx: Ro<RunContext>,

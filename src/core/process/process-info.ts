@@ -1,4 +1,6 @@
-/** Snapshot of one Linux process parsed from /proc. */
+/**
+ * Snapshot of one Linux process parsed from /proc.
+ */
 export interface ProcessInfo {
   readonly comm: string;
   readonly command: string;

@@ -16,7 +16,9 @@ const TYPE_CHARS: ReadonlyMap<string, string> = new Map<string, string>([
   ['symbolic link', 'l'],
 ]);
 
-/** Matches entry and filesystem types and resolves `statfs` type names. */
+/**
+ * Matches entry and filesystem types and resolves `statfs` type names.
+ */
 export class FindType {
   private readonly cache: Map<number, string> = new Map<number, string>();
 
@@ -28,12 +30,22 @@ export class FindType {
 
   private readonly typeNames: NodeStatTypeNameResolver = new NodeStatTypeNameResolver();
 
-  /** Creates a type matcher using the supplied runtime. */
+  /**
+   * Creates a type matcher using the supplied runtime.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     this.runtime = runtime;
   }
 
-  /** Resolves a cached filesystem type name for one device. */
+  /**
+   * Resolves a cached filesystem type name for one device.
+   *
+   * @param full The full input.
+   * @param device The device input.
+   * @returns The resulting value.
+   */
   public async filesystemType(full: string, device: number): Promise<string> {
     const cached: string | undefined = this.cache.get(device);
     if (typeof cached !== 'undefined') {
@@ -44,12 +56,25 @@ export class FindType {
     return name;
   }
 
-  /** Matches an optional `-type` entry kind. */
+  /**
+   * Matches an optional `-type` entry kind.
+   *
+   * @param stats The stats input.
+   * @param expected The expected input.
+   * @returns The resulting value.
+   */
   public matches(stats: Ro<FileTypeStats>, expected: FindMatchType | undefined): boolean {
     return typeof expected === 'undefined' || this.typeOf(stats) === expected;
   }
 
-  /** Matches an optional `-fstype` name. */
+  /**
+   * Matches an optional `-fstype` name.
+   *
+   * @param full The full input.
+   * @param stats The stats input.
+   * @param patterns The patterns input.
+   * @returns The resulting value.
+   */
   public async matchesFilesystem(
     full: string,
     stats: Ro<Stats>,
@@ -63,12 +88,22 @@ export class FindType {
     return type === expected;
   }
 
-  /** Returns the GNU `%y` type character for an entry. */
+  /**
+   * Returns the GNU `%y` type character for an entry.
+   *
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   public typeOf(stats: Ro<FileTypeStats>): string {
     return TYPE_CHARS.get(this.typeNames.resolve(stats)) ?? this.defaultTypeChar;
   }
 
-  /** Reads `statfs` and maps known magic values or falls back to hex. */
+  /**
+   * Reads `statfs` and maps known magic values or falls back to hex.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async resolveFilesystemType(full: string): Promise<string> {
     try {
       const fsStats: StatsFs = await this.runtime.fs.statfs(full);

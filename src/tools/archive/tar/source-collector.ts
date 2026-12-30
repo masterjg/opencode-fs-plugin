@@ -16,7 +16,9 @@ interface CollectionRequest {
   readonly walker: ConcurrentArchiveMemberWalker;
 }
 
-/** Collects requested sources with exclude globs and excluded-directory pruning. */
+/**
+ * Collects requested sources with exclude globs and excluded-directory pruning.
+ */
 export class SourceCollector {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
@@ -24,6 +26,15 @@ export class SourceCollector {
 
   private readonly nodePath: typeof path = path;
 
+  /**
+   * Collects the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param requestedPaths The requested paths input.
+   * @param createBase The create base input.
+   * @param excludes The excludes input.
+   * @returns The resulting value.
+   */
   public readonly collect: (
     ctx: Ro<RunContext>,
     requestedPaths: Ro<readonly string[]>,
@@ -37,6 +48,14 @@ export class SourceCollector {
   ): Promise<SourceMember[]> => {
     const collected: SourceMember[] = [];
     const filter: TarExcludeFilter = new TarExcludeFilter(excludes);
+
+    /**
+     * Handles the include operation.
+     *
+     * @param entry The entry input.
+     * @param member The member input.
+     * @returns The resulting value.
+     */
     const include = (entry: Ro<WalkEntry>, member: string): boolean => filter.include(
       entry,
       member,
@@ -53,6 +72,14 @@ export class SourceCollector {
     return collected;
   };
 
+  /**
+   * Collects the request.
+   *
+   * @param ctx The ctx input.
+   * @param createBase The create base input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private async collectRequest(
     ctx: Ro<RunContext>,
     createBase: string,
@@ -79,6 +106,14 @@ export class SourceCollector {
     return [own, ...children];
   }
 
+  /**
+   * Handles the own member operation.
+   *
+   * @param ctx The ctx input.
+   * @param createBase The create base input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private async ownMember(
     ctx: Ro<RunContext>,
     createBase: string,

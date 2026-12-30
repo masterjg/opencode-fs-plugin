@@ -1,4 +1,6 @@
-/** One system identification snapshot reported by uname. */
+/**
+ * One system identification snapshot reported by uname.
+ */
 export interface Info {
   readonly kernel: string;
   readonly machine: string;

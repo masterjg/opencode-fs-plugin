@@ -3,10 +3,20 @@ import type { Document as ProcagePolicyDocument } from '@/tools/system/command/p
 import type { Rule as ProcagePolicyRule } from '@/tools/system/command/procage/policy/rule.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Adds one deduplicated access rule to a policy document. */
+/**
+ * Adds one deduplicated access rule to a policy document.
+ */
 export class Rule {
   private readonly pathApi = path;
 
+  /**
+   * Adds the configured value.
+   *
+   * @param doc The doc input.
+   * @param access The access input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   public add(
     doc: Ro<ProcagePolicyDocument>,
     access: string,
@@ -32,6 +42,14 @@ export class Rule {
     };
   }
 
+  /**
+   * Adds the glob.
+   *
+   * @param doc The doc input.
+   * @param access The access input.
+   * @param glob The glob input.
+   * @returns The resulting value.
+   */
   public addGlob(
     doc: Ro<ProcagePolicyDocument>,
     access: string,

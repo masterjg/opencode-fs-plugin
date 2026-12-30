@@ -25,6 +25,12 @@ it('formats messages for every thrown value shape', (): void => {
   expect(normalizer.message(unnamed)).toBe('NamedError');
   expect(normalizer.message(null)).toBe('null');
   expect(normalizer.message({})).toBe('[object Object]');
+
+  /**
+   * Handles the named operation.
+   *
+   * @returns The resulting value.
+   */
   const named = function named(): undefined {
     return NO_VALUE;
   };

@@ -4,7 +4,7 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { RmdirTool } from '@/tools/filesystem/modify/rmdir-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 it('removes empty directories with verbose output', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
@@ -117,6 +117,11 @@ it('maps parent rmdir failures', async (): Promise<void> => {
     }, 'access');
   }, {
     runtimeOverrides: {
+      /**
+       * Handles the rmdir operation.
+       *
+       * @param target The target input.
+       */
       rmdir: async (target: string): Promise<void> => {
         await Promise.resolve();
         if (target.endsWith('alpha')) {
@@ -138,6 +143,11 @@ it('stops when a parent vanishes before removal', async (): Promise<void> => {
     expect(outcome.metadata).toEqual({ removed: ['alpha/beta'] });
   }, {
     runtimeOverrides: {
+      /**
+       * Handles the rmdir operation.
+       *
+       * @param entry The entry input.
+       */
       rmdir: async (entry: string): Promise<void> => {
         await Promise.resolve();
         if (entry.endsWith('alpha')) {

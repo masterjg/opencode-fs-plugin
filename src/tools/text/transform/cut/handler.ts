@@ -22,7 +22,9 @@ interface CutSelection {
   readonly spec: string;
 }
 
-/** Executes cut calls over files or stdin with field, char, or byte modes. */
+/**
+ * Executes cut calls over files or stdin with field, char, or byte modes.
+ */
 export class Handler extends TextToolHandler<CutInput> implements ToolHandler<CutInput> {
   private readonly parser: CutRangeParser = new CutRangeParser(new NamedRegexGroups());
 
@@ -32,6 +34,12 @@ export class Handler extends TextToolHandler<CutInput> implements ToolHandler<Cu
     new UnicodeTextUtilities(new NamedRegexGroups()),
   );
 
+  /**
+   * Selects the mode.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static selectMode(input: Ro<CutInput>): CutSelection {
     if (typeof input.fields !== 'undefined') {
       return { mode: 'fields', spec: input.fields };
@@ -45,6 +53,14 @@ export class Handler extends TextToolHandler<CutInput> implements ToolHandler<Cu
     throw new FsError('cut requires fields, characters, or bytes.', 'invalid');
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<CutInput>,

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { Handler as CommandHandler } from '@/tools/system/command/surface/handler.js';
 import type { Input as CommandInput } from '@/tools/system/command/surface/input.js';
 import type { Result as CommandResult } from '@/tools/system/command/execution/result.js';
@@ -18,7 +18,12 @@ const TIMEOUT_MARGIN_MS = 1;
 
 const BELOW_MIN_TIMEOUT_MS = MIN_TIMEOUT_MS - TIMEOUT_MARGIN_MS;
 
-/** Parses input with the command input schema. */
+/**
+ * Parses input with the command input schema.
+ *
+ * @param input The input argument.
+ * @returns The resulting value.
+ */
 const parseWith = (input: unknown): unknown => new TypeBoxSchemaParser().parse(
   new CommandSchema().schema,
   input,
@@ -50,6 +55,14 @@ it('delegates handler execution to the command executor', async (): Promise<void
     };
     const calls: Ro<CommandInput>[] = [];
     const executor = {
+      /**
+       * Executes the configured value.
+       *
+       * @param innerCtx The inner ctx input.
+       * @param input The input argument.
+       * @param innerIo The inner io input.
+       * @returns The resulting value.
+       */
       execute: async (
         innerCtx: Ro<RunContext>,
         input: Ro<CommandInput>,

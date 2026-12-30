@@ -21,6 +21,15 @@ interface JobFixture {
   readonly runtime: Ro<Runtime>;
 }
 
+/**
+ * Creates the manager fixture.
+ *
+ * @param runtime The runtime input.
+ * @param root The root input.
+ * @param errors The errors input.
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const createManagerFixture = (
   runtime: Ro<Runtime>,
   root: string,
@@ -45,6 +54,13 @@ const createManagerFixture = (
   };
 };
 
+/**
+ * Handles the with runtime fixture operation.
+ *
+ * @param wrap The wrap input.
+ * @param options The options input.
+ * @param run The run input.
+ */
 const withRuntimeFixture = async (
   wrap: (runtime: Ro<Runtime>) => Ro<Runtime>,
   options: Ro<JobManagerOptions>,
@@ -66,6 +82,12 @@ const withRuntimeFixture = async (
   });
 };
 
+/**
+ * Handles the with manager operation.
+ *
+ * @param options The options input.
+ * @param run The run input.
+ */
 const withManager = async (
   options: Ro<JobManagerOptions>,
   run: (fixture: Ro<JobFixture>) => Promise<void> | void,
@@ -77,6 +99,13 @@ const withManager = async (
   );
 };
 
+/**
+ * Handles the with faulty manager operation.
+ *
+ * @param overrides The overrides input.
+ * @param options The options input.
+ * @param run The run input.
+ */
 const withFaultyManager = async (
   overrides: (runtime: Ro<Runtime>) => Readonly<Record<string, unknown>>,
   options: Ro<JobManagerOptions>,
@@ -92,6 +121,14 @@ const withFaultyManager = async (
   );
 };
 
+/**
+ * Handles the with manager at operation.
+ *
+ * @param fixture The fixture input.
+ * @param dir The dir input.
+ * @param options The options input.
+ * @param run The run input.
+ */
 const withManagerAt = async (
   fixture: Ro<JobFixture>,
   dir: string,
@@ -109,7 +146,9 @@ const withManagerAt = async (
   }
 };
 
-/** Shared background job manager fixtures. */
+/**
+ * Shared background job manager fixtures.
+ */
 export const support = {
   ...jobTaskSupport,
   withFaultyManager,

@@ -6,7 +6,9 @@ const DATA_TYPE = { description: 'data', mime: 'application/octet-stream' };
 
 const ASCII_TYPE = { description: 'ASCII text', mime: 'text/plain' };
 
-/** Shared file type detector fixtures. */
+/**
+ * Shared file type detector fixtures.
+ */
 export const fileTypeDetectorFixtures = {
   ascii: ASCII_TYPE,
   data: DATA_TYPE,

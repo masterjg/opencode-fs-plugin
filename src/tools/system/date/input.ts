@@ -1,5 +1,7 @@
 
-/** Input for the `date` tool. */
+/**
+ * Input for the `date` tool.
+ */
 export interface Input {
   readonly format?: 'date' | 'iso' | 'rfc' | 'unix';
   readonly utc?: boolean;

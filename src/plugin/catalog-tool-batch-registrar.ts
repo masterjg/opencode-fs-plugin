@@ -10,14 +10,28 @@ import type { BatchRegistrar as ToolBatchRegistrar } from '@/plugin/tool/batch-r
 import type { Catalog as ToolCatalog } from '@/core/contracts/tool/catalog.js';
 import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writer.js';
 
-/** Registers the namespace and every catalog tool through one editor transform. */
+/**
+ * Registers the namespace and every catalog tool through one editor transform.
+ */
 export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
   private readonly dependencies: Ro<ToolBatchRegistrarDependencies>;
 
+  /**
+   * Creates the catalog tool batch registrar instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<ToolBatchRegistrarDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Registers the configured value.
+   *
+   * @param context The context input.
+   * @param registration The registration input.
+   * @returns The resulting value.
+   */
   public async register(
     context: Ro<SetupContext>,
     registration: Ro<RegistrationContext>,
@@ -48,7 +62,9 @@ export class CatalogToolBatchRegistrar implements ToolBatchRegistrar {
   }
 }
 
-/** Collaborators required by the full catalog registration step. */
+/**
+ * Collaborators required by the full catalog registration step.
+ */
 interface ToolBatchRegistrarDependencies extends InvocationServices {
   readonly catalog: Ro<ToolCatalog>;
 }

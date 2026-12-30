@@ -1,6 +1,8 @@
 import type { Method as CurlMethod } from '@/tools/system/curl/method.js';
 
-/** Input for the `curl` tool. */
+/**
+ * Input for the `curl` tool.
+ */
 export interface Input {
   readonly body?: string;
   readonly checksum?: string;
@@ -8,7 +10,9 @@ export interface Input {
   readonly followRedirects?: boolean;
   readonly headers?: Readonly<Record<string, string>>;
 
-  /** JSON request body; the value is serialized with JSON.stringify. */
+  /**
+   * JSON request body; the value is serialized with JSON.stringify.
+   */
   readonly json?: unknown;
   readonly maxBytes?: number;
   readonly maxRedirects?: number;

@@ -16,7 +16,9 @@ const PRIVATE_FILE_MODE = 0o600;
 
 const WRITE_EXCLUSIVE = 'wx';
 
-/** Creates unique temporary files or directories, retrying on collisions. */
+/**
+ * Creates unique temporary files or directories, retrying on collisions.
+ */
 export class PathCreator {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
@@ -26,15 +28,32 @@ export class PathCreator {
 
   private readonly suffixes: UniqueSuffixMaker;
 
+  /**
+   * Creates the path creator instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     this.runtime = runtime;
     this.suffixes = new UniqueSuffixMaker(runtime);
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async create(request: MktempPathRequest): Promise<string> {
     return await this.createStep(request, SequenceIndexes.first);
   }
 
+  /**
+   * Handles the candidate operation.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private candidate(request: MktempPathRequest): string {
     return path.join(
       request.dir,
@@ -42,6 +61,12 @@ export class PathCreator {
     );
   }
 
+  /**
+   * Creates the at.
+   *
+   * @param candidate The candidate input.
+   * @param directory The directory input.
+   */
   private async createAt(candidate: string, directory: boolean): Promise<void> {
     if (directory) {
       await this.runtime.fs.mkdir(candidate, { mode: PRIVATE_DIRECTORY_MODE });
@@ -55,6 +80,13 @@ export class PathCreator {
     await handle.close();
   }
 
+  /**
+   * Creates the step.
+   *
+   * @param request The request input.
+   * @param attempt The attempt input.
+   * @returns The resulting value.
+   */
   private async createStep(request: MktempPathRequest, attempt: number): Promise<string> {
     if (attempt >= this.maxAttempts) {
       throw new FsError('could not create a unique temporary path.', 'exists');

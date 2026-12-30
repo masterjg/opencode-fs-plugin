@@ -12,7 +12,9 @@ const ALLOW_OTHER_PROCESSES: readonly string[] = ['proc-other-processes'];
 
 const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
 
-/** Builds procage cage options from one caged command input. */
+/**
+ * Builds procage cage options from one caged command input.
+ */
 export class OptionsFor {
   private readonly allow: readonly string[] = ALLOW_OTHER_PROCESSES;
 
@@ -20,6 +22,12 @@ export class OptionsFor {
 
   private readonly timeoutMs: number = DECIDE_TIMEOUT_MS;
 
+  /**
+   * Builds the configured value.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public build(input: Ro<CagedInput>): CageOptions {
     const relax: Relaxation[] = [...this.relax];
     const { pathDecider } = input;

@@ -10,10 +10,19 @@ const DIGITS_PATTERN: RegExp = /^\d+$/u;
 
 const VERSION_PART_PATTERN: RegExp = /\d+|\D+/gu;
 
-/** Compares version strings by natural numeric and lexical chunks. */
+/**
+ * Compares version strings by natural numeric and lexical chunks.
+ */
 export class VersionComparator {
   private readonly equalOrder: number = EQUAL_VERSION_ORDER;
 
+  /**
+   * Handles the part operation.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @returns The resulting value.
+   */
   private static part(left: string | undefined, right: string | undefined): number {
     if (typeof left === 'undefined') {
       return EARLIER_VERSION_ORDER;
@@ -27,7 +36,13 @@ export class VersionComparator {
     return left.localeCompare(right);
   }
 
-  /** Compares two natural version strings. */
+  /**
+   * Compares two natural version strings.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @returns The resulting value.
+   */
   public compare(left: string, right: string): number {
     const leftParts: string[] = left.match(VERSION_PART_PATTERN) ?? [];
     const rightParts: string[] = right.match(VERSION_PART_PATTERN) ?? [];

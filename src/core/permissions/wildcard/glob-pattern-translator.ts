@@ -17,7 +17,9 @@ const ALL_STARS: RegExp = /^\*+$/u;
 
 const ESCAPED_LITERALS: RegExp = /[\\[\]{}]/gu;
 
-/** Translates OpenCode external-directory patterns to procage globs. */
+/**
+ * Translates OpenCode external-directory patterns to procage globs.
+ */
 export class GlobPatternTranslator {
   private readonly allStars: RegExp = ALL_STARS;
 
@@ -35,6 +37,12 @@ export class GlobPatternTranslator {
 
   private readonly starRun: RegExp = STAR_RUN;
 
+  /**
+   * Handles the translate operation.
+   *
+   * @param resource The resource input.
+   * @returns The resulting value.
+   */
   public translate(resource: string): string | undefined {
     if (!resource.startsWith(this.root) || !resource.endsWith(this.star)) {
       return NO_VALUE;
@@ -51,6 +59,12 @@ export class GlobPatternTranslator {
     return `${this.root}${translated.join(this.root)}`;
   }
 
+  /**
+   * Handles the segment operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private segment(value: string): string | undefined {
     if (value.length === CollectionSizes.empty || value === this.dot || value === this.dotDot) {
       return NO_VALUE;

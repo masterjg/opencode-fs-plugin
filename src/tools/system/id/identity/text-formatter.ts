@@ -10,7 +10,9 @@ const NEWLINE = '\n';
 
 const USER_ONLY = 'user';
 
-/** Formats identity states into GNU `id`-compatible output. */
+/**
+ * Formats identity states into GNU `id`-compatible output.
+ */
 export class TextFormatter {
   private readonly groupOnly: string = GROUP_ONLY;
 
@@ -18,6 +20,12 @@ export class TextFormatter {
 
   private readonly userOnly: string = USER_ONLY;
 
+  /**
+   * Handles the full operation.
+   *
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   public full(state: Ro<IdentityState>): string {
     const members: string = state.groups
       .map((entry: Ro<IdentityGroup>): string => `${String(entry.gid)}(${entry.name})`)
@@ -26,6 +34,13 @@ export class TextFormatter {
       + `groups=${members}${this.newline}`;
   }
 
+  /**
+   * Handles the only operation.
+   *
+   * @param only The only input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   public only(only: NonNullable<IdInput['only']>, state: Ro<IdentityState>): string {
     if (only === this.userOnly) {
       return `${String(state.uid)}${this.newline}`;

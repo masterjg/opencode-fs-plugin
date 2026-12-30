@@ -5,14 +5,29 @@ import type { FileHandle } from 'node:fs/promises';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Writes buffers completely by looping over partial chunk writes. */
+/**
+ * Writes buffers completely by looping over partial chunk writes.
+ */
 export class RecursiveCompleteBufferWriter {
   private readonly dependencies: Ro<RecursiveCompleteBufferWriterDependencies>;
 
+  /**
+   * Creates the recursive complete buffer writer instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<RecursiveCompleteBufferWriterDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Writes the configured value.
+   *
+   * @param handle The handle input.
+   * @param data The data input.
+   * @param position The position input.
+   * @param signal The signal input.
+   */
   public async write(
     handle: Ro<FileHandle>,
     data: Buf,
@@ -28,6 +43,15 @@ export class RecursiveCompleteBufferWriter {
     );
   }
 
+  /**
+   * Writes the step.
+   *
+   * @param handle The handle input.
+   * @param data The data input.
+   * @param position The position input.
+   * @param signal The signal input.
+   * @param offset The offset input.
+   */
   private async writeStep(
     handle: Ro<FileHandle>,
     data: Buf,
@@ -58,7 +82,9 @@ export class RecursiveCompleteBufferWriter {
   }
 }
 
-/** Collaborators required by the recursive complete-buffer writer. */
+/**
+ * Collaborators required by the recursive complete-buffer writer.
+ */
 interface RecursiveCompleteBufferWriterDependencies {
   readonly chunks: Ro<ChunkWriter>;
   readonly signalChecker: Ro<AbortSignalChecking>;

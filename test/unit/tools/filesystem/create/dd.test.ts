@@ -46,7 +46,9 @@ const EMPTY_COPY_BYTES = 0;
 
 const EMPTY_RECORD_COUNT = 0;
 
-/** Expected metadata for two-byte stdin streams. */
+/**
+ * Expected metadata for two-byte stdin streams.
+ */
 const STDIN_METADATA = {
   blockSize: TWO_BYTE_BLOCK_SIZE,
   bytes: TWO_BYTE_STREAM_BYTES,

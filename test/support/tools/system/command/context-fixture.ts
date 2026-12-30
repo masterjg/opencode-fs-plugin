@@ -11,14 +11,27 @@ import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { TestRuntime } from '@support/test-runtime.js';
 import { withTestRuntime } from '@support/with-test-runtime.js';
 
+/**
+ * Represents the command gate component.
+ */
 class CommandGate extends RecordingPermissionGate {
   private readonly ruleList: PermissionRules;
 
+  /**
+   * Creates the command gate instance.
+   *
+   * @param rules The rules input.
+   */
   public constructor(rules: PermissionRules = []) {
     super();
     this.ruleList = rules;
   }
 
+  /**
+   * Handles the rules operation.
+   *
+   * @returns The resulting value.
+   */
   public override async rules(): Promise<PermissionRules> {
     await Promise.resolve();
     return this.ruleList;
@@ -45,6 +58,13 @@ interface ContextParts {
   readonly sandbox: Sandbox;
 }
 
+/**
+ * Creates the context.
+ *
+ * @param parts The parts input.
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const makeContext = (parts: Ro<ContextParts>, options: Ro<ContextOptions>): RunContext => runContextSupport.create({
   ...typeof options.commandEnvFiles === 'undefined' ? {} : { commandEnvFiles: options.commandEnvFiles },
   ...typeof options.commandEnvVars === 'undefined' ? {} : { commandEnvVars: options.commandEnvVars },
@@ -56,8 +76,20 @@ const makeContext = (parts: Ro<ContextParts>, options: Ro<ContextOptions>): RunC
   ...typeof options.signal === 'undefined' ? {} : { signal: options.signal },
 });
 
+/**
+ * Handles the permission gate operation.
+ *
+ * @param rules The rules input.
+ * @returns The resulting value.
+ */
 const permissionGate = (rules: PermissionRules = []): CommandGate => new CommandGate(rules);
 
+/**
+ * Handles the with context operation.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const withContext = async (
   run: (fixture: Ro<ContextFixture>) => Promise<void>,
   options: Ro<ContextOptions> = {},
@@ -87,7 +119,9 @@ const withContext = async (
   }, options.env ?? {});
 };
 
-/** Shared command run-context and permission-gate fixtures. */
+/**
+ * Shared command run-context and permission-gate fixtures.
+ */
 export const contextFixture = {
   gate: permissionGate,
   withContext,

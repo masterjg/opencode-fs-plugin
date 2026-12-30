@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { chunkStream } from '@support/chunk-stream.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { InputData as ResolveInputData } from '@/tools/system/command/resolve/input-data.js';

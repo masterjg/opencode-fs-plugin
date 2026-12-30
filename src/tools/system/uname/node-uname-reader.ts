@@ -5,17 +5,34 @@ import type { Reader as UnameReader } from '@/tools/system/uname/reader.js';
 
 type OsSource = Pick<typeof os, 'hostname' | 'machine' | 'release' | 'type' | 'version'>;
 
-/** Uname reader backed by Node's OS module or an injected source. */
+/**
+ * Uname reader backed by Node's OS module or an injected source.
+ */
 export class NodeUnameReader implements UnameReader {
   private readonly kernelReader: () => string;
 
   private readonly system: Ro<OsSource>;
 
+  /**
+   * Creates the node uname reader instance.
+   *
+   * @param system The system input.
+   */
   public constructor(system: Ro<OsSource> = os) {
+    /**
+     * Handles the configured operation.
+     *
+     * @returns The resulting value.
+     */
     this.kernelReader = (): string => system.type();
     this.system = system;
   }
 
+  /**
+   * Reads the configured value.
+   *
+   * @returns The resulting value.
+   */
   public read(): UnameInfo {
     return {
       kernel: this.kernelReader(),

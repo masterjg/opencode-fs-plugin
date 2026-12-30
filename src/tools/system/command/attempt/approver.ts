@@ -4,7 +4,9 @@ import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/a
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Runs bounded follow-up attempts after approving denied write paths. */
+/**
+ * Runs bounded follow-up attempts after approving denied write paths.
+ */
 export interface Approver {
   readonly approve: (
     ctx: Ro<RunContext>,

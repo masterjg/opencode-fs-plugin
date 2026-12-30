@@ -97,6 +97,9 @@ it('propagates non-missing symlink referent errors', async (): Promise<void> => 
     await fileMetadataSupport.createLoop(link, root);
     await expect(reader.symlinkReferent(sandbox, 'a')).rejects.toMatchObject({ code: 'access' });
     const raw = sandboxOverrideSupport.override(sandbox, {
+      /**
+       * Resolves the follow.
+       */
       resolveFollow: async (): Promise<never> => {
         await Promise.resolve();
         throw new Error('raw');
@@ -152,6 +155,9 @@ it('propagates sandbox access errors during optional lstat', async (): Promise<v
 it('propagates raw optional lstat failures', async (): Promise<void> => {
   await fileMetadataSupport.withMetadataReader(async ({ root, sandbox }): Promise<void> => {
     const raw = sandboxOverrideSupport.override(sandbox, {
+      /**
+       * Handles the lstat operation.
+       */
       lstat: async (): Promise<never> => {
         await Promise.resolve();
         throw new Error('raw lstat');

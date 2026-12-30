@@ -16,7 +16,9 @@ const DOT = '.';
 
 const DOT_DOT = '..';
 
-/** Lists one resolved ls target and recurses into its subdirectories. */
+/**
+ * Lists one resolved ls target and recurses into its subdirectories.
+ */
 export class ListingService {
   private readonly ctx: Ro<RunContext>;
 
@@ -28,7 +30,12 @@ export class ListingService {
 
   private readonly reader: LsEntryReader;
 
-  /** Creates a per-call listing service for one run context and input. */
+  /**
+   * Creates a per-call listing service for one run context and input.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   */
   public constructor(ctx: Ro<RunContext>, input: Ro<LsInput>) {
     this.ctx = ctx;
     this.input = input;
@@ -36,7 +43,12 @@ export class ListingService {
     this.reader = new LsEntryReader(ctx.runtime);
   }
 
-  /** Reports whether a listed entry should be traversed recursively. */
+  /**
+   * Reports whether a listed entry should be traversed recursively.
+   *
+   * @param entry The entry input.
+   * @returns The resulting value.
+   */
   private static isRecursible(entry: Ro<LsEntry>): boolean {
     if (entry.name === DOT || entry.name === DOT_DOT) {
       return false;
@@ -44,7 +56,12 @@ export class ListingService {
     return entry.stats.isDirectory();
   }
 
-  /** Lists one resolved target as newline-joined output lines. */
+  /**
+   * Lists one resolved target as newline-joined output lines.
+   *
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   public async listTarget(target: Ro<ResolvedTarget>): Promise<string> {
     const stats: Stats = await this.ctx.sandbox.lstat(target.full, target.requested);
     const lines: string[] = await this.collect({
@@ -56,7 +73,12 @@ export class ListingService {
     return lines.join('\n');
   }
 
-  /** Collects lines for a directory listing or a single entry. */
+  /**
+   * Collects lines for a directory listing or a single entry.
+   *
+   * @param listingPath The listing path input.
+   * @returns The resulting value.
+   */
   private async collect(listingPath: Ro<LsListingPath>): Promise<string[]> {
     if (listingPath.stats.isDirectory() && !(this.input.directory ?? false)) {
       return await this.directoryLines(listingPath);
@@ -69,7 +91,12 @@ export class ListingService {
     return [await this.formatter.format(entry, this.input)];
   }
 
-  /** Renders one directory's header, total, entries, and recursion. */
+  /**
+   * Renders one directory's header, total, entries, and recursion.
+   *
+   * @param listingPath The listing path input.
+   * @returns The resulting value.
+   */
   private async directoryLines(listingPath: Ro<LsListingPath>): Promise<string[]> {
     const lines: string[] = [];
     if (this.input.recursive ?? false) {
@@ -92,7 +119,13 @@ export class ListingService {
     return lines;
   }
 
-  /** Recursively renders subdirectory sections in entry order. */
+  /**
+   * Recursively renders subdirectory sections in entry order.
+   *
+   * @param entries The entries input.
+   * @param listingPath The listing path input.
+   * @returns The resulting value.
+   */
   private async recursiveLines(
     entries: readonly Ro<LsEntry>[],
     listingPath: Ro<LsListingPath>,
@@ -118,7 +151,12 @@ export class ListingService {
     return lines;
   }
 
-  /** Sums allocated blocks over directory entries. */
+  /**
+   * Sums allocated blocks over directory entries.
+   *
+   * @param entries The entries input.
+   * @returns The resulting value.
+   */
   private totalBlocks(entries: readonly Ro<LsEntry>[]): number {
     return entries.reduce(
       (sum: number, entry: Ro<LsEntry>): number => sum + this.numbers.toNumber(entry.stats.blocks),

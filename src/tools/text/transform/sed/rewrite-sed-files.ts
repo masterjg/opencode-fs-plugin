@@ -17,7 +17,9 @@ const TEMP_PREFIX = '.opencode-sed-';
 
 const TEMP_SUFFIX_BYTES = 6;
 
-/** Rewrites resolved files in place with parsed sed substitutions. */
+/**
+ * Rewrites resolved files in place with parsed sed substitutions.
+ */
 export class RewriteSedFiles {
   private readonly applier: ApplySedCommand = new ApplySedCommand();
 
@@ -29,7 +31,11 @@ export class RewriteSedFiles {
 
   private readonly tempPrefix: string = TEMP_PREFIX;
 
-  /** Rewrites every target file sequentially with atomic replacement. */
+  /**
+   * Rewrites every target file sequentially with atomic replacement.
+   *
+   * @param request The request input.
+   */
   public async rewrite(request: Ro<SedRewriteRequest>): Promise<void> {
     const {
       ctx,
@@ -47,6 +53,13 @@ export class RewriteSedFiles {
     });
   }
 
+  /**
+   * Handles the preserve and rename operation.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param temp The temp input.
+   */
   private async preserveAndRename(
     ctx: Ro<RunContext>,
     target: InputTarget,
@@ -64,6 +77,14 @@ export class RewriteSedFiles {
     );
   }
 
+  /**
+   * Handles the rewrite one operation.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param substitutions The substitutions input.
+   * @param quiet The quiet input.
+   */
   private async rewriteOne(
     ctx: Ro<RunContext>,
     target: InputTarget,
@@ -88,6 +109,13 @@ export class RewriteSedFiles {
     );
   }
 
+  /**
+   * Handles the temp path operation.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private tempPath(ctx: Ro<RunContext>, target: InputTarget): string {
     const suffix: string = ctx.runtime.randomBytes(TEMP_SUFFIX_BYTES).toString('hex');
     return path.join(path.dirname(target.full), `${this.tempPrefix}${suffix}`);

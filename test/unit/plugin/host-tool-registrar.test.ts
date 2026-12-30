@@ -24,6 +24,11 @@ interface HostFixture {
   readonly tool: AnyTool;
 }
 
+/**
+ * Creates the fixture.
+ *
+ * @returns The resulting value.
+ */
 const makeFixture = (): HostFixture => {
   const tool: AnyTool = pluginSupport.demoTool('demo', schema);
   const decorated: TSchema = { ...schema, description: 'decorated' };
@@ -47,6 +52,12 @@ const makeFixture = (): HostFixture => {
   };
 };
 
+/**
+ * Handles the registered tool operation.
+ *
+ * @param editor The editor input.
+ * @returns The resulting value.
+ */
 const registeredTool = (
   editor: Ro<RecordingToolEditor>,
 ): Parameters<ToolEditorWriter['add']>[number] => {

@@ -5,8 +5,18 @@ import type { ResolvedExecutable } from '@/tools/system/command/execution/resolv
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Probes executable directories until a regular executable file is found. */
+/**
+ * Probes executable directories until a regular executable file is found.
+ */
 export class ProbeExecutable extends RuntimeService {
+  /**
+   * Handles the probe operation.
+   *
+   * @param command The command input.
+   * @param directories The directories input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   public async probe(
     command: string,
     directories: readonly string[],

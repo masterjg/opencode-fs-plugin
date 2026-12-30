@@ -5,6 +5,12 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
+/**
+ * Handles the with plugin operation.
+ *
+ * @param run The run input.
+ * @param failure The failure input.
+ */
 const withPlugin = async (
   run: (harness: Ro<FsPluginHarness>) => Promise<void>,
   failure?: Ro<Error>,

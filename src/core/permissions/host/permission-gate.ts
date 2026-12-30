@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import type { Gate as BasePermissionGate } from '@/core/permissions/gate/gate.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import type { AssertInput as PermissionAssertInput } from '@/core/permissions/assert-input.js';
+import { HostPermissionRequester } from '@/core/permissions/host/host-permission-requester.js';
 import type { Context as PermissionContext } from '@/core/permissions/context.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
 import type { Services as PermissionGateServices } from '@/core/permissions/gate/services.js';
@@ -9,24 +9,25 @@ import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js'
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-interface PermissionCaller {
-  readonly agent: string;
-  readonly sessionID: string;
-  readonly source: {
-    readonly id: string;
-    readonly messageID: string;
-    readonly type: 'tool';
-  };
-}
-
-/** Permission gate that delegates assertions to the OpenCode host. */
+/**
+ * Permission gate that delegates assertions to the OpenCode host.
+ */
 export class PermissionGate implements BasePermissionGate {
   private readonly action: string;
 
   private readonly context: Ro<PermissionContext>;
 
+  private readonly requester: HostPermissionRequester;
+
   private readonly services: Ro<PermissionGateServices>;
 
+  /**
+   * Creates the permission gate instance.
+   *
+   * @param context The context input.
+   * @param action The action input.
+   * @param services The services input.
+   */
   public constructor(
     context: Ro<PermissionContext>,
     action: string,
@@ -34,13 +35,15 @@ export class PermissionGate implements BasePermissionGate {
   ) {
     this.action = action;
     this.context = context;
+    this.requester = new HostPermissionRequester(context, services);
     this.services = services;
   }
 
-  private static slash(value: string): string {
-    return value.split(path.sep).join('/');
-  }
-
+  /**
+   * Asserts the configured value.
+   *
+   * @param entries The entries input.
+   */
   public async assert(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
     if (entries.length === CollectionSizes.empty) {
       await this.assertAction(['*']);
@@ -55,6 +58,11 @@ export class PermissionGate implements BasePermissionGate {
     await this.assertAction(resources);
   }
 
+  /**
+   * Asserts the external.
+   *
+   * @param entries The entries input.
+   */
   public async assertExternal(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
     const external: readonly Ro<PermissionEntry>[] = entries.filter(
       (entry: Ro<PermissionEntry>): boolean => entry.target.outside,
@@ -67,23 +75,44 @@ export class PermissionGate implements BasePermissionGate {
     await this.assertBoundaries([...boundaries.entries()], SequenceIndexes.first);
   }
 
+  /**
+   * Asserts the trusted.
+   *
+   * @param resources The resources input.
+   */
   public async assertTrusted(resources: readonly string[]): Promise<void> {
     await this.assertAction(resources.length === CollectionSizes.empty ? ['*'] : [...resources]);
   }
 
+  /**
+   * Handles the rules operation.
+   *
+   * @returns The resulting value.
+   */
   public async rules(): Promise<PermissionRules> {
     const reader = this.services.rulesReader;
     return typeof reader === 'undefined' ? [] : await reader.read(this.context);
   }
 
+  /**
+   * Asserts the action.
+   *
+   * @param resources The resources input.
+   */
   private async assertAction(resources: readonly string[]): Promise<void> {
-    await this.request(
+    await this.requester.request(
       this.action,
       resources,
       [...resources],
     );
   }
 
+  /**
+   * Asserts the boundaries.
+   *
+   * @param entries The entries input.
+   * @param index The index input.
+   */
   private async assertBoundaries(
     entries: readonly (readonly [string, readonly string[]])[],
     index: number,
@@ -93,26 +122,22 @@ export class PermissionGate implements BasePermissionGate {
       return;
     }
     const [dir, roots] = entry;
-    await this.request(
+    await this.requester.request(
       'external_directory',
-      [`${PermissionGate.slash(dir)}/*`],
-      roots.map((root: string): string => `${PermissionGate.slash(root)}/*`),
+      [`${HostPermissionRequester.slash(dir)}/*`],
+      roots.map((root: string): string => `${HostPermissionRequester.slash(root)}/*`),
     );
     await this.assertBoundaries(entries, index + SequenceIndexes.next);
   }
 
-  private base(): PermissionCaller {
-    return {
-      agent: this.context.agent,
-      sessionID: this.context.sessionID,
-      source: {
-        id: this.context.id,
-        messageID: this.context.messageID,
-        type: 'tool',
-      },
-    };
-  }
-
+  /**
+   * Collects the boundaries.
+   *
+   * @param entries The entries input.
+   * @param index The index input.
+   * @param boundaries The boundaries input.
+   * @returns The resulting value.
+   */
   private async collectBoundaries(
     entries: readonly Ro<PermissionEntry>[],
     index: number,
@@ -135,27 +160,16 @@ export class PermissionGate implements BasePermissionGate {
     );
   }
 
+  /**
+   * Handles the entry resource operation.
+   *
+   * @param entry The entry input.
+   * @returns The resulting value.
+   */
   private entryResource(entry: Ro<PermissionEntry>): string {
     if (entry.target.outside) {
-      return PermissionGate.slash(entry.target.full);
+      return HostPermissionRequester.slash(entry.target.full);
     }
     return entry.resource ?? this.services.sandboxResource(entry.target.full);
-  }
-
-  private async request(
-    action: string,
-    resources: readonly string[],
-    save: readonly string[],
-  ): Promise<void> {
-    const caller: PermissionCaller = this.base();
-    const input: PermissionAssertInput = {
-      action,
-      agent: caller.agent,
-      resources,
-      save,
-      sessionID: caller.sessionID,
-      source: caller.source,
-    };
-    await this.services.assertPermission.assert(input);
   }
 }

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { BoundedEnvFileBytesReader } from '@/core/environment/env-file/bounded-env-file-bytes-reader.js';
-import { envFileReaderSupport } from '@support/environment/env-file-reader-support.js';
+import { fileReaderSupport as envFileReaderSupport } from '@support/environment/env/file-reader-support.js';
 import { MAX_ENV_FILE_BYTES } from '@/core/environment/env-file/max-env-file-bytes.js';
 
 const CHUNK_SIZE_BYTES = 2;

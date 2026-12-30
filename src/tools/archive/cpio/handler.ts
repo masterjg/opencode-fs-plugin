@@ -20,7 +20,9 @@ interface ExtractResultRequest {
   readonly selected: Ro<readonly ArchiveMember[]>;
 }
 
-/** Handler implementing the `cpio` tool. */
+/**
+ * Handler implementing the `cpio` tool.
+ */
 export class Handler extends ArchiveModeHandler implements ToolHandler<CpioInput> {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
@@ -32,6 +34,14 @@ export class Handler extends ArchiveModeHandler implements ToolHandler<CpioInput
 
   private readonly lister: CpioMemberLister = new CpioMemberLister();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,
@@ -57,6 +67,13 @@ export class Handler extends ArchiveModeHandler implements ToolHandler<CpioInput
     return await this.extractResult(ctx, { input, selected });
   }
 
+  /**
+   * Handles the extract result operation.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private async extractResult(
     ctx: Ro<RunContext>,
     request: Ro<ExtractResultRequest>,
@@ -74,6 +91,14 @@ export class Handler extends ArchiveModeHandler implements ToolHandler<CpioInput
     });
   }
 
+  /**
+   * Handles the selected entries operation.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async selectedEntries(
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,

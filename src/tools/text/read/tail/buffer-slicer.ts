@@ -5,10 +5,19 @@ import type { Range as TailRange } from '@/tools/text/read/tail/range.js';
 
 const NEWLINE = '\n';
 
-/** Slices trailing tail bytes or lines from a decoded buffer. */
+/**
+ * Slices trailing tail bytes or lines from a decoded buffer.
+ */
 export class BufferSlicer {
   private readonly newline: string = NEWLINE;
 
+  /**
+   * Handles the slice operation.
+   *
+   * @param data The data input.
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   public slice(data: Buf, view: Ro<TailRange>): Buffer {
     const { count, input } = view;
     if (typeof input.bytes !== 'undefined') {

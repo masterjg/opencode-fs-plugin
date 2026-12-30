@@ -20,7 +20,9 @@ interface DownloadFailureSink {
   readonly value: () => FsError | undefined;
 }
 
-/** Downloads response bodies through a temp file and atomic rename. */
+/**
+ * Downloads response bodies through a temp file and atomic rename.
+ */
 export class FileDownloader extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
@@ -28,21 +30,48 @@ export class FileDownloader extends RuntimeService {
 
   private readonly writer: FileStreamWriter;
 
+  /**
+   * Creates the file downloader instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     this.writer = new FileStreamWriter(runtime, this.errors);
   }
 
+  /**
+   * Handles the sink operation.
+   *
+   * @returns The resulting value.
+   */
   private static sink(): DownloadFailureSink {
     let failure: FsError | undefined = NO_VALUE;
     return {
+      /**
+       * Handles the fail operation.
+       *
+       * @param error The error input.
+       */
       fail: (error: Ro<FsError>): void => {
         failure = error;
       },
+
+      /**
+       * Handles the value operation.
+       *
+       * @returns The resulting value.
+       */
       value: (): FsError | undefined => failure,
     };
   }
 
+  /**
+   * Handles the download operation.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async download(request: Ro<CurlDownloadRequest>): Promise<CurlDownloaded> {
     const temp: string = this.tempPath(request.full);
     try {
@@ -56,10 +85,22 @@ export class FileDownloader extends RuntimeService {
     }
   }
 
+  /**
+   * Handles the cleanup operation.
+   *
+   * @param temp The temp input.
+   */
   private async cleanup(temp: string): Promise<void> {
     await this.runtime.fs.rm(temp, { force: true }).catch((): undefined => NO_VALUE);
   }
 
+  /**
+   * Handles the guarded chunks operation.
+   *
+   * @param source The source input.
+   * @param failure The failure input.
+   * @yields The generated value.
+   */
   private async *guardedChunks(
     source: Ro<AsyncIterable<Buffer>>,
     failure: Ro<DownloadFailureSink>,
@@ -73,12 +114,25 @@ export class FileDownloader extends RuntimeService {
     }
   }
 
+  /**
+   * Handles the temp path operation.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private tempPath(full: string): string {
     const directory: string = path.dirname(full);
     const name: string = `.${path.basename(full)}.${this.runtime.randomBytes(TEMP_SUFFIX_BYTES).toString('hex')}.part`;
     return path.join(directory, name);
   }
 
+  /**
+   * Writes the download.
+   *
+   * @param request The request input.
+   * @param temp The temp input.
+   * @returns The resulting value.
+   */
   private async writeDownload(request: Ro<CurlDownloadRequest>, temp: string): Promise<CurlDownloaded> {
     const digesting: CurlDigestingStream = CurlResponseBodyReader.digestStream({
       checksum: request.checksum,

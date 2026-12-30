@@ -16,16 +16,34 @@ interface WalkErrors {
   readonly root: string;
 }
 
+/**
+ * Creates the walker.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const makeWalker = (runtime: Ro<TestRuntime>): ConcurrentTreeWalker => new ConcurrentTreeWalker(
   runtime,
   new ErrnoErrorNormalizer(),
   new EnvironmentConcurrencyResolver(runtime),
 );
 
+/**
+ * Handles the names of operation.
+ *
+ * @param entries The entries input.
+ * @returns The resulting value.
+ */
 const namesOf = (entries: Ro<readonly WalkEntry[]>): string[] => entries.map(
   (entry: Ro<WalkEntry>): string => entry.name,
 );
 
+/**
+ * Handles the seed walk operation.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const seedWalk = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   const root: string = await runtime.createTempRoot('fs-walk-');
   const dir: string = path.join(root, 'dir');
@@ -40,6 +58,12 @@ const seedWalk = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   return { dir };
 };
 
+/**
+ * Handles the seed links operation.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const seedLinks = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   const root: string = await runtime.createTempRoot('fs-walk-links-');
   const dir: string = path.join(root, 'dir');
@@ -52,6 +76,12 @@ const seedLinks = async (runtime: Ro<TestRuntime>): Promise<SeededWalk> => {
   return { dir };
 };
 
+/**
+ * Handles the with walk operation.
+ *
+ * @param seed The seed input.
+ * @param run The run input.
+ */
 const withWalk = async function withWalk(
   seed: (runtime: Ro<TestRuntime>) => Promise<SeededWalk>,
   run: (walker: Ro<ConcurrentTreeWalker>, dir: string) => Promise<void>,
@@ -62,6 +92,11 @@ const withWalk = async function withWalk(
   });
 };
 
+/**
+ * Handles the with walk errors operation.
+ *
+ * @param run The run input.
+ */
 const withWalkErrors = async function withWalkErrors(
   run: (walker: Ro<ConcurrentTreeWalker>, fixture: Ro<WalkErrors>) => Promise<void>,
 ): Promise<void> {
@@ -76,7 +111,9 @@ const withWalkErrors = async function withWalkErrors(
   });
 };
 
-/** Shared tree walker test fixtures. */
+/**
+ * Shared tree walker test fixtures.
+ */
 export const treeWalkerSupport = {
   namesOf,
   seedLinks,

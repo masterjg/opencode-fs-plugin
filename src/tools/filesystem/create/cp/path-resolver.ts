@@ -11,14 +11,29 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
-/** Sandbox-backed cp source resolver with symlink referent capture. */
+/**
+ * Sandbox-backed cp source resolver with symlink referent capture.
+ */
 export class PathResolver {
   private readonly dependencies: Ro<CpPathResolverDependencies>;
 
+  /**
+   * Creates the path resolver instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<CpPathResolverDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param flags The flags input.
+   * @returns The resulting value.
+   */
   public async resolve(
     ctx: Ro<RunContext>,
     input: Ro<CpInput>,
@@ -39,6 +54,14 @@ export class PathResolver {
     return sources;
   }
 
+  /**
+   * Handles the source for operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param flags The flags input.
+   * @returns The resulting value.
+   */
   private async sourceFor(
     ctx: Ro<RunContext>,
     requested: string,
@@ -69,7 +92,9 @@ export class PathResolver {
   }
 }
 
-/** Collaborators used by the cp source resolver. */
+/**
+ * Collaborators used by the cp source resolver.
+ */
 interface CpPathResolverDependencies {
   readonly aliases: Ro<AliasInputResolver>;
   readonly metadata: Ro<FileMetadataReader>;

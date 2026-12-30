@@ -7,13 +7,20 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const SEPARATOR = ':';
 
-/** Applies row matching, context, summary, and limit rules to one buffer. */
+/**
+ * Applies row matching, context, summary, and limit rules to one buffer.
+ */
 export class MatchGrepLine {
   private readonly firstRowIndex: number = SequenceIndexes.first;
 
   private readonly separator: string = SEPARATOR;
 
-  /** Scans every row and returns the accumulated match state. */
+  /**
+   * Scans every row and returns the accumulated match state.
+   *
+   * @param line The line input.
+   * @returns The resulting value.
+   */
   public run(line: Ro<GrepLine>): GrepRun {
     let state: GrepRun = {
       count: CollectionSizes.empty,
@@ -35,7 +42,13 @@ export class MatchGrepLine {
     return this.finishSearch(line, state);
   }
 
-  /** Formats the trailing count line when count output is enabled. */
+  /**
+   * Formats the trailing count line when count output is enabled.
+   *
+   * @param line The line input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private countLine(line: Ro<GrepLine>, state: Ro<GrepRun>): string | undefined {
     if (!(line.options.input.count ?? false)) {
       return NO_VALUE;
@@ -46,7 +59,14 @@ export class MatchGrepLine {
     return `${prefix}${String(shown)}`;
   }
 
-  /** Emits the matched row and its before/after context window. */
+  /**
+   * Emits the matched row and its before/after context window.
+   *
+   * @param index The index input.
+   * @param line The line input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private emitContext(index: number, line: Ro<GrepLine>, state: Ro<GrepRun>): GrepRun {
     const start: number = Math.max(this.firstRowIndex, index - line.options.before);
     const end: number = Math.min(
@@ -69,7 +89,15 @@ export class MatchGrepLine {
     };
   }
 
-  /** Routes one selected row through summary, match, or context output. */
+  /**
+   * Routes one selected row through summary, match, or context output.
+   *
+   * @param row The row input.
+   * @param index The index input.
+   * @param line The line input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private emitRow(
     row: string,
     index: number,
@@ -98,7 +126,13 @@ export class MatchGrepLine {
     );
   }
 
-  /** Appends count and unmatched summary lines before returning state. */
+  /**
+   * Appends count and unmatched summary lines before returning state.
+   *
+   * @param line The line input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private finishSearch(line: Ro<GrepLine>, state: Ro<GrepRun>): GrepRun {
     const lines: string[] = [...state.lines];
     const counted: string | undefined = this.countLine(line, state);
@@ -114,7 +148,14 @@ export class MatchGrepLine {
     };
   }
 
-  /** Tests and emits one row, incrementing state only on a match. */
+  /**
+   * Tests and emits one row, incrementing state only on a match.
+   *
+   * @param index The index input.
+   * @param line The line input.
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private runRow(index: number, line: Ro<GrepLine>, state: Ro<GrepRun>): GrepRun {
     const row: string = String(line.rows[index]);
     if (!line.matches(row)) {

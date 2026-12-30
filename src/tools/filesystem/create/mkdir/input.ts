@@ -1,6 +1,8 @@
 import type { PathInput } from '@/core/input/path-input.js';
 
-/** Input for the `mkdir` tool. */
+/**
+ * Input for the `mkdir` tool.
+ */
 export interface Input extends PathInput {
   readonly mode?: string;
   readonly parents?: boolean;

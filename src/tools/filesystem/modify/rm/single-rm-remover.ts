@@ -15,7 +15,9 @@ const EMPTY_OUTCOME: RemovalOutcome = {
   warnings: [],
 };
 
-/** Single-path rm remover combining resolution, permission, and strategy. */
+/**
+ * Single-path rm remover combining resolution, permission, and strategy.
+ */
 export class SingleRmRemover {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
@@ -23,11 +25,25 @@ export class SingleRmRemover {
 
   private readonly strategy: RmDirectoryRemover;
 
+  /**
+   * Creates the single rm remover instance.
+   *
+   * @param resolver The resolver input.
+   * @param strategy The strategy input.
+   */
   public constructor(resolver: RmPathResolver, strategy: RmDirectoryRemover) {
     this.resolver = resolver;
     this.strategy = strategy;
   }
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private static async prepare(
     ctx: Ro<RunContext>,
     target: Ro<ResolvedTarget>,
@@ -49,6 +65,14 @@ export class SingleRmRemover {
     };
   }
 
+  /**
+   * Removes the one.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async removeOne(
     ctx: Ro<RunContext>,
     input: Ro<RmInput>,
@@ -74,6 +98,13 @@ export class SingleRmRemover {
     );
   }
 
+  /**
+   * Handles the failure operation.
+   *
+   * @param input The input argument.
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   private failure(input: Ro<RmInput>, error: unknown): RemovalOutcome {
     if ((input.force ?? false) && this.errors.isMissing(error)) {
       return EMPTY_OUTCOME;
@@ -84,6 +115,14 @@ export class SingleRmRemover {
     throw this.errors.from(error);
   }
 
+  /**
+   * Removes the task.
+   *
+   * @param input The input argument.
+   * @param task The task input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private async removeTask(
     input: Ro<RmInput>,
     task: Ro<RmTarget>,
@@ -100,6 +139,14 @@ export class SingleRmRemover {
     };
   }
 
+  /**
+   * Resolves the target.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private async resolveTarget(
     ctx: Ro<RunContext>,
     input: Ro<RmInput>,

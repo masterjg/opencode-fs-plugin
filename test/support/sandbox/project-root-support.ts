@@ -21,6 +21,11 @@ const PROJECT_ROOT_SCENARIOS: readonly ProjectRootScenario[] = [
   { marker: '.hg/store', nested: '' },
 ];
 
+/**
+ * Handles the with project root locator operation.
+ *
+ * @param run The run input.
+ */
 const withProjectRootLocator = async function withProjectRootLocator(
   run: (fixture: Ro<ProjectRootFixture>) => void | Promise<void>,
 ): Promise<void> {
@@ -35,6 +40,12 @@ const withProjectRootLocator = async function withProjectRootLocator(
   });
 };
 
+/**
+ * Finds the project root for scenario.
+ *
+ * @param scenario The scenario input.
+ * @returns The resulting value.
+ */
 const findProjectRootForScenario = async function findProjectRootForScenario(
   scenario: Ro<ProjectRootScenario>,
 ): Promise<{ readonly found: string; readonly root: string }> {
@@ -57,13 +68,20 @@ const findProjectRootForScenario = async function findProjectRootForScenario(
   return { found, root: rootPath };
 };
 
+/**
+ * Handles the project root findings operation.
+ *
+ * @returns The resulting value.
+ */
 const projectRootFindings = async function projectRootFindings(): Promise<
   readonly { readonly found: string; readonly root: string }[]
 > {
   return await Promise.all(PROJECT_ROOT_SCENARIOS.map(findProjectRootForScenario));
 };
 
-/** Shared project-root locator test fixtures. */
+/**
+ * Shared project-root locator test fixtures.
+ */
 export const projectRootSupport = {
   projectRootFindings,
   withProjectRootLocator,

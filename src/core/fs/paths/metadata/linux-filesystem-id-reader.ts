@@ -51,31 +51,59 @@ type BunFfiDlopen = (
   definitions: StatfsDefinitions,
 ) => unknown;
 
-/** Reads Linux statfs f_fsid through Bun's FFI runtime for GNU stat parity. */
+/**
+ * Reads Linux statfs f_fsid through Bun's FFI runtime for GNU stat parity.
+ */
 export class LinuxFilesystemIdReader {
   private readonly binding: NativeStatfs | undefined;
 
-  /** Creates a reader from an optional Bun FFI module. */
+  /**
+   * Creates a reader from an optional Bun FFI module.
+   *
+   * @param module The module input.
+   */
   public constructor(module: unknown = process.getBuiltinModule(BUN_FFI_MODULE)) {
     this.binding = LinuxFilesystemIdReader.resolveBinding(module);
   }
 
-  /** Reports whether a value is a Bun FFI dlopen function. */
+  /**
+   * Reports whether a value is a Bun FFI dlopen function.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isDlopen(value: unknown): value is BunFfiDlopen {
     return typeof value === 'function';
   }
 
-  /** Reports whether a value is a native statfs callable. */
+  /**
+   * Reports whether a value is a native statfs callable.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isNativeStatfs(value: unknown): value is NativeStatfs {
     return typeof value === 'function';
   }
 
-  /** Reports whether a value is a non-null object. */
+  /**
+   * Reports whether a value is a non-null object.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isObject(value: unknown): value is object {
     return typeof value === 'object' && value !== null;
   }
 
-  /** Opens libc and extracts the native statfs symbol. */
+  /**
+   * Opens libc and extracts the native statfs symbol.
+   *
+   * @param dlopen The dlopen input.
+   * @param library The library input.
+   * @param definitions The definitions input.
+   * @returns The resulting value.
+   */
   private static openBinding(
     dlopen: BunFfiDlopen,
     library: string,
@@ -97,7 +125,12 @@ export class LinuxFilesystemIdReader {
     }
   }
 
-  /** Resolves the first available libc statfs binding. */
+  /**
+   * Resolves the first available libc statfs binding.
+   *
+   * @param module The module input.
+   * @returns The resulting value.
+   */
   private static resolveBinding(module: unknown): NativeStatfs | undefined {
     if (!LinuxFilesystemIdReader.isObject(module)) {
       return NO_VALUE;
@@ -129,7 +162,12 @@ export class LinuxFilesystemIdReader {
     return NO_VALUE;
   }
 
-  /** Formats the filesystem ID as GNU stat prints it, or returns undefined. */
+  /**
+   * Formats the filesystem ID as GNU stat prints it, or returns undefined.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   public read(full: string): string | undefined {
     const binding: NativeStatfs | undefined = this.binding;
     if (typeof binding === 'undefined') {

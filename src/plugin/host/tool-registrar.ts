@@ -7,19 +7,39 @@ import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/
 import type { Invoker as ToolInvoker } from '@/core/contracts/tool/invoker.js';
 import type { TSchema } from '@sinclair/typebox';
 
-/** Registers one tool specification with the OpenCode host editor. */
+/**
+ * Registers one tool specification with the OpenCode host editor.
+ */
 export class ToolRegistrar {
   private readonly dependencies: Ro<HostToolRegistrarDependencies>;
 
+  /**
+   * Creates the tool registrar instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<HostToolRegistrarDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Registers the configured value.
+   *
+   * @param tool The tool input.
+   */
   public register(tool: Ro<AnyTool>): void {
     const schema: TSchema = this.dependencies.decorator.decorate(tool.schema);
     const editor: ToolEditorWriter = this.dependencies.editor;
     editor.add({
       description: tool.description,
+
+      /**
+       * Executes the configured value.
+       *
+       * @param input The input argument.
+       * @param context The context input.
+       * @returns The resulting value.
+       */
       execute: async (
         input: unknown,
         context: Ro<ToolExecutionContext>,
@@ -38,7 +58,9 @@ export class ToolRegistrar {
   }
 }
 
-/** Collaborators required by the host-backed tool registrar. */
+/**
+ * Collaborators required by the host-backed tool registrar.
+ */
 interface HostToolRegistrarDependencies {
   readonly decorator: Ro<BackgroundSchemaDecorator>;
   readonly editor: Ro<ToolEditorWriter>;

@@ -8,16 +8,30 @@ const MINIMUM_FIELD_POSITION = 1;
 
 const RANGE_PATTERN = /^(?<start>\d+)(?:-(?<end>\d*))?$/u;
 
-/** Parses comma-separated cut ranges and validates their bounds. */
+/**
+ * Parses comma-separated cut ranges and validates their bounds.
+ */
 export class RangeParser {
   private readonly pattern: RegExp = RANGE_PATTERN;
 
   private readonly regexGroups: Ro<NamedRegexGroups>;
 
+  /**
+   * Creates the range parser instance.
+   *
+   * @param regexGroups The regex groups input.
+   */
   public constructor(regexGroups: Ro<NamedRegexGroups>) {
     this.regexGroups = regexGroups;
   }
 
+  /**
+   * Handles the range end operation.
+   *
+   * @param start The start input.
+   * @param endText The end text input.
+   * @returns The resulting value.
+   */
   private static rangeEnd(start: number, endText: string | undefined): number {
     if (typeof endText === 'undefined') {
       return start;
@@ -28,6 +42,12 @@ export class RangeParser {
     return Number(endText);
   }
 
+  /**
+   * Parses the configured value.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public parse(value: string): CutRange[] {
     const ranges: CutRange[] = [];
     for (const part of value.split(',')) {
@@ -42,6 +62,13 @@ export class RangeParser {
     return ranges;
   }
 
+  /**
+   * Parses the range part.
+   *
+   * @param part The part input.
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private parseRangePart(part: string, value: string): CutRange {
     const match: RegExpExecArray | null = this.pattern.exec(part);
     if (match === null) {

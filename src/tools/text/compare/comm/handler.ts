@@ -15,7 +15,9 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
-/** Executes comm requests by reading and merging sorted files. */
+/**
+ * Executes comm requests by reading and merging sorted files.
+ */
 export class Handler implements ToolHandler<CommInput> {
   private readonly calls: FsCallRunner;
 
@@ -25,13 +27,22 @@ export class Handler implements ToolHandler<CommInput> {
 
   private readonly textUtilities: UnicodeTextUtilities;
 
-  /** Creates a handler backed by error, result, and text services. */
+  /**
+   * Creates a handler backed by error, result, and text services.
+   */
   public constructor() {
     this.calls = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
     this.results = new BufferResultFactory();
     this.textUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
   }
 
+  /**
+   * Resolves the followed.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   private static async resolveFollowed(ctx: Ro<RunContext>, requested: string): Promise<string> {
     const target = await ctx.sandbox.resolveFollow(requested);
     const entry: PermissionEntry = {
@@ -42,7 +53,13 @@ export class Handler implements ToolHandler<CommInput> {
     return target.full;
   }
 
-  /** Executes one comm request and returns column-aligned lines. */
+  /**
+   * Executes one comm request and returns column-aligned lines.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<CommInput>,
@@ -57,12 +74,27 @@ export class Handler implements ToolHandler<CommInput> {
     return builder.build(output, { lines: output.length });
   }
 
+  /**
+   * Reads the file.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async readFile(ctx: Ro<RunContext>, full: string): Promise<string> {
     return await this.calls.run<string>(
       async (): Promise<string> => await ctx.runtime.fs.readFile(full, 'utf8'),
     );
   }
 
+  /**
+   * Reads the rows.
+   *
+   * @param ctx The ctx input.
+   * @param left The left input.
+   * @param right The right input.
+   * @returns The resulting value.
+   */
   private async readRows(ctx: Ro<RunContext>, left: string, right: string): Promise<CommRows> {
     const leftFull: string = await Handler.resolveFollowed(ctx, left);
     const rightFull: string = await Handler.resolveFollowed(ctx, right);

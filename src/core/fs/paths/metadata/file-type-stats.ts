@@ -1,4 +1,6 @@
-/** Stat predicates describing a filesystem entry type. */
+/**
+ * Stat predicates describing a filesystem entry type.
+ */
 export interface FileTypeStats {
   readonly isBlockDevice: () => boolean;
   readonly isCharacterDevice: () => boolean;

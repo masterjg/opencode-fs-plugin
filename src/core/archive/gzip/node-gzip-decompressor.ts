@@ -12,8 +12,16 @@ type Zipper = (buffer: Ro<InputType>, options?: Ro<ZlibOptions>) => Promise<Buff
 
 const gunzipAsync: Zipper = promisify(gunzip);
 
-/** Node zlib-backed gzip buffer decompressor with stable error mapping. */
+/**
+ * Node zlib-backed gzip buffer decompressor with stable error mapping.
+ */
 export class NodeGzipDecompressor extends ErrorNormalizingService {
+  /**
+   * Handles the decompress operation.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   public async decompress(data: Buf): Promise<Buffer> {
     try {
       return await gunzipAsync(data);

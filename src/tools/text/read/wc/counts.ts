@@ -1,4 +1,6 @@
-/** Counts computed for one wc input unit. */
+/**
+ * Counts computed for one wc input unit.
+ */
 export interface Counts {
   readonly bytes: number;
   readonly chars: number;

@@ -1,4 +1,3 @@
-import { AliasInputResolver } from '@/core/input/alias-input-resolver.js';
 import type { Buf } from '@/core/readonly/buf.js';
 import { BufferedStreamReader } from '@/core/runtime/stream/buffered-stream-reader.js';
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
@@ -7,6 +6,7 @@ import { CollectGrepTargets } from '@/tools/search/grep/collect-grep-targets.js'
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { Input as GrepInput } from '@/tools/search/grep/input.js';
+import { InputPolicy as GrepInputPolicy } from '@/tools/search/grep/policy/input-policy.js';
 import type { Match as GrepMatch } from '@/tools/search/grep/criteria/match.js';
 import type { Options as GrepOptions } from '@/tools/search/grep/options.js';
 import type { Target as GrepTarget } from '@/tools/search/grep/target.js';
@@ -19,13 +19,15 @@ import { SearchGrepBuffer } from '@/tools/search/grep/search-grep-buffer.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Executes grep requests over files, directories, or standard input. */
+/**
+ * Executes grep requests over files, directories, or standard input.
+ */
 export class Handler implements ToolHandler<GrepInput> {
-  private readonly aliases: AliasInputResolver = new AliasInputResolver();
-
   private readonly collector: CollectGrepTargets = new CollectGrepTargets();
 
   private readonly optionsBuilder: BuildGrepOptions = new BuildGrepOptions();
+
+  private readonly policy: GrepInputPolicy = new GrepInputPolicy();
 
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
@@ -33,15 +35,20 @@ export class Handler implements ToolHandler<GrepInput> {
 
   private readonly searcher: SearchGrepBuffer = new SearchGrepBuffer();
 
-  private readonly singleTargetCount: number = CollectionSizes.single;
-
-  /** Executes one grep call and renders matching output lines. */
+  /**
+   * Executes one grep call and renders matching output lines.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<GrepInput>,
     io: Ro<IO>,
   ): Promise<ToolResult> {
-    const paths: readonly string[] = this.requestedPaths(input);
+    const paths: readonly string[] = this.policy.paths(input);
     const targets: GrepTarget[] = await this.collector.collect(
       ctx,
       input,
@@ -60,7 +67,13 @@ export class Handler implements ToolHandler<GrepInput> {
     );
   }
 
-  /** Reads one file buffer, hiding read failures under noMessages. */
+  /**
+   * Reads one file buffer, hiding read failures under noMessages.
+   *
+   * @param input The input argument.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private async readTarget(input: Ro<GrepInput>, target: Ro<GrepTarget>): Promise<Buf | undefined> {
     try {
       return await this.reader.collect(this.reader.readFiles([target.full]));
@@ -72,20 +85,29 @@ export class Handler implements ToolHandler<GrepInput> {
     }
   }
 
-  /** Resolves requested paths with an empty fallback. */
-  private requestedPaths(input: Ro<GrepInput>): readonly string[] {
-    return this.aliases.pathsFrom(input) ?? [];
-  }
-
-  /** Searches every collected target in bounded parallel order. */
+  /**
+   * Searches every collected target in bounded parallel order.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param targets The targets input.
+   * @returns The resulting value.
+   */
   private async searchFiles(
     ctx: Ro<RunContext>,
     input: Ro<GrepInput>,
     targets: readonly GrepTarget[],
   ): Promise<ToolResult> {
-    const options: GrepOptions = this.optionsBuilder.build(input, this.showName(input, targets.length));
+    const options: GrepOptions = this.optionsBuilder.build(input, this.policy.showName(input, targets.length));
     const results: readonly (GrepMatch | undefined)[] = await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: GrepTarget): Promise<GrepMatch | undefined> => await this.searchTarget(
         input,
         options,
@@ -109,7 +131,13 @@ export class Handler implements ToolHandler<GrepInput> {
     );
   }
 
-  /** Searches buffered standard input under the standard input label. */
+  /**
+   * Searches buffered standard input under the standard input label.
+   *
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   private async searchStdin(input: Ro<GrepInput>, io: Ro<IO>): Promise<ToolResult> {
     const options: GrepOptions = this.optionsBuilder.build(input, false);
     const data: Buf = await this.reader.collect(this.reader.inputStream([], io.stdin));
@@ -125,7 +153,14 @@ export class Handler implements ToolHandler<GrepInput> {
     );
   }
 
-  /** Searches one target's buffer under the requested spelling. */
+  /**
+   * Searches one target's buffer under the requested spelling.
+   *
+   * @param input The input argument.
+   * @param options The options input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private async searchTarget(
     input: Ro<GrepInput>,
     options: Ro<GrepOptions>,
@@ -140,15 +175,5 @@ export class Handler implements ToolHandler<GrepInput> {
       data,
       options,
     );
-  }
-
-  /** Decides whether output prefixes rows with the target filename. */
-  private showName(input: Ro<GrepInput>, targetCount: number): boolean {
-    if (input.noFilename ?? false) {
-      return false;
-    }
-    return (input.withFilename ?? false)
-      || targetCount > this.singleTargetCount
-      || (input.recursive ?? false);
   }
 }

@@ -12,7 +12,9 @@ const DEFAULT_DISABLED: boolean = false;
 
 const SYMLINK_REFUSAL: string = 'Refusing to write through symbolic link:';
 
-/** Copy policy enforcing symlink, identity, no-clobber, and update rules. */
+/**
+ * Copy policy enforcing symlink, identity, no-clobber, and update rules.
+ */
 export class SafeCopyPolicy {
   private readonly dependencies: Ro<CopyPolicyDependencies>;
 
@@ -22,10 +24,22 @@ export class SafeCopyPolicy {
 
   private readonly symlinkRefusal: string = SYMLINK_REFUSAL;
 
+  /**
+   * Creates the safe copy policy instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<CopyPolicyDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Asserts the distinct files.
+   *
+   * @param src The src input.
+   * @param stats The stats input.
+   * @param existing The existing input.
+   */
   public assertDistinctFiles(
     src: string,
     stats: Ro<Stats>,
@@ -42,6 +56,12 @@ export class SafeCopyPolicy {
     }
   }
 
+  /**
+   * Asserts the not symlink.
+   *
+   * @param dest The dest input.
+   * @param existing The existing input.
+   */
   public assertNotSymlink(
     dest: string,
     existing: Ro<Stats | BigIntStats | undefined>,
@@ -51,10 +71,23 @@ export class SafeCopyPolicy {
     }
   }
 
+  /**
+   * Checks the link copy condition.
+   *
+   * @param stats The stats input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public isLinkCopy(stats: Ro<Stats>, options: Ro<CopyOptions>): boolean {
     return stats.isSymbolicLink() && !(options.dereference ?? this.dereferenceDefault);
   }
 
+  /**
+   * Handles the should skip existing operation.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async shouldSkipExisting(request: Ro<SkipRequest>): Promise<boolean> {
     if (!(request.options.update ?? this.disabledDefault)) {
       return false;
@@ -70,6 +103,13 @@ export class SafeCopyPolicy {
     return true;
   }
 
+  /**
+   * Handles the skip no clobber operation.
+   *
+   * @param options The options input.
+   * @param existing The existing input.
+   * @returns The resulting value.
+   */
   public skipNoClobber(
     options: Ro<CopyOptions>,
     existing: Ro<Stats | BigIntStats | undefined>,
@@ -82,7 +122,9 @@ export class SafeCopyPolicy {
   }
 }
 
-/** Collaborators required by the safe copy target policy. */
+/**
+ * Collaborators required by the safe copy target policy.
+ */
 interface CopyPolicyDependencies {
   readonly numbers: Ro<NumericStatConverter>;
   readonly optionalLstat: Ro<LimitedOptionalLstatReader>;

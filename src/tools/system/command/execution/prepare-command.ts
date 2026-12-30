@@ -39,7 +39,9 @@ import {
   RootPatternExtractor as WildcardRootPatternExtractor,
 } from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
-/** Validates and prepares command inputs for execution. */
+/**
+ * Validates and prepares command inputs for execution.
+ */
 export class PrepareCommand implements CommandPreparer {
   private readonly globTranslator: WildcardGlobPatternTranslator = new WildcardGlobPatternTranslator();
 
@@ -49,6 +51,12 @@ export class PrepareCommand implements CommandPreparer {
 
   private readonly working: ResolveWorkingDirectory = new ResolveWorkingDirectory(new IsAborted());
 
+  /**
+   * Handles the env loader operation.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private static envLoader(runtime: Ro<Runtime>): RuntimeEnvFileLoader {
     const errors = new ErrnoErrorNormalizer();
     const nameValidator = new ShellEnvNameValidator();
@@ -63,6 +71,13 @@ export class PrepareCommand implements CommandPreparer {
     });
   }
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async prepare(ctx: Ro<RunContext>, input: Ro<CommandInput>): Promise<PreparedCagedCommand> {
     const parts = this.validator.validate(input);
     await ctx.permission.assertTrusted([parts.command]);
@@ -92,6 +107,12 @@ export class PrepareCommand implements CommandPreparer {
     };
   }
 
+  /**
+   * Handles the external policy operation.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   private externalPolicy(ctx: Ro<RunContext>): RuleBasedExternalDirectoryPolicy {
     return new RuleBasedExternalDirectoryPolicy({
       actionMatcher: new WildcardExternalActionMatcher(),
@@ -105,6 +126,12 @@ export class PrepareCommand implements CommandPreparer {
     });
   }
 
+  /**
+   * Handles the external rules operation.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   private async externalRules(ctx: Ro<RunContext>): Promise<ExternalRules> {
     const rules = await ctx.permission.rules();
     const policy: RuleBasedExternalDirectoryPolicy = this.externalPolicy(ctx);

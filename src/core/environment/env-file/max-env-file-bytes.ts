@@ -1,4 +1,6 @@
 import { ByteUnits } from '@/core/byte-units.js';
 
-/** Maximum accepted env-file size in bytes. */
+/**
+ * Maximum accepted env-file size in bytes.
+ */
 export const MAX_ENV_FILE_BYTES: number = ByteUnits.bytesPerMebibyte;

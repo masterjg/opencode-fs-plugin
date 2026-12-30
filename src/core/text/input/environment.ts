@@ -9,7 +9,9 @@ import { SandboxTextInputOpener } from '@/core/text/sandbox-text-input-opener.js
 import type { Collector as TextInputCollector } from '@/core/text/input/collector.js';
 import type { InputReader as TextLineInputReader } from '@/core/text/line/input-reader.js';
 
-/** Shared sandbox-backed readers for text tool inputs. */
+/**
+ * Shared sandbox-backed readers for text tool inputs.
+ */
 export class Environment {
   public readonly collector: TextInputCollector;
 
@@ -19,7 +21,9 @@ export class Environment {
 
   public readonly stream: BufferedStreamReader;
 
-  /** Builds one buffered stream reader and its line and collected readers. */
+  /**
+   * Builds one buffered stream reader and its line and collected readers.
+   */
   public constructor() {
     const stream: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
     const resolver: PermissionCheckingReadTargetResolver = new PermissionCheckingReadTargetResolver();

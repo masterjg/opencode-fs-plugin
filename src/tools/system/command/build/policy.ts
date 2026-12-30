@@ -11,7 +11,9 @@ import type { Document as ProcagePolicyDocument } from '@/tools/system/command/p
 import type { RootsAdding as ProcagePolicyRootsAdding } from '@/tools/system/command/procage/policy/roots-adding.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Builds the procage policy document for one command input. */
+/**
+ * Builds the procage policy document for one command input.
+ */
 export class Policy {
   private readonly commandRoots: Ro<ProcagePolicyRootsAdding>;
 
@@ -27,6 +29,12 @@ export class Policy {
     this.externalRoots = new AddExternalRoots(this.rules);
   }
 
+  /**
+   * Handles the exec roots operation.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static execRoots(input: Ro<CagedInput>): string[] {
     const execDirectory: string = path.dirname(process.execPath);
     return [
@@ -38,6 +46,12 @@ export class Policy {
     ];
   }
 
+  /**
+   * Writes the roots.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static writeRoots(input: Ro<CagedInput>): string[] {
     return [
       input.tempDir,
@@ -46,6 +60,13 @@ export class Policy {
     ];
   }
 
+  /**
+   * Builds the configured value.
+   *
+   * @param input The input argument.
+   * @param presetJson The preset json input.
+   * @returns The resulting value.
+   */
   public build(input: Ro<CagedInput>, presetJson: unknown): ProcagePolicyDocument {
     let doc: ProcagePolicyDocument = this.policyDocument(presetJson);
     doc = this.rules.add(
@@ -63,6 +84,12 @@ export class Policy {
     return this.externalRoots.addGlobs(rooted, input.externalGlobs);
   }
 
+  /**
+   * Handles the policy document operation.
+   *
+   * @param presetJson The preset json input.
+   * @returns The resulting value.
+   */
   private policyDocument(presetJson: unknown): ProcagePolicyDocument {
     if (!this.guard.isPolicyDocument(presetJson)) {
       throw new FsError('Invalid procage policy document.', 'unsupported');

@@ -21,11 +21,21 @@ it('parses mountinfo rows and octal escapes', (): void => {
 it('reads mountinfo text and maps read failures', async (): Promise<void> => {
   await withTestRuntime(async (runtime): Promise<void> => {
     const okRuntime = runtimeOverrideSupport.overrideRuntime(runtime, {
+      /**
+       * Reads the file.
+       *
+       * @returns The resulting value.
+       */
       readFile: async (): Promise<string> => await Promise.resolve('mount line'),
     });
     expect(await new ProcMountInfoReader().read(okRuntime)).toBe('mount line');
     const reader = new ProcMountInfoReader(new ErrnoErrorNormalizer());
     const failing = runtimeOverrideSupport.overrideRuntime(runtime, {
+      /**
+       * Reads the file.
+       *
+       * @returns The resulting value.
+       */
       readFile: async (): Promise<string> => await Promise.reject(Object.assign(
         new Error('denied'),
         { code: 'EACCES' },

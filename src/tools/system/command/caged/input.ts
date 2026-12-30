@@ -4,7 +4,9 @@ import type { Decider as NetworkDecider } from '@/tools/system/command/network/d
 import type { PathDecider } from '@/tools/system/command/approval/path-decider.js';
 import type { ResolvedExecutable } from '@/tools/system/command/execution/resolved-executable.js';
 
-/** Complete caged child launch input for one network mode attempt. */
+/**
+ * Complete caged child launch input for one network mode attempt.
+ */
 export interface Input {
   readonly allowed: readonly ApprovedPath[];
   readonly args: readonly string[];

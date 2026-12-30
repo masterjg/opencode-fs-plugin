@@ -14,7 +14,9 @@ const DIRECTORY = 'directory';
 
 const SYMLINK = 'symlink';
 
-/** Materializes archive directories, symlinks, and regular files. */
+/**
+ * Materializes archive directories, symlinks, and regular files.
+ */
 export class FileSystemArchiveMaterializer {
   private readonly directories: NormalizingArchiveDirectoryMaker = new NormalizingArchiveDirectoryMaker();
 
@@ -26,6 +28,12 @@ export class FileSystemArchiveMaterializer {
 
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
+  /**
+   * Creates the file system archive materializer instance.
+   *
+   * @param files The files input.
+   * @param runner The runner input.
+   */
   public constructor(
     files: ModeApplyingArchiveFileWriter = new ModeApplyingArchiveFileWriter(),
     runner: FsErrorNormalizingRunner = new FsErrorNormalizingRunner(),
@@ -34,6 +42,12 @@ export class FileSystemArchiveMaterializer {
     this.fs = runner;
   }
 
+  /**
+   * Handles the materialize operation.
+   *
+   * @param ctx The ctx input.
+   * @param entry The entry input.
+   */
   public async materialize(
     ctx: Ro<RunContext>,
     entry: Ro<MaterializedEntry>,
@@ -58,6 +72,13 @@ export class FileSystemArchiveMaterializer {
     );
   }
 
+  /**
+   * Writes the symlink.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param linkname The linkname input.
+   */
   private async writeSymlink(ctx: Ro<RunContext>, full: string, linkname: string): Promise<void> {
     await this.directories.make(ctx, path.dirname(full));
     await this.fs.run(

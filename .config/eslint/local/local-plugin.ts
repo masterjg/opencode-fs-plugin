@@ -9,7 +9,9 @@ const RULE_ENTRIES: readonly (readonly [string, Rule.RuleModule])[] = [
   ['top-level-const-spacing', topLevelConstSpacingRule],
 ];
 
-/** Local ESLint plugin with project-specific lint rules. */
+/**
+ * Local ESLint plugin with project-specific lint rules.
+ */
 export const LOCAL_PLUGIN: ESLint.Plugin = {
   rules: Object.fromEntries(RULE_ENTRIES),
 };

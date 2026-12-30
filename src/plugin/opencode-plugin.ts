@@ -49,17 +49,31 @@ interface HostSetupContext extends OptionsContext {
 
 const PLUGIN_ID = 'opencode-fs-plugin';
 
-/** OpenCode plugin entrypoint assembling runtime dependencies and tool registration. */
+/**
+ * OpenCode plugin entrypoint assembling runtime dependencies and tool registration.
+ */
 export class OpencodePlugin implements Plugin.Plugin {
   public readonly id: string = PLUGIN_ID;
 
   private readonly plugin: Ro<PluginEntrypoint>;
 
+  /**
+   * Creates the opencode plugin instance.
+   *
+   * @param plugin The plugin input.
+   */
   public constructor(plugin?: Ro<PluginEntrypoint>) {
     this.plugin = plugin ?? OpencodePlugin.createPlugin();
     this.setup = this.setup.bind(this);
   }
 
+  /**
+   * Handles the command options operation.
+   *
+   * @param runtime The runtime input.
+   * @param errors The errors input.
+   * @returns The resulting value.
+   */
   private static commandOptions(
     runtime: Ro<SystemRuntime>,
     errors: Ro<ErrnoErrorNormalizer>,
@@ -76,6 +90,11 @@ export class OpencodePlugin implements Plugin.Plugin {
     });
   }
 
+  /**
+   * Creates the plugin.
+   *
+   * @returns The resulting value.
+   */
   private static createPlugin(): FsPlugin {
     const runtime = new SystemRuntime();
     const errors = new ErrnoErrorNormalizer();
@@ -103,8 +122,19 @@ export class OpencodePlugin implements Plugin.Plugin {
     );
   }
 
+  /**
+   * Handles the permission assert operation.
+   *
+   * @param permission The permission input.
+   * @returns The resulting value.
+   */
   private static permissionAssert(permission: Ro<PermissionAssert>): PermissionAssert {
     return {
+      /**
+       * Asserts the configured value.
+       *
+       * @param request The request input.
+       */
       assert: async (request: Ro<PermissionAssertInput>): Promise<void> => {
         await permission.assert({
           action: request.action,
@@ -122,6 +152,12 @@ export class OpencodePlugin implements Plugin.Plugin {
     };
   }
 
+  /**
+   * Handles the setup context operation.
+   *
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   private static setupContext(context: Ro<HostSetupContext>): SetupContext {
     const agent: AgentInfoSource | undefined = context.agent;
     const session: SessionInfoSource | undefined = context.session;
@@ -135,6 +171,12 @@ export class OpencodePlugin implements Plugin.Plugin {
       permission: OpencodePlugin.permissionAssert(context.permission),
       ...typeof session === 'undefined' ? {} : { session },
       tool: {
+        /**
+         * Handles the transform operation.
+         *
+         * @param callback The callback input.
+         * @returns The resulting value.
+         */
         transform: async (
           callback: (editor: Ro<ToolEditorWriter>) => void,
         ): Promise<Disposable> => await context.tool.transform((editor): void => {
@@ -144,6 +186,12 @@ export class OpencodePlugin implements Plugin.Plugin {
     };
   }
 
+  /**
+   * Handles the setup operation.
+   *
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   public async setup(context: Ro<HostSetupContext>): Promise<Plugin.Cleanup> {
     const cleanup = await this.plugin.setup(OpencodePlugin.setupContext(context));
     return async (): Promise<void> => await cleanup.dispose();

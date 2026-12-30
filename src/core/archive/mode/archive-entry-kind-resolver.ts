@@ -7,7 +7,9 @@ const FILE_TYPE_MASK = 0o170000;
 
 const SYMLINK_FILE_TYPE = 0o120000;
 
-/** Resolves archive entry kinds from POSIX file-type mode bits. */
+/**
+ * Resolves archive entry kinds from POSIX file-type mode bits.
+ */
 export class ArchiveEntryKindResolver {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
@@ -17,6 +19,12 @@ export class ArchiveEntryKindResolver {
 
   private readonly symlinkType: number = SYMLINK_FILE_TYPE;
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param mode The mode input.
+   * @returns The resulting value.
+   */
   public resolve(mode: number): ArchiveEntryKind {
     const type: number = this.bitwise.and(mode, this.fileTypeMask);
     if (type === this.directoryType) {

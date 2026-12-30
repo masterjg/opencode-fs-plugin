@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
-import { copySeedSupport } from '@support/fs/copy-seed-support.js';
-import { copySupport } from '@support/fs/copy-support.js';
+import { seedSupport as copySeedSupport } from '@support/fs/copy/seed-support.js';
+import { support as copySupport } from '@support/fs/copy/support.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { RecordingCounts } from '@support/recording-counts.js';
 
@@ -83,6 +83,10 @@ it('evaluates no-clobber skip decisions and callbacks', async (): Promise<void> 
     expect(fixture.policy.skipNoClobber({
       concurrency: ConcurrencyLimits.sequential,
       noClobber: true,
+
+      /**
+       * Handles the on skip operation.
+       */
       onSkip: (): void => {
         skipped += RecordingCounts.perEvent;
       },

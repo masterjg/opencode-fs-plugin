@@ -1,5 +1,7 @@
 
-/** Input for the dd tool. */
+/**
+ * Input for the dd tool.
+ */
 export interface Input {
   readonly blockSize?: number;
   readonly count?: number;

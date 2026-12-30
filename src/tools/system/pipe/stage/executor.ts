@@ -16,7 +16,9 @@ import type { SchemaParser } from '@/core/contracts/schema-parser.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 
-/** Executes one pipe stage by parsing its arguments and running the tool. */
+/**
+ * Executes one pipe stage by parsing its arguments and running the tool.
+ */
 export class Executor {
   private readonly aborts: FsAbortSignalChecker = new FsAbortSignalChecker();
 
@@ -28,10 +30,22 @@ export class Executor {
 
   private readonly resolver: PipeStageToolResolver = new PipeStageToolResolver();
 
+  /**
+   * Creates the executor instance.
+   *
+   * @param catalog The catalog input.
+   */
   public constructor(catalog: PipeToolRegistry) {
     this.catalog = catalog;
   }
 
+  /**
+   * Handles the stage context operation.
+   *
+   * @param ctx The ctx input.
+   * @param tool The tool input.
+   * @returns The resulting value.
+   */
   private static stageContext(ctx: Ro<RunContext>, tool: Ro<AnyTool>): Ro<RunContext> {
     return {
       ...ctx,
@@ -39,6 +53,14 @@ export class Executor {
     };
   }
 
+  /**
+   * Handles the summary operation.
+   *
+   * @param tool The tool input.
+   * @param data The data input.
+   * @param result The result input.
+   * @returns The resulting value.
+   */
   private static summary(tool: string, data: Buf | undefined, result: Ro<ToolResult>): PipeStageSummary {
     return {
       bytesIn: typeof data === 'undefined' ? CollectionSizes.empty : data.length,
@@ -48,6 +70,14 @@ export class Executor {
     };
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param stage The stage input.
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     stage: Ro<PipeStageInput>,

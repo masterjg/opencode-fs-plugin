@@ -1,11 +1,9 @@
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Input as JobInput } from '@/tools/system/job/input.js';
-import { JsonResultBuilder as JobJsonResultBuilder } from '@/tools/system/job/json-result-builder.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
-import type { Status as JobStatus } from '@/core/jobs/persistence/status.js';
+import { JobResultPresenter } from '@/tools/system/job/job-result-presenter.js';
 import type { Wait as JobWait } from '@/core/jobs/waiting/wait.js';
-import type { RenderedResult } from '@/core/contracts/rendered-result.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
@@ -18,10 +16,18 @@ interface WaitCall {
   readonly owner: string;
 }
 
-/** Dispatches job status, wait, cancel, and list commands. */
+/**
+ * Dispatches job status, wait, cancel, and list commands.
+ */
 export class CommandDispatcher {
-  private readonly results: JobJsonResultBuilder = new JobJsonResultBuilder();
+  private readonly presenter: JobResultPresenter = new JobResultPresenter();
 
+  /**
+   * Handles the job id of operation.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static jobIdOf(input: Ro<JobInput>): string {
     const jobId: string | undefined = input.id;
     if (typeof jobId === 'undefined' || jobId.length === CollectionSizes.empty) {
@@ -30,6 +36,14 @@ export class CommandDispatcher {
     return jobId;
   }
 
+  /**
+   * Handles the dispatch operation.
+   *
+   * @param jobs The jobs input.
+   * @param input The input argument.
+   * @param owner The owner input.
+   * @returns The resulting value.
+   */
   public async dispatch(
     jobs: Ro<JobManager>,
     input: Ro<JobInput>,
@@ -59,6 +73,15 @@ export class CommandDispatcher {
     );
   }
 
+  /**
+   * Handles the cancel result operation.
+   *
+   * @param jobs The jobs input.
+   * @param input The input argument.
+   * @param jobId The job id input.
+   * @param owner The owner input.
+   * @returns The resulting value.
+   */
   private cancelResult(
     jobs: Ro<JobManager>,
     input: Ro<JobInput>,
@@ -68,63 +91,51 @@ export class CommandDispatcher {
     if (input.wait ?? false) {
       throw new FsError('cancel and wait are mutually exclusive.', 'invalid');
     }
-    return this.statusResult(
+    return this.presenter.status(
       jobs.cancel(jobId, owner),
       true,
     );
   }
 
+  /**
+   * Handles the job wait result operation.
+   *
+   * @param call The call input.
+   * @returns The resulting value.
+   */
   private async jobWaitResult(call: Ro<WaitCall>): Promise<ToolResult> {
     const waited: JobWait = await call.jobs.wait(
       call.jobId,
       call.input.timeoutMs ?? DEFAULT_TIMEOUT_MS,
       call.owner,
     );
-    const result: RenderedResult | undefined = waited.result;
-    if (typeof result === 'undefined') {
-      return this.statusResult(
-        waited.status,
-        false,
-        { timedOut: waited.timedOut },
-      );
-    }
-    return this.results.text(
-      result.content,
-      {
-        ...result.metadata,
-        jobId: waited.status.id,
-        state: waited.status.state,
-        timedOut: waited.timedOut,
-      },
-    );
+    return this.presenter.wait(waited);
   }
 
+  /**
+   * Handles the list result operation.
+   *
+   * @param jobs The jobs input.
+   * @param input The input argument.
+   * @param owner The owner input.
+   * @returns The resulting value.
+   */
   private listResult(jobs: Ro<JobManager>, input: Ro<JobInput>, owner: string): ToolResult {
     if (typeof input.id !== 'undefined' || (input.wait ?? false) || (input.cancel ?? false)) {
       throw new FsError('list cannot be combined with id, wait, or cancel.', 'invalid');
     }
-    return this.results.json(
-      { jobs: jobs.list(owner) },
-      { ok: true },
-    );
+    return this.presenter.list(jobs, owner);
   }
 
-  private statusResult(
-    status: JobStatus,
-    ok: boolean,
-    extra: Ro<Record<string, unknown>> = {},
-  ): ToolResult {
-    return this.results.json(
-      { ...status, ...extra },
-      {
-        jobId: status.id,
-        ok,
-        state: status.state,
-        ...extra,
-      },
-    );
-  }
-
+  /**
+   * Handles the wait or status result operation.
+   *
+   * @param jobs The jobs input.
+   * @param input The input argument.
+   * @param jobId The job id input.
+   * @param owner The owner input.
+   * @returns The resulting value.
+   */
   private async waitOrStatusResult(
     jobs: Ro<JobManager>,
     input: Ro<JobInput>,
@@ -139,7 +150,7 @@ export class CommandDispatcher {
         owner,
       });
     }
-    return this.statusResult(
+    return this.presenter.status(
       jobs.status(jobId, owner),
       true,
     );

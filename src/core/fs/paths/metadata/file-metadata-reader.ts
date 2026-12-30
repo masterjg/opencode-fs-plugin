@@ -4,7 +4,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
-/** Reads existence, link, reference, and metadata facts for paths. */
+/**
+ * Reads existence, link, reference, and metadata facts for paths.
+ */
 export interface FileMetadataReader {
   readonly exists: (full: string) => Promise<boolean>;
   readonly optionalLstat: (target: string) => Promise<Stats | undefined>;

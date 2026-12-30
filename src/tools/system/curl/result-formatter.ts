@@ -9,7 +9,9 @@ const HEADERS_FIELD = 'headers';
 
 const NEWLINE = '\n';
 
-/** Builds curl response metadata and downloaded-file result text. */
+/**
+ * Builds curl response metadata and downloaded-file result text.
+ */
 export class ResultFormatter {
   private readonly bytesField: typeof BYTES_FIELD = BYTES_FIELD;
 
@@ -17,10 +19,25 @@ export class ResultFormatter {
 
   private readonly newline: string = NEWLINE;
 
+  /**
+   * Handles the downloaded operation.
+   *
+   * @param output The output input.
+   * @param bytes The bytes input.
+   * @returns The resulting value.
+   */
   public downloaded(output: string, bytes: number): string {
     return `Downloaded ${String(bytes)} bytes to ${output}${this.newline}`;
   }
 
+  /**
+   * Handles the metadata operation.
+   *
+   * @param metadata The metadata input.
+   * @param digests The digests input.
+   * @param bytes The bytes input.
+   * @returns The resulting value.
+   */
   public metadata(
     metadata: Ro<CurlResponseMetadata>,
     digests: Ro<CurlBodyDigests>,
@@ -34,6 +51,15 @@ export class ResultFormatter {
     };
   }
 
+  /**
+   * Handles the response operation.
+   *
+   * @param response The response input.
+   * @param finalUrl The final url input.
+   * @param method The method input.
+   * @param output The output input.
+   * @returns The resulting value.
+   */
   public response(
     response: Ro<Response>,
     finalUrl: string,

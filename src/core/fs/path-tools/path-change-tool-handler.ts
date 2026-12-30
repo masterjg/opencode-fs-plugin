@@ -5,10 +5,20 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Base handler that collects paths whose application succeeded. */
+/**
+ * Base handler that collects paths whose application succeeded.
+ */
 export abstract class PathChangeToolHandler<TInput> implements ToolHandler<TInput> {
   protected readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Executes the changes.
+   *
+   * @param ctx The ctx input.
+   * @param paths The paths input.
+   * @param apply The apply input.
+   * @returns The resulting value.
+   */
   protected async executeChanges(
     ctx: Ro<RunContext>,
     paths: readonly string[],

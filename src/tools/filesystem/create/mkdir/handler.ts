@@ -15,12 +15,21 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const BASE_MODE = 0o777;
 
-/** Handler implementing the `mkdir` tool. */
+/**
+ * Handler implementing the `mkdir` tool.
+ */
 export class Handler implements ToolHandler<MkdirInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Parses the mode.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static parseMode(ctx: Ro<RunContext>, input: Ro<MkdirInput>): number | undefined {
     if (typeof input.mode === 'undefined') {
       return NO_VALUE;
@@ -32,6 +41,13 @@ export class Handler implements ToolHandler<MkdirInput> {
     );
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<MkdirInput>): Promise<ToolResult> {
     const directories: readonly string[] = this.aliases.directoryPaths(input);
     const mode: number | undefined = Handler.parseMode(ctx, input);

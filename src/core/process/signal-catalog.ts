@@ -12,7 +12,9 @@ const SIGNAL_ENTRIES: readonly (readonly [string, NodeJS.Signals])[] = [
   ['USR2', 'SIGUSR2'],
 ];
 
-/** Signal catalog mapping supported Linux signal names to Node signals. */
+/**
+ * Signal catalog mapping supported Linux signal names to Node signals.
+ */
 export class SignalCatalog {
   private readonly signals: ReadonlyMap<string, NodeJS.Signals>;
 
@@ -20,6 +22,12 @@ export class SignalCatalog {
     this.signals = new Map<string, NodeJS.Signals>(SIGNAL_ENTRIES);
   }
 
+  /**
+   * Handles the signal for operation.
+   *
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   public signalFor(name: string): NodeJS.Signals | undefined {
     return this.signals.get(name);
   }

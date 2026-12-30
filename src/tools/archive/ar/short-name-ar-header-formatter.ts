@@ -9,12 +9,20 @@ const HEADER_END = '`\n';
 
 const SLASH = '/';
 
-/** Formats Unix ar headers with 16-byte GNU short names and padded fields. */
+/**
+ * Formats Unix ar headers with 16-byte GNU short names and padded fields.
+ */
 export class ShortNameArHeaderFormatter {
   private readonly headerEnd: string = HEADER_END;
 
   private readonly space: string = SPACE;
 
+  /**
+   * Formats the configured value.
+   *
+   * @param member The member input.
+   * @returns The resulting value.
+   */
   public format(member: Ro<ArchiveMember>): string {
     return [
       `${member.name}${SLASH}`.padEnd(ArHeaderLayout.nameWidth, this.space),

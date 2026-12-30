@@ -2,25 +2,41 @@ import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
+import { ParentChainRemover } from '@/tools/filesystem/modify/rmdir/parent-chain-remover.js';
 import type { RemovalOutcome } from '@/core/fs/paths/operations/removal-outcome.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Input as RmdirInput } from '@/tools/filesystem/modify/rmdir/input.js';
+import { RmdirPermissionEntry } from '@/tools/filesystem/modify/rmdir/rmdir-permission-entry.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
-import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { Stats } from 'node:fs';
 
-const EMPTY_OUTCOME: RemovalOutcome = {
-  removed: [],
-  warnings: [],
-};
-
-/** Runtime-backed rmdir remover with parent-chain and non-empty handling. */
+/**
+ * Runtime-backed rmdir remover with parent-chain and non-empty handling.
+ */
 export class DirectoryRemover extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer> = new ErrnoErrorNormalizer();
 
+  private readonly parents: ParentChainRemover;
+
+  /**
+   * Creates a directory remover with ancestor removal support.
+   *
+   * @param runtime The runtime input.
+   */
+  public constructor(runtime: Ro<Runtime>) {
+    super(runtime);
+    this.parents = new ParentChainRemover(runtime);
+  }
+
+  /**
+   * Asserts the directory.
+   *
+   * @param requested The requested input.
+   * @param stats The stats input.
+   */
   private static assertDirectory(requested: string, stats: Ro<Stats>): void {
     if (stats.isSymbolicLink()) {
       throw new FsError(`"${requested}" is a symlink; use rm to remove the link.`, 'not-directory');
@@ -30,23 +46,14 @@ export class DirectoryRemover extends RuntimeService {
     }
   }
 
-  private static canRemoveParent(sandbox: Ro<Sandbox>, current: string): boolean {
-    try {
-      sandbox.assertSafeToDelete(current);
-      return true;
-    } catch {
-      return false;
-    }
-  }
-
-  private static permissionEntry(ctx: Ro<RunContext>, target: Ro<ResolvedTarget>): PermissionEntry {
-    return {
-      boundary: target.full,
-      resource: ctx.sandbox.resource(target.full),
-      target,
-    };
-  }
-
+  /**
+   * Removes the one.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async removeOne(
     ctx: Ro<RunContext>,
     input: Ro<RmdirInput>,
@@ -54,7 +61,7 @@ export class DirectoryRemover extends RuntimeService {
   ): Promise<RemovalOutcome> {
     const target: ResolvedTarget = await ctx.sandbox.resolveExisting(requested);
     ctx.sandbox.assertSafeToDelete(target.full);
-    await ctx.permission.assert([DirectoryRemover.permissionEntry(ctx, target)]);
+    await ctx.permission.assert([RmdirPermissionEntry.for(ctx, target)]);
     const stats: Stats = await ctx.sandbox.lstat(target.full, requested);
     DirectoryRemover.assertDirectory(requested, stats);
     return await this.removeWithParents(
@@ -65,11 +72,14 @@ export class DirectoryRemover extends RuntimeService {
     );
   }
 
-  private isNonEmpty(error: unknown): boolean {
-    const code: string | undefined = this.errors.code(error);
-    return code === 'ENOTEMPTY' || code === 'ENOTDIR' || code === 'EEXIST';
-  }
-
+  /**
+   * Removes the directory.
+   *
+   * @param requested The requested input.
+   * @param full The full input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async removeDirectory(
     requested: string,
     full: string,
@@ -78,7 +88,7 @@ export class DirectoryRemover extends RuntimeService {
     try {
       await this.runtime.fs.rmdir(full);
     } catch (error: unknown) {
-      if (this.isNonEmpty(error) && (input.ignoreNonEmpty ?? false)) {
+      if (this.parents.isNonEmpty(error) && (input.ignoreNonEmpty ?? false)) {
         return {
           removed: [],
           warnings: [`rmdir: ignoring non-empty directory '${requested}'`],
@@ -92,46 +102,15 @@ export class DirectoryRemover extends RuntimeService {
     };
   }
 
-  private async removeParentDirectory(current: string): Promise<boolean> {
-    try {
-      await this.runtime.fs.rmdir(current);
-      return true;
-    } catch (error: unknown) {
-      if (this.errors.isMissing(error) || this.isNonEmpty(error)) {
-        return false;
-      }
-      throw this.errors.from(error);
-    }
-  }
-
-  private async removeParentStep(
-    ctx: Ro<RunContext>,
-    input: Ro<RmdirInput>,
-    current: string,
-  ): Promise<RemovalOutcome> {
-    const { sandbox } = ctx;
-    if (!DirectoryRemover.canRemoveParent(sandbox, current)) {
-      return EMPTY_OUTCOME;
-    }
-    const target: ResolvedTarget = await sandbox.resolveExisting(current);
-    await ctx.permission.assert([DirectoryRemover.permissionEntry(ctx, target)]);
-    if (!await this.removeParentDirectory(current)) {
-      return EMPTY_OUTCOME;
-    }
-    const label: string = sandbox.resource(current);
-    const rest: RemovalOutcome = await this.removeParentStep(
-      ctx,
-      input,
-      path.dirname(current),
-    );
-    return {
-      removed: [label, ...rest.removed],
-      warnings: input.verbose ?? false
-        ? [`rmdir: removing directory, '${label}'`, ...rest.warnings]
-        : rest.warnings,
-    };
-  }
-
+  /**
+   * Removes the with parents.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param requested The requested input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private async removeWithParents(
     ctx: Ro<RunContext>,
     input: Ro<RmdirInput>,
@@ -146,7 +125,7 @@ export class DirectoryRemover extends RuntimeService {
     if (outcome.removed.length === CollectionSizes.empty || !(input.parents ?? false)) {
       return outcome;
     }
-    const parents: RemovalOutcome = await this.removeParentStep(
+    const parents: RemovalOutcome = await this.parents.removeAncestors(
       ctx,
       input,
       path.dirname(target.full),

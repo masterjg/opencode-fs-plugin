@@ -9,10 +9,19 @@ const SLASH = '/';
 
 const PARENT_SEGMENT = '..';
 
-/** Resolves archive member names to safe relative paths with optional stripping. */
+/**
+ * Resolves archive member names to safe relative paths with optional stripping.
+ */
 export class ArchiveMemberPathResolver {
   private readonly parentSegment: string = PARENT_SEGMENT;
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param name The name input.
+   * @param strip The strip input.
+   * @returns The resulting value.
+   */
   public resolve(name: string, strip: number = CollectionSizes.empty): string | undefined {
     if (name.includes(NULL_BYTE) || path.isAbsolute(name)) {
       throw new FsError(`Blocked archive path: ${name}`, 'archive');

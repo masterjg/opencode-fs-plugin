@@ -23,7 +23,9 @@ const ACCESS_FALLBACK = 'access';
 
 const DEFAULT_PATH = '.';
 
-/** Executes df requests by resolving targets, reading statfs, and formatting rows. */
+/**
+ * Executes df requests by resolving targets, reading statfs, and formatting rows.
+ */
 export class Handler implements ToolHandler<DfInput> {
   private readonly formatter: DfRowFormatter;
 
@@ -35,20 +37,35 @@ export class Handler implements ToolHandler<DfInput> {
 
   private readonly runner: FsCallRunner;
 
-  /** Creates the df formatter and error-mapping runner. */
+  /**
+   * Creates the df formatter and error-mapping runner.
+   */
   public constructor() {
     const errors = new ErrnoErrorNormalizer();
     this.formatter = new DfRowFormatter(new DfSizeFormatter());
     this.runner = new ErrorMappingFsCallRunner(errors);
   }
 
-  /** Executes one df request and returns newline-terminated table rows. */
+  /**
+   * Executes one df request and returns newline-terminated table rows.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<DfInput>): Promise<ToolResult> {
     const paths: readonly string[] = input.paths ?? [DEFAULT_PATH];
     const targets: InputTarget[] = await this.resolver.resolve(ctx, paths);
     const rows: string[] = [DfRowFormatter.header(input)];
     const formatted: string[] = await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: Ro<InputTarget>): Promise<string> => await this.row(
         ctx,
         target,
@@ -64,7 +81,14 @@ export class Handler implements ToolHandler<DfInput> {
     );
   }
 
-  /** Reads statfs for one target and formats its row. */
+  /**
+   * Reads statfs for one target and formats its row.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private async row(ctx: Ro<RunContext>, target: Ro<InputTarget>, input: Ro<DfInput>): Promise<string> {
     const stats: StatsFs = await this.runner.run(
       async (): Promise<StatsFs> => await ctx.runtime.fs.statfs(target.full),

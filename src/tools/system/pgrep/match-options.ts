@@ -1,4 +1,6 @@
-/** Resolved matching options for pgrep. */
+/**
+ * Resolved matching options for pgrep.
+ */
 export interface MatchOptions {
   readonly full: boolean;
   readonly newest: boolean;

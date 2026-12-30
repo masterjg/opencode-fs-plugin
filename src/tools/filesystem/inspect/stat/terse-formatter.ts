@@ -4,16 +4,27 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { TimeUnits } from '@/core/time-units.js';
 
-/** Formats stat output as one terse space-separated line. */
+/**
+ * Formats stat output as one terse space-separated line.
+ */
 export class TerseFormatter {
   private readonly numbers: NumericStatConverter;
 
-  /** Creates a terse formatter from a stat number converter. */
+  /**
+   * Creates a terse formatter from a stat number converter.
+   *
+   * @param numbers The numbers input.
+   */
   public constructor(numbers: NumericStatConverter) {
     this.numbers = numbers;
   }
 
-  /** Formats one stat target as a single terse line. */
+  /**
+   * Formats one stat target as a single terse line.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   public format(view: Ro<StatView>): string {
     const { requested, stats } = view;
     return [

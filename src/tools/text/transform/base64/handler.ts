@@ -10,7 +10,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_WRAP = 76;
 
-/** Executes base64 calls by encoding or decoding file and stdin input. */
+/**
+ * Executes base64 calls by encoding or decoding file and stdin input.
+ */
 export class Handler extends TextToolHandler<Base64Input> implements ToolHandler<Base64Input> {
   private readonly decoder: Base64Decoder = new Base64Decoder(new BufferResultFactory());
 
@@ -19,6 +21,14 @@ export class Handler extends TextToolHandler<Base64Input> implements ToolHandler
     new Base64LineWrapper(),
   );
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public readonly execute: ToolHandler<Base64Input>['execute'] = async (
     ctx,
     input,

@@ -24,14 +24,27 @@ import { JobDirectoryResolver as RuntimeJobDirectoryResolver } from '@/core/jobs
 import { JobTimer as RuntimeJobTimer } from '@/core/jobs/runtime/job-timer.js';
 import { SymlinkSafeJobDirectoryPreparer } from '@/core/jobs/persistence/symlink-safe-job-directory-preparer.js';
 
-/** Builds isolated persistent job managers from runtime dependencies. */
+/**
+ * Builds isolated persistent job managers from runtime dependencies.
+ */
 export class JobManagerFactory implements BaseJobManagerFactory {
   private readonly dependencies: Ro<RuntimeJobManagerFactoryDependencies>;
 
+  /**
+   * Creates the job manager factory instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<RuntimeJobManagerFactoryDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public create(options: Ro<JobManagerOptions> = {}): JobManager {
     const limits: JobLimits = new ConfiguredJobLimitsResolver().resolve(options);
     const directory: string = new RuntimeJobDirectoryResolver(this.dependencies.runtime)
@@ -39,6 +52,13 @@ export class JobManagerFactory implements BaseJobManagerFactory {
     return this.createManager(limits, this.createStore(directory));
   }
 
+  /**
+   * Creates the manager.
+   *
+   * @param limits The limits input.
+   * @param store The store input.
+   * @returns The resulting value.
+   */
   private createManager(limits: Ro<JobLimits>, store: AtomicJobStore): JobManager {
     const cleaner: CleanupErrorTolerator = new CleanupErrorTolerator();
     const timer: RuntimeJobTimer = new RuntimeJobTimer(this.dependencies.runtime);
@@ -68,6 +88,12 @@ export class JobManagerFactory implements BaseJobManagerFactory {
     }));
   }
 
+  /**
+   * Creates the store.
+   *
+   * @param directory The directory input.
+   * @returns The resulting value.
+   */
   private createStore(directory: string): AtomicJobStore {
     const calls: ErrorMappingFsCallRunner = new ErrorMappingFsCallRunner(this.dependencies.errors);
     return new AtomicJobStore({
@@ -82,7 +108,9 @@ export class JobManagerFactory implements BaseJobManagerFactory {
   }
 }
 
-/** Collaborators required by the runtime job manager factory. */
+/**
+ * Collaborators required by the runtime job manager factory.
+ */
 interface RuntimeJobManagerFactoryDependencies {
   readonly errors: Ro<ErrorNormalizer>;
   readonly runtime: Ro<Runtime>;

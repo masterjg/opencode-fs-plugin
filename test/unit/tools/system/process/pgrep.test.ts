@@ -10,6 +10,12 @@ import { metadataSupport as toolMetadataSupport } from '@support/tool/metadata-s
 
 const THREE_MATCH_COUNT = 3;
 
+/**
+ * Handles the pgrep line operation.
+ *
+ * @param pid The pid input.
+ * @returns The resulting value.
+ */
 const pgrepLine = (pid: number): string => `${String(pid)}\n`;
 
 const handler = new PgrepHandler();

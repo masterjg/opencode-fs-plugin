@@ -5,37 +5,37 @@ import { PermissionFailure as CurlPermissionFailure } from '@/tools/system/curl/
 import type { Resolver as CurlRedirectResolver } from '@/tools/system/curl/redirect/resolver.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { NO_VALUE } from '@/core/no-value.js';
+import type { Cursor as RedirectCursor } from '@/tools/system/curl/redirect/cursor.js';
+import { Planner as RedirectPlanner } from '@/tools/system/curl/redirect/planner.js';
+import type { Step as RedirectStep } from '@/tools/system/curl/redirect/step.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-const GET_METHOD = 'GET';
-
-const HTTP_SEE_OTHER = 303;
-
-interface RedirectCursor {
-  readonly body: string | undefined;
-  readonly current: URL;
-  readonly headers: Record<string, string>;
-  readonly method: string;
-  readonly redirects: number;
-}
-
-interface RedirectStep {
-  readonly body: string | undefined;
-  readonly headers: Record<string, string>;
-  readonly method: string;
-  readonly next: URL;
-}
-
-/** Follows HTTP redirects manually with per-hop permission checks. */
+/**
+ * Follows HTTP redirects manually with per-hop permission checks.
+ */
 export class Follower {
+  private readonly planner: RedirectPlanner;
+
   private readonly policy: CurlRedirectResolver;
 
+  /**
+   * Creates the follower instance.
+   *
+   * @param policy The policy input.
+   */
   public constructor(policy: CurlRedirectResolver) {
+    this.planner = new RedirectPlanner(policy);
     this.policy = policy;
   }
 
+  /**
+   * Handles the authorize operation.
+   *
+   * @param ctx The ctx input.
+   * @param url The url input.
+   */
   private static async authorize(ctx: Ro<RunContext>, url: string): Promise<void> {
     try {
       await ctx.permissionFor('webfetch').assertTrusted([url]);
@@ -44,10 +44,23 @@ export class Follower {
     }
   }
 
+  /**
+   * Handles the cancel body operation.
+   *
+   * @param response The response input.
+   */
   private static async cancelBody(response: Ro<Response>): Promise<void> {
     await response.body?.cancel().catch((): undefined => NO_VALUE);
   }
 
+  /**
+   * Handles the fetch response operation.
+   *
+   * @param ctx The ctx input.
+   * @param job The job input.
+   * @param cursor The cursor input.
+   * @returns The resulting value.
+   */
   private static async fetchResponse(
     ctx: Ro<RunContext>,
     job: Ro<CurlHttpJob>,
@@ -66,6 +79,13 @@ export class Follower {
     }
   }
 
+  /**
+   * Handles the follow operation.
+   *
+   * @param ctx The ctx input.
+   * @param job The job input.
+   * @returns The resulting value.
+   */
   public async follow(ctx: Ro<RunContext>, job: Ro<CurlHttpJob>): Promise<CurlHttpResult> {
     return await this.step(ctx, job, {
       body: job.body,
@@ -76,33 +96,14 @@ export class Follower {
     });
   }
 
-  private buildStep(
-    cursor: Ro<RedirectCursor>,
-    response: Ro<Response>,
-    next: Ro<URL>,
-  ): RedirectStep {
-    const method: string = response.status === HTTP_SEE_OTHER ? GET_METHOD : cursor.method;
-    const body: string | undefined = response.status === HTTP_SEE_OTHER ? NO_VALUE : cursor.body;
-    const headers: Record<string, string> = this.policy.headersForRedirect({
-      from: cursor.current,
-      hasBody: typeof body !== 'undefined',
-      headers: cursor.headers,
-      method,
-      to: next,
-    });
-    const rewritten: { readonly body: string | undefined; readonly method: string } = this.policy.rewriteAfterPolicy(
-      response.status,
-      method,
-      body,
-    );
-    return {
-      body: rewritten.body,
-      headers,
-      method: rewritten.method,
-      next,
-    };
-  }
-
+  /**
+   * Handles the redirect step operation.
+   *
+   * @param job The job input.
+   * @param cursor The cursor input.
+   * @param response The response input.
+   * @returns The resulting value.
+   */
   private async redirectStep(
     job: Ro<CurlHttpJob>,
     cursor: Ro<RedirectCursor>,
@@ -121,13 +122,21 @@ export class Follower {
       cursor.current,
       job.errors,
     );
-    return this.buildStep(
+    return this.planner.buildStep(
       cursor,
       response,
       next,
     );
   }
 
+  /**
+   * Handles the step operation.
+   *
+   * @param ctx The ctx input.
+   * @param job The job input.
+   * @param cursor The cursor input.
+   * @returns The resulting value.
+   */
   private async step(
     ctx: Ro<RunContext>,
     job: Ro<CurlHttpJob>,

@@ -10,7 +10,9 @@ const FIELD_SEPARATOR: RegExp = /\s+/u;
 
 const REPEATED_MINIMUM_COUNT = 2;
 
-/** Mutable row state while deduplicating adjacent uniq lines. */
+/**
+ * Mutable row state while deduplicating adjacent uniq lines.
+ */
 interface UniqLineState {
   count: number;
   first: string;
@@ -18,13 +20,21 @@ interface UniqLineState {
   previous?: string;
 }
 
-/** Collects adjacent duplicate lines with uniq option semantics. */
+/**
+ * Collects adjacent duplicate lines with uniq option semantics.
+ */
 export class DedupeUniqLines {
   private readonly fieldSeparator: RegExp = FIELD_SEPARATOR;
 
   private readonly repeatedMinimumCount: number = REPEATED_MINIMUM_COUNT;
 
-  /** Deduplicates and formats rows from a decoded line stream. */
+  /**
+   * Deduplicates and formats rows from a decoded line stream.
+   *
+   * @param input The input argument.
+   * @param stream The stream input.
+   * @returns The resulting value.
+   */
   public async dedupe(
     input: Ro<UniqInput>,
     stream: Ro<AsyncIterable<TextLine>>,
@@ -56,6 +66,13 @@ export class DedupeUniqLines {
     return output;
   }
 
+  /**
+   * Compares the key.
+   *
+   * @param value The value input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private compareKey(value: string, input: Ro<UniqInput>): string {
     let text: string = value;
     if (typeof input.skipFields !== 'undefined' && input.skipFields > CollectionSizes.empty) {
@@ -68,6 +85,12 @@ export class DedupeUniqLines {
     return input.ignoreCase ?? false ? text.toLowerCase() : text;
   }
 
+  /**
+   * Handles the formatted row operation.
+   *
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private formattedRow(state: Ro<UniqLineState>): string | undefined {
     if (typeof state.previous === 'undefined') {
       return NO_VALUE;
@@ -81,6 +104,12 @@ export class DedupeUniqLines {
     return `${prefix}${state.first}`;
   }
 
+  /**
+   * Handles the suppressed operation.
+   *
+   * @param state The state input.
+   * @returns The resulting value.
+   */
   private suppressed(state: Ro<UniqLineState>): boolean {
     if ((state.input.repeated ?? false) && state.count < this.repeatedMinimumCount) {
       return true;

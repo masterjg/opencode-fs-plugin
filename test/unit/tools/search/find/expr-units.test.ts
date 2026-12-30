@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { EvalFindExpression } from '@/tools/search/find/expressions/eval-find-expression.js';
-import { findSupport } from '@support/tools/search/find-support.js';
+import { support as findSupport } from '@support/tools/search/find/support.js';
 import { FindTime as MatchFindTime } from '@/tools/search/find/match/find-time.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Stats } from 'node:fs';
@@ -60,6 +60,13 @@ it('evaluates newer references with deterministic clocks', async (): Promise<voi
 it('rejects same-file matches on a different device', async (): Promise<void> => {
   await findSupport.withAlphaStats((stats): void => {
     const skewed = new Proxy(stats, {
+      /**
+       * Gets the configured value.
+       *
+       * @param target The target input.
+       * @param property The property input.
+       * @returns The resulting value.
+       */
       get(target: Ro<Stats>, property): unknown {
         if (property === 'dev') {
           return target.dev + DEVICE_ID_OFFSET;

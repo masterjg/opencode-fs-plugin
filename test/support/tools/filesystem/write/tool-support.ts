@@ -1,5 +1,5 @@
 import type { Ro } from '@/core/readonly/ro.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 type Arguments = Parameters<typeof writeFixtureSupport.withWriteFixture>;
 
@@ -18,24 +18,45 @@ interface UpdatePairOptions {
   readonly sourceNewer: boolean;
 }
 
+/**
+ * Handles the seed alpha beta dest operation.
+ *
+ * @param fixture The fixture input.
+ */
 const seedAlphaBetaDest = async (fixture: Fixture): Promise<void> => {
   await fixture.write('alpha.txt', 'alpha');
   await fixture.write('beta.txt', 'beta');
   await fixture.mkdir('dest');
 };
 
+/**
+ * Handles the seed linked tree operation.
+ *
+ * @param fixture The fixture input.
+ */
 const seedLinkedTree = async (fixture: Fixture): Promise<void> => {
   await fixture.mkdir('tree');
   await fixture.write('tree/file.txt', 'file');
   await fixture.link('tree/link', 'file.txt');
 };
 
+/**
+ * Handles the seed symlink destination operation.
+ *
+ * @param fixture The fixture input.
+ */
 const seedSymlinkDestination = async (fixture: Fixture): Promise<void> => {
   await fixture.write('alpha.txt', 'alpha');
   await fixture.write('victim.txt', 'victim');
   await fixture.link('dest-link', 'victim.txt');
 };
 
+/**
+ * Handles the seed update pair operation.
+ *
+ * @param fixture The fixture input.
+ * @param options The options input.
+ */
 const seedUpdatePair = async (
   fixture: Fixture,
   options: Ro<UpdatePairOptions>,
@@ -56,7 +77,9 @@ const seedUpdatePair = async (
   );
 };
 
-/** Generic bound write-tool invocation and scenario helpers. */
+/**
+ * Generic bound write-tool invocation and scenario helpers.
+ */
 export const toolSupport = {
   bind: writeFixtureSupport.bind,
   seedAlphaBetaDest,

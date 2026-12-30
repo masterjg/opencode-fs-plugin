@@ -28,7 +28,9 @@ const SHA256 = 'sha256';
 
 const SHA512 = 'sha512';
 
-/** Delivers a final response as buffered stdout or a downloaded file. */
+/**
+ * Delivers a final response as buffered stdout or a downloaded file.
+ */
 export class Deliverer {
   private readonly bodyReader: CurlResponseBodyReader;
 
@@ -40,11 +42,22 @@ export class Deliverer {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Creates the deliverer instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     this.bodyReader = new CurlResponseBodyReader();
     this.downloader = new CurlFileDownloader(runtime);
   }
 
+  /**
+   * Handles the algorithm for operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static algorithmFor(value: string): 'md5' | 'sha1' | 'sha256' | 'sha512' {
     if (value === MD5 || value === SHA1 || value === SHA256 || value === SHA512) {
       return value;
@@ -52,6 +65,13 @@ export class Deliverer {
     return SHA256;
   }
 
+  /**
+   * Handles the deliver operation.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async deliver(ctx: Ro<RunContext>, request: Ro<CurlDeliveryRequest>): Promise<ToolResult> {
     const output: string | undefined = request.input.output;
     const metadata: CurlResponseMetadata = this.formatter.response(
@@ -77,6 +97,14 @@ export class Deliverer {
     );
   }
 
+  /**
+   * Handles the body result operation.
+   *
+   * @param request The request input.
+   * @param metadata The metadata input.
+   * @param checksum The checksum input.
+   * @returns The resulting value.
+   */
   private async bodyResult(
     request: Ro<CurlDeliveryRequest>,
     metadata: Ro<CurlResponseMetadata>,
@@ -98,6 +126,12 @@ export class Deliverer {
     );
   }
 
+  /**
+   * Handles the checksum for operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private checksumFor(value: string | undefined): CurlChecksum | undefined {
     if (typeof value === 'undefined') {
       return NO_VALUE;
@@ -121,6 +155,16 @@ export class Deliverer {
     };
   }
 
+  /**
+   * Handles the file result operation.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @param metadata The metadata input.
+   * @param checksum The checksum input.
+   * @param output The output input.
+   * @returns The resulting value.
+   */
   private async fileResult(
     ctx: Ro<RunContext>,
     request: Ro<CurlDeliveryRequest>,

@@ -6,12 +6,22 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { SourceMember } from '@/core/archive/members/source-member.js';
 import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 
-/** Adds directories, symlinks, and regular files to a yazl ZIP writer. */
+/**
+ * Adds directories, symlinks, and regular files to a yazl ZIP writer.
+ */
 export class MemberAppender {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly sources: NormalizedSourceMemberReader = new NormalizedSourceMemberReader();
 
+  /**
+   * Adds the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param writer The writer input.
+   * @param members The members input.
+   * @param level The level input.
+   */
   public readonly add: (
     ctx: Ro<RunContext>,
     writer: Ro<ZipWriter>,
@@ -45,6 +55,12 @@ export class MemberAppender {
     });
   };
 
+  /**
+   * Adds the directory.
+   *
+   * @param writer The writer input.
+   * @param member The member input.
+   */
   private addDirectory(writer: Ro<ZipWriter>, member: Ro<SourceMember>): void {
     const name: string = this.sources.name(member.name);
     writer.addEmptyDirectory(`${name}/`, {
@@ -53,6 +69,13 @@ export class MemberAppender {
     });
   }
 
+  /**
+   * Adds the file.
+   *
+   * @param writer The writer input.
+   * @param member The member input.
+   * @param level The level input.
+   */
   private addFile(writer: Ro<ZipWriter>, member: Ro<SourceMember>, level: number): void {
     writer.addFile(member.full, this.sources.name(member.name), {
       compress: level !== EntryDefaults.compressionDisabled,
@@ -62,6 +85,13 @@ export class MemberAppender {
     });
   }
 
+  /**
+   * Adds the symlink.
+   *
+   * @param ctx The ctx input.
+   * @param writer The writer input.
+   * @param member The member input.
+   */
   private async addSymlink(
     ctx: Ro<RunContext>,
     writer: Ro<ZipWriter>,

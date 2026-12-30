@@ -1,6 +1,8 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
-/** Input for the `chmod` tool. */
+/**
+ * Input for the `chmod` tool.
+ */
 export interface Input extends PathsInput {
   readonly changes?: boolean;
   readonly mode?: string;

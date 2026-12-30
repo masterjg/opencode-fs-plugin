@@ -66,7 +66,9 @@ import { UptimeTool } from '@/tools/system/uptime-tool.js';
 import { WcTool } from '@/tools/text/read/wc-tool.js';
 import { ZipTool } from '@/tools/archive/zip-tool.js';
 
-/** Immutable catalog containing every bundled filesystem tool specification. */
+/**
+ * Immutable catalog containing every bundled filesystem tool specification.
+ */
 export class BundledToolCatalog implements ToolCatalog {
   private readonly tools: readonly AnyTool[] = [
     new ArTool(),
@@ -136,6 +138,11 @@ export class BundledToolCatalog implements ToolCatalog {
     new ZipTool(),
   ];
 
+  /**
+   * Handles the all operation.
+   *
+   * @returns The resulting value.
+   */
   public all(): readonly AnyTool[] {
     return [...this.tools];
   }

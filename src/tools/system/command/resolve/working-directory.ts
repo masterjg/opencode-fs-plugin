@@ -6,14 +6,28 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 
-/** Resolves, validates, and authorizes the command working directory. */
+/**
+ * Resolves, validates, and authorizes the command working directory.
+ */
 export class WorkingDirectory {
   private readonly aborts: IsAborted;
 
+  /**
+   * Creates the working directory instance.
+   *
+   * @param aborts The aborts input.
+   */
   public constructor(aborts: IsAborted) {
     this.aborts = aborts;
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async resolve(ctx: Ro<RunContext>, input: Ro<CommandInput>): Promise<ResolvedTarget> {
     const requested: string = input.cwd ?? '.';
     const cwdTarget: ResolvedTarget = await ctx.sandbox.resolveFollow(requested);

@@ -2,7 +2,9 @@ import type { Member as ArchiveMember } from '@/core/archive/members/member.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Extracts selected archive members into a destination directory. */
+/**
+ * Extracts selected archive members into a destination directory.
+ */
 export interface MemberExtracting {
   readonly extract: (
     ctx: Ro<RunContext>,

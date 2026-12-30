@@ -14,7 +14,9 @@ const DEFAULT_RETAINED_JOB_LIMIT: number = 64;
 
 const DEFAULT_TTL_MS: number = TimeUnits.millisecondsPerHour;
 
-/** Resolves job limits from options with bounded default settings. */
+/**
+ * Resolves job limits from options with bounded default settings.
+ */
 export class ConfiguredJobLimitsResolver {
   private readonly defaultConcurrentJobLimit: number = DEFAULT_CONCURRENT_JOB_LIMIT;
 
@@ -26,6 +28,12 @@ export class ConfiguredJobLimitsResolver {
 
   private readonly defaultTtlMs: number = DEFAULT_TTL_MS;
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public resolve(options: Ro<JobManagerOptions> = {}): JobLimits {
     return {
       limit: options.limit ?? this.defaultConcurrentJobLimit,

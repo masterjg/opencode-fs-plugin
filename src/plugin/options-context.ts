@@ -1,4 +1,6 @@
-/** Raw plugin options supplied through the OpenCode configuration. */
+/**
+ * Raw plugin options supplied through the OpenCode configuration.
+ */
 export interface OptionsContext {
   readonly options: {
     readonly commandEnvFiles?: readonly string[];

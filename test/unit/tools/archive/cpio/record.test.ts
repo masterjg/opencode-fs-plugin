@@ -42,6 +42,13 @@ const {
   rawHeader,
 } = cpioFixtureSupport;
 
+/**
+ * Handles the header with operation.
+ *
+ * @param index The index input.
+ * @param value The value input.
+ * @returns The resulting value.
+ */
 const headerWith = (index: number, value: string): Buffer => {
   const fields = blankFields();
   fields[index] = value;

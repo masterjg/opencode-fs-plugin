@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { ChownTool } from '@/tools/filesystem/modify/chown-tool.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { errorSupport } from '@support/error-support.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const RECURSIVE_CHANGED_COUNT = 4;
 

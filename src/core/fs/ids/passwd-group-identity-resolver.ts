@@ -26,33 +26,71 @@ const DEFAULT_FILES: IdFilePaths = {
   user: '/etc/passwd',
 };
 
-/** Cached POSIX user and group resolver backed by passwd and group files. */
+/**
+ * Cached POSIX user and group resolver backed by passwd and group files.
+ */
 export class PasswdGroupIdentityResolver extends RuntimeService implements FileIdentityResolver {
   private readonly files: IdFilePaths;
 
   private readonly tables: Map<string, IdTable> = new Map<string, IdTable>();
 
+  /**
+   * Creates the passwd group identity resolver instance.
+   *
+   * @param runtime The runtime input.
+   * @param files The files input.
+   */
   public constructor(runtime: Ro<Runtime>, files: Ro<IdFilePaths> = DEFAULT_FILES) {
     super(runtime);
     this.files = files;
   }
 
+  /**
+   * Handles the lookup group operation.
+   *
+   * @param gid The gid input.
+   * @returns The resulting value.
+   */
   public async lookupGroup(gid: number): Promise<string> {
     return await this.lookupName(this.files.group, gid);
   }
 
+  /**
+   * Handles the lookup user operation.
+   *
+   * @param uid The uid input.
+   * @returns The resulting value.
+   */
   public async lookupUser(uid: number): Promise<string> {
     return await this.lookupName(this.files.user, uid);
   }
 
+  /**
+   * Resolves the gid.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public async resolveGid(value: string): Promise<number> {
     return await this.resolveId(value, 'group');
   }
 
+  /**
+   * Resolves the uid.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public async resolveUid(value: string): Promise<number> {
     return await this.resolveId(value, 'user');
   }
 
+  /**
+   * Loads the ids.
+   *
+   * @param file The file input.
+   * @returns The resulting value.
+   */
   private async loadIds(file: string): Promise<IdTable | undefined> {
     const cached: IdTable | undefined = this.tables.get(file);
     if (typeof cached !== 'undefined') {
@@ -76,11 +114,25 @@ export class PasswdGroupIdentityResolver extends RuntimeService implements FileI
     return table;
   }
 
+  /**
+   * Handles the lookup name operation.
+   *
+   * @param file The file input.
+   * @param id The id input.
+   * @returns The resulting value.
+   */
   private async lookupName(file: string, id: number): Promise<string> {
     const name: string | undefined = (await this.loadIds(file))?.byId.get(id);
     return name ?? String(id);
   }
 
+  /**
+   * Resolves the id.
+   *
+   * @param value The value input.
+   * @param kind The kind input.
+   * @returns The resulting value.
+   */
   private async resolveId(value: string, kind: 'group' | 'user'): Promise<number> {
     if ((/^\d+$/u).test(value)) {
       return Number(value);

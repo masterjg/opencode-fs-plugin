@@ -15,16 +15,31 @@ const DEFAULT_TEMPLATE = 'tmp.XXXXXXXXXX';
 
 const MINIMUM_TAIL_LENGTH = 3;
 
-/** Handler implementing the `mktemp` tool. */
+/**
+ * Handler implementing the `mktemp` tool.
+ */
 export class Handler implements ToolHandler<MktempInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Asserts the component.
+   *
+   * @param value The value input.
+   * @param label The label input.
+   */
   private static assertComponent(value: string, label: string): void {
     if (value === '.' || value === '..' || value.includes('\0') || value.includes('/') || value.includes('\\')) {
       throw new FsError(`${label} must be a single path component.`, 'invalid');
     }
   }
 
+  /**
+   * Asserts the under target.
+   *
+   * @param ctx The ctx input.
+   * @param userTarget The user target input.
+   * @param dir The dir input.
+   */
   private static async assertUnderTarget(
     ctx: Ro<RunContext>,
     userTarget: Ro<ResolvedTarget>,
@@ -38,6 +53,13 @@ export class Handler implements ToolHandler<MktempInput> {
     }]);
   }
 
+  /**
+   * Resolves the base dir.
+   *
+   * @param ctx The ctx input.
+   * @param tmpdir The tmpdir input.
+   * @returns The resulting value.
+   */
   private static async resolveBaseDir(ctx: Ro<RunContext>, tmpdir: string | undefined): Promise<string> {
     if (typeof tmpdir === 'undefined') {
       const trusted: string = path.resolve(ctx.tmpdir);
@@ -54,6 +76,12 @@ export class Handler implements ToolHandler<MktempInput> {
     return dir;
   }
 
+  /**
+   * Handles the template tail operation.
+   *
+   * @param template The template input.
+   * @returns The resulting value.
+   */
   private static templateTail(template: string): string {
     const tail: string = (/X+$/u).exec(template)?.[SequenceIndexes.first] ?? '';
     if (tail.length < MINIMUM_TAIL_LENGTH) {
@@ -62,6 +90,13 @@ export class Handler implements ToolHandler<MktempInput> {
     return tail;
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<MktempInput>): Promise<ToolResult> {
     const template: string = input.template ?? DEFAULT_TEMPLATE;
     const tail: string = Handler.templateTail(template);

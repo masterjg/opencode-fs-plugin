@@ -10,13 +10,22 @@ import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const NUL_BYTE = 0;
 
-/** Searches one buffered file or stdin payload for grep matches. */
+/**
+ * Searches one buffered file or stdin payload for grep matches.
+ */
 export class SearchGrepBuffer {
   private readonly matcher: MatchGrepLine = new MatchGrepLine();
 
   private readonly text: UnicodeTextUtilities = new UnicodeTextUtilities(new NamedRegexGroups());
 
-  /** Searches all rows of one buffer and reports emitted output. */
+  /**
+   * Searches all rows of one buffer and reports emitted output.
+   *
+   * @param name The name input.
+   * @param data The data input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public search(name: string, data: Buf, options: Ro<GrepOptions>): GrepMatch {
     if (data.includes(NUL_BYTE)) {
       const line: GrepLine = new GrepLine({

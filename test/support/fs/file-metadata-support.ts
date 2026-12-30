@@ -12,8 +12,19 @@ interface MetadataFixture extends SandboxFixture<Runtime> {
   readonly reader: RuntimeFileMetadataReader;
 }
 
+/**
+ * Handles the missing error operation.
+ *
+ * @returns The resulting value.
+ */
 const missingError = (): FsError => new FsError('missing path', 'not-found');
 
+/**
+ * Creates the loop.
+ *
+ * @param link The link input.
+ * @param root The root input.
+ */
 const createLoop = async (
   link: (relative: string, target: string) => Promise<string>,
   root: string,
@@ -24,6 +35,11 @@ const createLoop = async (
   await link('b', first);
 };
 
+/**
+ * Handles the with metadata reader operation.
+ *
+ * @param run The run input.
+ */
 const withMetadataReader = async (
   run: (fixture: Ro<MetadataFixture>) => Promise<void> | void,
 ): Promise<void> => {
@@ -40,7 +56,9 @@ const withMetadataReader = async (
   });
 };
 
-/** Shared file-metadata reader fixtures and missing-error factory. */
+/**
+ * Shared file-metadata reader fixtures and missing-error factory.
+ */
 export const fileMetadataSupport = {
   createLoop,
   missingError,

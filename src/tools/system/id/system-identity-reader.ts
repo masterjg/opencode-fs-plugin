@@ -24,7 +24,9 @@ interface GroupSink {
   readonly set: (gid: number, name: string) => void;
 }
 
-/** Reads the current identity and supplemental groups from /etc/group. */
+/**
+ * Reads the current identity and supplemental groups from /etc/group.
+ */
 export class SystemIdentityReader extends RuntimeService implements IdentityReader {
   private readonly credentials: CredentialReader;
 
@@ -32,6 +34,14 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
 
   private readonly identity: Ro<FileIdentityResolver>;
 
+  /**
+   * Creates the system identity reader instance.
+   *
+   * @param runtime The runtime input.
+   * @param identity The identity input.
+   * @param credentials The credentials input.
+   * @param groupFile The group file input.
+   */
   public constructor(
     runtime: Ro<Runtime>,
     identity: Ro<FileIdentityResolver> = new PasswdGroupIdentityResolver(runtime),
@@ -44,6 +54,14 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
     this.groupFile = groupFile;
   }
 
+  /**
+   * Adds the group.
+   *
+   * @param entries The entries input.
+   * @param fields The fields input.
+   * @param user The user input.
+   * @param primary The primary input.
+   */
   private static addGroup(
     entries: Ro<GroupSink>,
     fields: readonly string[],
@@ -60,6 +78,11 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
     }
   }
 
+  /**
+   * Reads the configured value.
+   *
+   * @returns The resulting value.
+   */
   public async read(): Promise<IdentityState> {
     const ids: ProcessCredentials = this.credentials.read();
     const user: string = await this.identity.lookupUser(ids.uid);
@@ -74,6 +97,13 @@ export class SystemIdentityReader extends RuntimeService implements IdentityRead
     };
   }
 
+  /**
+   * Handles the groups for operation.
+   *
+   * @param user The user input.
+   * @param primary The primary input.
+   * @returns The resulting value.
+   */
   private async groupsFor(user: string, primary: number): Promise<IdentityGroup[]> {
     const entries: Map<number, string> = new Map<number, string>();
     const text: string = await this.runtime.fs.readFile(this.groupFile, 'utf8').catch((): string => '');

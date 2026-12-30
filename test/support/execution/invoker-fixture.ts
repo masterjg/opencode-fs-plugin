@@ -10,7 +10,9 @@ interface DemoInput {
   readonly value?: string;
 }
 
-/** Execution fixture contract shared by invocation helpers and tests. */
+/**
+ * Execution fixture contract shared by invocation helpers and tests.
+ */
 export interface InvokerFixture {
   readonly calls: readonly {
     readonly input: DemoInput;

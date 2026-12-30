@@ -5,12 +5,22 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WorkspaceArchiveResultBuilder } from '@/core/archive/shared/workspace-archive-result-builder.js';
 
-/** Lists ZIP archive member names with abort checks. */
+/**
+ * Lists ZIP archive member names with abort checks.
+ */
 export class MemberLister {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly results: WorkspaceArchiveResultBuilder = new WorkspaceArchiveResultBuilder();
 
+  /**
+   * Handles the list operation.
+   *
+   * @param ctx The ctx input.
+   * @param archive The archive input.
+   * @param entries The entries input.
+   * @returns The resulting value.
+   */
   public list(
     ctx: Ro<RunContext>,
     archive: string,

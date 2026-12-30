@@ -9,16 +9,32 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const SNIPPET_BYTES = 4096;
 
-/** Rejects non-success HTTP statuses with a bounded body snippet. */
+/**
+ * Rejects non-success HTTP statuses with a bounded body snippet.
+ */
 export class StatusChecker {
   private readonly snippetBytes: number = SNIPPET_BYTES;
 
+  /**
+   * Handles the manual redirect operation.
+   *
+   * @param input The input argument.
+   * @param status The status input.
+   * @returns The resulting value.
+   */
   private static manualRedirect(input: Ro<CurlInput>, status: number): boolean {
     const follows: boolean = input.followRedirects ?? true;
     const isRedirect: boolean = status >= RedirectStatusRange.minimum && status < RedirectStatusRange.maximum;
     return !follows && isRedirect;
   }
 
+  /**
+   * Validates the configured value.
+   *
+   * @param result The result input.
+   * @param input The input argument.
+   * @param errors The errors input.
+   */
   public async validate(
     result: Ro<CurlHttpResult>,
     input: Ro<CurlInput>,
@@ -42,6 +58,13 @@ export class StatusChecker {
     throw new FsError(message, 'io');
   }
 
+  /**
+   * Reads the snippet.
+   *
+   * @param response The response input.
+   * @param errors The errors input.
+   * @returns The resulting value.
+   */
   private async readSnippet(response: Ro<Response>, errors: Ro<FsErrorMapper>): Promise<string> {
     const body: Ro<AsyncIterable<Uint8Array>> | null = response.body;
     if (body === null) {
@@ -50,6 +73,13 @@ export class StatusChecker {
     return await this.snippetFrom(body, errors);
   }
 
+  /**
+   * Handles the snippet from operation.
+   *
+   * @param body The body input.
+   * @param errors The errors input.
+   * @returns The resulting value.
+   */
   private async snippetFrom(
     body: Ro<AsyncIterable<Uint8Array>>,
     errors: Ro<FsErrorMapper>,

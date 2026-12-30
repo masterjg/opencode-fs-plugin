@@ -42,7 +42,9 @@ const DEFAULT_MEMBER_MODE = 0o644;
 
 const BLANK_NUMERIC_FIELD_VALUE = 0;
 
-/** Parses Unix ar header fields with strict decimal and octal validation. */
+/**
+ * Parses Unix ar header fields with strict decimal and octal validation.
+ */
 export class HeaderParser {
   private readonly decimalField: RegExp = DECIMAL_FIELD;
 
@@ -66,6 +68,12 @@ export class HeaderParser {
 
   private readonly uidRange: readonly [number, number] = [UID_START, UID_END];
 
+  /**
+   * Parses the configured value.
+   *
+   * @param header The header input.
+   * @returns The resulting value.
+   */
   public parse(header: string): ArHeader {
     if (header.slice(...this.endRange) !== this.headerEnd) {
       throw new FsError('Corrupt ar header.', 'archive');
@@ -97,6 +105,14 @@ export class HeaderParser {
     };
   }
 
+  /**
+   * Handles the decimal operation.
+   *
+   * @param field The field input.
+   * @param label The label input.
+   * @param blankDefault The blank default input.
+   * @returns The resulting value.
+   */
   private decimal(field: string, label: string, blankDefault: boolean): number {
     const text: string = field.trim();
     if (text === EMPTY) {
@@ -111,6 +127,12 @@ export class HeaderParser {
     return Number.parseInt(text, NumberRadices.decimal);
   }
 
+  /**
+   * Handles the octal operation.
+   *
+   * @param field The field input.
+   * @returns The resulting value.
+   */
   private octal(field: string): number {
     const text: string = field.trim();
     if (text === EMPTY) {

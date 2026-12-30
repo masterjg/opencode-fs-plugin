@@ -15,14 +15,29 @@ import type {
   RootPatternExtractor as WildcardRootPatternExtractor,
 } from '@/core/permissions/wildcard/root-pattern-extractor.js';
 
-/** Translates effective rules into external roots and procage glob patterns. */
+/**
+ * Translates effective rules into external roots and procage glob patterns.
+ */
 export class BasedExternalDirectoryPolicy {
   private readonly dependencies: Ro<ExternalDirectoryPolicyDependencies>;
 
+  /**
+   * Creates the based external directory policy instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<ExternalDirectoryPolicyDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Handles the accepted operation.
+   *
+   * @param relevant The relevant input.
+   * @param targetFor The target for input.
+   * @param invalidates The invalidates input.
+   * @returns The resulting value.
+   */
   private static accepted(
     relevant: readonly PermissionRule[],
     targetFor: (resource: string) => string | undefined,
@@ -46,7 +61,12 @@ export class BasedExternalDirectoryPolicy {
     return [...new Set(accepted)];
   }
 
-  /** Extracts procage glob targets for allowed mid-path wildcard resources. */
+  /**
+   * Extracts procage glob targets for allowed mid-path wildcard resources.
+   *
+   * @param rules The rules input.
+   * @returns The resulting value.
+   */
   public globs(rules: Ro<readonly PermissionRule[]>): readonly string[] {
     return BasedExternalDirectoryPolicy.accepted(
       this.relevant(rules),
@@ -56,7 +76,13 @@ export class BasedExternalDirectoryPolicy {
     );
   }
 
-  /** Translates effective rules into existing canonical external directory roots. */
+  /**
+   * Translates effective rules into existing canonical external directory roots.
+   *
+   * @param rules The rules input.
+   * @param concurrency The concurrency input.
+   * @returns The resulting value.
+   */
   public async roots(
     rules: Ro<readonly PermissionRule[]>,
     concurrency: number,
@@ -71,6 +97,12 @@ export class BasedExternalDirectoryPolicy {
     return await this.dependencies.existingRootFilter.filter(minimal, concurrency);
   }
 
+  /**
+   * Handles the glob for operation.
+   *
+   * @param resource The resource input.
+   * @returns The resulting value.
+   */
   private globFor(resource: string): string | undefined {
     if (typeof this.dependencies.rootPatternExtractor.extract(resource) !== 'undefined') {
       return NO_VALUE;
@@ -78,6 +110,12 @@ export class BasedExternalDirectoryPolicy {
     return this.dependencies.globTranslator.translate(resource);
   }
 
+  /**
+   * Handles the relevant operation.
+   *
+   * @param rules The rules input.
+   * @returns The resulting value.
+   */
   private relevant(rules: Ro<readonly PermissionRule[]>): readonly PermissionRule[] {
     return rules.filter(
       (rule: Ro<PermissionRule>): boolean => this.dependencies.actionMatcher.matches(rule.action),
@@ -85,7 +123,9 @@ export class BasedExternalDirectoryPolicy {
   }
 }
 
-/** Collaborators required by the rule-based external-directory policy. */
+/**
+ * Collaborators required by the rule-based external-directory policy.
+ */
 interface ExternalDirectoryPolicyDependencies {
   readonly actionMatcher: Ro<WildcardExternalActionMatcher>;
   readonly existingRootFilter: Ro<RuntimeExistingDirectoryRootFilter>;

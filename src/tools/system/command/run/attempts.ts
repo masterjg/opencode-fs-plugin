@@ -9,17 +9,33 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 
 const INITIAL_APPROVAL_ROUND = 1;
 
-/** Runs the initial caged attempt and hands it to the approval follow-up rounds. */
+/**
+ * Runs the initial caged attempt and hands it to the approval follow-up rounds.
+ */
 export class Attempts implements AttemptSequence {
   private readonly approver: Ro<AttemptApprover>;
 
   private readonly executor: Ro<AttemptExecutor>;
 
+  /**
+   * Creates the attempts instance.
+   *
+   * @param executor The executor input.
+   * @param approver The approver input.
+   */
   public constructor(executor: Ro<AttemptExecutor>, approver: Ro<AttemptApprover>) {
     this.executor = executor;
     this.approver = approver;
   }
 
+  /**
+   * Runs the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param base The base input.
+   * @param network The network input.
+   * @returns The resulting value.
+   */
   public async run(
     ctx: Ro<RunContext>,
     base: Ro<Omit<CagedInput, 'network'>>,

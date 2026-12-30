@@ -4,7 +4,9 @@ import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/pol
 import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Minimal procage module surface imported by the command tool. */
+/**
+ * Minimal procage module surface imported by the command tool.
+ */
 export interface Module {
   readonly cage: (policy: ProcagePolicy, options: Ro<CageOptions>) => CagedCage;
   readonly capabilityGapError?: unknown;

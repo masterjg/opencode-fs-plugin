@@ -50,6 +50,11 @@ it('rejects resolved targets outside the sandbox root', async (): Promise<void> 
       requested: 'missing.txt',
     };
     const proxy = sandboxOverrideSupport.override(fixture.sandbox, {
+      /**
+       * Resolves the for create.
+       *
+       * @returns The resulting value.
+       */
       resolveForCreate: async (): Promise<ResolvedTarget> => await Promise.resolve(escapeTarget),
     });
     const attempt = resolver.resolve(

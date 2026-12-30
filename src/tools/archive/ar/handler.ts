@@ -18,7 +18,9 @@ interface ReadResultRequest {
   readonly input: Ro<ArInput>;
 }
 
-/** Handler implementing the `ar` tool. */
+/**
+ * Handler implementing the `ar` tool.
+ */
 export class Handler extends ArchiveModeHandler implements ToolHandler<ArInput> {
   private readonly creator: ArArchiveWriter = new ArArchiveWriter();
 
@@ -28,6 +30,13 @@ export class Handler extends ArchiveModeHandler implements ToolHandler<ArInput> 
 
   private readonly lister: ArMemberLister = new ArMemberLister();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<ArInput>): Promise<ToolResult> {
     const archive: ResolvedTarget = await this.resolveArchive(ctx, input);
     if (input.mode !== 'create') {
@@ -46,6 +55,13 @@ export class Handler extends ArchiveModeHandler implements ToolHandler<ArInput> 
     );
   }
 
+  /**
+   * Reads the result.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private async readResult(
     ctx: Ro<RunContext>,
     request: Ro<ReadResultRequest>,

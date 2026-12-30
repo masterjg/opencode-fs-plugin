@@ -29,7 +29,9 @@ const standardProcConfig = {
   ],
 };
 
-/** Shared synthetic proc scenarios used across process tool suites. */
+/**
+ * Shared synthetic proc scenarios used across process tool suites.
+ */
 export const scenarioSupport = {
   standardProcConfig,
 };

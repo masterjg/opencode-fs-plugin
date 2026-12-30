@@ -10,6 +10,15 @@ interface ToolMetadataSource {
   readonly schema: unknown;
 }
 
+/**
+ * Asserts the configured value.
+ *
+ * @param tool The tool input.
+ * @param name The name input.
+ * @param mutates The mutates input.
+ * @param pipeable The pipeable input.
+ * @param description The description input.
+ */
 const assert = (
   tool: Ro<ToolMetadataSource>,
   name: string,
@@ -28,5 +37,7 @@ const assert = (
   expect(tool.schema).toMatchObject({ type: 'object' });
 };
 
-/** Shared tool metadata assertions for fs tool tests. */
+/**
+ * Shared tool metadata assertions for fs tool tests.
+ */
 export const metadataSupport = { assert };

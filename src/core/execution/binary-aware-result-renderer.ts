@@ -12,7 +12,9 @@ const BINARY_PROBE_LENGTH = 8192;
 
 const NUL_BYTE_VALUE = 0;
 
-/** Result renderer for UTF-8 output, stderr, and binary Base64 failures. */
+/**
+ * Result renderer for UTF-8 output, stderr, and binary Base64 failures.
+ */
 export class BinaryAwareResultRenderer {
   private readonly binaryProbeLength: number = BINARY_PROBE_LENGTH;
 
@@ -20,6 +22,12 @@ export class BinaryAwareResultRenderer {
 
   private readonly successExitCode: ToolExitCode = ExitCodes.success;
 
+  /**
+   * Renders the configured value.
+   *
+   * @param result The result input.
+   * @returns The resulting value.
+   */
   public render(result: Ro<ToolResult>): RenderedResult {
     const metadata: Record<string, unknown> = this.metadataFor(result);
     const stderr: string | undefined = result.stderr;
@@ -37,6 +45,13 @@ export class BinaryAwareResultRenderer {
     return { content: output.content, metadata };
   }
 
+  /**
+   * Renders the error.
+   *
+   * @param error The error input.
+   * @param blocked The blocked input.
+   * @returns The resulting value.
+   */
   public renderError(error: Ro<CodedError>, blocked: boolean = false): RenderedResult {
     return {
       content: `${blocked ? 'BLOCKED' : 'ERROR'}: ${error.message}`,
@@ -49,6 +64,12 @@ export class BinaryAwareResultRenderer {
     };
   }
 
+  /**
+   * Checks the binary condition.
+   *
+   * @param buffer The buffer input.
+   * @returns The resulting value.
+   */
   private isBinary(buffer: Buf): boolean {
     const length: number = Math.min(buffer.length, this.binaryProbeLength);
     for (let index: number = SequenceIndexes.first; index < length; index += SequenceIndexes.next) {
@@ -59,6 +80,12 @@ export class BinaryAwareResultRenderer {
     return false;
   }
 
+  /**
+   * Handles the metadata for operation.
+   *
+   * @param result The result input.
+   * @returns The resulting value.
+   */
   private metadataFor(result: Ro<ToolResult>): Record<string, unknown> {
     const exitCode: ToolExitCode = result.exitCode ?? this.successExitCode;
     return {
@@ -68,6 +95,13 @@ export class BinaryAwareResultRenderer {
     };
   }
 
+  /**
+   * Renders the output.
+   *
+   * @param stdout The stdout input.
+   * @param stderr The stderr input.
+   * @returns The resulting value.
+   */
   private renderOutput(
     stdout: Buf,
     stderr: string | undefined,

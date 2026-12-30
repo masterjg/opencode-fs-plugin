@@ -25,10 +25,18 @@ interface CpServices {
   readonly resolver: CpPathResolver;
 }
 
-/** Handler implementing the `cp` tool. */
+/**
+ * Handler implementing the `cp` tool.
+ */
 export class Handler implements ToolHandler<CpInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Creates the services.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   private static createServices(ctx: Ro<RunContext>): CpServices {
     const metadata = new RuntimeFileMetadataReader({
       errors: new ErrnoErrorNormalizer(),
@@ -53,6 +61,13 @@ export class Handler implements ToolHandler<CpInput> {
     };
   }
 
+  /**
+   * Reports the configured value.
+   *
+   * @param outcomes The outcomes input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static report(outcomes: readonly CpJobOutcome[], input: Ro<CpInput>): string {
     if (!(input.verbose ?? false)) {
       return '';
@@ -66,6 +81,13 @@ export class Handler implements ToolHandler<CpInput> {
     return lines.join('\n');
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<CpInput>): Promise<ToolResult> {
     const services: CpServices = Handler.createServices(ctx);
     const flags: CpFlags = services.planner.flags(input);

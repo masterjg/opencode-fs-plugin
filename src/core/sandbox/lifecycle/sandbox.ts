@@ -3,7 +3,9 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { ResolveOptions as SandboxResolveOptions } from '@/core/sandbox/workspace/resolve-options.js';
 
-/** Resolves targets and performs guarded metadata reads within a workspace. */
+/**
+ * Resolves targets and performs guarded metadata reads within a workspace.
+ */
 export interface Sandbox {
   readonly assertSafeToDelete: (full: string) => void;
   readonly boundaryFor: (full: string, kind: 'file' | 'directory') => string;

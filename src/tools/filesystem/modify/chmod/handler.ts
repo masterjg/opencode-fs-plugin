@@ -15,10 +15,21 @@ interface ChmodTools {
   readonly resolver: ChmodModeResolver;
 }
 
-/** Handler implementing the `chmod` tool. */
+/**
+ * Handler implementing the `chmod` tool.
+ */
 export class Handler implements ToolHandler<ChmodInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Applies the targets.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param tools The tools input.
+   * @param targets The targets input.
+   * @returns The resulting value.
+   */
   private static async applyTargets(
     ctx: Ro<RunContext>,
     input: Ro<ChmodInput>,
@@ -39,6 +50,12 @@ export class Handler implements ToolHandler<ChmodInput> {
     return changed;
   }
 
+  /**
+   * Asserts the permissions.
+   *
+   * @param ctx The ctx input.
+   * @param targets The targets input.
+   */
   private static async assertPermissions(ctx: Ro<RunContext>, targets: readonly ChmodTarget[]): Promise<void> {
     await ctx.permission.assert(targets.map((entry: Ro<ChmodTarget>) => ({
       boundary: ctx.sandbox.boundaryFor(entry.target.full, entry.directory ? 'directory' : 'file'),
@@ -46,6 +63,15 @@ export class Handler implements ToolHandler<ChmodInput> {
     })));
   }
 
+  /**
+   * Processes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param requested The requested input.
+   * @param tools The tools input.
+   * @returns The resulting value.
+   */
   private static async process(
     ctx: Ro<RunContext>,
     input: Ro<ChmodInput>,
@@ -73,6 +99,13 @@ export class Handler implements ToolHandler<ChmodInput> {
     }
   }
 
+  /**
+   * Reports the configured value.
+   *
+   * @param changed The changed input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static report(changed: readonly string[], input: Ro<ChmodInput>): string {
     if (!(input.verbose ?? false) && !(input.changes ?? false)) {
       return '';
@@ -80,6 +113,13 @@ export class Handler implements ToolHandler<ChmodInput> {
     return changed.map((item: string): string => `mode of '${item}' changed`).join('\n');
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<ChmodInput>): Promise<ToolResult> {
     if (typeof input.mode === 'undefined' && typeof input.reference === 'undefined') {
       throw new FsError('mode or reference is required.', 'invalid');

@@ -115,6 +115,11 @@ it('hides and surfaces file read failures by noMessages', async (): Promise<void
     })).rejects.toMatchObject({ code: 'not-file' });
   }, {
     runtimeOverrides: {
+      /**
+       * Handles the lstat operation.
+       *
+       * @returns The resulting value.
+       */
       lstat: (): FileTypeStats => statViewSupport.statFor('file'),
     },
   });

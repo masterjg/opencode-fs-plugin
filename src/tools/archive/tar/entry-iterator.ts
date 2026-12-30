@@ -6,12 +6,21 @@ import { FsAbortSignalChecker } from '@/core/fs/traversal/fs-abort-signal-checke
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Iterates buffered tar archive entries with abort checks and normalization. */
+/**
+ * Iterates buffered tar archive entries with abort checks and normalization.
+ */
 export class EntryIterator {
   private readonly abort: FsAbortSignalChecker = new FsAbortSignalChecker();
 
   private readonly reader: BufferedStreamReader = new BufferedStreamReader(new ErrnoErrorNormalizer());
 
+  /**
+   * Handles the walk operation.
+   *
+   * @param ctx The ctx input.
+   * @param buffer The buffer input.
+   * @param visit The visit input.
+   */
   public readonly walk: (
     ctx: Ro<RunContext>,
     buffer: Buf,

@@ -25,6 +25,12 @@ const ARCHIVE_MEMBER_COUNT = 4;
 
 const CORRUPT_HEADER = 'x'.repeat(CORRUPT_HEADER_BYTES);
 
+/**
+ * Creates the library.
+ *
+ * @param fixture The fixture input.
+ * @returns The resulting value.
+ */
 const createLibrary = async (fixture: ArchiveFixture): Promise<ToolResult> => {
   await fixture.write('a.txt', 'alpha\n');
   await fixture.write('b.txt', 'beta');
@@ -42,6 +48,11 @@ const createLibrary = async (fixture: ArchiveFixture): Promise<ToolResult> => {
   });
 };
 
+/**
+ * Handles the truncated archive operation.
+ *
+ * @returns The resulting value.
+ */
 const truncatedArchive = (): Buffer => {
   const member: ArchiveMember = {
     data: Buffer.from('abcde'),

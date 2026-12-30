@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import { PrepareCommand } from '@/tools/system/command/execution/prepare-command.js';
@@ -16,7 +16,14 @@ const RM_OPTIONS = {
   recursive: true,
 };
 
-/** Builds external-directory permission rules with a root placeholder. */
+/**
+ * Builds external-directory permission rules with a root placeholder.
+ *
+ * @param effect The effect input.
+ * @param resources The resources input.
+ * @param root The root input.
+ * @returns The resulting value.
+ */
 const externalRules = function externalRules(
   effect: PermissionRule['effect'],
   resources: readonly string[],
@@ -29,7 +36,14 @@ const externalRules = function externalRules(
   }));
 };
 
-/** Prepares one command with permission rules and schedules temp cleanup. */
+/**
+ * Prepares one command with permission rules and schedules temp cleanup.
+ *
+ * @param ctx The ctx input.
+ * @param runtime The runtime input.
+ * @param rules The rules input.
+ * @returns The resulting value.
+ */
 const prepareWithRules = async function prepareWithRules(
   ctx: Ro<RunContext>,
   runtime: Ro<TestRuntime>,

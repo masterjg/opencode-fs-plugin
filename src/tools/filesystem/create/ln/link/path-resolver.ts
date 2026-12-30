@@ -11,18 +11,29 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { RuntimeFileMetadataReader } from '@/core/fs/paths/metadata/runtime-file-metadata-reader.js';
 import type { Stats } from 'node:fs';
 
-/** Runtime-backed link destination and source resolver. */
+/**
+ * Runtime-backed link destination and source resolver.
+ */
 export class PathResolver {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
   private readonly nodePath: typeof path = path;
 
-  /** Creates a resolver backed by the supplied runtime. */
+  /**
+   * Creates a resolver backed by the supplied runtime.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     this.metadata = PathResolver.createMetadata(runtime);
   }
 
-  /** Builds a metadata reader from the runtime and an errno normalizer. */
+  /**
+   * Builds a metadata reader from the runtime and an errno normalizer.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private static createMetadata(runtime: Ro<Runtime>): RuntimeFileMetadataReader {
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
     return new RuntimeFileMetadataReader({
@@ -31,11 +42,25 @@ export class PathResolver {
     });
   }
 
+  /**
+   * Checks the directory condition.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   public async isDirectory(full: string): Promise<boolean> {
     const stats: Stats | undefined = await this.metadata.optionalLstat(full);
     return stats?.isDirectory() ?? false;
   }
 
+  /**
+   * Handles the link path for operation.
+   *
+   * @param requested The requested input.
+   * @param destFull The dest full input.
+   * @param joinInto The join into input.
+   * @returns The resulting value.
+   */
   public linkPathFor(requested: string, destFull: string, joinInto: boolean): string {
     if (joinInto) {
       return this.nodePath.join(destFull, this.nodePath.basename(this.nodePath.resolve(requested)));
@@ -43,6 +68,15 @@ export class PathResolver {
     return destFull;
   }
 
+  /**
+   * Handles the source for operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param linkFull The link full input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async sourceFor(
     ctx: Ro<RunContext>,
     requested: string,
@@ -66,6 +100,13 @@ export class PathResolver {
     };
   }
 
+  /**
+   * Handles the permission entry operation.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private permissionEntry(ctx: Ro<RunContext>, target: Ro<ResolvedTarget>): PermissionEntry {
     return {
       boundary: this.nodePath.dirname(target.full),
@@ -74,6 +115,15 @@ export class PathResolver {
     };
   }
 
+  /**
+   * Handles the symbolic source operation.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param linkFull The link full input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private symbolicSource(
     ctx: Ro<RunContext>,
     requested: string,

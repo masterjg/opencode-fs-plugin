@@ -7,7 +7,9 @@ import type { Runtime } from '@/core/runtime/runtime.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 import { invoker as toolInvoker } from '@support/tool/invoker.js';
 
-/** Grep test fixture with explicit permission capture and runtime overrides. */
+/**
+ * Grep test fixture with explicit permission capture and runtime overrides.
+ */
 interface GrepSupportFixture {
   readonly ctx: Ro<RunContext>;
   readonly link: (relative: string, target: string) => Promise<string>;
@@ -16,12 +18,19 @@ interface GrepSupportFixture {
   readonly write: (relative: string, content?: string) => Promise<string>;
 }
 
-/** Optional per-test runtime overrides for grep fixtures. */
+/**
+ * Optional per-test runtime overrides for grep fixtures.
+ */
 interface GrepSupportOptions {
   readonly runtimeOverrides?: Readonly<Record<string, unknown>>;
 }
 
-/** Writes a table of relative file paths and contents into a fixture. */
+/**
+ * Writes a table of relative file paths and contents into a fixture.
+ *
+ * @param fixture The fixture input.
+ * @param files The files input.
+ */
 const writeFiles = async (
   fixture: Ro<GrepSupportFixture>,
   files: readonly (readonly [string, string])[],
@@ -34,7 +43,12 @@ const writeFiles = async (
   ));
 };
 
-/** Creates a grep fixture with capture permission gate and optional overrides. */
+/**
+ * Creates a grep fixture with capture permission gate and optional overrides.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const withGrepFixture = async function withGrepFixture(
   run: (fixture: Ro<GrepSupportFixture>) => void | Promise<void>,
   options: Ro<GrepSupportOptions> = {},
@@ -55,7 +69,9 @@ const withGrepFixture = async function withGrepFixture(
   });
 };
 
-/** Shared fixture and invocation helpers for search tool tests. */
+/**
+ * Shared fixture and invocation helpers for search tool tests.
+ */
 export const grepSupport = {
   invoke: toolInvoker.invoke,
   text: toolInvoker.text,

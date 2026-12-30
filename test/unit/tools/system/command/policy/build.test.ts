@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { Policy as BuildPolicy } from '@/tools/system/command/build/policy.js';
 import { OptionsFor as CageOptionsFor } from '@/tools/system/command/cage/options-for.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { TimeUnits } from '@/core/time-units.js';
 
@@ -84,6 +84,11 @@ it('builds cage options without networking', (): void => {
 });
 
 it('builds cage options with a path decider and shared timeout', (): void => {
+  /**
+   * Handles the decide path operation.
+   *
+   * @returns The resulting value.
+   */
   const decidePath = async (): Promise<boolean> => await Promise.resolve(true);
   const pathOnly = new CageOptionsFor().build(commandFixtures.cagedInput({
     pathDecider: decidePath,
@@ -92,6 +97,12 @@ it('builds cage options with a path decider and shared timeout', (): void => {
   expect(pathOnly.decideTimeoutMs).toBe(DECIDE_TIMEOUT_MS);
   expect(pathOnly.decide).toBeUndefined();
   expect(pathOnly.decideLocal).toBeUndefined();
+
+  /**
+   * Handles the network operation.
+   *
+   * @returns The resulting value.
+   */
   const network = async (): Promise<boolean> => await Promise.resolve(true);
   const both = new CageOptionsFor().build(commandFixtures.cagedInput({
     network,
@@ -103,6 +114,11 @@ it('builds cage options with a path decider and shared timeout', (): void => {
 });
 
 it('builds cage options with proxied networking and allow-all roots', (): void => {
+  /**
+   * Handles the decide operation.
+   *
+   * @returns The resulting value.
+   */
   const decide = async (): Promise<boolean> => await Promise.resolve(true);
   const networked = new CageOptionsFor().build(commandFixtures.cagedInput({
     externalRoots: ['/'],

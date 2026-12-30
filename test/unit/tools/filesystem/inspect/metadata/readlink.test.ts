@@ -4,7 +4,7 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ReadlinkTool } from '@/tools/filesystem/inspect/readlink-tool.js';
 import { readToolSupport } from '@support/tools/filesystem/read-tool-support.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 it('exposes readlink tool metadata and schema', (): void => {
   const tool = new ReadlinkTool();

@@ -7,10 +7,19 @@ import type { Ro } from '@/core/readonly/ro.js';
 
 const DIRECTORY: ArchiveEntryKind = 'directory';
 
-/** Asserts archive plans with directory boundaries for directories and parents otherwise. */
+/**
+ * Asserts archive plans with directory boundaries for directories and parents otherwise.
+ */
 export class PlanPermissionChecker {
   private readonly directoryKind: ArchiveEntryKind = DIRECTORY;
 
+  /**
+   * Checks the configured value.
+   *
+   * @param gate The gate input.
+   * @param plans The plans input.
+   * @param root The root input.
+   */
   public async check(
     gate: Ro<PermissionGate>,
     plans: readonly ArchivePlan[],

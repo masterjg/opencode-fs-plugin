@@ -8,23 +8,40 @@ const PRIVATE_FILE_MODE = 0o600;
 
 const RANDOM_SUFFIX_BYTES = 6;
 
-/** Atomic job status store writing private temporary files before rename. */
+/**
+ * Atomic job status store writing private temporary files before rename.
+ */
 export class AtomicJobStore {
   public readonly directory: string;
 
   private readonly dependencies: Ro<AtomicJobStoreDependencies>;
 
+  /**
+   * Creates the atomic job store instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<AtomicJobStoreDependencies>) {
     this.dependencies = dependencies;
     this.directory = dependencies.directory;
   }
 
+  /**
+   * Removes the configured value.
+   *
+   * @param statusPath The status path input.
+   */
   public async remove(statusPath: string): Promise<void> {
     await this.dependencies.calls.run(async (): Promise<void> => {
       await this.dependencies.runtime.fs.rm(statusPath, { force: true });
     });
   }
 
+  /**
+   * Writes the configured value.
+   *
+   * @param status The status input.
+   */
   public async write(
     status: Ro<JobStatus> & { readonly hasResult?: boolean },
   ): Promise<void> {
@@ -51,7 +68,9 @@ export class AtomicJobStore {
   }
 }
 
-/** Collaborators required by the atomic job status store. */
+/**
+ * Collaborators required by the atomic job status store.
+ */
 interface AtomicJobStoreDependencies {
   readonly calls: Ro<FsCallRunner>;
   readonly directory: string;

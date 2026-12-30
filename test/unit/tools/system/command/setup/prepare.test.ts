@@ -1,6 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { PrepareCommand } from '@/tools/system/command/execution/prepare-command.js';

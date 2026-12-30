@@ -10,11 +10,20 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const EMPTY_OUTPUT_LENGTH = 0;
 
-/** Executes dd requests by copying blocks and formatting results. */
+/**
+ * Executes dd requests by copying blocks and formatting results.
+ */
 export class Handler implements ToolHandler<DdInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Executes one dd request and returns stdout or a transfer summary. */
+  /**
+   * Executes one dd request and returns stdout or a transfer summary.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<DdInput>,
@@ -34,6 +43,14 @@ export class Handler implements ToolHandler<DdInput> {
     );
   }
 
+  /**
+   * Builds the result.
+   *
+   * @param run The run input.
+   * @param input The input argument.
+   * @param records The records input.
+   * @returns The resulting value.
+   */
   private buildResult(run: Ro<DdRun>, input: Ro<DdInput>, records: number): ToolResult {
     const metadata: {
       blockSize: number;

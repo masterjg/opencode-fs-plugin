@@ -6,7 +6,7 @@ import { errorSupport } from '@support/error-support.js';
 import type { Input as MvInput } from '@/tools/filesystem/create/mv/input.js';
 import { MvTool } from '@/tools/filesystem/create/mv-tool.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 import { toolSupport as writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
 
 interface RejectionCase {
@@ -101,6 +101,12 @@ it('reports zero-byte fallback copies as cross-device failures', async (): Promi
     expect(await fixture.read('alpha.txt')).toBe('alpha');
   }, {
     runtimeOverrides: {
+      /**
+       * Handles the rename operation.
+       *
+       * @param source The source input.
+       * @param destination The destination input.
+       */
       rename: async (source: string, destination: string): Promise<never> => {
         await fs.writeFile(destination, 'raced');
         throw errorSupport.codedError('EXDEV', `cross device ${source}`);
@@ -122,6 +128,12 @@ it('reports partial fallback copies as cross-device failures', async (): Promise
     expect(await fixture.read('source/a.txt')).toBe('a');
   }, {
     runtimeOverrides: {
+      /**
+       * Handles the rename operation.
+       *
+       * @param source The source input.
+       * @param destination The destination input.
+       */
       rename: async (source: string, destination: string): Promise<never> => {
         const target = path.join(destination, 'a.txt');
         await fs.mkdir(destination, { recursive: true });

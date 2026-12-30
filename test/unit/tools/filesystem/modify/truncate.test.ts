@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { TruncateTool } from '@/tools/filesystem/modify/truncate-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const TWO_BYTES = 2;
 

@@ -5,13 +5,22 @@ const NEWLINE = '\n';
 
 const GLOBAL_FLAG = 'g';
 
-/** Applies parsed sed substitutions to text lines. */
+/**
+ * Applies parsed sed substitutions to text lines.
+ */
 export class ApplySedCommand {
   private readonly globalFlag: string = GLOBAL_FLAG;
 
   private readonly newline: string = NEWLINE;
 
-  /** Applies substitutions to text while honoring print and quiet flags. */
+  /**
+   * Applies substitutions to text while honoring print and quiet flags.
+   *
+   * @param text The text input.
+   * @param substitutions The substitutions input.
+   * @param quiet The quiet input.
+   * @returns The resulting value.
+   */
   public transform(
     text: string,
     substitutions: Ro<readonly SedSubstitution[]>,
@@ -33,6 +42,13 @@ export class ApplySedCommand {
     return this.joinOutput(output, trailing);
   }
 
+  /**
+   * Applies the substitution.
+   *
+   * @param line The line input.
+   * @param substitution The substitution input.
+   * @returns The resulting value.
+   */
   private applySubstitution(line: string, substitution: Ro<SedSubstitution>): string {
     if (substitution.global) {
       return line.replace(substitution.pattern, substitution.replacement);
@@ -44,11 +60,26 @@ export class ApplySedCommand {
     return line.replace(pattern, substitution.replacement);
   }
 
+  /**
+   * Handles the join output operation.
+   *
+   * @param output The output input.
+   * @param trailing The trailing input.
+   * @returns The resulting value.
+   */
   private joinOutput(output: readonly string[], trailing: boolean): string {
     const joined: string = output.join(this.newline);
     return joined + (trailing ? this.newline : '');
   }
 
+  /**
+   * Handles the transform row operation.
+   *
+   * @param row The row input.
+   * @param substitutions The substitutions input.
+   * @param quiet The quiet input.
+   * @returns The resulting value.
+   */
   private transformRow(
     row: string,
     substitutions: Ro<readonly SedSubstitution[]>,

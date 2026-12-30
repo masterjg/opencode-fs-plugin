@@ -1,4 +1,6 @@
-/** Resolved du flag options with defaults applied. */
+/**
+ * Resolved du flag options with defaults applied.
+ */
 export interface Options {
   readonly all: boolean;
   readonly follow: boolean;

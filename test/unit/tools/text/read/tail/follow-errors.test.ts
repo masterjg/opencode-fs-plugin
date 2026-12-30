@@ -7,6 +7,9 @@ import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-
 it('propagates configured follow target resolution failures', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
     const nonFs = sandboxOverrideSupport.override(fixture.sandbox, {
+      /**
+       * Resolves the follow.
+       */
       resolveFollow: async (): Promise<never> => {
         await Promise.resolve();
         throw new Error('boom');
@@ -18,10 +21,14 @@ it('propagates configured follow target resolution failures', async (): Promise<
       paths: ['x.txt'],
     })).rejects.toThrow('boom');
     const coded = sandboxOverrideSupport.override(fixture.sandbox, {
-      resolveFollow: async (): Promise<never> => {
-        await Promise.resolve();
-        throw new FsError('follow denied', 'access');
-      },
+      /**
+       * Resolves the follow.
+       *
+       * @returns The propagated rejection.
+       */
+      resolveFollow: async (): Promise<never> => await Promise.reject(
+        new FsError('follow denied', 'access'),
+      ),
     });
     const codedActive = textToolSupport.contextWith(fixture, { sandbox: coded });
     await expect(textToolSupport.invoke(new TailTool(), codedActive, {

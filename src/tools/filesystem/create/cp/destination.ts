@@ -1,4 +1,6 @@
-/** Planned cp destination classification and target paths. */
+/**
+ * Planned cp destination classification and target paths.
+ */
 export interface Destination {
   readonly directory: boolean;
   readonly full: string;

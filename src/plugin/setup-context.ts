@@ -5,7 +5,9 @@ import type { RootContext } from '@/plugin/root-context.js';
 import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
 import type { EditorHost as ToolEditorHost } from '@/plugin/tool/editor-host.js';
 
-/** Host surface required to initialize and register the plugin. */
+/**
+ * Host surface required to initialize and register the plugin.
+ */
 export interface SetupContext extends RootContext, OptionsContext {
   readonly agent?: AgentInfoSource;
   readonly permission: PermissionAssert;

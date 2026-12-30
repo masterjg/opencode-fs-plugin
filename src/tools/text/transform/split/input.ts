@@ -1,5 +1,7 @@
 
-/** Input for the split tool. */
+/**
+ * Input for the split tool.
+ */
 export interface Input {
   readonly additionalSuffix?: string;
   readonly bytes?: number;

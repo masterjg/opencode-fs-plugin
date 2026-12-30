@@ -1,8 +1,8 @@
 import { expect, it } from 'vitest';
 import { ChmodTool } from '@/tools/filesystem/modify/chmod-tool.js';
 import { errorSupport } from '@support/error-support.js';
-import { modeSupport } from '@support/fs/mode-support.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as modeSupport } from '@support/fs/mode/support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const RESTRICTED_FILE_MODE = 0o600;
 

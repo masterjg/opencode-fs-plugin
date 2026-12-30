@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { ExternalRoots as AddExternalRoots } from '@/tools/system/command/add/external-roots.js';
 import { Rule as AddRule } from '@/tools/system/command/add/rule.js';
 import { Rules as AddRules } from '@/tools/system/command/add/rules.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import type { Document as ProcagePolicyDocument } from '@/tools/system/command/procage/policy/document.js';
 
 const EXPECTED_GLOB_RULES = [

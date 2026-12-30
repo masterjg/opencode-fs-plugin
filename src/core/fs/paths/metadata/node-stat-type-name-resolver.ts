@@ -8,7 +8,9 @@ const CHARACTER_NAME = 'character special file';
 
 const UNKNOWN_NAME = 'unknown';
 
-/** Node stat predicate resolver producing GNU-style type names. */
+/**
+ * Node stat predicate resolver producing GNU-style type names.
+ */
 export class NodeStatTypeNameResolver {
   private readonly blockName: string = BLOCK_NAME;
 
@@ -16,6 +18,12 @@ export class NodeStatTypeNameResolver {
 
   private readonly unknownName: string = UNKNOWN_NAME;
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   public resolve(stats: Ro<FileTypeStats>): string {
     if (stats.isDirectory()) {
       return 'directory';
@@ -35,6 +43,12 @@ export class NodeStatTypeNameResolver {
     return this.resolveSpecial(stats);
   }
 
+  /**
+   * Resolves the special.
+   *
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private resolveSpecial(stats: Ro<FileTypeStats>): string {
     if (stats.isCharacterDevice()) {
       return this.characterName;

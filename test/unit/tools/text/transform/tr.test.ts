@@ -10,7 +10,11 @@ import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
 const COMPLEMENT_LENGTH = 254;
 
-/** Creates a translator wired with shared Unicode helpers. */
+/**
+ * Creates a translator wired with shared Unicode helpers.
+ *
+ * @returns The resulting value.
+ */
 const makeTranslator = (): TrTextTranslator => new TrTextTranslator(
   new UnicodeTextUtilities(new NamedRegexGroups()),
 );

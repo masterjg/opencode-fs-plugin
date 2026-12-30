@@ -52,14 +52,27 @@ const DEFAULTS: StatFileStats = {
   uid: NO_USER_ID,
 };
 
-/** Builds synthetic stat fields with optional overrides. */
+/**
+ * Builds synthetic stat fields with optional overrides.
+ *
+ * @param overrides The overrides input.
+ * @returns The resulting value.
+ */
 const stats = function stats(overrides: Ro<Partial<StatFileStats>> = {}): StatFileStats {
   const result: StatFileStats = { ...DEFAULTS };
   Object.assign(result, overrides);
   return result;
 };
 
-/** Builds a synthetic stat formatting view. */
+/**
+ * Builds a synthetic stat formatting view.
+ *
+ * @param requested The requested input.
+ * @param values The values input.
+ * @param input The input argument.
+ * @param link The link input.
+ * @returns The resulting value.
+ */
 const view = function view(
   requested: string,
   values: Ro<StatFileStats>,
@@ -75,7 +88,9 @@ const view = function view(
   };
 };
 
-/** Shared stat fixtures extending the generic read fixture support. */
+/**
+ * Shared stat fixtures extending the generic read fixture support.
+ */
 export const statSupport = {
   ...lsSupport,
   stats,

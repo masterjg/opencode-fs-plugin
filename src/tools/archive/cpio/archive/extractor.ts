@@ -19,7 +19,9 @@ import {
 
 const SYMLINK: ArchiveEntryKind = 'symlink';
 
-/** Extracts cpio entries through planning, permission checks, and materialization. */
+/**
+ * Extracts cpio entries through planning, permission checks, and materialization.
+ */
 export class Extractor implements ArchiveMemberExtracting {
   private readonly kinds: ModeArchiveEntryKindResolver = new ModeArchiveEntryKindResolver();
 
@@ -29,6 +31,13 @@ export class Extractor implements ArchiveMemberExtracting {
 
   private readonly symlinkKind: ArchiveEntryKind = SYMLINK;
 
+  /**
+   * Handles the extract operation.
+   *
+   * @param ctx The ctx input.
+   * @param selected The selected input.
+   * @param directory The directory input.
+   */
   public readonly extract: ArchiveMemberExtracting['extract'] = async (
     ctx,
     selected,
@@ -36,9 +45,36 @@ export class Extractor implements ArchiveMemberExtracting {
   ): Promise<void> => {
     await this.planning.extract(ctx, {
       directory,
+
+      /**
+       * Runs the configured value.
+       *
+       * @param root The root input.
+       * @returns The resulting value.
+       */
       run: (root: ResolvedTarget): ExtractionRun<ArchiveMember, CpioEntry> => ({
+        /**
+         * Handles the mode of operation.
+         *
+         * @param item The item input.
+         * @returns The resulting value.
+         */
         modeOf: (item: Ro<CpioEntry>): number => item.entry.mode,
+
+        /**
+         * Handles the name of operation.
+         *
+         * @param item The item input.
+         * @returns The resulting value.
+         */
         nameOf: (item: Ro<CpioEntry>): string => item.name,
+
+        /**
+         * Handles the plan operation.
+         *
+         * @param entry The entry input.
+         * @returns The resulting value.
+         */
         plan: async (entry: Ro<ArchiveMember>): Promise<CpioEntry> => await this.planEntry(
           ctx,
           root,
@@ -46,11 +82,25 @@ export class Extractor implements ArchiveMemberExtracting {
         ),
         root,
         sources: selected,
+
+        /**
+         * Writes the configured value.
+         *
+         * @param item The item input.
+         */
         write: async (item: Ro<CpioEntry>): Promise<void> => await this.writeEntry(ctx, item),
       }),
     });
   };
 
+  /**
+   * Handles the plan entry operation.
+   *
+   * @param ctx The ctx input.
+   * @param root The root input.
+   * @param entry The entry input.
+   * @returns The resulting value.
+   */
   private async planEntry(
     ctx: Ro<RunContext>,
     root: Ro<ResolvedTarget>,
@@ -73,6 +123,12 @@ export class Extractor implements ArchiveMemberExtracting {
     };
   }
 
+  /**
+   * Writes the entry.
+   *
+   * @param ctx The ctx input.
+   * @param item The item input.
+   */
   private async writeEntry(ctx: Ro<RunContext>, item: Ro<CpioEntry>): Promise<void> {
     await this.materializer.materialize(ctx, {
       data: item.entry.data,

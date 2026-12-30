@@ -3,7 +3,9 @@ import type { EntryKind as ArchiveEntryKind } from '@/core/archive/shared/entry-
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** One planned ZIP extraction entry with resolved target and metadata. */
+/**
+ * One planned ZIP extraction entry with resolved target and metadata.
+ */
 export interface PlannedZipEntry {
   readonly entry: Ro<yauzl.Entry>;
   readonly kind: ArchiveEntryKind;

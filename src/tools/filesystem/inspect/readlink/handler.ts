@@ -10,10 +10,19 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_MODE: ReadlinkMode = 'raw';
 
-/** Handler implementing the `readlink` tool. */
+/**
+ * Handler implementing the `readlink` tool.
+ */
 export class Handler implements ToolHandler<ReadlinkInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<ReadlinkInput>): Promise<ToolResult> {
     const mode: ReadlinkMode = input.mode ?? DEFAULT_MODE;
     const resolver: ReadlinkResolver = new ReadlinkResolver(ctx.runtime);

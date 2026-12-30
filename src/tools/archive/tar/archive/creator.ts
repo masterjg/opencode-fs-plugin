@@ -22,7 +22,9 @@ interface StreamCreationRequest {
   readonly plan: Ro<TarArchivePlan>;
 }
 
-/** Creates tar archives from paths, inline text, or stdin bytes. */
+/**
+ * Creates tar archives from paths, inline text, or stdin bytes.
+ */
 export class Creator {
   private readonly appender: TarMemberAppender = new TarMemberAppender();
 
@@ -36,6 +38,13 @@ export class Creator {
 
   private readonly sources: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
 
+  /**
+   * Creates the base.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static async createBase(ctx: Ro<RunContext>, input: Ro<TarInput>): Promise<string> {
     if (typeof input.directory === 'undefined') {
       return ctx.sandbox.root;
@@ -43,6 +52,15 @@ export class Creator {
     return (await ctx.sandbox.resolveFollow(input.directory)).full;
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @param plan The plan input.
+   * @returns The resulting value.
+   */
   public readonly create: (
     ctx: Ro<RunContext>,
     input: Ro<TarInput>,
@@ -70,6 +88,15 @@ export class Creator {
     );
   };
 
+  /**
+   * Creates the from paths.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param paths The paths input.
+   * @param plan The plan input.
+   * @returns The resulting value.
+   */
   private async createFromPaths(
     ctx: Ro<RunContext>,
     input: Ro<TarInput>,
@@ -96,6 +123,13 @@ export class Creator {
     );
   }
 
+  /**
+   * Creates the from stream.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   private async createFromStream(
     ctx: Ro<RunContext>,
     request: Ro<StreamCreationRequest>,
@@ -126,6 +160,15 @@ export class Creator {
     );
   }
 
+  /**
+   * Writes the members.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param plan The plan input.
+   * @param members The members input.
+   * @returns The resulting value.
+   */
   private async writeMembers(
     ctx: Ro<RunContext>,
     input: Ro<TarInput>,

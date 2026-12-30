@@ -10,6 +10,11 @@ import { support as sandboxSupport } from '@support/sandbox/support.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 
+/**
+ * Creates the tool.
+ *
+ * @returns The resulting value.
+ */
 const makeTool = (): CatalogTool<Record<string, never>> => {
   const schema = new CatalogSchema({
     description: 'Demo tool.',
@@ -23,6 +28,14 @@ const makeTool = (): CatalogTool<Record<string, never>> => {
     },
   }, new TypeBoxSchemaBuilder());
   const handler: ToolHandler<Record<string, never>> = {
+    /**
+     * Executes the configured value.
+     *
+     * @param context The context input.
+     * @param input The input argument.
+     * @param io The io input.
+     * @returns The resulting value.
+     */
     execute: async (context: Ro<RunContext>, input: Ro<Record<string, never>>, io: Ro<IO>) => {
       await Promise.resolve();
       return {

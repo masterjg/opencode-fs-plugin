@@ -1,5 +1,7 @@
 
-/** Input for the diff tool. */
+/**
+ * Input for the diff tool.
+ */
 export interface Input {
   readonly brief?: boolean;
   readonly exclude?: readonly string[];

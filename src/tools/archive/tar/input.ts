@@ -1,6 +1,8 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
-/** Input for the `tar` tool. */
+/**
+ * Input for the `tar` tool.
+ */
 export interface Input extends PathsInput {
   readonly archive: string;
   readonly directory?: string;

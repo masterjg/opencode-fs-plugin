@@ -9,10 +9,18 @@ const WRITE_KIND = 'write';
 
 const TRAILING_STARS: RegExp = /\/\*+$/u;
 
-/** Discovers deduplicated external write violation paths outside the sandbox. */
+/**
+ * Discovers deduplicated external write violation paths outside the sandbox.
+ */
 export class DiscoverExternalPaths {
   private readonly separator: string = path.sep;
 
+  /**
+   * Collects the targets.
+   *
+   * @param outcome The outcome input.
+   * @returns The resulting value.
+   */
   private static collectTargets(outcome: Ro<ExecOutcome>): string[] {
     const found: Set<string> = new Set<string>();
     for (const violation of outcome.violations) {
@@ -28,6 +36,13 @@ export class DiscoverExternalPaths {
     return [...found];
   }
 
+  /**
+   * Handles the discover operation.
+   *
+   * @param ctx The ctx input.
+   * @param outcome The outcome input.
+   * @returns The resulting value.
+   */
   public discover(ctx: Ro<RunContext>, outcome: Ro<ExecOutcome>): string[] {
     const root: string = ctx.sandbox.root;
     const discovered: Set<string> = new Set<string>();

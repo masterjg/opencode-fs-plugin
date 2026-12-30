@@ -16,7 +16,9 @@ import { ToolHandler as TextToolHandler } from '@/core/text/tool-handler.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Executes tail calls over resolved files or stdin, including bounded follow mode. */
+/**
+ * Executes tail calls over resolved files or stdin, including bounded follow mode.
+ */
 export class Handler extends TextToolHandler<TailInput> implements ToolHandler<TailInput> {
   private readonly follower: TailFollower = new TailFollower(new TailBufferSlicer());
 
@@ -26,6 +28,12 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
 
   private readonly slicer: TailBufferSlicer = new TailBufferSlicer();
 
+  /**
+   * Handles the follow target operation.
+   *
+   * @param targets The targets input.
+   * @returns The resulting value.
+   */
   private static followTarget(targets: readonly InputTarget[]): InputTarget {
     const [target] = targets;
     if (typeof target === 'undefined' || targets.length !== CollectionSizes.single) {
@@ -34,6 +42,14 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
     return target;
   }
 
+  /**
+   * Resolves the target.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param allowMissing The allow missing input.
+   * @returns The resulting value.
+   */
   private static async resolveTarget(
     ctx: Ro<RunContext>,
     requested: string,
@@ -55,12 +71,26 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
     };
   }
 
+  /**
+   * Resolves the targets.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static async resolveTargets(
     ctx: Ro<RunContext>,
     input: Ro<TailInput>,
   ): Promise<InputTarget[]> {
     const targets: InputTarget[] = await ctx.tasks.map({
       items: input.paths ?? [],
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param requested The requested input.
+       * @returns The resulting value.
+       */
       mapper: async (requested: string): Promise<InputTarget> => await Handler.resolveTarget(
         ctx,
         requested,
@@ -79,6 +109,14 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
     return targets;
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<TailInput>,
@@ -103,6 +141,15 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
     return this.results.text(Buffer.concat(output).toString('utf8'), { paths });
   }
 
+  /**
+   * Reads the output.
+   *
+   * @param ctx The ctx input.
+   * @param targets The targets input.
+   * @param view The view input.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   private async readOutput(
     ctx: Ro<RunContext>,
     targets: readonly InputTarget[],
@@ -124,6 +171,13 @@ export class Handler extends TextToolHandler<TailInput> implements ToolHandler<T
     );
   }
 
+  /**
+   * Reads the stdin.
+   *
+   * @param io The io input.
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private async readStdin(io: Ro<IO>, view: Ro<TailRange>): Promise<Buffer> {
     const data: Buffer = await this.inputs.stream.collect(
       this.inputs.stream.inputStream([], io.stdin),

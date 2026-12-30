@@ -8,7 +8,9 @@ import type { CreationInput as ZipCreationInput } from '@/core/archive/zip/writi
 import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 import { WriterFinisher as ZipWriterFinisher } from '@/core/archive/zip/writing/writer-finisher.js';
 
-/** Finishes ZIP output streams, writes them, and builds creation tool results. */
+/**
+ * Finishes ZIP output streams, writes them, and builds creation tool results.
+ */
 export class ArchiveCompleter {
   private readonly finisher: ZipWriterFinisher = new ZipWriterFinisher();
 
@@ -16,6 +18,16 @@ export class ArchiveCompleter {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Handles the complete operation.
+   *
+   * @param ctx The ctx input.
+   * @param writer The writer input.
+   * @param archive The archive input.
+   * @param input The input argument.
+   * @param members The members input.
+   * @returns The resulting value.
+   */
   public readonly complete: (
     ctx: Ro<RunContext>,
     writer: Ro<ZipWriter>,

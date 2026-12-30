@@ -1,4 +1,6 @@
-/** One filesystem entry selected for chown. */
+/**
+ * One filesystem entry selected for chown.
+ */
 export interface Entry {
   readonly directory: boolean;
   readonly full: string;

@@ -25,6 +25,11 @@ import type { EditorWriter as ToolEditorWriter } from '@/plugin/tool/editor-writ
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
 
+/**
+ * Creates the registrar.
+ *
+ * @returns The resulting value.
+ */
 const makeRegistrar = (): CatalogToolBatchRegistrar => {
   const tool: AnyTool = pluginSupport.demoTool('alpha', schema);
   return new CatalogToolBatchRegistrar({
@@ -37,11 +42,24 @@ const makeRegistrar = (): CatalogToolBatchRegistrar => {
   });
 };
 
+/**
+ * Creates the context.
+ *
+ * @param editor The editor input.
+ * @param handle The handle input.
+ * @returns The resulting value.
+ */
 const makeContext = (
   editor: Ro<ToolEditorWriter>,
   handle: Disposable,
 ): SetupContext => pluginSupport.setupContext({
   tool: {
+    /**
+     * Handles the transform operation.
+     *
+     * @param callback The callback input.
+     * @returns The resulting value.
+     */
     transform: async (
       callback: (current: Ro<ToolEditorWriter>) => void,
     ): Promise<Disposable> => {
@@ -52,6 +70,11 @@ const makeContext = (
   },
 });
 
+/**
+ * Asserts the tool.
+ *
+ * @param editor The editor input.
+ */
 const assertTool = (editor: Ro<RecordingToolEditor>): void => {
   expect(editor.namespaces).toEqual([{
     description: 'Linux-style filesystem and text tools with native command semantics.',
@@ -69,6 +92,12 @@ const assertTool = (editor: Ro<RecordingToolEditor>): void => {
   });
 };
 
+/**
+ * Asserts the invocation.
+ *
+ * @param editor The editor input.
+ * @param gates The gates input.
+ */
 const assertInvocation = async (
   editor: Ro<RecordingToolEditor>,
   gates: Ro<RecordingGateFactory>,
@@ -93,6 +122,9 @@ it('registers the namespace and catalog tools through the host transform', async
   await sandboxSupport.withSandbox(async (fixture): Promise<void> => {
     const editor = new RecordingToolEditor();
     const handle: Disposable = {
+      /**
+       * Handles the dispose operation.
+       */
       dispose: async (): Promise<void> => await Promise.resolve(),
     };
     const gates = new RecordingGateFactory();

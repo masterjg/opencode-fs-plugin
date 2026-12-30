@@ -17,11 +17,19 @@ interface OwnerFormatterServices {
   readonly text: Ro<UnicodeTextUtilities>;
 }
 
-/** Formats ls owner, group, and block-size columns. */
+/**
+ * Formats ls owner, group, and block-size columns.
+ */
 export class OwnerFormatter {
   private readonly services: OwnerFormatterServices;
 
-  /** Creates an owner formatter from identity and text services. */
+  /**
+   * Creates an owner formatter from identity and text services.
+   *
+   * @param identity The identity input.
+   * @param numbers The numbers input.
+   * @param text The text input.
+   */
   public constructor(
     identity: Ro<FileIdentityResolver>,
     numbers: NumericStatConverter,
@@ -34,7 +42,14 @@ export class OwnerFormatter {
     );
   }
 
-  /** Bundles constructor collaborators into one service record. */
+  /**
+   * Bundles constructor collaborators into one service record.
+   *
+   * @param identity The identity input.
+   * @param numbers The numbers input.
+   * @param text The text input.
+   * @returns The resulting value.
+   */
   private static composeServices(
     identity: Ro<FileIdentityResolver>,
     numbers: NumericStatConverter,
@@ -47,7 +62,14 @@ export class OwnerFormatter {
     };
   }
 
-  /** Filters resolved owner and group columns by omission flags. */
+  /**
+   * Filters resolved owner and group columns by omission flags.
+   *
+   * @param options The options input.
+   * @param owner The owner input.
+   * @param group The group input.
+   * @returns The resulting value.
+   */
   private static identityColumns(options: Ro<LsOptions>, owner: string, group: string): string[] {
     const columns: string[] = [];
     if (!(options.noOwner ?? false)) {
@@ -59,7 +81,14 @@ export class OwnerFormatter {
     return columns;
   }
 
-  /** Resolves a numeric id or its configured name. */
+  /**
+   * Resolves a numeric id or its configured name.
+   *
+   * @param id The id input.
+   * @param numeric The numeric input.
+   * @param lookup The lookup input.
+   * @returns The resulting value.
+   */
   private static async identityName(
     id: number,
     numeric: boolean,
@@ -71,7 +100,13 @@ export class OwnerFormatter {
     return await lookup(id);
   }
 
-  /** Formats the allocated block count column. */
+  /**
+   * Formats the allocated block count column.
+   *
+   * @param stats The stats input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public blockSize(stats: Ro<OwnerStats>, options: Ro<LsOptions>): string {
     const blocks: number = this.services.numbers.toNumber(stats.blocks);
     if (options.human ?? false) {
@@ -80,7 +115,13 @@ export class OwnerFormatter {
     return String(Math.ceil(blocks / BLOCKS_PER_KIBIBYTE));
   }
 
-  /** Resolves owner and group columns for one entry. */
+  /**
+   * Resolves owner and group columns for one entry.
+   *
+   * @param stats The stats input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public async columns(stats: Ro<OwnerStats>, options: Ro<LsOptions>): Promise<string[]> {
     const numeric: boolean = options.numericIds ?? false;
     const owner: string = await OwnerFormatter.identityName(

@@ -6,17 +6,27 @@ const HEXADECIMAL = 16;
 
 const OCTAL = 8;
 
-/** Numeric bases used by parsing and formatting code. */
+/**
+ * Numeric bases used by parsing and formatting code.
+ */
 export class NumberRadices {
-  /** Binary base. */
+  /**
+   * Binary base.
+   */
   public static readonly binary = BINARY;
 
-  /** Decimal base. */
+  /**
+   * Decimal base.
+   */
   public static readonly decimal = DECIMAL;
 
-  /** Hexadecimal base. */
+  /**
+   * Hexadecimal base.
+   */
   public static readonly hexadecimal = HEXADECIMAL;
 
-  /** Octal base. */
+  /**
+   * Octal base.
+   */
   public static readonly octal = OCTAL;
 }

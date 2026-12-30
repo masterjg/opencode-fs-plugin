@@ -4,7 +4,7 @@ import { ExternalRoots as AddExternalRoots } from '@/tools/system/command/add/ex
 import { Rule as AddRule } from '@/tools/system/command/add/rule.js';
 import { Rules as AddRules } from '@/tools/system/command/add/rules.js';
 import { BlockedHint } from '@/tools/system/command/guards/blocked-hint.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { HardDenyClasses } from '@/tools/system/command/guards/hard-deny-classes.js';
 import { IsPolicyDocument } from '@/tools/system/command/guards/is-policy-document.js';
 import { IsSafeExecName } from '@/tools/system/command/surface/is-safe-exec-name.js';

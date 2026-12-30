@@ -40,6 +40,11 @@ const THIRD_PROCESS_INDEX = 2;
 
 const THREE_PROCESS_COUNT = 3;
 
+/**
+ * Handles the sample row operation.
+ *
+ * @returns The resulting value.
+ */
 const sampleRow = (): PsRow => ({
   comm: 'node',
   command: 'node app.js',

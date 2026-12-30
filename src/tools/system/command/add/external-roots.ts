@@ -9,10 +9,19 @@ const ACCESS_MODES: readonly string[] = [
   'exec',
 ];
 
-/** Adds read, write, and exec rules for every allowed external root. */
+/**
+ * Adds read, write, and exec rules for every allowed external root.
+ */
 export class ExternalRoots extends RootsRuleAdder implements ProcagePolicyRootsAdding {
   private readonly modes: readonly string[] = ACCESS_MODES;
 
+  /**
+   * Adds the configured value.
+   *
+   * @param doc The doc input.
+   * @param roots The roots input.
+   * @returns The resulting value.
+   */
   public add(
     doc: Ro<ProcagePolicyDocument>,
     roots: readonly string[],
@@ -27,7 +36,13 @@ export class ExternalRoots extends RootsRuleAdder implements ProcagePolicyRootsA
     );
   }
 
-  /** Adds read, write, and exec glob rules for allowed external patterns. */
+  /**
+   * Adds read, write, and exec glob rules for allowed external patterns.
+   *
+   * @param doc The doc input.
+   * @param globs The globs input.
+   * @returns The resulting value.
+   */
   public addGlobs(
     doc: Ro<ProcagePolicyDocument>,
     globs: readonly string[],

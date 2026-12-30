@@ -26,7 +26,9 @@ interface PrintfStatSources {
   readonly user: string;
 }
 
-/** Renders GNU `-printf` directives and escapes for one find match. */
+/**
+ * Renders GNU `-printf` directives and escapes for one find match.
+ */
 export class FormatFindPrintf {
   private readonly bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
 
@@ -42,7 +44,11 @@ export class FormatFindPrintf {
 
   private readonly types: MatchFindType;
 
-  /** Creates a printf formatter backed by runtime services. */
+  /**
+   * Creates a printf formatter backed by runtime services.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     this.identity = new PasswdGroupIdentityResolver(runtime);
     this.modeFormatter = new StatModeStringFormatter(new PosixFileModeCodec(runtime), new NumericStatConverter());
@@ -51,7 +57,13 @@ export class FormatFindPrintf {
     this.types = new MatchFindType(runtime);
   }
 
-  /** Formats one match view with the requested printf template. */
+  /**
+   * Formats one match view with the requested printf template.
+   *
+   * @param view The view input.
+   * @param format The format input.
+   * @returns The resulting value.
+   */
   public async format(view: Ro<FindMatchView>, format: string): Promise<string> {
     const values: Ro<PrintfValues> = await this.values(view);
     return this.template.apply(
@@ -61,7 +73,12 @@ export class FormatFindPrintf {
     );
   }
 
-  /** Reads a symlink target for `%l`, tolerating read failures. */
+  /**
+   * Reads a symlink target for `%l`, tolerating read failures.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private async linkTarget(view: Ro<FindMatchView>): Promise<string> {
     if (!view.stats.isSymbolicLink()) {
       return '';
@@ -73,7 +90,14 @@ export class FormatFindPrintf {
     }
   }
 
-  /** Builds path, depth, and type directive values. */
+  /**
+   * Builds path, depth, and type directive values.
+   *
+   * @param view The view input.
+   * @param link The link input.
+   * @param relative The relative input.
+   * @returns The resulting value.
+   */
   private pathValues(
     view: Ro<FindMatchView>,
     link: string,
@@ -91,7 +115,13 @@ export class FormatFindPrintf {
     ];
   }
 
-  /** Builds numeric, time, owner, and type directive values. */
+  /**
+   * Builds numeric, time, owner, and type directive values.
+   *
+   * @param stats The stats input.
+   * @param sources The sources input.
+   * @returns The resulting value.
+   */
   private statValues(stats: Ro<Stats>, sources: PrintfStatSources): [string, string][] {
     return [
       ['a', stats.atime.toISOString()],
@@ -116,7 +146,12 @@ export class FormatFindPrintf {
     ];
   }
 
-  /** Builds the full directive value map for one match view. */
+  /**
+   * Builds the full directive value map for one match view.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private async values(view: Ro<FindMatchView>): Promise<PrintfValues> {
     const {
       full,

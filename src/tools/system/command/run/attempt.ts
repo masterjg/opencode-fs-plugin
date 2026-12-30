@@ -8,7 +8,9 @@ import { UnsupportedError as ProxyUnsupportedError } from '@/tools/system/comman
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
-/** Executes one proxied attempt and falls back to networking off on proxy gaps. */
+/**
+ * Executes one proxied attempt and falls back to networking off on proxy gaps.
+ */
 export class Attempt implements AttemptExecutor {
   private readonly caged: Ro<CagedRunner>;
 
@@ -17,6 +19,13 @@ export class Attempt implements AttemptExecutor {
     readonly deciders: Ro<NetworkDeciderFactory>;
   };
 
+  /**
+   * Creates the attempt instance.
+   *
+   * @param aborts The aborts input.
+   * @param caged The caged input.
+   * @param deciders The deciders input.
+   */
   public constructor(
     aborts: Ro<AbortSignalChecking>,
     caged: Ro<CagedRunner>,
@@ -26,6 +35,14 @@ export class Attempt implements AttemptExecutor {
     this.decision = { aborts, deciders };
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param base The base input.
+   * @param assertNetwork The assert network input.
+   * @returns The resulting value.
+   */
   public readonly execute: AttemptExecutor['execute'] = async (
     ctx,
     base,
@@ -55,6 +72,14 @@ export class Attempt implements AttemptExecutor {
     }
   };
 
+  /**
+   * Handles the disabled attempt operation.
+   *
+   * @param ctx The ctx input.
+   * @param base The base input.
+   * @param reason The reason input.
+   * @returns The resulting value.
+   */
   private async disabledAttempt(
     ctx: Ro<RunContext>,
     base: Ro<Omit<CagedInput, 'network'>>,

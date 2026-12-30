@@ -15,13 +15,29 @@ interface ProgramRuleOptions {
   readonly type: 'layout' | 'problem';
 }
 
-/** Creates a rule that runs its check when traversal enters a program. */
+/**
+ * Creates a rule that runs its check when traversal enters a program.
+ *
+ * @param options The options input.
+ * @param check The check input.
+ * @returns The resulting value.
+ */
 export const createProgramRule = (
   options: Ro<ProgramRuleOptions>,
   check: ProgramCheck,
 ): Rule.RuleModule => ({
-  /** Creates a listener that runs the program check. */
+  /**
+   * Creates a listener that runs the program check.
+   *
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   create(context: Ro<Rule.RuleContext>): Rule.RuleListener {
+    /**
+     * Handles the listener operation.
+     *
+     * @param node The node input.
+     */
     const listener: NodeListener = (node: Ro<Rule.Node>): void => {
       if (node.type === 'Program') {
         check(context, node);

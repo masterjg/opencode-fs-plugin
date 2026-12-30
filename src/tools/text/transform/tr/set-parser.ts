@@ -34,7 +34,9 @@ interface ExpandedElement {
   readonly consumed: number;
 }
 
-/** Expands simple ranges, escapes, and POSIX-like tr character classes. */
+/**
+ * Expands simple ranges, escapes, and POSIX-like tr character classes.
+ */
 export class SetParser {
   private readonly byteCount: number = BYTE_COUNT;
 
@@ -56,6 +58,12 @@ export class SetParser {
 
   private readonly upperStart: number = UPPER_START;
 
+  /**
+   * Handles the complement operation.
+   *
+   * @param set The set input.
+   * @returns The resulting value.
+   */
   public complement(set: readonly string[]): string[] {
     const output: string[] = [];
     for (let code: number = SequenceIndexes.first; code < this.byteCount; code += SequenceIndexes.next) {
@@ -67,6 +75,12 @@ export class SetParser {
     return output;
   }
 
+  /**
+   * Handles the expand operation.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public expand(value: string): string[] {
     const output: string[] = [];
     let index: number = SequenceIndexes.first;
@@ -78,6 +92,12 @@ export class SetParser {
     return output;
   }
 
+  /**
+   * Handles the character class operation.
+   *
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   private characterClass(name: string): string[] {
     const ranges: Record<string, [number, number]> = {
       alpha: [this.upperStart, this.lowerEnd],
@@ -101,6 +121,13 @@ export class SetParser {
     return output;
   }
 
+  /**
+   * Handles the escape at operation.
+   *
+   * @param value The value input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   private escapeAt(value: string, index: number): string {
     const next: string | undefined = value[index + this.nextCharacterOffset];
     if (typeof next === 'undefined') {
@@ -118,6 +145,13 @@ export class SetParser {
     return next;
   }
 
+  /**
+   * Handles the expand at operation.
+   *
+   * @param value The value input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   private expandAt(value: string, index: number): ExpandedElement {
     const char: string = value.charAt(index);
     if (char === '\\') {
@@ -141,6 +175,13 @@ export class SetParser {
     return { chars: [char], consumed: SINGLE_CHARACTER_LENGTH };
   }
 
+  /**
+   * Handles the expand range operation.
+   *
+   * @param start The start input.
+   * @param end The end input.
+   * @returns The resulting value.
+   */
   private expandRange(start: number, end: number): string[] {
     if (end < start) {
       throw new FsError('invalid set range.', 'invalid');

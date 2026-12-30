@@ -9,14 +9,28 @@ import { SafeOutputWriterFactory } from '@/core/fs/output/safe-output-writer-fac
 
 const DEFAULT_OUTPUT_MODE = 0o666;
 
-/** Resolves, authorizes, and writes tee output data through safe output handles. */
+/**
+ * Resolves, authorizes, and writes tee output data through safe output handles.
+ */
 export class WriteTeeOutput {
   private readonly factory: SafeOutputWriterFactory;
 
+  /**
+   * Creates the write tee output instance.
+   *
+   * @param factory The factory input.
+   */
   public constructor(factory: SafeOutputWriterFactory = new SafeOutputWriterFactory()) {
     this.factory = factory;
   }
 
+  /**
+   * Asserts the targets.
+   *
+   * @param ctx The ctx input.
+   * @param writer The writer input.
+   * @param targets The targets input.
+   */
   private static async assertTargets(
     ctx: Ro<RunContext>,
     writer: Ro<OutputWriter>,
@@ -29,6 +43,13 @@ export class WriteTeeOutput {
     }
   }
 
+  /**
+   * Handles the permission entry operation.
+   *
+   * @param writer The writer input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private static permissionEntry(writer: Ro<OutputWriter>, target: Ro<ResolvedTarget>): PermissionEntry {
     return {
       boundary: writer.boundary(target.full),
@@ -36,7 +57,14 @@ export class WriteTeeOutput {
     };
   }
 
-  /** Writes data to every authorized output path, optionally appending. */
+  /**
+   * Writes data to every authorized output path, optionally appending.
+   *
+   * @param ctx The ctx input.
+   * @param paths The paths input.
+   * @param data The data input.
+   * @param append The append input.
+   */
   public async run(
     ctx: Ro<RunContext>,
     paths: readonly string[],
@@ -46,6 +74,13 @@ export class WriteTeeOutput {
     const writer: OutputWriter = this.factory.create(ctx.runtime);
     const targets: ResolvedTarget[] = await ctx.tasks.map({
       items: paths,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param requested The requested input.
+       * @returns The resulting value.
+       */
       mapper: async (requested: string): Promise<ResolvedTarget> => await writer.resolve(ctx.sandbox, requested),
       signal: ctx.signal,
     });

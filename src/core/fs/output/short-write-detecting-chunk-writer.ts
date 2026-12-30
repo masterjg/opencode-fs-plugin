@@ -7,14 +7,30 @@ import { FsError } from '@/core/errors/fs-error.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Chunk writer that maps errors and rejects zero-byte writes. */
+/**
+ * Chunk writer that maps errors and rejects zero-byte writes.
+ */
 export class ShortWriteDetectingChunkWriter implements ChunkWriter {
   private readonly dependencies: Ro<ShortWriteDetectingChunkWriterDependencies>;
 
+  /**
+   * Creates the short write detecting chunk writer instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<ShortWriteDetectingChunkWriterDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Writes the configured value.
+   *
+   * @param handle The handle input.
+   * @param data The data input.
+   * @param position The position input.
+   * @param offset The offset input.
+   * @returns The resulting value.
+   */
   public async write(
     handle: Ro<FileHandle>,
     data: Buf,
@@ -36,7 +52,9 @@ export class ShortWriteDetectingChunkWriter implements ChunkWriter {
   }
 }
 
-/** Collaborators required by the short-write-detecting chunk writer. */
+/**
+ * Collaborators required by the short-write-detecting chunk writer.
+ */
 interface ShortWriteDetectingChunkWriterDependencies {
   readonly calls: Ro<FsCallRunner>;
 }

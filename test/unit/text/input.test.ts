@@ -21,6 +21,13 @@ interface TextStackFixture {
   readonly reader: BufferedStreamReader;
 }
 
+/**
+ * Creates the text stack.
+ *
+ * @param runtime The runtime input.
+ * @param sandbox The sandbox input.
+ * @returns The resulting value.
+ */
 const makeTextStack = (runtime: Ro<Runtime>, sandbox: Ro<Sandbox>): TextStackFixture => {
   const reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
   return {

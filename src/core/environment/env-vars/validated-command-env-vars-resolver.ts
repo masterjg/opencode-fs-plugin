@@ -8,7 +8,9 @@ const MANAGED_NAMES: ReadonlySet<string> = new Set(['PATH', 'TMPDIR']);
 
 const NUL_BYTE = '\0';
 
-/** Command environment resolver enforcing names, managed keys, and string values. */
+/**
+ * Command environment resolver enforcing names, managed keys, and string values.
+ */
 export class ValidatedCommandEnvVarsResolver {
   private readonly defaultLabel: string = DEFAULT_LABEL;
 
@@ -18,10 +20,22 @@ export class ValidatedCommandEnvVarsResolver {
 
   private readonly nulByte: string = NUL_BYTE;
 
+  /**
+   * Creates the validated command env vars resolver instance.
+   *
+   * @param nameValidator The name validator input.
+   */
   public constructor(nameValidator: Ro<ShellEnvNameValidator>) {
     this.nameValidator = nameValidator;
   }
 
+  /**
+   * Asserts the map.
+   *
+   * @param raw The raw input.
+   * @param label The label input.
+   * @returns The resulting value.
+   */
   private static assertMap(raw: unknown, label: string): Record<string, unknown> {
     if (!ValidatedCommandEnvVarsResolver.isRecord(raw)) {
       throw new FsError(
@@ -32,10 +46,23 @@ export class ValidatedCommandEnvVarsResolver {
     return raw;
   }
 
+  /**
+   * Checks the record condition.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private static isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param raw The raw input.
+   * @param label The label input.
+   * @returns The resulting value.
+   */
   public resolve(raw: unknown, label: string = this.defaultLabel): Readonly<Record<string, string>> {
     if (typeof raw === 'undefined') {
       return {};
@@ -51,6 +78,14 @@ export class ValidatedCommandEnvVarsResolver {
     return Object.fromEntries(entries);
   }
 
+  /**
+   * Handles the entry value operation.
+   *
+   * @param name The name input.
+   * @param value The value input.
+   * @param label The label input.
+   * @returns The resulting value.
+   */
   private entryValue(name: string, value: unknown, label: string): string {
     if (!this.nameValidator.isValid(name)) {
       throw new FsError(`${label} contains an invalid environment variable name.`, 'invalid');

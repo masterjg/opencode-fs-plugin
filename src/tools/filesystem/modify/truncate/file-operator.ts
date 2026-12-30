@@ -15,7 +15,9 @@ const MINIMUM_FILE_SIZE = 0;
 
 const OPEN_FLAGS: number = fsConstants.O_WRONLY + fsConstants.O_NOFOLLOW;
 
-/** Runtime-backed truncate path resolver, sizer, and file operation. */
+/**
+ * Runtime-backed truncate path resolver, sizer, and file operation.
+ */
 export class FileOperator extends RuntimePathOperator {
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
@@ -23,6 +25,11 @@ export class FileOperator extends RuntimePathOperator {
 
   private readonly parser: TruncateSizeParser;
 
+  /**
+   * Creates the file operator instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     this.metadata = new RuntimeFileMetadataReader({
@@ -33,6 +40,15 @@ export class FileOperator extends RuntimePathOperator {
     this.parser = new TruncateSizeParser(new UnicodeTextUtilities(new NamedRegexGroups()));
   }
 
+  /**
+   * Applies the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param referenceSize The reference size input.
+   * @param requested The requested input.
+   * @returns The resulting value.
+   */
   public async apply(
     ctx: Ro<RunContext>,
     input: Ro<TruncateInput>,
@@ -64,6 +80,13 @@ export class FileOperator extends RuntimePathOperator {
     return true;
   }
 
+  /**
+   * Handles the reference size operation.
+   *
+   * @param ctx The ctx input.
+   * @param reference The reference input.
+   * @returns The resulting value.
+   */
   public async referenceSize(ctx: Ro<RunContext>, reference: string): Promise<number> {
     const stats: Stats = await this.metadata.referenceStats(
       ctx.sandbox,
@@ -73,6 +96,14 @@ export class FileOperator extends RuntimePathOperator {
     return this.numbers.toNumber(stats.size);
   }
 
+  /**
+   * Handles the desired size operation.
+   *
+   * @param stats The stats input.
+   * @param referenceSize The reference size input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private desiredSize(stats: Ro<Stats>, referenceSize: number, input: Ro<TruncateInput>): number {
     const desired: number = this.parser.resolve(
       this.numbers.toNumber(stats.size),
@@ -85,6 +116,13 @@ export class FileOperator extends RuntimePathOperator {
     return desired;
   }
 
+  /**
+   * Handles the truncate operation.
+   *
+   * @param full The full input.
+   * @param desired The desired input.
+   * @param noDereference The no dereference input.
+   */
   private async truncate(full: string, desired: number, noDereference: boolean): Promise<void> {
     try {
       if (!noDereference) {

@@ -14,6 +14,11 @@ const FRACTIONAL_DENOMINATOR = 3;
 
 const FRACTIONAL_CONCURRENCY = DECIMAL_CONCURRENCY / FRACTIONAL_DENOMINATOR;
 
+/**
+ * Handles the default concurrency limit operation.
+ *
+ * @returns The resulting value.
+ */
 const defaultConcurrencyLimit = (): number => Math.max(MINIMUM_CONCURRENCY, os.availableParallelism());
 
 const INVALID_ENV_VALUES: readonly string[] = [
@@ -31,7 +36,9 @@ const INVALID_EXPLICIT_VALUES: readonly unknown[] = [
   null,
 ];
 
-/** Shared concurrency test fixtures. */
+/**
+ * Shared concurrency test fixtures.
+ */
 export const concurrencySupport = {
   concurrencyEnv: CONCURRENCY_ENV,
   defaultConcurrencyLimit,

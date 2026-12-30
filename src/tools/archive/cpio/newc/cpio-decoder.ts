@@ -7,10 +7,18 @@ import type { Radix as CpioRadix } from '@/tools/archive/cpio/records/radix.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Decodes newc cpio archives with strict and legacy name-padding fallback. */
+/**
+ * Decodes newc cpio archives with strict and legacy name-padding fallback.
+ */
 export class CpioDecoder {
   private readonly members: CpioMemberRecordDecoder = new CpioMemberRecordDecoder();
 
+  /**
+   * Handles the decode operation.
+   *
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   public decode(data: Buf): CpioArchive {
     let firstError: unknown;
     try {
@@ -25,6 +33,13 @@ export class CpioDecoder {
     }
   }
 
+  /**
+   * Handles the decode with padding operation.
+   *
+   * @param data The data input.
+   * @param legacyNamePadding The legacy name padding input.
+   * @returns The resulting value.
+   */
   private decodeWithPadding(data: Buf, legacyNamePadding: boolean): ArchiveMember[] {
     const entries: ArchiveMember[] = [];
     let offset: number = SequenceIndexes.first;

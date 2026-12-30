@@ -11,7 +11,9 @@ import { ZipFile } from 'yazl';
 import { MemberAppender as ZipMemberAppender } from '@/core/archive/zip/writing/member-appender.js';
 import type { Writer as ZipWriter } from '@/core/archive/zip/writing/writer.js';
 
-/** Creates ZIP archives from collected filesystem members with permission checks. */
+/**
+ * Creates ZIP archives from collected filesystem members with permission checks.
+ */
 export class PathArchiveCreator {
   private readonly appender: ZipMemberAppender = new ZipMemberAppender();
 
@@ -21,6 +23,15 @@ export class PathArchiveCreator {
 
   private readonly permissions: SourceArchivePermissionChecker = new SourceArchivePermissionChecker();
 
+  /**
+   * Creates the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param members The members input.
+   * @param archive The archive input.
+   * @returns The resulting value.
+   */
   public readonly create: (
     ctx: Ro<RunContext>,
     input: Ro<ZipCreationInput>,

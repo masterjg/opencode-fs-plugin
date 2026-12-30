@@ -5,10 +5,21 @@ import type { OverwriteOptions as ZipOverwriteOptions } from '@/core/archive/zip
 
 const MISSING_RESULT = false;
 
-/** Applies ZIP extraction overwrite and skip-on-existing policies. */
+/**
+ * Applies ZIP extraction overwrite and skip-on-existing policies.
+ */
 export class OverwritePolicy {
   private readonly missingResult: boolean = MISSING_RESULT;
 
+  /**
+   * Handles the should skip operation.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param full The full input.
+   * @param plannedPaths The planned paths input.
+   * @returns The resulting value.
+   */
   public readonly shouldSkip: (
     ctx: Ro<RunContext>,
     input: Ro<ZipOverwriteOptions>,
@@ -38,6 +49,14 @@ export class OverwritePolicy {
     return false;
   };
 
+  /**
+   * Handles the destination exists operation.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param plannedPaths The planned paths input.
+   * @returns The resulting value.
+   */
   private async destinationExists(
     ctx: Ro<RunContext>,
     full: string,
@@ -47,6 +66,14 @@ export class OverwritePolicy {
     return planned || await this.pathExists(ctx, full);
   }
 
+  /**
+   * Handles the overwrite blocked operation.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async overwriteBlocked(
     ctx: Ro<RunContext>,
     input: Ro<ZipOverwriteOptions>,
@@ -56,6 +83,13 @@ export class OverwritePolicy {
     return !overwrite && await this.pathExists(ctx, full);
   }
 
+  /**
+   * Handles the path exists operation.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async pathExists(ctx: Ro<RunContext>, full: string): Promise<boolean> {
     return await ctx.runtime.fs.lstat(full).then(
       (): boolean => true,
@@ -63,6 +97,15 @@ export class OverwritePolicy {
     );
   }
 
+  /**
+   * Handles the skip by policy operation.
+   *
+   * @param input The input argument.
+   * @param plannedPaths The planned paths input.
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async skipByPolicy(
     input: Ro<ZipOverwriteOptions>,
     plannedPaths: Ro<Set<string>>,

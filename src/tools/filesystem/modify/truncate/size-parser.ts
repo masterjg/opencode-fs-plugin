@@ -6,14 +6,29 @@ const NEGATIVE_SIGN: number = -1;
 
 const POSITIVE_SIGN: number = 1;
 
-/** Parses absolute and relative truncate size strings. */
+/**
+ * Parses absolute and relative truncate size strings.
+ */
 export class SizeParser {
   private readonly text: Ro<UnicodeTextUtilities>;
 
+  /**
+   * Creates the size parser instance.
+   *
+   * @param text The text input.
+   */
   public constructor(text: Ro<UnicodeTextUtilities>) {
     this.text = text;
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param current The current input.
+   * @param referenceSize The reference size input.
+   * @param size The size input.
+   * @returns The resulting value.
+   */
   public resolve(
     current: number,
     referenceSize: number,

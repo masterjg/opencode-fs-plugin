@@ -12,7 +12,9 @@ import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 import { WriteTeeOutput } from '@/tools/text/transform/tee/write-tee-output.js';
 
-/** Executes tee calls by resolving data and writing outputs. */
+/**
+ * Executes tee calls by resolving data and writing outputs.
+ */
 export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<TeeInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
@@ -20,7 +22,14 @@ export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<Te
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Validates input, builds tee data, and writes every target. */
+  /**
+   * Validates input, builds tee data, and writes every target.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<TeeInput>,
@@ -46,6 +55,13 @@ export class Handler extends TextToolHandler<TeeInput> implements ToolHandler<Te
     });
   }
 
+  /**
+   * Handles the data for operation.
+   *
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   private async dataFor(input: Ro<TeeInput>, io: Ro<IO>): Promise<Buffer> {
     if (typeof input.content !== 'undefined') {
       return Buffer.from(input.content, 'utf8');

@@ -17,13 +17,21 @@ interface TextToolRequest {
   readonly io: Ro<IO>;
 }
 
-/** Shared sandbox readers and line mapper for text tool handlers. */
+/**
+ * Shared sandbox readers and line mapper for text tool handlers.
+ */
 export abstract class ToolHandler<I> implements BaseToolHandler<I> {
   protected readonly inputs: TextInputEnvironment = new TextInputEnvironment();
 
   protected readonly mapper: CollectingTextLineMapper = new CollectingTextLineMapper();
 
-  /** Joins target groups, separating headed multi-file output with a blank line. */
+  /**
+   * Joins target groups, separating headed multi-file output with a blank line.
+   *
+   * @param groups The groups input.
+   * @param header The header input.
+   * @returns The resulting value.
+   */
   private static joinTargetGroups(
     groups: readonly (readonly Buf[])[],
     header: boolean,
@@ -36,7 +44,13 @@ export abstract class ToolHandler<I> implements BaseToolHandler<I> {
     });
   }
 
-  /** Collects complete text input from files or stdin. */
+  /**
+   * Collects complete text input from files or stdin.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   protected async collect(
     ctx: Ro<RunContext>,
     request: TextToolRequest,
@@ -48,7 +62,14 @@ export abstract class ToolHandler<I> implements BaseToolHandler<I> {
     );
   }
 
-  /** Maps decoded line input from files or stdin through a renderer. */
+  /**
+   * Maps decoded line input from files or stdin through a renderer.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @param render The render input.
+   * @returns The resulting value.
+   */
   protected async mapLines(
     ctx: Ro<RunContext>,
     request: TextToolRequest,
@@ -58,7 +79,15 @@ export abstract class ToolHandler<I> implements BaseToolHandler<I> {
     return await this.mapper.map(opened.stream, render);
   }
 
-  /** Maps each resolved target stream through a selector and optional headers. */
+  /**
+   * Maps each resolved target stream through a selector and optional headers.
+   *
+   * @param ctx The ctx input.
+   * @param targets The targets input.
+   * @param header The header input.
+   * @param select The select input.
+   * @returns The resulting value.
+   */
   protected async mapTargetData(
     ctx: Ro<RunContext>,
     targets: readonly InputTarget[],
@@ -67,6 +96,13 @@ export abstract class ToolHandler<I> implements BaseToolHandler<I> {
   ): Promise<Buffer[]> {
     const groups: Buffer[][] = await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: Ro<InputTarget>): Promise<Buffer[]> => {
         const data: Buffer = await select(this.inputs.stream.readFiles([target.full]));
         if (!header) {
@@ -82,7 +118,13 @@ export abstract class ToolHandler<I> implements BaseToolHandler<I> {
     return ToolHandler.joinTargetGroups(groups, header);
   }
 
-  /** Opens line-oriented text input from files or stdin. */
+  /**
+   * Opens line-oriented text input from files or stdin.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   protected async readLines(
     ctx: Ro<RunContext>,
     request: TextToolRequest,
@@ -94,14 +136,24 @@ export abstract class ToolHandler<I> implements BaseToolHandler<I> {
     );
   }
 
-  /** Reads the complete standard input stream as one buffer. */
+  /**
+   * Reads the complete standard input stream as one buffer.
+   *
+   * @param io The io argument.
+   * @returns The resulting value.
+   */
   protected async readStandardInput(io: Ro<IO>): Promise<Buf> {
     return await this.inputs.stream.collect(
       this.inputs.stream.inputStream([], io.stdin),
     );
   }
 
-  /** Reads one resolved path target into a collected buffer. */
+  /**
+   * Reads one resolved path target into a collected buffer.
+   *
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   protected async readTargetBuffer(target: Ro<InputTarget>): Promise<Buf> {
     return await this.inputs.stream.collect(
       this.inputs.stream.readFiles([target.full]),

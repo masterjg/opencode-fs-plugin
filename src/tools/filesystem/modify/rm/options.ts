@@ -1,4 +1,6 @@
-/** Shared options for rm-style recursive removals. */
+/**
+ * Shared options for rm-style recursive removals.
+ */
 export interface Options {
   readonly dir?: boolean;
   readonly force?: boolean;

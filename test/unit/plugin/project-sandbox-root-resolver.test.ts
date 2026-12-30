@@ -2,6 +2,13 @@ import { expect, it } from 'vitest';
 import { ProjectSandboxRootResolver } from '@/plugin/project-sandbox-root-resolver.js';
 import type { RootContext } from '@/plugin/root-context.js';
 
+/**
+ * Handles the context operation.
+ *
+ * @param canonical The canonical input.
+ * @param directory The directory input.
+ * @returns The resulting value.
+ */
 const context = (canonical: string, directory: string): RootContext => ({
   location: {
     directory,

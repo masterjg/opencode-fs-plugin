@@ -1,7 +1,9 @@
 import type { Limiter } from '@/core/runtime/concurrency/limiter.js';
 import type { ParallelMapRequest } from '@/core/runtime/concurrency/parallel-map-request.js';
 
-/** Bounded parallel and sequential task execution for one configured concurrency limit. */
+/**
+ * Bounded parallel and sequential task execution for one configured concurrency limit.
+ */
 export interface Controller {
   readonly createLimiter: () => Limiter;
   readonly eachSequential: <T>(

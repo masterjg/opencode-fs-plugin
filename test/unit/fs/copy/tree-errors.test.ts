@@ -2,8 +2,8 @@ import * as path from 'node:path';
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
-import { copySeedSupport } from '@support/fs/copy-seed-support.js';
-import { copySupport } from '@support/fs/copy-support.js';
+import { seedSupport as copySeedSupport } from '@support/fs/copy/seed-support.js';
+import { support as copySupport } from '@support/fs/copy/support.js';
 import { runtimeOverrideSupport } from '@support/environment/runtime-override-support.js';
 
 const LONG_DESTINATION_LENGTH = 300;

@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { LsTool } from '@/tools/filesystem/inspect/ls-tool.js';
 import type { Stats } from 'node:fs';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 it('rejects missing ls paths', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
@@ -32,6 +32,12 @@ it('skips vanished entries during listing', async (): Promise<void> => {
     expect(writeFixtureSupport.text(listing).trim()).toBe('kept');
   }, {
     runtimeOverrides: {
+      /**
+       * Handles the lstat operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       lstat: async (target: string): Promise<Stats> => {
         if (target.endsWith('gone')) {
           throw errorSupport.codedError('ENOENT', 'gone');

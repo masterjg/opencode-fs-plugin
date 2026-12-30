@@ -25,7 +25,9 @@ import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
 const DEFAULT_PATH = '.';
 
-/** Executes du requests by measuring roots and formatting usage rows. */
+/**
+ * Executes du requests by measuring roots and formatting usage rows.
+ */
 export class Handler implements ToolHandler<DuInput> {
   private readonly formats: DfSizeFormatter = new DfSizeFormatter();
 
@@ -33,7 +35,12 @@ export class Handler implements ToolHandler<DuInput> {
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Builds a root measurer backed by the concurrent tree walker. */
+  /**
+   * Builds a root measurer backed by the concurrent tree walker.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
   private static measurer(ctx: Ro<RunContext>): RootDuMeasurer {
     const numbers = new NumericStatConverter();
     const walker = new DuWalker(
@@ -47,7 +54,15 @@ export class Handler implements ToolHandler<DuInput> {
     return new RootDuMeasurer(walker, numbers);
   }
 
-  /** Measures all resolved du roots in bounded parallel. */
+  /**
+   * Measures all resolved du roots in bounded parallel.
+   *
+   * @param ctx The ctx input.
+   * @param targets The targets input.
+   * @param options The options input.
+   * @param measurer The measurer input.
+   * @returns The resulting value.
+   */
   private static async measureTargets(
     ctx: Ro<RunContext>,
     targets: readonly InputTarget[],
@@ -56,6 +71,13 @@ export class Handler implements ToolHandler<DuInput> {
   ): Promise<DuMeasurement[]> {
     return await ctx.tasks.map({
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: Ro<InputTarget>): Promise<DuMeasurement> => await measurer.measure(
         ctx,
         target,
@@ -65,7 +87,13 @@ export class Handler implements ToolHandler<DuInput> {
     });
   }
 
-  /** Executes one du request and returns newline-terminated usage rows. */
+  /**
+   * Executes one du request and returns newline-terminated usage rows.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<DuInput>): Promise<ToolResult> {
     const options: DuOptions = this.optionResolver.resolve(input);
     const resolver: ReadTargetResolver = new PermissionCheckingReadTargetResolver(options.follow);
@@ -92,7 +120,14 @@ export class Handler implements ToolHandler<DuInput> {
     );
   }
 
-  /** Renders usage rows and total metadata into one result. */
+  /**
+   * Renders usage rows and total metadata into one result.
+   *
+   * @param rows The rows input.
+   * @param options The options input.
+   * @param grand The grand input.
+   * @returns The resulting value.
+   */
   private render(rows: readonly DuEntry[], options: Ro<DuOptions>, grand: number): ToolResult {
     const lines: string[] = rows.map(
       (row: Ro<DuEntry>): string => `${this.formats.format(row.bytes, options.human)}\t${row.path}`,

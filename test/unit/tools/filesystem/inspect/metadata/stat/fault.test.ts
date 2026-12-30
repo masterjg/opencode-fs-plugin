@@ -2,7 +2,7 @@ import { expect, it } from 'vitest';
 import { errorSupport } from '@support/error-support.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import { StatTool } from '@/tools/filesystem/inspect/stat-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 it('rejects missing paths and maps statfs failures', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
@@ -44,6 +44,9 @@ it('propagates sandbox lstat failures', async (): Promise<void> => {
     }, 'access');
   }, {
     sandboxOverrides: {
+      /**
+       * Handles the lstat operation.
+       */
       lstat: async (): Promise<never> => {
         await Promise.resolve();
         throw new FsError('lstat denied', 'access');

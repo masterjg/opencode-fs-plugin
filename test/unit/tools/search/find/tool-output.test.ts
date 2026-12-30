@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
-import { findSupport } from '@support/tools/search/find-support.js';
+import { support as findSupport } from '@support/tools/search/find/support.js';
 
 const ROOT_MAX_DEPTH = 0;
 

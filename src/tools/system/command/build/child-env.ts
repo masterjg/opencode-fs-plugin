@@ -3,10 +3,18 @@ import type { Plan as CagedPlan } from '@/tools/system/command/caged/plan.js';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Builds the minimal explicit child environment without inheriting host variables. */
+/**
+ * Builds the minimal explicit child environment without inheriting host variables.
+ */
 export class ChildEnv {
   private readonly delimiter: string = path.delimiter;
 
+  /**
+   * Builds the configured value.
+   *
+   * @param plan The plan input.
+   * @returns The resulting value.
+   */
   public build(plan: Ro<CagedPlan>): Record<string, string> {
     const { ctx, input } = plan;
     const envEntries: [string, string][] = [['TMPDIR', input.tempDir]];

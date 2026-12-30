@@ -36,6 +36,12 @@ interface RuntimeParts {
   readonly setTimeout?: Runtime['setTimeout'];
 }
 
+/**
+ * Creates the fixture.
+ *
+ * @param base The base input.
+ * @returns The resulting value.
+ */
 const makeFixture = (base: Ro<BaseFixture>): TextFixture => {
   const reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
   const { ctx, permission } = runContextSupport.fixture({
@@ -54,6 +60,13 @@ const makeFixture = (base: Ro<BaseFixture>): TextFixture => {
   };
 };
 
+/**
+ * Handles the context with operation.
+ *
+ * @param fixture The fixture input.
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const contextWith = (fixture: Readonly<TextFixture>, parts: Ro<TextContextParts>): TextFixture => {
   const runtime: Ro<Runtime> = parts.runtime ?? fixture.runtime;
   const sandbox: Ro<Sandbox> = parts.sandbox ?? fixture.sandbox;
@@ -73,15 +86,38 @@ const contextWith = (fixture: Readonly<TextFixture>, parts: Ro<TextContextParts>
   };
 };
 
+/**
+ * Handles the runtime with operation.
+ *
+ * @param base The base input.
+ * @param parts The parts input.
+ * @returns The resulting value.
+ */
 const runtimeWith = (base: Ro<Runtime>, parts: Ro<RuntimeParts>): Ro<Runtime> => runtimeOverrideSupport.wrap(
   base,
   parts,
 );
 
+/**
+ * Handles the stdin operation.
+ *
+ * @param fixture The fixture input.
+ * @param value The value input.
+ * @returns The resulting value.
+ */
 const stdin = (fixture: Readonly<TextFixture>, value: string): Ro<AsyncIterable<Buffer>> => fixture.reader.singleChunk(
   Buffer.from(value, 'utf8'),
 );
 
+/**
+ * Handles the rejects operation.
+ *
+ * @param tool The tool input.
+ * @param fixture The fixture input.
+ * @param input The input argument.
+ * @param code The code input.
+ * @param io The io input.
+ */
 const rejects = async <I>(
   tool: Ro<ToolSpec<I>>,
   fixture: Readonly<TextFixture>,
@@ -97,6 +133,11 @@ const rejects = async <I>(
   )).rejects.toMatchObject({ code });
 };
 
+/**
+ * Handles the with text fixture operation.
+ *
+ * @param run The run input.
+ */
 const withTextFixture = async (
   run: (fixture: Readonly<TextFixture>) => void | Promise<void>,
 ): Promise<void> => {
@@ -105,6 +146,11 @@ const withTextFixture = async (
   });
 };
 
+/**
+ * Handles the with header fixture operation.
+ *
+ * @param run The run input.
+ */
 const withHeaderFixture = async (
   run: (fixture: Ro<TextFixture>) => void | Promise<void>,
 ): Promise<void> => {
@@ -115,7 +161,9 @@ const withHeaderFixture = async (
   });
 };
 
-/** Shared fixtures and tool invocation helpers for text read and transform tests. */
+/**
+ * Shared fixtures and tool invocation helpers for text read and transform tests.
+ */
 export const toolFixtureSupport = {
   contextWith,
   invoke: toolInvoker.invoke,

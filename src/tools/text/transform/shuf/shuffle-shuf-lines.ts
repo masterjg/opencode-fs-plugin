@@ -4,11 +4,20 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { Delimiter as ShufDelimiter } from '@/tools/text/transform/shuf/delimiter.js';
 
-/** Splits shuf records and shuffles them using random swaps. */
+/**
+ * Splits shuf records and shuffles them using random swaps.
+ */
 export class ShuffleShufLines {
   private readonly firstItemIndex: number = SequenceIndexes.first;
 
-  /** Splits and shuffles records, optionally limiting the result count. */
+  /**
+   * Splits and shuffles records, optionally limiting the result count.
+   *
+   * @param text The text input.
+   * @param delimiter The delimiter input.
+   * @param headCount The head count input.
+   * @returns The resulting value.
+   */
   public shuffle(
     text: string,
     delimiter: ShufDelimiter,
@@ -22,6 +31,12 @@ export class ShuffleShufLines {
     return typeof headCount === 'undefined' ? result : result.slice(SequenceIndexes.first, headCount);
   }
 
+  /**
+   * Handles the shuffle rows operation.
+   *
+   * @param rows The rows input.
+   * @returns The resulting value.
+   */
   private shuffleRows(rows: Ro<string[]>): string[] {
     const shuffled: string[] = [...rows];
     for (

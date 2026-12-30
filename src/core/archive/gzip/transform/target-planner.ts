@@ -5,10 +5,21 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Mode as TransformMode } from '@/core/archive/gzip/transform/mode.js';
 import type { Task as TransformTask } from '@/core/archive/gzip/transform/task.js';
 
-/** Resolves transform task sources and write destinations inside the sandbox. */
+/**
+ * Resolves transform task sources and write destinations inside the sandbox.
+ */
 export class TargetPlanner {
   private readonly absent: undefined = NO_VALUE;
 
+  /**
+   * Handles the plan operation.
+   *
+   * @param ctx The ctx input.
+   * @param paths The paths input.
+   * @param stdout The stdout input.
+   * @param mode The mode input.
+   * @returns The resulting value.
+   */
   public async plan(
     ctx: Ro<RunContext>,
     paths: readonly string[],

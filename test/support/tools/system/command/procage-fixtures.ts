@@ -1,26 +1,10 @@
 import type { Cage as CagedCage } from '@/tools/system/command/caged/cage.js';
-import type { Child as CagedChild } from '@/tools/system/command/caged/child.js';
-import type { Factory as CageFactory } from '@/tools/system/command/cage/factory.js';
-import { commandFixtures } from '@support/tools/system/command/command-fixtures.js';
-import type { Violation as CommandViolation } from '@/tools/system/command/guards/violation.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
+import { fakeCageSupport } from '@support/tools/system/command/fake-cage-support.js';
+import { FakeCalls } from '@support/tools/system/command/fake-calls.js';
 import type { Module as ProcageModule } from '@/tools/system/command/procage/module.js';
 import type { Policy as ProcagePolicy } from '@/tools/system/command/procage/policy/policy.js';
-import type { SpawnOptions as ProcageSpawnOptions } from '@/tools/system/command/procage/spawn-options.js';
-import { RecordingCounts } from '@support/recording-counts.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { SpawnOutcome } from '@/tools/system/command/execution/spawn-outcome.js';
-
-interface FakeRunParts {
-  readonly close?: () => void;
-  readonly kill?: () => void;
-  readonly output?: () => Promise<SpawnOutcome>;
-  readonly violations?: () => Promise<readonly CommandViolation[]>;
-}
-
-type FakeSpawn = (
-  command: readonly string[],
-  options: Ro<ProcageSpawnOptions>,
-) => Promise<CagedChild>;
 
 interface FakeProcageOptions {
   readonly cageError?: string;
@@ -29,53 +13,23 @@ interface FakeProcageOptions {
   readonly withProxyError?: string;
 }
 
-class FakeCalls {
-  public cages: number = RecordingCounts.initial;
-
-  public withProxy: number = RecordingCounts.initial;
-
-  public addCage(): void {
-    this.cages += RecordingCounts.perEvent;
-  }
-
-  public addProxy(): void {
-    this.withProxy += RecordingCounts.perEvent;
-  }
-}
-
-const noop = (): void => {
-  Reflect.get({}, 'noop');
-};
-
-const fakeRun = (parts: Ro<FakeRunParts> = {}): CagedChild => ({
-  close: parts.close ?? noop,
-  kill: parts.kill ?? noop,
-  output: parts.output ?? (async (): Promise<SpawnOutcome> => await Promise.resolve(commandFixtures.spawnOutcome())),
-  violations: parts.violations ?? (async (): Promise<readonly CommandViolation[]> => await Promise.resolve([])),
-});
-
-const fakeCage = (spawn?: FakeSpawn): CagedCage => {
-  const defaultSpawn: FakeSpawn = async (): Promise<CagedChild> => await Promise.resolve(fakeRun());
-  return {
-    spawn: async (
-      command: readonly string[],
-      options: Ro<ProcageSpawnOptions>,
-    ): Promise<CagedChild> => await (spawn ?? defaultSpawn)(command, options),
-  };
-};
-
-const cageFactory = (spawn?: FakeSpawn): CageFactory => ({
-  create: async (): Promise<CagedCage> => {
-    await Promise.resolve();
-    return fakeCage(spawn);
-  },
-});
-
+/**
+ * Creates the fake policy.
+ *
+ * @param calls The calls input.
+ * @param withProxyError The with proxy error input.
+ * @returns The resulting value.
+ */
 const makeFakePolicy = (
   calls: Ro<FakeCalls>,
   withProxyError: string | undefined,
 ): ProcagePolicy => {
   const policy: ProcagePolicy = {
+    /**
+     * Handles the with proxy operation.
+     *
+     * @returns The resulting value.
+     */
     withProxy: (): ProcagePolicy => {
       calls.addProxy();
       if (typeof withProxyError !== 'undefined') {
@@ -87,6 +41,13 @@ const makeFakePolicy = (
   return policy;
 };
 
+/**
+ * Creates the fake cage constructor.
+ *
+ * @param calls The calls input.
+ * @param cageError The cage error input.
+ * @returns The resulting value.
+ */
 const makeFakeCageConstructor = (
   calls: Ro<FakeCalls>,
   cageError: string | undefined,
@@ -95,24 +56,53 @@ const makeFakeCageConstructor = (
   if (typeof cageError !== 'undefined') {
     throw new Error(cageError);
   }
-  return fakeCage();
+  return fakeCageSupport.fakeCage();
 };
 
+/**
+ * Creates the fake policy api.
+ *
+ * @param options The options input.
+ * @param policy The policy input.
+ * @returns The resulting value.
+ */
 const makeFakePolicyApi = (
   options: Ro<FakeProcageOptions>,
   policy: ProcagePolicy,
 ): ProcageModule['policy'] => ({
+  /**
+   * Handles the from json operation.
+   *
+   * @returns The resulting value.
+   */
   fromJSON: (): ProcagePolicy => {
     if (typeof options.policyError !== 'undefined') {
       throw new Error(options.policyError);
     }
     return policy;
   },
+
+  /**
+   * Handles the preset operation.
+   *
+   * @returns The resulting value.
+   */
   preset: (): { readonly toJSON: () => unknown } => ({
+    /**
+     * Handles the to json operation.
+     *
+     * @returns The resulting value.
+     */
     toJSON: (): unknown => options.presetJson ?? commandFixtures.policyDocument(),
   }),
 });
 
+/**
+ * Handles the fake procage operation.
+ *
+ * @param options The options input.
+ * @returns The resulting value.
+ */
 const fakeProcage = (options: Ro<FakeProcageOptions> = {}): {
   readonly api: ProcageModule;
   readonly calls: FakeCalls;
@@ -126,12 +116,14 @@ const fakeProcage = (options: Ro<FakeProcageOptions> = {}): {
   return { api, calls };
 };
 
-/** Shared fake procage cage, run, and module fixtures. */
+/**
+ * Shared fake procage cage, run, and module fixtures.
+ */
 
 export const procageFixtures = {
-  cageFactory,
-  fakeCage,
+  cageFactory: fakeCageSupport.cageFactory,
+  fakeCage: fakeCageSupport.fakeCage,
   fakeProcage,
-  fakeRun,
-  noop,
+  fakeRun: fakeCageSupport.fakeRun,
+  noop: fakeCageSupport.noop,
 };

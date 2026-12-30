@@ -24,7 +24,9 @@ interface RegisterCall {
   readonly registration: Ro<RegistrationContext>;
 }
 
-/** Plugin setup harness recording sandbox, registration, and disposal calls. */
+/**
+ * Plugin setup harness recording sandbox, registration, and disposal calls.
+ */
 export class FsPluginHarness {
   public readonly context: SetupContext = pluginSupport.setupContext();
 
@@ -48,6 +50,14 @@ export class FsPluginHarness {
 
   private readonly root: string;
 
+  /**
+   * Creates the fs plugin harness instance.
+   *
+   * @param runtime The runtime input.
+   * @param root The root input.
+   * @param sandbox The sandbox input.
+   * @param failure The failure input.
+   */
   public constructor(
     runtime: Ro<Runtime>,
     root: string,
@@ -71,12 +81,29 @@ export class FsPluginHarness {
     );
   }
 
+  /**
+   * Handles the setup operation.
+   *
+   * @returns The resulting value.
+   */
   public async setup(): Promise<Disposable> {
     return await this.plugin.setup(this.context);
   }
 
+  /**
+   * Handles the context factory operation.
+   *
+   * @returns The resulting value.
+   */
   private contextFactory(): RegistrationContextFactory {
     return {
+      /**
+       * Creates the configured value.
+       *
+       * @param context The context input.
+       * @param sandbox The sandbox input.
+       * @returns The resulting value.
+       */
       create: async (
         context: Ro<SetupContext>,
         sandbox: Ro<Sandbox>,
@@ -88,8 +115,16 @@ export class FsPluginHarness {
     };
   }
 
+  /**
+   * Handles the configured value.
+   *
+   * @returns The resulting value.
+   */
   private handle(): Disposable {
     return {
+      /**
+       * Handles the dispose operation.
+       */
       dispose: async (): Promise<void> => {
         await Promise.resolve();
         this.handleDisposeCalls.push(this.jobs.disposeCalls);
@@ -97,8 +132,19 @@ export class FsPluginHarness {
     };
   }
 
+  /**
+   * Handles the root resolver operation.
+   *
+   * @returns The resulting value.
+   */
   private rootResolver(): SandboxRootResolver {
     return {
+      /**
+       * Resolves the configured value.
+       *
+       * @param context The context input.
+       * @returns The resulting value.
+       */
       resolve: (context: Ro<RootContext>): string => {
         this.rootCalls.push(context);
         return this.root;
@@ -106,8 +152,19 @@ export class FsPluginHarness {
     };
   }
 
+  /**
+   * Handles the sandbox factory operation.
+   *
+   * @returns The resulting value.
+   */
   private sandboxFactory(): SandboxFactory {
     return {
+      /**
+       * Creates the configured value.
+       *
+       * @param rawRoot The raw root input.
+       * @returns The resulting value.
+       */
       create: async (rawRoot: string): Promise<Sandbox> => {
         this.sandboxCreateCalls.push(rawRoot);
         return await Promise.resolve(this.sandbox);
@@ -115,8 +172,20 @@ export class FsPluginHarness {
     };
   }
 
+  /**
+   * Handles the tool registrar operation.
+   *
+   * @returns The resulting value.
+   */
   private toolRegistrar(): ToolBatchRegistrar {
     return {
+      /**
+       * Registers the configured value.
+       *
+       * @param context The context input.
+       * @param registration The registration input.
+       * @returns The resulting value.
+       */
       register: async (
         context: Ro<SetupContext>,
         registration: Ro<RegistrationContext>,

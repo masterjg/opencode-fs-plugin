@@ -13,7 +13,9 @@ const DOT_DOT = '..';
 
 const MATCH_OPTIONS: { readonly dot: boolean } = { dot: true };
 
-/** Filters directory entry names using ls visibility, hide, and ignore rules. */
+/**
+ * Filters directory entry names using ls visibility, hide, and ignore rules.
+ */
 export class NameFilter {
   private readonly absentMatch: boolean = ABSENT_MATCH;
 
@@ -23,7 +25,13 @@ export class NameFilter {
 
   private readonly parentDirectory: string = DOT_DOT;
 
-  /** Returns visible names after dot visibility and pattern filtering. */
+  /**
+   * Returns visible names after dot visibility and pattern filtering.
+   *
+   * @param names The names input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public filter(names: readonly string[], options: Ro<LsOptions>): string[] {
     const visible: string[] = this.visibleNames(names, options);
     const hidden: readonly NameMatcher[] | undefined = this.matchers(options.hide);
@@ -33,7 +41,12 @@ export class NameFilter {
     );
   }
 
-  /** Compiles glob patterns into dot-aware matchers. */
+  /**
+   * Compiles glob patterns into dot-aware matchers.
+   *
+   * @param patterns The patterns input.
+   * @returns The resulting value.
+   */
   private matchers(patterns: readonly string[] | undefined): readonly NameMatcher[] | undefined {
     if (typeof patterns === 'undefined') {
       return NO_VALUE;
@@ -41,12 +54,24 @@ export class NameFilter {
     return patterns.map((pattern: string): NameMatcher => picomatch(pattern, this.matcherOptions));
   }
 
-  /** Reports whether any pattern matcher accepts the name. */
+  /**
+   * Reports whether any pattern matcher accepts the name.
+   *
+   * @param matchers The matchers input.
+   * @param name The name input.
+   * @returns The resulting value.
+   */
   private matches(matchers: readonly NameMatcher[] | undefined, name: string): boolean {
     return matchers?.some((match: NameMatcher): boolean => match(name)) ?? this.absentMatch;
   }
 
-  /** Selects default, almost-all, or all visible directory names. */
+  /**
+   * Selects default, almost-all, or all visible directory names.
+   *
+   * @param names The names input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   private visibleNames(names: readonly string[], options: Ro<LsOptions>): string[] {
     if (options.all ?? false) {
       return [

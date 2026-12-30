@@ -8,14 +8,26 @@ import type { Stats } from 'node:fs';
 
 const PRIVATE_DIRECTORY_MODE = 0o700;
 
-/** Prepares job directories while rejecting symlinked or non-directory components. */
+/**
+ * Prepares job directories while rejecting symlinked or non-directory components.
+ */
 export class SymlinkSafeJobDirectoryPreparer {
   private readonly dependencies: Ro<JobDirectoryPreparerDependencies>;
 
+  /**
+   * Creates the symlink safe job directory preparer instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<JobDirectoryPreparerDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param directory The directory input.
+   */
   public async prepare(directory: string): Promise<void> {
     const absolute: string = path.resolve(directory);
     const root: string = path.parse(absolute).root;
@@ -38,6 +50,12 @@ export class SymlinkSafeJobDirectoryPreparer {
     });
   }
 
+  /**
+   * Handles the component exists operation.
+   *
+   * @param current The current input.
+   * @returns The resulting value.
+   */
   private async componentExists(current: string): Promise<boolean> {
     let stats: Stats;
     try {
@@ -60,6 +78,14 @@ export class SymlinkSafeJobDirectoryPreparer {
     return true;
   }
 
+  /**
+   * Handles the missing at operation.
+   *
+   * @param current The current input.
+   * @param parts The parts input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   private async missingAt(
     current: string,
     parts: readonly string[],
@@ -80,6 +106,13 @@ export class SymlinkSafeJobDirectoryPreparer {
     );
   }
 
+  /**
+   * Handles the missing components operation.
+   *
+   * @param root The root input.
+   * @param absolute The absolute input.
+   * @returns The resulting value.
+   */
   private async missingComponents(root: string, absolute: string): Promise<boolean> {
     const parts: string[] = path.relative(root, absolute).split(path.sep);
     return await this.missingAt(
@@ -90,7 +123,9 @@ export class SymlinkSafeJobDirectoryPreparer {
   }
 }
 
-/** Collaborators required by the symlink-safe job directory preparer. */
+/**
+ * Collaborators required by the symlink-safe job directory preparer.
+ */
 interface JobDirectoryPreparerDependencies {
   readonly calls: Ro<FsCallRunner>;
   readonly runtime: Ro<Runtime>;

@@ -11,12 +11,20 @@ const PROXY_HINT: string = [
   'or the refused resource in fs_command_network, and retry.',
 ].join(' ');
 
-/** Sandbox denial hint text for the active network mode. */
+/**
+ * Sandbox denial hint text for the active network mode.
+ */
 export class BlockedHint {
   private readonly disabledHint: string = DISABLED_HINT;
 
   private readonly proxyHint: string = PROXY_HINT;
 
+  /**
+   * Builds the configured value.
+   *
+   * @param mode The mode input.
+   * @returns The resulting value.
+   */
   public build(mode: NetworkMode): string {
     return mode === 'proxy' ? this.proxyHint : this.disabledHint;
   }

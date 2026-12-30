@@ -4,7 +4,9 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import type { SafeCopyPolicy } from '@/core/fs/copy/policy/safe-copy-policy.js';
 
-/** Shared collaborators for copy destination guards and metadata preservation. */
+/**
+ * Shared collaborators for copy destination guards and metadata preservation.
+ */
 export interface DestinationServices {
   readonly optionalLstat: Ro<LimitedOptionalLstatReader>;
   readonly policy: Ro<SafeCopyPolicy>;

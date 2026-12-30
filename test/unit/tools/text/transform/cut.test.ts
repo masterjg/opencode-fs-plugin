@@ -28,13 +28,22 @@ const SEVENTH_FIELD = 7;
 
 const THIRD_FIELD = 3;
 
-/** Builds a cut line record without a trailing newline. */
+/**
+ * Builds a cut line record without a trailing newline.
+ *
+ * @param text The text input.
+ * @returns The resulting value.
+ */
 const cutLine = (text: string): { readonly newline: boolean; readonly text: string } => ({
   newline: false,
   text,
 });
 
-/** Creates a line selector wired with shared regex groups. */
+/**
+ * Creates a line selector wired with shared regex groups.
+ *
+ * @returns The resulting value.
+ */
 const makeSelector = (): CutLineSelector => new CutLineSelector(
   new UnicodeTextUtilities(new NamedRegexGroups()),
 );

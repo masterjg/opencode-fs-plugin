@@ -1,4 +1,6 @@
-/** Flag options shared by ls listing, sorting, and formatting. */
+/**
+ * Flag options shared by ls listing, sorting, and formatting.
+ */
 export interface Options {
   readonly all?: boolean;
   readonly almostAll?: boolean;

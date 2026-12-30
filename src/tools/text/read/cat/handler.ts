@@ -30,7 +30,9 @@ const FORMAT_FLAGS: readonly (keyof CatInput)[] = [
   'squeezeBlank',
 ];
 
-/** Executes cat calls over files or stdin with optional line decorations. */
+/**
+ * Executes cat calls over files or stdin with optional line decorations.
+ */
 export class Handler implements ToolHandler<CatInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
@@ -60,6 +62,14 @@ export class Handler implements ToolHandler<CatInput> {
     this.renderer = new CatLineRenderer(this.formatter, this.numberer);
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<CatInput>,

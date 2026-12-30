@@ -1,6 +1,8 @@
 import type { PathInput } from '@/core/input/path-input.js';
 
-/** Input for the stat tool, including path aliases and formatting flags. */
+/**
+ * Input for the stat tool, including path aliases and formatting flags.
+ */
 export interface Input extends PathInput {
   readonly filesystem?: boolean;
   readonly follow?: boolean;

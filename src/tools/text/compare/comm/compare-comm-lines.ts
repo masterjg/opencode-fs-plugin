@@ -1,17 +1,12 @@
 import type { Column as CommColumn } from '@/tools/text/compare/comm/column.js';
+import { CommColumns } from '@/tools/text/compare/comm/comm-columns.js';
 import type { Options as CommOptions } from '@/tools/text/compare/comm/options.js';
 import type { Rows as CommRows } from '@/tools/text/compare/comm/rows.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-const COMMON_COLUMN: CommColumn = 3;
-
 const DEFAULT_DELIMITER = '\t';
-
-const LEFT_ONLY_COLUMN: CommColumn = 1;
-
-const RIGHT_ONLY_COLUMN: CommColumn = 2;
 
 interface CommStep {
   readonly leftStep: number;
@@ -19,28 +14,49 @@ interface CommStep {
   readonly rightStep: number;
 }
 
-/** Compares two sorted rows and renders suppressed comm columns. */
+/**
+ * Compares two sorted rows and renders suppressed comm columns.
+ */
 export class CompareCommLines {
   private readonly defaultDelimiter: string = DEFAULT_DELIMITER;
 
+  /**
+   * Handles the column suppressed operation.
+   *
+   * @param options The options input.
+   * @param column The column input.
+   * @returns The resulting value.
+   */
   private static columnSuppressed(options: Ro<CommOptions>, column: CommColumn): boolean {
-    if (column === LEFT_ONLY_COLUMN) {
+    if (column === CommColumns.leftOnly) {
       return options.suppress1 ?? false;
     }
-    return column === RIGHT_ONLY_COLUMN ? options.suppress2 ?? false : options.suppress3 ?? false;
+    return column === CommColumns.rightOnly ? options.suppress2 ?? false : options.suppress3 ?? false;
   }
 
+  /**
+   * Handles the steps for operation.
+   *
+   * @param column The column input.
+   * @returns The resulting value.
+   */
   private static stepsFor(column: CommColumn): [number, number] {
-    if (column === LEFT_ONLY_COLUMN) {
+    if (column === CommColumns.leftOnly) {
       return [SequenceIndexes.next, SequenceIndexes.first];
     }
-    if (column === RIGHT_ONLY_COLUMN) {
+    if (column === CommColumns.rightOnly) {
       return [SequenceIndexes.first, SequenceIndexes.next];
     }
     return [SequenceIndexes.next, SequenceIndexes.next];
   }
 
-  /** Merges rows and their column prefixes into output lines. */
+  /**
+   * Merges rows and their column prefixes into output lines.
+   *
+   * @param rows The rows input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public merge(rows: Ro<CommRows>, options: Ro<CommOptions>): string[] {
     const output: string[] = [];
     let leftIndex: number = SequenceIndexes.first;
@@ -58,6 +74,14 @@ export class CompareCommLines {
     return output;
   }
 
+  /**
+   * Handles the column lines operation.
+   *
+   * @param value The value input.
+   * @param options The options input.
+   * @param column The column input.
+   * @returns The resulting value.
+   */
   private columnLines(value: string, options: Ro<CommOptions>, column: CommColumn): string[] {
     const line: string | undefined = this.columnValue(
       value,
@@ -67,15 +91,30 @@ export class CompareCommLines {
     return typeof line === 'undefined' ? [] : [line];
   }
 
+  /**
+   * Handles the column prefix operation.
+   *
+   * @param options The options input.
+   * @param column The column input.
+   * @returns The resulting value.
+   */
   private columnPrefix(options: Ro<CommOptions>, column: CommColumn): string {
-    if (column === LEFT_ONLY_COLUMN) {
+    if (column === CommColumns.leftOnly) {
       return '';
     }
-    return column === RIGHT_ONLY_COLUMN
-      ? this.rowPrefix(options, LEFT_ONLY_COLUMN)
-      : this.rowPrefix(options, RIGHT_ONLY_COLUMN);
+    return column === CommColumns.rightOnly
+      ? this.rowPrefix(options, CommColumns.leftOnly)
+      : this.rowPrefix(options, CommColumns.rightOnly);
   }
 
+  /**
+   * Handles the column value operation.
+   *
+   * @param value The value input.
+   * @param options The options input.
+   * @param column The column input.
+   * @returns The resulting value.
+   */
   private columnValue(
     value: string,
     options: Ro<CommOptions>,
@@ -87,6 +126,14 @@ export class CompareCommLines {
     return `${this.columnPrefix(options, column)}${value}`;
   }
 
+  /**
+   * Compares the rows.
+   *
+   * @param leftValue The left value input.
+   * @param rightValue The right value input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   private compareRows(
     leftValue: string | undefined,
     rightValue: string | undefined,
@@ -95,24 +142,32 @@ export class CompareCommLines {
     if (typeof leftValue !== 'undefined' && (typeof rightValue === 'undefined' || leftValue < rightValue)) {
       return this.makeStep(
         leftValue,
-        LEFT_ONLY_COLUMN,
+        CommColumns.leftOnly,
         options,
       );
     }
     if (typeof rightValue !== 'undefined' && (typeof leftValue === 'undefined' || rightValue < leftValue)) {
       return this.makeStep(
         rightValue,
-        RIGHT_ONLY_COLUMN,
+        CommColumns.rightOnly,
         options,
       );
     }
     return this.makeStep(
       String(leftValue),
-      COMMON_COLUMN,
+      CommColumns.common,
       options,
     );
   }
 
+  /**
+   * Creates the step.
+   *
+   * @param value The value input.
+   * @param column The column input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   private makeStep(value: string, column: CommColumn, options: Ro<CommOptions>): CommStep {
     const [leftStep, rightStep]: [number, number] = CompareCommLines.stepsFor(column);
     return {
@@ -126,10 +181,17 @@ export class CompareCommLines {
     };
   }
 
+  /**
+   * Handles the row prefix operation.
+   *
+   * @param options The options input.
+   * @param columns The columns input.
+   * @returns The resulting value.
+   */
   private rowPrefix(options: Ro<CommOptions>, columns: CommColumn): string {
     const delimiter: string = options.outputDelimiter ?? this.defaultDelimiter;
     const first: string = options.suppress1 ?? false ? '' : delimiter;
-    if (columns === LEFT_ONLY_COLUMN) {
+    if (columns === CommColumns.leftOnly) {
       return first;
     }
     return `${first}${options.suppress2 ?? false ? '' : delimiter}`;

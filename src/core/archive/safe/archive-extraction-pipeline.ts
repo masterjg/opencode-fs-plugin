@@ -11,7 +11,9 @@ import {
 } from '@/core/archive/safe/archive-member-name-normalizer.js';
 import { ArchiveTargetPlanner as SafeArchiveTargetPlanner } from '@/core/archive/safe/archive-target-planner.js';
 
-/** Extraction planning and execution collaborators with safe names and targets. */
+/**
+ * Extraction planning and execution collaborators with safe names and targets.
+ */
 export class ArchiveExtractionPipeline {
   public readonly extraction: PlannedExtractionRunner = new PlannedExtractionRunner();
 
@@ -21,6 +23,13 @@ export class ArchiveExtractionPipeline {
 
   public readonly roots: ArchiveExtractionRootResolver = new ArchiveExtractionRootResolver();
 
+  /**
+   * Handles the extract operation.
+   *
+   * @param ctx The ctx input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async extract<TSource, TPlan extends ArchivePlan>(
     ctx: Ro<RunContext>,
     request: Ro<ArchiveExtractionRequest<TSource, TPlan>>,

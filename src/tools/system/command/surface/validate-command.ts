@@ -9,7 +9,9 @@ import { ValidatedCommandEnvVarsResolver } from '@/core/environment/env-vars/val
 
 const NUL_BYTE = '\0';
 
-/** Validates command name, argument NUL bytes, and per-call env overlay. */
+/**
+ * Validates command name, argument NUL bytes, and per-call env overlay.
+ */
 export class ValidateCommand {
   private readonly env: ValidatedCommandEnvVarsResolver = new ValidatedCommandEnvVarsResolver(
     new ShellEnvNameValidator(),
@@ -17,6 +19,12 @@ export class ValidateCommand {
 
   private readonly safe: IsSafeExecName = new IsSafeExecName();
 
+  /**
+   * Validates the configured value.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public validate(input: Ro<CommandInput>): Pick<PreparedCagedCommand, 'args' | 'command' | 'envVars'> {
     const command: string = input.command.trim();
     if (!this.safe.isSafe(command)) {

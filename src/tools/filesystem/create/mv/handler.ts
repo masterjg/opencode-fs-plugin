@@ -28,12 +28,20 @@ interface MvServices {
   readonly planner: MvPlanBuilder;
 }
 
-/** Handler implementing the `mv` tool. */
+/**
+ * Handler implementing the `mv` tool.
+ */
 export class Handler implements ToolHandler<MvInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
+  /**
+   * Creates the services.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private static createServices(runtime: Ro<Runtime>): MvServices {
     const errors: ErrorNormalizer = new ErrnoErrorNormalizer();
     const metadata = new RuntimeFileMetadataReader({
@@ -63,6 +71,14 @@ export class Handler implements ToolHandler<MvInput> {
     };
   }
 
+  /**
+   * Reports the configured value.
+   *
+   * @param jobs The jobs input.
+   * @param moved The moved input.
+   * @param verbose The verbose input.
+   * @returns The resulting value.
+   */
   private static report(jobs: Ro<readonly MvJob[]>, moved: readonly string[], verbose: boolean): string {
     if (!verbose) {
       return '';
@@ -73,6 +89,13 @@ export class Handler implements ToolHandler<MvInput> {
       .join('\n');
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<MvInput>): Promise<ToolResult> {
     const requestedSources: readonly string[] = this.aliases.sourcesFrom(input);
     if (requestedSources.length === CollectionSizes.empty) {

@@ -12,6 +12,9 @@ import type { Input as HashInput } from '@/tools/filesystem/inspect/hash/input.j
 import { Stream as HashStream } from '@/tools/filesystem/inspect/hash/stream.js';
 import type { InputTarget } from '@/core/sandbox/targets/input-target.js';
 import type { IO } from '@/core/contracts/io.js';
+import type {
+  ParallelMapRequest,
+} from '@/core/runtime/concurrency/parallel-map-request.js';
 import {
   PermissionCheckingReadTargetResolver,
 } from '@/core/sandbox/targets/permission-checking-read-target-resolver.js';
@@ -21,7 +24,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Executes hash requests over files or stdin with bounded parallelism. */
+/**
+ * Executes hash requests over files or stdin with bounded parallelism.
+ */
 export class Handler implements ToolHandler<HashInput> {
   private readonly aliases: AliasInputResolver = new AliasInputResolver();
 
@@ -37,13 +42,22 @@ export class Handler implements ToolHandler<HashInput> {
 
   private readonly streamHasher: HashStream = new HashStream();
 
-  /** Wires shared streaming, digest, and formatting services. */
+  /**
+   * Wires shared streaming, digest, and formatting services.
+   */
   public constructor() {
     this.reader = new BufferedStreamReader(new ErrnoErrorNormalizer());
     this.fileHasher = new HashFile(this.reader, this.streamHasher);
   }
 
-  /** Executes one hash call and returns checksum lines. */
+  /**
+   * Executes one hash call and returns checksum lines.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<HashInput>,
@@ -62,7 +76,14 @@ export class Handler implements ToolHandler<HashInput> {
     );
   }
 
-  /** Hashes one target and formats its checksum line. */
+  /**
+   * Hashes one target and formats its checksum line.
+   *
+   * @param algorithm The algorithm input.
+   * @param target The target input.
+   * @param tag The tag input.
+   * @returns The resulting value.
+   */
   private async checksumLine(
     algorithm: HashAlgorithm,
     target: Ro<InputTarget>,
@@ -77,7 +98,15 @@ export class Handler implements ToolHandler<HashInput> {
     );
   }
 
-  /** Resolves and hashes every requested file in parallel order. */
+  /**
+   * Resolves and hashes every requested file in parallel order.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param algorithm The algorithm input.
+   * @param files The files input.
+   * @returns The resulting value.
+   */
   private async hashFiles(
     ctx: Ro<RunContext>,
     input: Ro<HashInput>,
@@ -86,15 +115,23 @@ export class Handler implements ToolHandler<HashInput> {
   ): Promise<ToolResult> {
     const targets: InputTarget[] = await this.resolver.resolve(ctx, files);
     const tag: boolean = input.tag ?? false;
-    const lines: string[] = await ctx.tasks.map({
+    const request: ParallelMapRequest<InputTarget, string> = {
       items: targets,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param target The target input.
+       * @returns The resulting value.
+       */
       mapper: async (target: InputTarget): Promise<string> => await this.checksumLine(
         algorithm,
         target,
         tag,
       ),
       signal: ctx.signal,
-    });
+    };
+    const lines: string[] = await ctx.tasks.map(request);
     return this.results.text(
       `${lines.join('\n')}\n`,
       { algorithm, files },
@@ -102,7 +139,13 @@ export class Handler implements ToolHandler<HashInput> {
     );
   }
 
-  /** Hashes a non-empty stdin stream or rejects a missing input source. */
+  /**
+   * Hashes a non-empty stdin stream or rejects a missing input source.
+   *
+   * @param io The io input.
+   * @param algorithm The algorithm input.
+   * @returns The resulting value.
+   */
   private async hashStdin(io: Ro<IO>, algorithm: HashAlgorithm): Promise<ToolResult> {
     if (typeof io.stdin === 'undefined') {
       throw new FsError('hash needs files: [...] or stdin.', 'invalid');

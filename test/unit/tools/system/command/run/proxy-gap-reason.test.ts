@@ -1,9 +1,18 @@
 import { expect, it } from 'vitest';
 import { GapReason as ProxyGapReason } from '@/tools/system/command/proxy/gap-reason.js';
 
+/**
+ * Represents the gap error component.
+ */
 class GapError extends Error {
   public readonly gaps: unknown;
 
+  /**
+   * Creates the gap error instance.
+   *
+   * @param message The message input.
+   * @param gaps The gaps input.
+   */
   public constructor(message: string = 'gap', gaps: unknown = [{ construct: 'net-proxy' }]) {
     super(message);
     this.gaps = gaps;
@@ -12,8 +21,19 @@ class GapError extends Error {
 
 const INVALID_API_VALUE = 1;
 
+/**
+ * Handles the gap api operation.
+ *
+ * @param gapErrorClass The gap error class input.
+ * @returns The resulting value.
+ */
 const gapApi = (gapErrorClass: unknown): unknown => ({ capabilityGapError: gapErrorClass });
 
+/**
+ * Handles the not error operation.
+ *
+ * @returns The resulting value.
+ */
 const notError = (): object => ({ gaps: [] });
 
 const detector = new ProxyGapReason();

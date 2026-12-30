@@ -10,7 +10,9 @@ import type { RunContext } from '@/core/contracts/run-context.js';
 import { ArchiveOutputWriter as SafeArchiveOutputWriter } from '@/core/archive/safe/archive-output-writer.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Encodes collected cpio entries and writes the archive output. */
+/**
+ * Encodes collected cpio entries and writes the archive output.
+ */
 export class Writer {
   private readonly encoder: NewcCpioEncoder = new NewcCpioEncoder();
 
@@ -20,6 +22,15 @@ export class Writer {
 
   private readonly sources: CpioSourceCollector = new CpioSourceCollector();
 
+  /**
+   * Creates the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @param archive The archive input.
+   * @returns The resulting value.
+   */
   public async create(
     ctx: Ro<RunContext>,
     input: Ro<CpioInput>,

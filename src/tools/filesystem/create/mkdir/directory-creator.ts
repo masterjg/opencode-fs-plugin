@@ -14,13 +14,19 @@ interface PathState {
   readonly isDirectory: boolean;
 }
 
-/** Runtime-backed mkdir creator with existing-target checks. */
+/**
+ * Runtime-backed mkdir creator with existing-target checks.
+ */
 export class DirectoryCreator extends RuntimeService {
   private readonly errors: Ro<ErrnoErrorNormalizer>;
 
   private readonly metadata: Ro<RuntimeFileMetadataReader>;
 
-  /** Creates a creator backed by the supplied runtime. */
+  /**
+   * Creates a creator backed by the supplied runtime.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     const errors: ErrnoErrorNormalizer = new ErrnoErrorNormalizer();
@@ -28,6 +34,13 @@ export class DirectoryCreator extends RuntimeService {
     this.metadata = new RuntimeFileMetadataReader({ errors, runtime });
   }
 
+  /**
+   * Handles the existing operation.
+   *
+   * @param requested The requested input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private static existing(requested: string, input: Ro<MkdirInput>): MkdirOutcome {
     if (!(input.parents ?? false)) {
       throw new FsError(`Already exists: "${requested}"`, 'exists');
@@ -38,6 +51,15 @@ export class DirectoryCreator extends RuntimeService {
     };
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param requested The requested input.
+   * @param target The target input.
+   * @param input The input argument.
+   * @param mode The mode input.
+   * @returns The resulting value.
+   */
   public async create(
     requested: string,
     target: Ro<ResolvedTarget>,
@@ -62,6 +84,13 @@ export class DirectoryCreator extends RuntimeService {
     };
   }
 
+  /**
+   * Creates the directory.
+   *
+   * @param full The full input.
+   * @param recursive The recursive input.
+   * @param mode The mode input.
+   */
   private async makeDirectory(full: string, recursive: boolean, mode: number | undefined): Promise<void> {
     const options: { readonly mode?: number; readonly recursive: boolean } = typeof mode === 'undefined'
       ? { recursive }
@@ -76,6 +105,12 @@ export class DirectoryCreator extends RuntimeService {
     }
   }
 
+  /**
+   * Handles the path state operation.
+   *
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   private async pathState(full: string): Promise<PathState> {
     const stats: Stats | undefined = await this.metadata.optionalLstat(full);
     return {

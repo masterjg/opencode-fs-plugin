@@ -1,6 +1,8 @@
 import type { SchemaOptions } from '@sinclair/typebox';
 
-/** Serializable schema tree node stored in JSON tool definitions. */
+/**
+ * Serializable schema tree node stored in JSON tool definitions.
+ */
 export interface NodeData {
   readonly anyOf?: readonly NodeData[];
   readonly constValue?: string | number | boolean;

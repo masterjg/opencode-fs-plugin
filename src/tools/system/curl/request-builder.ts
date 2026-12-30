@@ -14,7 +14,9 @@ const HEAD_METHOD = 'HEAD';
 
 const JSON_FIELD = 'json';
 
-/** Validates curl input and builds the outgoing request description. */
+/**
+ * Validates curl input and builds the outgoing request description.
+ */
 export class RequestBuilder {
   private readonly bodyField: typeof BODY_FIELD = BODY_FIELD;
 
@@ -26,6 +28,12 @@ export class RequestBuilder {
 
   private readonly jsonField: typeof JSON_FIELD = JSON_FIELD;
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public prepare(input: Ro<CurlInput>): CurlRequest {
     const method: CurlMethod = this.methodFor(input);
     const headers: Record<string, string> = { ...input.headers };
@@ -47,17 +55,35 @@ export class RequestBuilder {
     };
   }
 
+  /**
+   * Checks the body condition.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private hasBody(input: Ro<CurlInput>): boolean {
     return typeof input[this.bodyField] !== 'undefined'
       || typeof input[this.jsonField] !== 'undefined';
   }
 
+  /**
+   * Checks the content type condition.
+   *
+   * @param headers The headers input.
+   * @returns The resulting value.
+   */
   private hasContentType(headers: Ro<Record<string, string>>): boolean {
     return Object.keys(headers).some(
       (key: string): boolean => key.toLowerCase() === this.contentType,
     );
   }
 
+  /**
+   * Handles the method for operation.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private methodFor(input: Ro<CurlInput>): CurlMethod {
     if (typeof input.body !== 'undefined' && typeof input.json !== 'undefined') {
       throw new FsError('body and json are mutually exclusive.', 'invalid');

@@ -11,13 +11,20 @@ import type { WalkOptions } from '@/core/fs/traversal/walk-options.js';
 
 const INCLUDE_HIDDEN = true;
 
-/** Bounded concurrent find tree walker backed by the shared tree walker. */
+/**
+ * Bounded concurrent find tree walker backed by the shared tree walker.
+ */
 export class WalkFindTree {
   private readonly includeHidden: boolean = INCLUDE_HIDDEN;
 
   private readonly walker: TreeWalker;
 
-  /** Creates a find tree walker backed by the shared walker. */
+  /**
+   * Creates a find tree walker backed by the shared walker.
+   *
+   * @param runtime The runtime input.
+   * @param errors The errors input.
+   */
   public constructor(runtime: Ro<Runtime>, errors: ErrorNormalizer) {
     this.walker = new ConcurrentTreeWalker(
       runtime,
@@ -26,7 +33,14 @@ export class WalkFindTree {
     );
   }
 
-  /** Walks all descendants below a find root. */
+  /**
+   * Walks all descendants below a find root.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param root The root input.
+   * @returns The resulting value.
+   */
   public async walk(
     ctx: Ro<RunContext>,
     input: Ro<FindInput>,
@@ -35,7 +49,13 @@ export class WalkFindTree {
     return await this.walker.walkAll(root, this.options(ctx, input));
   }
 
-  /** Builds tree walker options from the find context and input. */
+  /**
+   * Builds tree walker options from the find context and input.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private options(ctx: Ro<RunContext>, input: Ro<FindInput>): WalkOptions {
     return {
       concurrency: ctx.concurrency,

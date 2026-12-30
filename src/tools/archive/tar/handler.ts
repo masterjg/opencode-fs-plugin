@@ -12,7 +12,9 @@ import { MemberLister as TarMemberLister } from '@/tools/archive/tar/member-list
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Handler implementing the `tar` tool. */
+/**
+ * Handler implementing the `tar` tool.
+ */
 export class Handler implements ToolHandler<TarInput> {
   private readonly creator: TarArchiveCreator = new TarArchiveCreator();
 
@@ -24,6 +26,14 @@ export class Handler implements ToolHandler<TarInput> {
 
   private readonly reader: TarArchiveReader = new TarArchiveReader();
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public async execute(
     ctx: Ro<RunContext>,
     input: Ro<TarInput>,
@@ -50,6 +60,14 @@ export class Handler implements ToolHandler<TarInput> {
     );
   }
 
+  /**
+   * Reads the result.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param buffer The buffer input.
+   * @returns The resulting value.
+   */
   private async readResult(
     ctx: Ro<RunContext>,
     input: Ro<TarInput>,

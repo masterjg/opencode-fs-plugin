@@ -1,7 +1,7 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
-import { copySeedSupport } from '@support/fs/copy-seed-support.js';
-import { copySupport } from '@support/fs/copy-support.js';
+import { seedSupport as copySeedSupport } from '@support/fs/copy/seed-support.js';
+import { support as copySupport } from '@support/fs/copy/support.js';
 
 const PASSED_THROUGH_RESULT = 1;
 

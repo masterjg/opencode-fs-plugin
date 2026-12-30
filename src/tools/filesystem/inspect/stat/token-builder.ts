@@ -20,11 +20,20 @@ interface StatTokenServices {
   readonly typeNames: NodeStatTypeNameResolver;
 }
 
-/** Builds the printf token value map for one stat target. */
+/**
+ * Builds the printf token value map for one stat target.
+ */
 export class TokenBuilder {
   private readonly services: StatTokenServices;
 
-  /** Creates a token builder from formatting services. */
+  /**
+   * Creates a token builder from formatting services.
+   *
+   * @param bitwise The bitwise input.
+   * @param modeFormatter The mode formatter input.
+   * @param numbers The numbers input.
+   * @param typeNames The type names input.
+   */
   public constructor(
     bitwise: IntegerBitwiseOperations,
     modeFormatter: StatModeStringFormatter,
@@ -39,14 +48,27 @@ export class TokenBuilder {
     };
   }
 
-  /** Formats the quoted path name with an optional link target. */
+  /**
+   * Formats the quoted path name with an optional link target.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private static linkName(view: Ro<StatView>): string {
     return typeof view.link === 'undefined'
       ? `'${view.requested}'`
       : `'${view.requested}' -> '${view.link}'`;
   }
 
-  /** Builds the complete token map for one stat target. */
+  /**
+   * Builds the complete token map for one stat target.
+   *
+   * @param view The view input.
+   * @param user The user input.
+   * @param group The group input.
+   * @param mount The mount input.
+   * @returns The resulting value.
+   */
   public build(
     view: Ro<StatView>,
     user: string,
@@ -62,7 +84,12 @@ export class TokenBuilder {
     ]);
   }
 
-  /** Formats the birth timestamp or a dash when unavailable. */
+  /**
+   * Formats the birth timestamp or a dash when unavailable.
+   *
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private birthTime(stats: Ro<StatFileStats>): string {
     const { numbers } = this.services;
     if (numbers.toNumber(stats.birthtimeMs) === BirthTimeMarkers.unavailableMilliseconds) {
@@ -71,7 +98,12 @@ export class TokenBuilder {
     return stats.birthtime.toISOString();
   }
 
-  /** Builds file metadata and identity token pairs. */
+  /**
+   * Builds file metadata and identity token pairs.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private identityTokens(view: Ro<StatView>): Token[] {
     const { numbers } = this.services;
     return [
@@ -97,7 +129,12 @@ export class TokenBuilder {
     ];
   }
 
-  /** Builds permission and mode token pairs. */
+  /**
+   * Builds permission and mode token pairs.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private modeTokens(view: Ro<StatView>): Token[] {
     const {
       bitwise,
@@ -115,7 +152,12 @@ export class TokenBuilder {
     ];
   }
 
-  /** Builds timestamp and epoch token pairs. */
+  /**
+   * Builds timestamp and epoch token pairs.
+   *
+   * @param stats The stats input.
+   * @returns The resulting value.
+   */
   private timeTokens(stats: Ro<StatFileStats>): Token[] {
     const { numbers } = this.services;
     return [

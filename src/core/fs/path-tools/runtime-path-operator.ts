@@ -11,15 +11,31 @@ import { RuntimeFileTargetCreator } from '@/core/fs/paths/operations/runtime-fil
 import { RuntimeService } from '@/core/runtime/runtime-service.js';
 import type { Stats } from 'node:fs';
 
-/** Base for runtime-backed path operators that prepare targets before changing them. */
+/**
+ * Base for runtime-backed path operators that prepare targets before changing them.
+ */
 export abstract class RuntimePathOperator extends RuntimeService {
   protected readonly errors: Ro<ErrorNormalizer>;
 
+  /**
+   * Creates the runtime path operator instance.
+   *
+   * @param runtime The runtime input.
+   */
   public constructor(runtime: Ro<Runtime>) {
     super(runtime);
     this.errors = new ErrnoErrorNormalizer();
   }
 
+  /**
+   * Prepares the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param requested The requested input.
+   * @param noDereference The no dereference input.
+   * @param noCreate The no create input.
+   * @returns The resulting value.
+   */
   public async prepare(
     ctx: Ro<RunContext>,
     requested: string,
@@ -45,6 +61,13 @@ export abstract class RuntimePathOperator extends RuntimeService {
     return { stats, target };
   }
 
+  /**
+   * Creates the target.
+   *
+   * @param ctx The ctx input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private async createTarget(ctx: Ro<RunContext>, target: Ro<ResolvedTarget>): Promise<Stats> {
     const creator = new RuntimeFileTargetCreator(
       new ErrorMappingFsCallRunner(this.errors),

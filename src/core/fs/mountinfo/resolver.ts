@@ -13,7 +13,9 @@ const ROOT = '/';
 
 const SPACE = ' ';
 
-/** Resolves the best matching mountinfo entry for absolute paths. */
+/**
+ * Resolves the best matching mountinfo entry for absolute paths.
+ */
 export class Resolver {
   private readonly cache: WeakMap<Ro<Runtime>, Promise<readonly MountInfo[]>> = new WeakMap<
     Ro<Runtime>,
@@ -24,7 +26,13 @@ export class Resolver {
 
   private readonly reader: ProcMountInfoReader = new ProcMountInfoReader();
 
-  /** Reports whether a path is at or below one mount target. */
+  /**
+   * Reports whether a path is at or below one mount target.
+   *
+   * @param full The full input.
+   * @param target The target input.
+   * @returns The resulting value.
+   */
   private static matches(full: string, target: string): boolean {
     if (full === target) {
       return true;
@@ -32,7 +40,13 @@ export class Resolver {
     return full.startsWith(target === ROOT ? ROOT : `${target}/`);
   }
 
-  /** Returns the longest mount entry containing the path, if any. */
+  /**
+   * Returns the longest mount entry containing the path, if any.
+   *
+   * @param runtime The runtime input.
+   * @param full The full input.
+   * @returns The resulting value.
+   */
   public async resolve(runtime: Ro<Runtime>, full: string): Promise<MountInfo | undefined> {
     const mounts: readonly MountInfo[] = await this.load(runtime);
     let best: MountInfo | undefined;
@@ -45,7 +59,12 @@ export class Resolver {
     return best;
   }
 
-  /** Loads and caches parsed mount entries for one runtime. */
+  /**
+   * Loads and caches parsed mount entries for one runtime.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private async load(runtime: Ro<Runtime>): Promise<readonly MountInfo[]> {
     const cached: Promise<readonly MountInfo[]> | undefined = this.cache.get(runtime);
     if (typeof cached !== 'undefined') {
@@ -56,7 +75,12 @@ export class Resolver {
     return await pending;
   }
 
-  /** Parses mountinfo rows while tolerating read failures. */
+  /**
+   * Parses mountinfo rows while tolerating read failures.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
   private async readMounts(runtime: Ro<Runtime>): Promise<readonly MountInfo[]> {
     const text: string = await this.reader.read(runtime).catch((): string => EMPTY);
     const mounts: MountInfo[] = [];

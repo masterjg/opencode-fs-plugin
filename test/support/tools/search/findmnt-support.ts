@@ -3,7 +3,7 @@ import { FindmntTool } from '@/tools/search/findmnt-tool.js';
 import type { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 
 const MOUNT_INFO = `${[
   '36 25 0:32 / / rw - ext4 /dev/sda1 rw',
@@ -22,8 +22,19 @@ interface FindmntOptions {
   readonly readFile?: () => Promise<string>;
 }
 
+/**
+ * Reads the mount info.
+ *
+ * @returns The resulting value.
+ */
 const readMountInfo = async (): Promise<string> => await Promise.resolve(MOUNT_INFO);
 
+/**
+ * Handles the with fixture operation.
+ *
+ * @param run The run input.
+ * @param options The options input.
+ */
 const withFixture = async (
   run: (fixture: Ro<FindmntFixture>) => void | Promise<void>,
   options: Ro<FindmntOptions> = {},
@@ -31,6 +42,12 @@ const withFixture = async (
   await writeFixtureSupport.withWriteFixture(async (base): Promise<void> => {
     const tool = new FindmntTool();
     await run({
+      /**
+       * Handles the invoke operation.
+       *
+       * @param input The input argument.
+       * @returns The resulting value.
+       */
       invoke: async (input: Ro<FindmntInput>): Promise<ToolResult> => await writeFixtureSupport.invoke(
         tool,
         base,
@@ -44,5 +61,7 @@ const withFixture = async (
   });
 };
 
-/** Shared mount-info fixture helpers for findmnt tool tests. */
+/**
+ * Shared mount-info fixture helpers for findmnt tool tests.
+ */
 export const findmntSupport = { withFixture };

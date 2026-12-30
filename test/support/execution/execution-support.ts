@@ -5,34 +5,26 @@ import {
 } from '@/core/execution/background/flag-schema-decorator.js';
 import { BinaryAwareResultRenderer } from '@/core/execution/binary-aware-result-renderer.js';
 import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded-concurrency-controller.js';
+import { buildDemoTool } from '@support/execution/build-demo-tool.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
-import { FsError } from '@/core/errors/fs-error.js';
 import type { InvokerFixture } from '@support/execution/invoker-fixture.js';
 import { JobBackgroundRunner } from '@/core/execution/background/job-background-runner.js';
 import type { Manager as JobManager } from '@/core/jobs/manager/manager.js';
-import { MutableSchemaParameterCopier } from '@/core/schema/mutable-schema-parameter-copier.js';
 import { NormalizingErrorMapper } from '@/core/execution/normalizing-error-mapper.js';
 import type { Factory as PermissionGateFactory } from '@/core/permissions/gate/factory.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingInvocationLog } from '@support/execution/recording-invocation-log.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 import type { Ro } from '@/core/readonly/ro.js';
-import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 import { JobManagerFactory as RuntimeJobManagerFactory } from '@/core/jobs/runtime/job-manager-factory.js';
 import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import { support as sandboxSupport } from '@support/sandbox/support.js';
 import { SpecToolInvoker } from '@/core/execution/spec-tool-invoker.js';
 import type { ExecutionContext as ToolExecutionContext } from '@/core/contracts/tool/execution-context.js';
-import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
-import type { Spec as ToolSpec } from '@/core/contracts/tool/spec.js';
 import { TypeBoxSchemaBuilder } from '@/core/schema/type-box-schema-builder.js';
 import { TypeBoxSchemaParser } from '@/core/schema/type-box-schema-parser.js';
-
-interface DemoInput {
-  readonly value?: string;
-}
 
 interface SandboxFixture {
   readonly root: string;
@@ -42,32 +34,14 @@ interface SandboxFixture {
 
 type InvokerComponents = Omit<InvokerFixture, 'runtime' | 'sandbox'>;
 
-const buildDemoTool = (
-  name: string,
-  builder: Ro<TypeBoxSchemaBuilder>,
-  outcome: 'ok' | 'outside',
-  log: Ro<RecordingInvocationLog>,
-): ToolSpec<DemoInput> => ({
-  description: 'Demo tool.',
-  mutates: false,
-  name,
-  pipeable: false,
-  run: async (ctx: Ro<RunContext>, input: Ro<DemoInput>): Promise<ToolResult> => {
-    await Promise.resolve();
-    log.add({ input: { ...input }, tmpdir: ctx.tmpdir });
-    if (outcome === 'outside') {
-      throw new FsError('outside failure', 'outside');
-    }
-    return {
-      metadata: { echoed: true },
-      stdout: Buffer.from(input.value ?? 'ok'),
-    };
-  },
-  schema: new MutableSchemaParameterCopier().copy(builder.object({
-    value: builder.optional(builder.string()),
-  }, { additionalProperties: false })),
-});
-
+/**
+ * Creates the registration.
+ *
+ * @param fixture The fixture input.
+ * @param jobs The jobs input.
+ * @param gates The gates input.
+ * @returns The resulting value.
+ */
 const createRegistration = (
   fixture: Ro<SandboxFixture>,
   jobs: Ro<JobManager>,
@@ -84,6 +58,13 @@ const createRegistration = (
   tasks: new BoundedConcurrencyController(ConcurrencyLimits.sequential),
 });
 
+/**
+ * Creates the spec invoker.
+ *
+ * @param registration The registration input.
+ * @param builder The builder input.
+ * @returns The resulting value.
+ */
 const createSpecInvoker = (
   registration: Ro<RegistrationContext>,
   builder: Ro<TypeBoxSchemaBuilder>,
@@ -97,6 +78,14 @@ const createSpecInvoker = (
   renderer: new BinaryAwareResultRenderer(),
 });
 
+/**
+ * Creates the invoker components.
+ *
+ * @param registration The registration input.
+ * @param builder The builder input.
+ * @param gates The gates input.
+ * @returns The resulting value.
+ */
 const createInvokerComponents = (
   registration: Ro<RegistrationContext>,
   builder: Ro<TypeBoxSchemaBuilder>,
@@ -124,6 +113,12 @@ const createInvokerComponents = (
   };
 };
 
+/**
+ * Creates the invoker fixture.
+ *
+ * @param fixture The fixture input.
+ * @returns The resulting value.
+ */
 const createInvokerFixture = (fixture: Ro<SandboxFixture>): InvokerFixture => {
   const errors = new ErrnoErrorNormalizer();
   const jobs = new RuntimeJobManagerFactory({ errors, runtime: fixture.runtime }).create({
@@ -147,6 +142,11 @@ const createInvokerFixture = (fixture: Ro<SandboxFixture>): InvokerFixture => {
   };
 };
 
+/**
+ * Creates the context.
+ *
+ * @returns The resulting value.
+ */
 const makeContext = (): Ro<ToolExecutionContext> => ({
   agent: 'agent',
   id: 'call',
@@ -155,6 +155,11 @@ const makeContext = (): Ro<ToolExecutionContext> => ({
   signal: new AbortController().signal,
 });
 
+/**
+ * Handles the with invoker fixture operation.
+ *
+ * @param run The run input.
+ */
 const withInvokerFixture = async (
   run: (fixture: Ro<InvokerFixture>, context: Ro<ToolExecutionContext>) => Promise<void>,
 ): Promise<void> => {
@@ -168,7 +173,9 @@ const withInvokerFixture = async (
   });
 };
 
-/** Shared execution and invoker fixtures. */
+/**
+ * Shared execution and invoker fixtures.
+ */
 export const executionSupport = {
   toolContext: makeContext,
   withInvokerFixture,

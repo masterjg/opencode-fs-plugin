@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { externalDirectoryPolicySupport } from '@support/permissions/external-directory-policy-support.js';
+import {
+  directoryPolicySupport as externalDirectoryPolicySupport,
+} from '@support/permissions/external/directory-policy-support.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type {
   BasedExternalDirectoryPolicy as RuleBasedExternalDirectoryPolicy,
@@ -11,7 +13,11 @@ type RuleFactory = (
   action?: string,
 ) => PermissionRule;
 
-/** Runs with seeded directories and the external-directory policy. */
+/**
+ * Runs with seeded directories and the external-directory policy.
+ *
+ * @param run The run input.
+ */
 const withGlobPolicy = async function withGlobPolicy(
   run: (
     policy: RuleBasedExternalDirectoryPolicy,

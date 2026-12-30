@@ -1,6 +1,8 @@
 import type { State as JobState } from '@/core/jobs/persistence/state.js';
 
-/** Public snapshot of a background job. */
+/**
+ * Public snapshot of a background job.
+ */
 export interface Status {
   readonly error?: string;
   readonly finishedAt?: number;

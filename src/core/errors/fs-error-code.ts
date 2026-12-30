@@ -1,4 +1,6 @@
-/** Stable error codes used across filesystem and tool failures. */
+/**
+ * Stable error codes used across filesystem and tool failures.
+ */
 export type FsErrorCode =
   | 'access'
   | 'archive'

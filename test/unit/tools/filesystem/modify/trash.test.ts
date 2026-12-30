@@ -5,6 +5,8 @@ import { errorSupport } from '@support/error-support.js';
 import { trashSupport } from '@support/tools/filesystem/trash-support.js';
 import { XdgHomeTrash } from '@/core/fs/trash/xdg-home-trash.js';
 
+const EMPTY_ENV: Readonly<Record<string, string | undefined>> = {};
+
 it('moves files and directories into the XDG trash with trashinfo records', async (): Promise<void> => {
   await trashSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('alpha.txt', 'alpha');
@@ -82,6 +84,12 @@ it('falls back to HOME for the trash root', async (): Promise<void> => {
       'Trash',
     ));
   }, {
+    /**
+     * Handles the env operation.
+     *
+     * @param root The root input.
+     * @returns The resulting value.
+     */
     env: (root: string): Readonly<Record<string, string | undefined>> => Object.fromEntries([
       ['HOME', path.join(path.dirname(root), 'home')],
     ]),
@@ -98,7 +106,12 @@ it('falls back to runtime homedir for the trash root', async (): Promise<void> =
       'Trash',
     ));
   }, {
-    env: (): Readonly<Record<string, string | undefined>> => ({}),
+    /**
+     * Supplies an environment without HOME overrides for the trash check.
+     *
+     * @returns The resulting value.
+     */
+    env: (): Readonly<Record<string, string | undefined>> => EMPTY_ENV,
   });
 });
 

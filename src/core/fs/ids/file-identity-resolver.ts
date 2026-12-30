@@ -1,4 +1,6 @@
-/** Resolves POSIX user and group names and numeric ids. */
+/**
+ * Resolves POSIX user and group names and numeric ids.
+ */
 export interface FileIdentityResolver {
   readonly lookupGroup: (gid: number) => Promise<string>;
   readonly lookupUser: (uid: number) => Promise<string>;

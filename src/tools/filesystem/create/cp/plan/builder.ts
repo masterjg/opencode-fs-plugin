@@ -15,7 +15,9 @@ const DEFAULT_DEREFERENCE: boolean = true;
 
 const DISABLED: boolean = false;
 
-/** Metadata-backed cp destination and copy job planner. */
+/**
+ * Metadata-backed cp destination and copy job planner.
+ */
 export class Builder {
   private readonly archiveFlags: CpFlags = {
     dereference: false,
@@ -27,10 +29,22 @@ export class Builder {
 
   private readonly support: MetadataCopyPlanValidator;
 
+  /**
+   * Creates the builder instance.
+   *
+   * @param support The support input.
+   */
   public constructor(support: MetadataCopyPlanValidator) {
     this.support = support;
   }
 
+  /**
+   * Handles the destination candidate operation.
+   *
+   * @param destination The destination input.
+   * @param source The source input.
+   * @returns The resulting value.
+   */
   private static destinationCandidate(destination: Ro<CpDestination>, source: Ro<CpSource>): string {
     if (destination.directory || destination.multiple) {
       return path.join(destination.full, path.basename(path.resolve(source.requested)));
@@ -41,6 +55,14 @@ export class Builder {
     return destination.full;
   }
 
+  /**
+   * Handles the plan job operation.
+   *
+   * @param ctx The ctx input.
+   * @param destination The destination input.
+   * @param source The source input.
+   * @returns The resulting value.
+   */
   private static async planJob(
     ctx: Ro<RunContext>,
     destination: Ro<CpDestination>,
@@ -57,6 +79,14 @@ export class Builder {
     };
   }
 
+  /**
+   * Builds the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param sources The sources input.
+   * @returns The resulting value.
+   */
   public async build(
     ctx: Ro<RunContext>,
     input: Ro<CpInput>,
@@ -74,6 +104,13 @@ export class Builder {
     };
     const jobs: CpEntry[] = await ctx.tasks.map({
       items: sources,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param source The source input.
+       * @returns The resulting value.
+       */
       mapper: async (source: Ro<CpSource>): Promise<CpEntry> => await Builder.planJob(
         ctx,
         destination,
@@ -88,6 +125,12 @@ export class Builder {
     };
   }
 
+  /**
+   * Handles the flags operation.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public flags(input: Ro<CpInput>): CpFlags {
     if (input.archive ?? false) {
       return this.archiveFlags;

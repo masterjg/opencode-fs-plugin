@@ -17,16 +17,33 @@ interface ClauseParts {
   readonly who: string;
 }
 
-/** POSIX symbolic clause applier using injected collaborators. */
+/**
+ * POSIX symbolic clause applier using injected collaborators.
+ */
 export class ModeClauseApplier {
   private readonly clausePattern: RegExp = CLAUSE_PATTERN;
 
   private readonly dependencies: Ro<PosixModeClauseApplierDependencies>;
 
+  /**
+   * Creates the mode clause applier instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<PosixModeClauseApplierDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Applies the configured value.
+   *
+   * @param clause The clause input.
+   * @param result The result input.
+   * @param isDirectory The is directory input.
+   * @param umask The umask input.
+   * @param mode The mode input.
+   * @returns The resulting value.
+   */
   public apply(
     clause: string,
     result: number,
@@ -47,6 +64,15 @@ export class ModeClauseApplier {
     );
   }
 
+  /**
+   * Applies the operator.
+   *
+   * @param result The result input.
+   * @param operator The operator input.
+   * @param whoMask The who mask input.
+   * @param bits The bits input.
+   * @returns The resulting value.
+   */
   private applyOperator(
     result: number,
     operator: string,
@@ -71,6 +97,16 @@ export class ModeClauseApplier {
     );
   }
 
+  /**
+   * Handles the clause bits operation.
+   *
+   * @param parts The parts input.
+   * @param result The result input.
+   * @param isDirectory The is directory input.
+   * @param mode The mode input.
+   * @param umask The umask input.
+   * @returns The resulting value.
+   */
   private clauseBits(
     parts: Ro<ClauseParts>,
     result: number,
@@ -95,6 +131,13 @@ export class ModeClauseApplier {
     );
   }
 
+  /**
+   * Parses the clause.
+   *
+   * @param clause The clause input.
+   * @param mode The mode input.
+   * @returns The resulting value.
+   */
   private parseClause(clause: string, mode: string): ClauseParts {
     const match: RegExpExecArray | null = this.clausePattern.exec(clause);
     if (match === null) {
@@ -121,7 +164,9 @@ export class ModeClauseApplier {
   }
 }
 
-/** Collaborators used by the POSIX symbolic mode clause applier. */
+/**
+ * Collaborators used by the POSIX symbolic mode clause applier.
+ */
 interface PosixModeClauseApplierDependencies {
   readonly bitwise: Ro<IntegerBitwiseOperations>;
   readonly permissionBits: Ro<PosixPermissionBitsResolver>;

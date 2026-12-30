@@ -6,7 +6,9 @@ import type { FsErrorCode } from '@/core/errors/fs-error-code.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Normalizes errno values and arbitrary thrown values into FsError. */
+/**
+ * Normalizes errno values and arbitrary thrown values into FsError.
+ */
 export class ErrnoErrorNormalizer implements ErrorNormalizer {
   private readonly codeProperty: string = ERROR_CODE_PROPERTY;
 
@@ -28,10 +30,22 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
     'number',
   ]);
 
+  /**
+   * Handles the error message operation.
+   *
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   private static errorMessage(error: Ro<Error>): string {
     return error.message.length > CollectionSizes.empty ? error.message : error.name;
   }
 
+  /**
+   * Handles the code operation.
+   *
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   public code(error: unknown): string | undefined {
     if (typeof error !== 'object' || error === null || !(this.codeProperty in error)) {
       return NO_VALUE;
@@ -40,6 +54,13 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
     return typeof value === 'string' ? value : NO_VALUE;
   }
 
+  /**
+   * Handles the from operation.
+   *
+   * @param error The error input.
+   * @param fallback The fallback input.
+   * @returns The resulting value.
+   */
   public from(error: unknown, fallback: FsErrorCode = 'io'): FsError {
     const code: string | undefined = this.code(error);
     const mapped: FsErrorCode | undefined = typeof code === 'undefined'
@@ -48,11 +69,23 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
     return new FsError(this.message(error), mapped ?? fallback);
   }
 
+  /**
+   * Checks the missing condition.
+   *
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   public isMissing(error: unknown): boolean {
     const code: string | undefined = this.code(error);
     return code === 'ENOENT' || code === 'ENOTDIR';
   }
 
+  /**
+   * Handles the message operation.
+   *
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   public message(error: unknown): string {
     if (error instanceof Error) {
       return ErrnoErrorNormalizer.errorMessage(error);
@@ -66,10 +99,22 @@ export class ErrnoErrorNormalizer implements ErrorNormalizer {
     return this.scalarMessage(error);
   }
 
+  /**
+   * Checks the scalar condition.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private isScalar(value: unknown): value is number | boolean | bigint {
     return this.scalarTypes.has(typeof value);
   }
 
+  /**
+   * Handles the scalar message operation.
+   *
+   * @param error The error input.
+   * @returns The resulting value.
+   */
   private scalarMessage(error: unknown): string {
     if (typeof error === 'function') {
       return error.name;

@@ -1,6 +1,8 @@
 import type { PathsInput } from '@/core/input/paths-input.js';
 
-/** Input for the `chown` tool. */
+/**
+ * Input for the `chown` tool.
+ */
 export interface Input extends PathsInput {
   readonly gid?: number;
   readonly group?: string;

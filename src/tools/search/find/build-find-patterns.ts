@@ -12,11 +12,18 @@ interface GlobOptions {
 
 type GlobMatcher = (value: string) => boolean;
 
-/** Compiles find glob and regex predicates with GNU-like matching options. */
+/**
+ * Compiles find glob and regex predicates with GNU-like matching options.
+ */
 export class BuildFindPatterns {
   private readonly absent: undefined = NO_VALUE;
 
-  /** Compiles all configured glob and regex predicates. */
+  /**
+   * Compiles all configured glob and regex predicates.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public build(input: Ro<FindInput>): FindPatterns {
     return {
       fstype: input.fstype,
@@ -34,7 +41,13 @@ export class BuildFindPatterns {
     };
   }
 
-  /** Compiles an optional glob pattern. */
+  /**
+   * Compiles an optional glob pattern.
+   *
+   * @param pattern The pattern input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   private glob(pattern: string | undefined, options: GlobOptions): GlobMatcher | undefined {
     if (typeof pattern === 'undefined') {
       return this.absent;
@@ -42,7 +55,13 @@ export class BuildFindPatterns {
     return picomatch(pattern, { ...options });
   }
 
-  /** Compiles an optional regular expression. */
+  /**
+   * Compiles an optional regular expression.
+   *
+   * @param pattern The pattern input.
+   * @param flags The flags input.
+   * @returns The resulting value.
+   */
   private regex(pattern: string | undefined, flags: string): RegExp | undefined {
     if (typeof pattern === 'undefined') {
       return this.absent;

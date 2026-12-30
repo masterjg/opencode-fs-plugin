@@ -15,6 +15,9 @@ it('propagates fetch permission denials unchanged', async (): Promise<void> => {
   const denied = new Error('denied');
   await curlSystemSupport.withFetch([curlFetchSupport.text(TEXT)], async (fixture): Promise<void> => {
     Object.assign(fixture.permission, {
+      /**
+       * Asserts the trusted.
+       */
       assertTrusted: async (): Promise<void> => {
         await Promise.resolve();
         throw denied;
@@ -28,10 +31,13 @@ it('propagates fetch permission denials unchanged', async (): Promise<void> => {
 it('propagates output permission denials unchanged', async (): Promise<void> => {
   const denied = new Error('write denied');
   await curlSystemSupport.withFetch([curlFetchSupport.text(TEXT)], async (fixture): Promise<void> => {
+    const call = curlSystemSupport.calls(new CurlTool(), fixture);
     Object.assign(fixture.permission, {
+      /**
+       * Asserts the configured value.
+       */
       assert: async (): Promise<void> => await Promise.reject(denied),
     });
-    const call = curlSystemSupport.calls(new CurlTool(), fixture);
     const failure = await call.error({ output: 'denied.txt', url: URL_TEXT });
     expect(failure).toBe(denied);
     expect(await fixture.runtime.fs.readdir(fixture.root)).toEqual([]);

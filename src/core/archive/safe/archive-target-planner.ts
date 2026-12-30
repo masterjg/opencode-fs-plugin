@@ -10,7 +10,9 @@ import { SandboxArchiveTargetResolver } from '@/core/archive/extraction/sandbox-
 
 const SYMLINK = 'symlink';
 
-/** Plans extraction targets after abort, symlink-target, and sandbox checks. */
+/**
+ * Plans extraction targets after abort, symlink-target, and sandbox checks.
+ */
 export class ArchiveTargetPlanner {
   private readonly abort: Ro<AbortSignalChecking>;
 
@@ -20,6 +22,13 @@ export class ArchiveTargetPlanner {
 
   private readonly targets: SandboxArchiveTargetResolver;
 
+  /**
+   * Creates the archive target planner instance.
+   *
+   * @param abort The abort input.
+   * @param links The links input.
+   * @param targets The targets input.
+   */
   public constructor(
     abort: Ro<AbortSignalChecking> = new FsAbortSignalChecker(),
     links: RelativeLinkTargetChecker = new RelativeLinkTargetChecker(),
@@ -30,6 +39,16 @@ export class ArchiveTargetPlanner {
     this.targets = targets;
   }
 
+  /**
+   * Handles the plan operation.
+   *
+   * @param ctx The ctx input.
+   * @param root The root input.
+   * @param name The name input.
+   * @param kind The kind input.
+   * @param linkname The linkname input.
+   * @returns The resulting value.
+   */
   public async plan(
     ctx: Ro<RunContext>,
     root: string,

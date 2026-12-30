@@ -10,16 +10,29 @@ const PERMISSION_BITS: ReadonlyMap<string, number> = new Map<string, number>([
   ['x', PermissionBits.execute],
 ]);
 
-/** POSIX permission-letter resolver with special execute, setid, and sticky bits. */
+/**
+ * POSIX permission-letter resolver with special execute, setid, and sticky bits.
+ */
 export class PermissionBitsResolver {
   private readonly bitwise: IntegerBitwiseOperations;
 
   private readonly permissionBits: ReadonlyMap<string, number> = PERMISSION_BITS;
 
+  /**
+   * Creates the permission bits resolver instance.
+   *
+   * @param bitwise The bitwise input.
+   */
   public constructor(bitwise: IntegerBitwiseOperations) {
     this.bitwise = bitwise;
   }
 
+  /**
+   * Handles the sticky bit operation.
+   *
+   * @param who The who input.
+   * @returns The resulting value.
+   */
   private static stickyBit(who: string): number {
     if (who === '' || who.includes('o') || who.includes('a')) {
       return PermissionBits.sticky;
@@ -27,6 +40,12 @@ export class PermissionBitsResolver {
     return PermissionBits.none;
   }
 
+  /**
+   * Resolves the configured value.
+   *
+   * @param clause The clause input.
+   * @returns The resulting value.
+   */
   public resolve(clause: Ro<ClauseBits>): number {
     let result: number = PermissionBits.none;
     for (const character of clause.permissions) {
@@ -35,6 +54,13 @@ export class PermissionBitsResolver {
     return result;
   }
 
+  /**
+   * Handles the char bits operation.
+   *
+   * @param character The character input.
+   * @param clause The clause input.
+   * @returns The resulting value.
+   */
   private charBits(character: string, clause: Ro<ClauseBits>): number {
     if (character === 'X') {
       return this.executeBit(
@@ -56,6 +82,14 @@ export class PermissionBitsResolver {
     throw new FsError(`Invalid mode: ${clause.mode}`, 'invalid');
   }
 
+  /**
+   * Executes the bit.
+   *
+   * @param whoMask The who mask input.
+   * @param current The current input.
+   * @param isDirectory The is directory input.
+   * @returns The resulting value.
+   */
   private executeBit(whoMask: number, current: number, isDirectory: boolean): number {
     if (isDirectory || this.bitwise.and(current, PermissionBits.execute) !== PermissionBits.none) {
       return this.bitwise.and(PermissionBits.execute, whoMask);
@@ -63,6 +97,12 @@ export class PermissionBitsResolver {
     return PermissionBits.none;
   }
 
+  /**
+   * Handles the setid bits operation.
+   *
+   * @param who The who input.
+   * @returns The resulting value.
+   */
   private setidBits(who: string): number {
     const user: number = who === '' || who.includes('u') ? PermissionBits.setUserId : PermissionBits.none;
     const group: number = who === '' || who.includes('g') ? PermissionBits.setGroupId : PermissionBits.none;

@@ -1,47 +1,61 @@
 import type { ComputeTextDiff } from '@/tools/text/compare/diff/compute-text-diff.js';
-import { DiffContext } from '@/tools/text/compare/diff/diff-context.js';
 import type { Entry as DiffDirectoryEntry } from '@/tools/text/compare/diff/directory/entry.js';
 import { Tree as DiffDirectoryTree } from '@/tools/text/compare/diff/directory/tree.js';
 import type { Entry as DiffEntry } from '@/tools/text/compare/diff/entry.js';
 import type { Input as DiffInput } from '@/tools/text/compare/diff/input.js';
 import type { Targets as DiffTargets } from '@/tools/text/compare/diff/targets.js';
+import { DirectoryRenderer } from '@/tools/text/compare/diff/directory/directory-renderer.js';
 import type { FormatDiff } from '@/tools/text/compare/diff/format-diff.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { PathPair } from '@/core/contracts/path-pair.js';
+import type { RenderedDiffEntry } from '@/tools/text/compare/diff/directory/rendered-diff-entry.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-interface RenderedDiffEntry {
-  readonly differs: boolean;
-  readonly line: string | undefined;
-}
-
-/** Compares two directory operands into a diff tool result. */
+/**
+ * Compares two directory operands into a diff tool result.
+ */
 export class Directory {
-  private readonly differ: Ro<ComputeTextDiff>;
-
-  private readonly entries: DiffDirectoryEntry;
-
   private readonly formatter: FormatDiff;
+
+  private readonly renderer: DirectoryRenderer;
 
   private readonly tree: DiffDirectoryTree;
 
+  /**
+   * Creates the directory instance.
+   *
+   * @param entries The entries input.
+   * @param formatter The formatter input.
+   * @param differ The differ input.
+   */
   public constructor(
     entries: DiffDirectoryEntry,
     formatter: FormatDiff,
     differ: Ro<ComputeTextDiff>,
   ) {
-    this.differ = differ;
-    this.entries = entries;
     this.formatter = formatter;
+    this.renderer = new DirectoryRenderer(entries, differ);
     this.tree = new DiffDirectoryTree(entries);
   }
 
+  /**
+   * Checks the differences condition.
+   *
+   * @param rendered The rendered input.
+   * @returns The resulting value.
+   */
   private static hasDifferences(rendered: readonly Ro<RenderedDiffEntry>[]): boolean {
     return rendered.some((entry: Ro<RenderedDiffEntry>): boolean => entry.differs);
   }
 
+  /**
+   * Handles the present operation.
+   *
+   * @param rendered The rendered input.
+   * @returns The resulting value.
+   */
   private static present(rendered: readonly Ro<RenderedDiffEntry>[]): string[] {
     const lines: string[] = [];
     for (const entry of rendered) {
@@ -52,7 +66,14 @@ export class Directory {
     return lines;
   }
 
-  /** Compares two directories or reports the directory mismatch outcome. */
+  /**
+   * Compares two directories or reports the directory mismatch outcome.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param targets The targets input.
+   * @returns The resulting value.
+   */
   public async compare(
     ctx: Ro<RunContext>,
     input: Ro<DiffInput>,
@@ -71,7 +92,7 @@ export class Directory {
       input,
       pair,
     );
-    const rendered: RenderedDiffEntry[] = await this.renderItems(
+    const rendered: RenderedDiffEntry[] = await this.renderer.renderItems(
       ctx,
       input,
       items,
@@ -80,6 +101,13 @@ export class Directory {
     return this.formatter.result(!Directory.hasDifferences(rendered), lines.join(''));
   }
 
+  /**
+   * Handles the mismatch result operation.
+   *
+   * @param input The input argument.
+   * @param targets The targets input.
+   * @returns The resulting value.
+   */
   private mismatchResult(input: Ro<DiffInput>, targets: Ro<DiffTargets>): ToolResult | undefined {
     if (targets.leftStats.isDirectory() !== targets.rightStats.isDirectory()) {
       return this.formatter.result(
@@ -88,73 +116,5 @@ export class Directory {
       );
     }
     return NO_VALUE;
-  }
-
-  private async renderFile(
-    ctx: Ro<RunContext>,
-    item: Ro<Extract<DiffEntry, { readonly kind: 'file' }>>,
-    unified: number,
-  ): Promise<RenderedDiffEntry> {
-    const [oldData, newData]: [Buffer, Buffer] = await Promise.all([
-      this.entries.readFile(ctx, item.left),
-      this.entries.readFile(ctx, item.right),
-    ]);
-    if (oldData.equals(newData)) {
-      return {
-        differs: false,
-        line: NO_VALUE,
-      };
-    }
-    return {
-      differs: true,
-      line: this.differ.patch({
-        left: item.left,
-        newText: newData.toString('utf8'),
-        oldText: oldData.toString('utf8'),
-        right: item.right,
-        unified,
-      }),
-    };
-  }
-
-  private async renderItem(
-    ctx: Ro<RunContext>,
-    item: Ro<DiffEntry>,
-    unified: number,
-  ): Promise<RenderedDiffEntry> {
-    if (item.kind === 'common-directory') {
-      return {
-        differs: false,
-        line: item.text,
-      };
-    }
-    if (item.kind === 'text') {
-      return {
-        differs: true,
-        line: item.text,
-      };
-    }
-    return await this.renderFile(
-      ctx,
-      item,
-      unified,
-    );
-  }
-
-  private async renderItems(
-    ctx: Ro<RunContext>,
-    input: Ro<DiffInput>,
-    items: Ro<DiffEntry[]>,
-  ): Promise<RenderedDiffEntry[]> {
-    const unified: number = input.unified ?? DiffContext.unifiedLines;
-    return await ctx.tasks.map({
-      items,
-      mapper: async (item: Ro<DiffEntry>): Promise<RenderedDiffEntry> => await this.renderItem(
-        ctx,
-        item,
-        unified,
-      ),
-      signal: ctx.signal,
-    });
   }
 }

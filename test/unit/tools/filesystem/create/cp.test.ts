@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import { CpTool } from '@/tools/filesystem/create/cp-tool.js';
-import { fixtureSupport as writeFixtureSupport } from '@support/tools/filesystem/write/fixture-support.js';
+import { support as writeFixtureSupport } from '@support/tools/filesystem/write/fixture/support.js';
 import { toolSupport as writeToolSupport } from '@support/tools/filesystem/write/tool-support.js';
 
 const TREE_COPIED_ENTRY_COUNT = 3;

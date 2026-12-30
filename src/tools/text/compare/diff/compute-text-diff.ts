@@ -21,7 +21,9 @@ type ExtendedPatchOptions = CreatePatchOptionsNonabortable & {
   readonly comparator: LineComparator;
 };
 
-/** Detects binary data, normalizes text, and creates unified patches. */
+/**
+ * Detects binary data, normalizes text, and creates unified patches.
+ */
 export class ComputeTextDiff {
   private readonly emptyLabel: string = EMPTY_LABEL;
 
@@ -33,12 +35,24 @@ export class ComputeTextDiff {
 
   private readonly nulByte: number = NUL_BYTE;
 
-  /** Reports whether either body contains a NUL byte. */
+  /**
+   * Reports whether either body contains a NUL byte.
+   *
+   * @param leftBody The left body input.
+   * @param rightBody The right body input.
+   * @returns The resulting value.
+   */
   public looksBinary(leftBody: Buf, rightBody: Buf): boolean {
     return leftBody.includes(this.nulByte) || rightBody.includes(this.nulByte);
   }
 
-  /** Normalizes text for whitespace and case insensitive comparisons. */
+  /**
+   * Normalizes text for whitespace and case insensitive comparisons.
+   *
+   * @param text The text input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public normalize(text: string, input: Ro<DiffInput>): string {
     const cased: string = input.ignoreCase ?? false ? text.toLowerCase() : text;
     return input.ignoreWhitespace ?? false
@@ -46,7 +60,12 @@ export class ComputeTextDiff {
       : cased;
   }
 
-  /** Creates a unified patch between two text bodies. */
+  /**
+   * Creates a unified patch between two text bodies.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public patch(request: Ro<DiffPatchRequest>): string {
     return createTwoFilesPatch(
       request.left,
@@ -59,7 +78,13 @@ export class ComputeTextDiff {
     );
   }
 
-  /** Canonicalizes one diff line while preserving its newline marker. */
+  /**
+   * Canonicalizes one diff line while preserving its newline marker.
+   *
+   * @param line The line input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private canonicalLine(line: string, input: Ro<DiffInput>): string {
     const hasNewline: boolean = line.endsWith(this.newline);
     let content: string = hasNewline ? line.slice(SequenceIndexes.first, -this.newline.length) : line;
@@ -72,7 +97,12 @@ export class ComputeTextDiff {
     return hasNewline ? `${content}${this.newline}` : content;
   }
 
-  /** Builds a line comparator for active comparison options. */
+  /**
+   * Builds a line comparator for active comparison options.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private comparator(input?: Ro<DiffInput>): LineComparator | undefined {
     if (typeof input === 'undefined') {
       return NO_VALUE;
@@ -87,12 +117,25 @@ export class ComputeTextDiff {
     );
   }
 
-  /** Compares two line tokens using the active normalization options. */
+  /**
+   * Compares two line tokens using the active normalization options.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private equalLines(left: string, right: string, input: Ro<DiffInput>): boolean {
     return this.canonicalLine(left, input) === this.canonicalLine(right, input);
   }
 
-  /** Builds patch options with an optional line comparator. */
+  /**
+   * Builds patch options with an optional line comparator.
+   *
+   * @param unified The unified input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   private patchOptions(unified: number, input?: Ro<DiffInput>): CreatePatchOptionsNonabortable {
     const base: CreatePatchOptionsNonabortable = { context: unified };
     const comparator: LineComparator | undefined = this.comparator(input);

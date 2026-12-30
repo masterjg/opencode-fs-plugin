@@ -29,7 +29,9 @@ const SIZE_UNITS: ReadonlyMap<string, number> = new Map<string, number>([
   ['w', BYTES_PER_WORD],
 ]);
 
-/** Parses and evaluates GNU `-size` expressions against entry sizes. */
+/**
+ * Parses and evaluates GNU `-size` expressions against entry sizes.
+ */
 export class FindSize {
   private readonly matcher: SignedNumberMatcher = new SignedNumberMatcher();
 
@@ -39,13 +41,21 @@ export class FindSize {
 
   private readonly units: ReadonlyMap<string, number> = SIZE_UNITS;
 
-  /** Creates a size matcher with default text utilities. */
+  /**
+   * Creates a size matcher with default text utilities.
+   */
   public constructor() {
     this.regexGroups = new NamedRegexGroups();
     this.texts = new UnicodeTextUtilities(this.regexGroups);
   }
 
-  /** Matches a GNU `-size` expression against entry size in bytes. */
+  /**
+   * Matches a GNU `-size` expression against entry size in bytes.
+   *
+   * @param stats The stats input.
+   * @param expression The expression input.
+   * @returns The resulting value.
+   */
   public matches(stats: Ro<Stats>, expression: string): boolean {
     const parsed = this.matcher.split(expression);
     return this.matcher.compare(
@@ -55,7 +65,12 @@ export class FindSize {
     );
   }
 
-  /** Parses a size number and optional unit into rounded bytes. */
+  /**
+   * Parses a size number and optional unit into rounded bytes.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   private parseSize(value: string): number {
     const groups: Record<string, string> = this.texts.parseSizeMatch(value, SIZE_PATTERN);
     const unit: string = this.regexGroups.text(

@@ -22,6 +22,13 @@ const SYMLINK_FILE_TYPE = 0o120000;
 
 const materializer = new FileSystemArchiveMaterializer();
 
+/**
+ * Handles the target operation.
+ *
+ * @param root The root input.
+ * @param name The name input.
+ * @returns The resulting value.
+ */
 const target = (root: string, name: string): ResolvedTarget => ({
   full: path.join(root, name),
   outside: false,

@@ -12,7 +12,9 @@ import { SequentialPipeStagesRunner } from '@/tools/system/pipe/sequential-pipe-
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
 import type { Result as ToolResult } from '@/core/contracts/tool/result.js';
 
-/** Runs pipe stages, optional output file tee, and result formatting. */
+/**
+ * Runs pipe stages, optional output file tee, and result formatting.
+ */
 export class Handler implements ToolHandler<PipeInput> {
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
@@ -20,10 +22,22 @@ export class Handler implements ToolHandler<PipeInput> {
 
   private readonly writer: PipeOutputWriter = new PipeOutputWriter();
 
+  /**
+   * Creates the handler instance.
+   *
+   * @param catalog The catalog input.
+   */
   public constructor(catalog: PipeToolRegistry = new PipeToolRegistry()) {
     this.stageRunner = new SequentialPipeStagesRunner(catalog);
   }
 
+  /**
+   * Executes the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public async execute(ctx: Ro<RunContext>, input: Ro<PipeInput>): Promise<ToolResult> {
     const initialData: Buf | undefined = typeof input.input === 'undefined'
       ? NO_VALUE

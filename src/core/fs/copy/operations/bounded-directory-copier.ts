@@ -9,16 +9,29 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RuntimeParentDirectoryEnsurer } from '@/core/fs/copy/operations/runtime-parent-directory-ensurer.js';
 import type { Stats } from 'node:fs';
 
-/** Copies directories recursively with bounded parallel child copies. */
+/**
+ * Copies directories recursively with bounded parallel child copies.
+ */
 export class BoundedDirectoryCopier {
   private readonly dependencies: Ro<BoundedDirectoryCopierDependencies>;
 
   private readonly initialCount: number = CollectionSizes.empty;
 
+  /**
+   * Creates the bounded directory copier instance.
+   *
+   * @param dependencies The dependencies input.
+   */
   public constructor(dependencies: Ro<BoundedDirectoryCopierDependencies>) {
     this.dependencies = dependencies;
   }
 
+  /**
+   * Copies the directory.
+   *
+   * @param request The request input.
+   * @returns The resulting value.
+   */
   public async copyDirectory(request: Ro<CopyDirectoryRequest>): Promise<number> {
     if (!(request.options.recursive ?? false)) {
       throw new FsError(
@@ -46,6 +59,13 @@ export class BoundedDirectoryCopier {
     return CollectionSizes.single + copied;
   }
 
+  /**
+   * Copies the entries.
+   *
+   * @param request The request input.
+   * @param entries The entries input.
+   * @returns The resulting value.
+   */
   private async copyEntries(
     request: Ro<CopyDirectoryRequest>,
     entries: readonly string[],
@@ -55,6 +75,13 @@ export class BoundedDirectoryCopier {
     );
     const results: number[] = await controller.map({
       items: entries,
+
+      /**
+       * Handles the mapper operation.
+       *
+       * @param name The name input.
+       * @returns The resulting value.
+       */
       mapper: async (name: string): Promise<number> => await request.copier.copyTree(
         path.join(request.src, name),
         path.join(request.dest, name),
@@ -64,6 +91,12 @@ export class BoundedDirectoryCopier {
     return results.reduce((sum: number, value: number): number => sum + value, this.initialCount);
   }
 
+  /**
+   * Reads the entries.
+   *
+   * @param src The src input.
+   * @returns The resulting value.
+   */
   private async readEntries(src: string): Promise<string[]> {
     return await this.dependencies.calls.run(
       async (): Promise<string[]> => await this.dependencies.runtime.fs.readdir(src),
@@ -71,7 +104,9 @@ export class BoundedDirectoryCopier {
   }
 }
 
-/** Collaborators required by the bounded directory copier. */
+/**
+ * Collaborators required by the bounded directory copier.
+ */
 interface BoundedDirectoryCopierDependencies extends CopyDestinationServices {
   readonly calls: Ro<FsCallRunner>;
   readonly ensurer: Ro<RuntimeParentDirectoryEnsurer>;

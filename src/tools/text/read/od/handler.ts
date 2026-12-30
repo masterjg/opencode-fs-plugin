@@ -12,13 +12,22 @@ const DEFAULT_DUMP_WIDTH = 16;
 
 const DEFAULT_OFFSET = 0;
 
-/** Executes od requests by reading bytes and formatting dump lines. */
+/**
+ * Executes od requests by reading bytes and formatting dump lines.
+ */
 export class Handler extends TextToolHandler<OdInput> implements ToolHandler<OdInput> {
   private readonly dumper: FormatOdDump = new FormatOdDump();
 
   private readonly results: BufferResultFactory = new BufferResultFactory();
 
-  /** Executes one od request and returns formatted dump lines. */
+  /**
+   * Executes one od request and returns formatted dump lines.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
   public readonly execute: ToolHandler<OdInput>['execute'] = async (
     ctx,
     input,

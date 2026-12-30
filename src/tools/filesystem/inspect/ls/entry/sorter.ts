@@ -9,28 +9,54 @@ const EQUAL_ORDER = 0;
 
 type LsSortKey = NonNullable<LsOptions['sortBy']>;
 
-/** Sorts ls entries by the selected key with reverse, extension, version, and directory grouping. */
+/**
+ * Sorts ls entries by the selected key with reverse, extension, version, and directory grouping.
+ */
 export class Sorter {
   private readonly numbers: NumericStatConverter = new NumericStatConverter();
 
   private readonly version: CompareSortValues = new CompareSortValues();
 
-  /** Compares entries by file extension. */
+  /**
+   * Compares entries by file extension.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @returns The resulting value.
+   */
   private static compareByExtension(left: Ro<LsEntry>, right: Ro<LsEntry>): number {
     return path.extname(left.name).localeCompare(path.extname(right.name));
   }
 
-  /** Ranks directories before files for grouping. */
+  /**
+   * Ranks directories before files for grouping.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @returns The resulting value.
+   */
   private static directoryRank(left: Ro<LsEntry>, right: Ro<LsEntry>): number {
     return Number(right.stats.isDirectory()) - Number(left.stats.isDirectory());
   }
 
-  /** Reports whether any ordering flag requires sorting. */
+  /**
+   * Reports whether any ordering flag requires sorting.
+   *
+   * @param options The options input.
+   * @param sortBy The sort by input.
+   * @returns The resulting value.
+   */
   private static needsSorting(options: Ro<LsOptions>, sortBy: LsSortKey): boolean {
     return sortBy !== 'none' || (options.versionSort ?? false) || (options.extensionSort ?? false);
   }
 
-  /** Returns entries sorted according to the active ls ordering flags. */
+  /**
+   * Returns entries sorted according to the active ls ordering flags.
+   *
+   * @param entries The entries input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   public sort(entries: readonly Ro<LsEntry>[], options: Ro<LsOptions>): LsEntry[] {
     const sortBy: LsSortKey = options.sortBy ?? 'name';
     const sorted: LsEntry[] = [...entries];
@@ -46,7 +72,15 @@ export class Sorter {
     return sorted;
   }
 
-  /** Compares entries by version, size, time, or name key. */
+  /**
+   * Compares entries by version, size, time, or name key.
+   *
+   * @param left The left input.
+   * @param right The right input.
+   * @param sortBy The sort by input.
+   * @param options The options input.
+   * @returns The resulting value.
+   */
   private compareByKey(
     left: Ro<LsEntry>,
     right: Ro<LsEntry>,
@@ -65,7 +99,13 @@ export class Sorter {
     return left.name.localeCompare(right.name);
   }
 
-  /** Builds the extension-aware sort comparator. */
+  /**
+   * Builds the extension-aware sort comparator.
+   *
+   * @param options The options input.
+   * @param sortBy The sort by input.
+   * @returns The resulting value.
+   */
   private sortComparator(
     options: Ro<LsOptions>,
     sortBy: LsSortKey,

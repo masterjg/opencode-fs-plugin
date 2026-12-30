@@ -8,6 +8,13 @@ interface ResultCase {
   readonly text: string;
 }
 
+/**
+ * Verifies the configured value.
+ *
+ * @param item The item input.
+ * @param result The result input.
+ * @param text The text input.
+ */
 const verify = (
   item: Ro<ResultCase>,
   result: Ro<ToolResult>,
@@ -22,5 +29,7 @@ const verify = (
   }
 };
 
-/** Shared assertions for table-driven tool result cases. */
+/**
+ * Shared assertions for table-driven tool result cases.
+ */
 export const resultCaseSupport = { verify };

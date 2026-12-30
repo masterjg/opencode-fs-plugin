@@ -8,14 +8,29 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
-/** Runs all pipe stages in order, accumulating summaries. */
+/**
+ * Runs all pipe stages in order, accumulating summaries.
+ */
 export class SequentialPipeStagesRunner {
   private readonly executor: PipeStageExecutor;
 
+  /**
+   * Creates the sequential pipe stages runner instance.
+   *
+   * @param catalog The catalog input.
+   */
   public constructor(catalog: PipeToolRegistry) {
     this.executor = new PipeStageExecutor(catalog);
   }
 
+  /**
+   * Runs the configured value.
+   *
+   * @param ctx The ctx input.
+   * @param stages The stages input.
+   * @param data The data input.
+   * @returns The resulting value.
+   */
   public async run(
     ctx: Ro<RunContext>,
     stages: readonly Ro<PipeStageInput>[],
@@ -33,6 +48,15 @@ export class SequentialPipeStagesRunner {
     );
   }
 
+  /**
+   * Runs the from.
+   *
+   * @param ctx The ctx input.
+   * @param stages The stages input.
+   * @param state The state input.
+   * @param index The index input.
+   * @returns The resulting value.
+   */
   private async runFrom(
     ctx: Ro<RunContext>,
     stages: readonly Ro<PipeStageInput>[],

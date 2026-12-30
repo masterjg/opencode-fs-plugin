@@ -19,7 +19,9 @@ import { TokenBuilder as StatTokenBuilder } from '@/tools/filesystem/inspect/sta
 import type { View as StatView } from '@/tools/filesystem/inspect/stat/view.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
-/** Formats stat targets using default, terse, or printf-style output. */
+/**
+ * Formats stat targets using default, terse, or printf-style output.
+ */
 export class Formatter {
   private readonly identity: FileIdentityResolver;
 
@@ -41,7 +43,12 @@ export class Formatter {
 
   private readonly typeNames: NodeStatTypeNameResolver;
 
-  /** Creates a formatter from the runtime and shared mount resolver. */
+  /**
+   * Creates a formatter from the runtime and shared mount resolver.
+   *
+   * @param runtime The runtime input.
+   * @param mounts The mounts input.
+   */
   public constructor(runtime: Ro<Runtime>, mounts: Ro<StatMountPointResolver>) {
     const bitwise: IntegerBitwiseOperations = new IntegerBitwiseOperations();
     const numbers: NumericStatConverter = new NumericStatConverter();
@@ -66,7 +73,12 @@ export class Formatter {
     this.typeNames = typeNames;
   }
 
-  /** Formats one stat target using the selected format mode. */
+  /**
+   * Formats one stat target using the selected format mode.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   public async formatEntry(view: Ro<StatView>): Promise<string> {
     const format: string | undefined = view.input.format;
     if (typeof format === 'undefined') {
@@ -78,14 +90,24 @@ export class Formatter {
     return this.parser.render(format, await this.formatValues(view));
   }
 
-  /** Formats the birth timestamp or a dash when unavailable. */
+  /**
+   * Formats the birth timestamp or a dash when unavailable.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private birth(view: Ro<StatView>): string {
     return this.numbers.toNumber(view.stats.birthtimeMs) === BirthTimeMarkers.unavailableMilliseconds
       ? '-'
       : view.stats.birthtime.toISOString();
   }
 
-  /** Renders the default multi-line stat report. */
+  /**
+   * Renders the default multi-line stat report.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private async defaultFormat(view: Ro<StatView>): Promise<string> {
     const {
       link,
@@ -117,7 +139,12 @@ export class Formatter {
     ].join('\n');
   }
 
-  /** Resolves identity and mount values for the token builder. */
+  /**
+   * Resolves identity and mount values for the token builder.
+   *
+   * @param view The view input.
+   * @returns The resulting value.
+   */
   private async formatValues(view: Ro<StatView>): Promise<ReadonlyMap<string, string>> {
     const user: string = await this.identity.lookupUser(this.numbers.toNumber(view.stats.uid));
     const group: string = await this.identity.lookupGroup(this.numbers.toNumber(view.stats.gid));

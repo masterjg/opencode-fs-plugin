@@ -26,6 +26,13 @@ const {
   headerFields,
 } = cpioFixtureSupport;
 
+/**
+ * Handles the member operation.
+ *
+ * @param name The name input.
+ * @param data The data input.
+ * @returns The resulting value.
+ */
 const member = (name: string, data: string): ArchiveMember => ({
   data: Buffer.from(data),
   gid: UNSET_FIELD_VALUE,
@@ -35,6 +42,13 @@ const member = (name: string, data: string): ArchiveMember => ({
   uid: UNSET_FIELD_VALUE,
 });
 
+/**
+ * Handles the member fields operation.
+ *
+ * @param nameSize The name size input.
+ * @param size The size input.
+ * @returns The resulting value.
+ */
 const memberFields = (nameSize: number, size: number): number[] => [
   MEMBER_INODE,
   REGULAR_FILE_MODE,
@@ -51,6 +65,12 @@ const memberFields = (nameSize: number, size: number): number[] => [
   UNSET_FIELD_VALUE,
 ];
 
+/**
+ * Handles the trailer fields operation.
+ *
+ * @param nameSize The name size input.
+ * @returns The resulting value.
+ */
 const trailerFields = (nameSize: number): number[] => [
   UNSET_FIELD_VALUE,
   UNSET_FIELD_VALUE,
@@ -67,6 +87,13 @@ const trailerFields = (nameSize: number): number[] => [
   UNSET_FIELD_VALUE,
 ];
 
+/**
+ * Handles the legacy archive operation.
+ *
+ * @param name The name input.
+ * @param content The content input.
+ * @returns The resulting value.
+ */
 const legacyArchive = (name: string, content: string): Buffer => {
   const nameBytes = Buffer.from(`${name}\0`, 'utf8');
   const data = Buffer.from(content);

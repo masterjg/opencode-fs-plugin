@@ -51,6 +51,13 @@ it('rejects missing executables and empty probe directories', async (): Promise<
   });
 });
 
+/**
+ * Writes the executable.
+ *
+ * @param dir The dir input.
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const writeExecutable = async (
   dir: string,
   runtime: Ro<TestRuntime>,

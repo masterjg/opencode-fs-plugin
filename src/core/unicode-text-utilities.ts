@@ -5,55 +5,51 @@ import type { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
 import { NamedRegexMatcher } from '@/core/regex/named-regex-matcher.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
+import { UnicodeTextConstants } from '@/core/unicode-text-constants.js';
 
-const BACKSLASH = '\\';
-
-const EMPTY_LIST: readonly string[] = [];
-
-const NEGATIVE_BYTES_BOUNDARY = 0;
-
-const NEGATIVE_SIGN = -1;
-
-const NEWLINE = '\n';
-
-const POSITIVE_SIGN = 1;
-
-const SINGLE_DECIMAL_LIMIT = 10;
-
-const SINGLE_DECIMAL_PLACES = 1;
-
-const SIZE_PATTERN: RegExp = /^(?<sign>[+-]?)(?<number>\d+(?:\.\d+)?)(?<suffix>[KMGTPE]?)(?:i?B)?$/iu;
-
-const SUFFIXES = 'KMGTPE';
-
-const TAB = '\t';
-
-const UNIT_MULTIPLIER_AT_BASE = 1;
-
-/** Unicode-aware text, escape, line, and byte-size utilities using an injected regex-group helper. */
+/**
+ * Unicode-aware text, escape, line, and byte-size utilities using an injected regex-group helper.
+ */
 export class UnicodeTextUtilities {
-  private readonly backslash: string = BACKSLASH;
+  private readonly backslash: string = UnicodeTextConstants.backslash;
 
   private readonly bytesPerKibibyte: number = ByteUnits.bytesPerKibibyte;
 
-  private readonly emptyList: readonly string[] = EMPTY_LIST;
+  private readonly emptyList: readonly string[] = UnicodeTextConstants.emptyList;
 
-  private readonly newline: string = NEWLINE;
+  private readonly newline: string = UnicodeTextConstants.newline;
 
   private readonly regexGroups: Ro<NamedRegexGroups>;
 
-  private readonly suffixes: string = SUFFIXES;
+  private readonly suffixes: string = UnicodeTextConstants.suffixes;
 
-  private readonly tab: string = TAB;
+  private readonly tab: string = UnicodeTextConstants.tab;
 
+  /**
+   * Creates the unicode text utilities instance.
+   *
+   * @param regexGroups The regex groups input.
+   */
   public constructor(regexGroups: Ro<NamedRegexGroups>) {
     this.regexGroups = regexGroups;
   }
 
+  /**
+   * Handles the code point length operation.
+   *
+   * @param text The text input.
+   * @returns The resulting value.
+   */
   public codePointLength(text: string): number {
     return this.codePoints(text).length;
   }
 
+  /**
+   * Handles the code points operation.
+   *
+   * @param text The text input.
+   * @returns The resulting value.
+   */
   public codePoints(text: string): string[] {
     const result: string[] = [...this.emptyList];
     for (const character of text) {
@@ -62,6 +58,12 @@ export class UnicodeTextUtilities {
     return result;
   }
 
+  /**
+   * Handles the decode char escape operation.
+   *
+   * @param escaped The escaped input.
+   * @returns The resulting value.
+   */
   public decodeCharEscape(escaped: string): string {
     if (escaped === 'n') {
       return this.newline;
@@ -75,6 +77,12 @@ export class UnicodeTextUtilities {
     return `${this.backslash}${escaped}`;
   }
 
+  /**
+   * Handles the human size operation.
+   *
+   * @param bytes The bytes input.
+   * @returns The resulting value.
+   */
   public humanSize(bytes: number): string {
     const units: readonly string[] = [
       'B',
@@ -91,22 +99,28 @@ export class UnicodeTextUtilities {
       value /= this.bytesPerKibibyte;
       unit += SequenceIndexes.next;
     }
-    const sign: string = bytes < NEGATIVE_BYTES_BOUNDARY ? '-' : '';
+    const sign: string = bytes < UnicodeTextConstants.negativeBytesBoundary ? '-' : '';
     if (unit === SequenceIndexes.first) {
       return `${sign}${String(Math.trunc(value))}`;
     }
-    const shown: string = value < SINGLE_DECIMAL_LIMIT
-      ? value.toFixed(SINGLE_DECIMAL_PLACES)
+    const shown: string = value < UnicodeTextConstants.singleDecimalLimit
+      ? value.toFixed(UnicodeTextConstants.singleDecimalPlaces)
       : String(Math.trunc(value));
     return `${sign}${shown}${String(units[unit])}`;
   }
 
+  /**
+   * Parses the size.
+   *
+   * @param value The value input.
+   * @returns The resulting value.
+   */
   public parseSize(value: string): number {
     if (value.length === CollectionSizes.empty) {
       throw new FsError('size is empty.', 'invalid');
     }
-    const groups: Record<string, string> = this.parseSizeMatch(value.trim(), SIZE_PATTERN);
-    const sign: number = groups.sign === '-' ? NEGATIVE_SIGN : POSITIVE_SIGN;
+    const groups: Record<string, string> = this.parseSizeMatch(value.trim(), UnicodeTextConstants.sizePattern);
+    const sign: number = groups.sign === '-' ? UnicodeTextConstants.negativeSign : UnicodeTextConstants.positiveSign;
     const amount: number = Number(groups.number);
     const suffix: string = this.regexGroups.text(
       groups,
@@ -116,6 +130,13 @@ export class UnicodeTextUtilities {
     return sign * Math.round(amount * this.sizeMultiplier(suffix));
   }
 
+  /**
+   * Parses the size match.
+   *
+   * @param value The value input.
+   * @param pattern The pattern input.
+   * @returns The resulting value.
+   */
   public parseSizeMatch(value: string, pattern: Ro<RegExp>): Record<string, string> {
     return new NamedRegexMatcher(this.regexGroups).match(
       pattern,
@@ -124,6 +145,12 @@ export class UnicodeTextUtilities {
     );
   }
 
+  /**
+   * Handles the split lines operation.
+   *
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
   public splitLines(input: string): string[] {
     if (input.length === CollectionSizes.empty) {
       return [];
@@ -135,12 +162,18 @@ export class UnicodeTextUtilities {
     return lines;
   }
 
+  /**
+   * Handles the size multiplier operation.
+   *
+   * @param suffix The suffix input.
+   * @returns The resulting value.
+   */
   private sizeMultiplier(suffix: string): number {
     const exponent: number = suffix === ''
       ? SequenceIndexes.first
       : this.suffixes.indexOf(suffix) + SequenceIndexes.next;
     return exponent === SequenceIndexes.first
-      ? UNIT_MULTIPLIER_AT_BASE
+      ? UnicodeTextConstants.unitMultiplierAtBase
       : this.bytesPerKibibyte ** exponent;
   }
 }

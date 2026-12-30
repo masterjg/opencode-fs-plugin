@@ -23,6 +23,12 @@ interface CommandOptionFixture {
   readonly statFailingOptions: ValidatedCommandOptionResolver;
 }
 
+/**
+ * Creates the resolver.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const makeResolver = (runtime: Ro<Runtime>): ValidatedCommandOptionResolver => {
   const entries = new StrictOptionEntryParser();
   const errors = new ErrnoErrorNormalizer();
@@ -40,14 +46,28 @@ const makeResolver = (runtime: Ro<Runtime>): ValidatedCommandOptionResolver => {
   });
 };
 
+/**
+ * Handles the failing stat runtime operation.
+ *
+ * @param runtime The runtime input.
+ * @returns The resulting value.
+ */
 const failingStatRuntime = (runtime: Ro<TestRuntime>): Ro<Runtime> => runtimeOverrideSupport
   .overrideRuntime(runtime, {
+    /**
+     * Handles the stat operation.
+     */
     stat: async (): Promise<never> => {
       await Promise.resolve();
       throw Object.assign(new Error('stat failure'), { code: 'EACCES' });
     },
   });
 
+/**
+ * Handles the with options operation.
+ *
+ * @param run The run input.
+ */
 const withOptions = async (
   run: (fixture: Ro<CommandOptionFixture>) => Promise<void> | void,
 ): Promise<void> => {
@@ -70,5 +90,7 @@ const withOptions = async (
   });
 };
 
-/** Shared command-option resolver fixtures. */
+/**
+ * Shared command-option resolver fixtures.
+ */
 export const commandOptionSupport = { withOptions };

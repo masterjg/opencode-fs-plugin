@@ -7,8 +7,18 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 const OVERFLOW_PROBE_BYTES = 1;
 
-/** Reads env files in async chunks and rejects content over the byte cap. */
+/**
+ * Reads env files in async chunks and rejects content over the byte cap.
+ */
 export class BoundedEnvFileBytesReader {
+  /**
+   * Reads the configured value.
+   *
+   * @param handle The handle input.
+   * @param maxBytes The max bytes input.
+   * @param label The label input.
+   * @returns The resulting value.
+   */
   public async read(
     handle: Ro<EnvFileReader>,
     maxBytes: number,
@@ -26,6 +36,14 @@ export class BoundedEnvFileBytesReader {
     return buffer.subarray(SequenceIndexes.first, total);
   }
 
+  /**
+   * Reads the chunk.
+   *
+   * @param handle The handle input.
+   * @param buffer The buffer input.
+   * @param total The total input.
+   * @returns The resulting value.
+   */
   private async readChunk(
     handle: Ro<EnvFileReader>,
     buffer: Buf,

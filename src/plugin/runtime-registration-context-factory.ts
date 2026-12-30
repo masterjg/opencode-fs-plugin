@@ -20,7 +20,9 @@ import type { Sandbox } from '@/core/sandbox/lifecycle/sandbox.js';
 import type { SessionInfoSource } from '@/core/permissions/session-info-source.js';
 import type { SetupContext } from '@/plugin/setup-context.js';
 
-/** Builds plugin-scoped registrations from validated host configuration. */
+/**
+ * Builds plugin-scoped registrations from validated host configuration.
+ */
 export class RuntimeRegistrationContextFactory implements RegistrationContextFactory {
   private readonly services: {
     readonly commandOptions: CommandOptionResolver;
@@ -30,6 +32,15 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
     readonly runtime: Ro<Runtime>;
   };
 
+  /**
+   * Creates the runtime registration context factory instance.
+   *
+   * @param commandOptions The command options input.
+   * @param concurrency The concurrency input.
+   * @param jobs The jobs input.
+   * @param projectRootLocator The project root locator input.
+   * @param runtime The runtime input.
+   */
   public constructor(
     commandOptions: CommandOptionResolver,
     concurrency: ConcurrencyResolver,
@@ -46,6 +57,12 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
     };
   }
 
+  /**
+   * Handles the permission sources operation.
+   *
+   * @param context The context input.
+   * @returns The resulting value.
+   */
   private static permissionSources(context: Ro<SetupContext>): Ro<PermissionRuleSources> {
     const sources: {
       agent?: AgentInfoSource;
@@ -61,6 +78,13 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
     return sources;
   }
 
+  /**
+   * Creates the configured value.
+   *
+   * @param context The context input.
+   * @param sandbox The sandbox input.
+   * @returns The resulting value.
+   */
   public async create(
     context: Ro<SetupContext>,
     sandbox: Ro<Sandbox>,
@@ -91,6 +115,13 @@ export class RuntimeRegistrationContextFactory implements RegistrationContextFac
     };
   }
 
+  /**
+   * Handles the permission gates operation.
+   *
+   * @param context The context input.
+   * @param sandbox The sandbox input.
+   * @returns The resulting value.
+   */
   private permissionGates(
     context: Ro<SetupContext>,
     sandbox: Ro<Sandbox>,

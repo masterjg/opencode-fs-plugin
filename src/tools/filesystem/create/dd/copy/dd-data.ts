@@ -12,13 +12,22 @@ import { SequenceIndexes } from '@/core/sequence-indexes.js';
 
 type OpenedFile = Awaited<ReturnType<RunContext['runtime']['fs']['open']>>;
 
-/** Copies dd block budgets and reads block-aligned file chunks. */
+/**
+ * Copies dd block budgets and reads block-aligned file chunks.
+ */
 export class DdData {
   private readonly calls: FsCallRunner = new ErrorMappingFsCallRunner(new ErrnoErrorNormalizer());
 
   private readonly signalChecker: AbortSignalChecking = new FsAbortSignalChecker();
 
-  /** Copies chunks from a source according to skip and count budgets. */
+  /**
+   * Copies chunks from a source according to skip and count budgets.
+   *
+   * @param source The source input.
+   * @param budget The budget input.
+   * @param signal The signal input.
+   * @returns The resulting value.
+   */
   public async copy(
     source: Ro<AsyncIterable<Buffer>>,
     budget: Ro<DdCopyBudget>,
@@ -49,7 +58,14 @@ export class DdData {
     return { chunks, copied };
   }
 
-  /** Yields block-aligned chunks from one opened input file. */
+  /**
+   * Yields block-aligned chunks from one opened input file.
+   *
+   * @param ctx The ctx input.
+   * @param full The full input.
+   * @param block The block input.
+   * @yields The generated value.
+   */
   public async *fileChunks(
     ctx: Ro<RunContext>,
     full: string,
@@ -72,6 +88,15 @@ export class DdData {
     }
   }
 
+  /**
+   * Reads the chunks.
+   *
+   * @param ctx The ctx input.
+   * @param handle The handle input.
+   * @param block The block input.
+   * @param position The position input.
+   * @yields The generated value.
+   */
   private async *readChunks(
     ctx: Ro<RunContext>,
     handle: Ro<OpenedFile>,

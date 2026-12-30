@@ -1,6 +1,8 @@
 import type { Ro } from '@/core/readonly/ro.js';
 
-/** Options controlling a recursive filesystem walk. */
+/**
+ * Options controlling a recursive filesystem walk.
+ */
 export interface WalkOptions {
   readonly concurrency?: number;
   readonly followSymlinks?: boolean;

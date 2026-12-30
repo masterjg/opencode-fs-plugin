@@ -1,4 +1,6 @@
-/** Synthetic process seed for proc runtime fixtures. */
+/**
+ * Synthetic process seed for proc runtime fixtures.
+ */
 export interface Seed {
   readonly cmdline?: string;
   readonly comm: string;
