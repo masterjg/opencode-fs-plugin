@@ -100,6 +100,10 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/require-next-description',
+    'off',
+  ],
+  [
     'jsdoc/require-next-type',
     'off',
   ],
