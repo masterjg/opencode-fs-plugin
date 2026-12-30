@@ -183,6 +183,15 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/require-yields-check',
+    [
+      'error',
+      {
+        checkGeneratorsOnly: true,
+      },
+    ],
+  ],
+  [
     'jsdoc/require-yields-type',
     'off',
   ],
