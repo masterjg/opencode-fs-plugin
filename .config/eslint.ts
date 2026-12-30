@@ -89,6 +89,7 @@ const eslint = defineConfig([
           enum: false,
           event: false,
           eventProperty: false,
+          example: false,
           exception: false,
           expand: false,
           expandType: false,
