@@ -19,6 +19,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/check-property-names',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
