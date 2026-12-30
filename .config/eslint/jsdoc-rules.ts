@@ -127,6 +127,10 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/prefer-import-tag',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
