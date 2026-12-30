@@ -54,6 +54,9 @@ const eslint = defineConfig([
     ]),
     settings: {
       jsdoc: {
+        ignoreReplacesDocs: false,
+        implementsReplacesDocs: false,
+        overrideReplacesDocs: false,
         tagNamePreference: {
           abstract: false,
           access: false,
