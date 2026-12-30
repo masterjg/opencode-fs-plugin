@@ -167,8 +167,6 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     [
       'error',
       {
-        checkGetters: true,
-        checkSetters: true,
         require: { [methodDefinition]: true },
       },
     ],
