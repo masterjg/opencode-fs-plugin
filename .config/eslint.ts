@@ -57,6 +57,14 @@ const eslint = defineConfig([
         ignoreReplacesDocs: false,
         implementsReplacesDocs: false,
         overrideReplacesDocs: false,
+        structuredTags: {
+          throws: {
+            type: false,
+          },
+          yields: {
+            type: false,
+          },
+        },
         tagNamePreference: {
           abstract: false,
           access: false,
