@@ -126,6 +126,14 @@ export const JSDOC_RULES: readonly RuleRow[] = [
     'off',
   ],
   [
+    'jsdoc/require-throws',
+    'off',
+  ],
+  [
+    'jsdoc/require-throws-description',
+    'off',
+  ],
+  [
     'jsdoc/require-throws-type',
     'off',
   ],

@@ -58,9 +58,6 @@ const eslint = defineConfig([
         implementsReplacesDocs: false,
         overrideReplacesDocs: false,
         structuredTags: {
-          throws: {
-            type: false,
-          },
           yields: {
             type: false,
           },
@@ -92,6 +89,7 @@ const eslint = defineConfig([
           enum: false,
           event: false,
           eventProperty: false,
+          exception: false,
           expand: false,
           expandType: false,
           experimental: false,
@@ -158,6 +156,7 @@ const eslint = defineConfig([
           summary: false,
           template: false,
           this: false,
+          throws: false,
           todo: false,
           tutorial: false,
           type: false,
