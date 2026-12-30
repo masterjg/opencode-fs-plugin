@@ -1,6 +1,8 @@
 import type { RuleRow } from './rule-row.js';
 
-/** JSDoc rule overrides. */
+/**
+ * JSDoc rule overrides.
+ */
 export const JSDOC_RULES: readonly RuleRow[] = [
   [
     'jsdoc/check-access',
@@ -77,6 +79,16 @@ export const JSDOC_RULES: readonly RuleRow[] = [
   [
     'jsdoc/imports-as-dependencies',
     'off',
+  ],
+  [
+    'jsdoc/multiline-blocks',
+    [
+      'error',
+      {
+        noSingleLineBlocks: true,
+        singleLineTags: [],
+      },
+    ],
   ],
   [
     'jsdoc/require-file-overview',
