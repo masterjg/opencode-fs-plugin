@@ -112,6 +112,7 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     [
       'error',
       {
+        defaultDestructuredRootDescription: 'The parameter object.',
         setDefaultDestructuredRootDescription: true,
       },
     ],
