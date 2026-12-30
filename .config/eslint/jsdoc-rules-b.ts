@@ -145,4 +145,8 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
       },
     ],
   ],
+  [
+    'jsdoc/ts-ban-ts-comment',
+    'off',
+  ],
 ];
