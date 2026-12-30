@@ -163,6 +163,10 @@ export const JSDOC_RULES_B: readonly RuleRow[] = [
     ],
   ],
   [
+    'jsdoc/require-template',
+    'off',
+  ],
+  [
     'jsdoc/require-template-description',
     'off',
   ],
