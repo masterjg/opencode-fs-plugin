@@ -3,6 +3,10 @@ import type { RuleRow } from './rule-row.js';
 /** JSDoc rule overrides. */
 export const JSDOC_RULES: readonly RuleRow[] = [
   [
+    'jsdoc/check-access',
+    'off',
+  ],
+  [
     'jsdoc/require-file-overview',
     'off',
   ],
