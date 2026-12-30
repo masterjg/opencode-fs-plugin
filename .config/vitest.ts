@@ -10,7 +10,7 @@ const SRC_DIR: string = fileURLToPath(new URL('../src', import.meta.url));
 const SUPPORT_DIR: string = fileURLToPath(new URL('../test/support', import.meta.url));
 
 /**
- * Vitest configuration for the unit, e2e and coverage runs. `@public`.
+ * Vitest configuration for the unit, e2e and coverage runs.
  */
 const vitest = defineConfig({
   resolve: {

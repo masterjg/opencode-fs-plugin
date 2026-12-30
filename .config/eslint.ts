@@ -16,7 +16,7 @@ import { TYPESCRIPT_RULES } from './eslint/typescript-rules.js';
 const MEMBEROF_TAG = 'memberof!';
 
 /**
- * ESLint configuration for the plugin. `@public`.
+ * ESLint configuration for the plugin.
  */
 const eslint = defineConfig([
   includeIgnoreFile(fileURLToPath(new URL('../.gitignore', import.meta.url)), { gitignoreResolution: true }),
