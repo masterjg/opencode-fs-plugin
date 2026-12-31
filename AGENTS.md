@@ -128,8 +128,8 @@ commands and results.
 
 ## Docs and commits
 
-- Update `README.md`, `SPEC.md`, and the relevant skill in the same change as
-  behavior changes.
+- Update `README.md` and the relevant skill in the same change as behavior
+  changes.
 - Commit messages follow Conventional Commits and remain signed. Do not push or
   publish unless explicitly requested.
 - Docs or instruction-only commits do not require a version bump. Release

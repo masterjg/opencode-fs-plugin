@@ -26,7 +26,6 @@
   "files": [
     "src",
     "skills",
-    "SPEC.md",
     "INSTALL.md"
   ],
   "scripts": {
