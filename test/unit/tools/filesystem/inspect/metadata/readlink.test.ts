@@ -74,6 +74,7 @@ it('resolves existing targets and dangling errors', async (): Promise<void> => {
 it('resolves canonical paths and dangling link chains', async (): Promise<void> => {
   await readToolSupport.withReadToolFixture(async (fixture): Promise<void> => {
     await fixture.write('target.txt', 't');
+    await fixture.link('target-link', 'target.txt');
     await fixture.link('first', 'second');
     await fixture.link('second', 'missing.txt');
     const regular = await new ReadlinkTool().run(fixture.ctx, {
@@ -86,6 +87,13 @@ it('resolves canonical paths and dangling link chains', async (): Promise<void> 
       paths: ['first'],
     }, {});
     expect(dangling.stdout.toString('utf8')).toBe(`${path.join(fixture.root, 'missing.txt')}\n`);
+    const missing = await new ReadlinkTool().run(fixture.ctx, {
+      mode: 'missing',
+      paths: ['target-link', 'first'],
+    }, {});
+    expect(missing.stdout.toString('utf8')).toBe(
+      `${path.join(fixture.root, 'target.txt')}\n${path.join(fixture.root, 'missing.txt')}\n`,
+    );
   });
 });
 
@@ -108,3 +116,4 @@ it('resolves missing paths and asserts permissions', async (): Promise<void> => 
       .toBe(expected);
   });
 });
+

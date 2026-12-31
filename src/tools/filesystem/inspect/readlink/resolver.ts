@@ -71,6 +71,6 @@ export class Resolver {
         requested,
       );
     }
-    return (await ctx.sandbox.resolveForCreate(requested)).full;
+    return (await ctx.sandbox.resolveForWrite(requested)).full;
   }
 }
