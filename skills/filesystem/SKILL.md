@@ -18,16 +18,72 @@ With `execute` allowed, call it as `tools.fs.<command>`; agents without
 | Exact text replacement | built-in `edit` |
 | Find paths by name | built-in `glob` |
 | Ordinary content search | built-in `grep` |
-| Copy, move, remove, metadata, links, archives | `fs.*` |
-| Byte-exact concatenation or pipe input | `fs.cat` |
-| Search inside a pipe or with extra flags | `fs.grep` |
-| Metadata/predicate search | `fs.find` |
-| Regex substitution or in-place edit | `fs.sed` |
-| Recoverable deletion | `fs.trash` |
-| `curl` fetch, API call, or file download | `fs.curl` |
-| Allowlisted CLI or package tool | `fs.command` (no shell; names allowed by `fs_command`) |
+| Create, extract, or list ar archives. | `fs.ar` |
+| Encode or decode base64 text, with optional wrapping and garbage tolerance when decoding. | `fs.base64` |
+| Print file contents or pipe stdin with optional line numbering, tab, and control-character formatting. | `fs.cat` |
+| Change file modes with octal (`755`) or symbolic (`u=rwx,go=rx`) syntax. | `fs.chmod` |
+| Change file ownership by name or numeric ID. | `fs.chown` |
+| Compare two sorted files, optionally suppressing columns and changing the output delimiter. | `fs.comm` |
+| Run one allowlisted executable without a shell. | `fs.command` |
+| Copy files or directories. | `fs.cp` |
+| Create, extract, or list newc cpio archives. | `fs.cpio` |
+| Make HTTP(S) requests. | `fs.curl` |
+| Select fields, characters, or bytes from each line. | `fs.cut` |
+| Format the current date or a supplied date. | `fs.date` |
+| Copy bytes with configurable block size, count, skip, and seek. | `fs.dd` |
+| Report filesystem space or inode usage. | `fs.df` |
+| Compare files or directories in unified or brief form. | `fs.diff` |
+| Report allocated disk usage. | `fs.du` |
+| Detect file type from content magic and optionally print MIME type. | `fs.file` |
+| Find paths by name, path pattern, type, metadata, ownership, size, time, links, or filesystem. | `fs.find` |
+| List mounted filesystems, optionally filtered by paths or filesystem type. | `fs.findmnt` |
+| Wrap lines at a width, optionally breaking at spaces. | `fs.fold` |
+| Search text or files with optional regex, fixed-string, line, word, context, count, and filename options. | `fs.grep` |
+| Decompress gzip files. | `fs.gunzip` |
+| Gzip-compress files. | `fs.gzip` |
+| Hash files or stdin with md5, sha1, sha256, or sha512; `algorithm` defaults to `sha256`. | `fs.hash` |
+| Print the beginning of files or stdin. | `fs.head` |
+| Print user, group, or supplemental group identity. | `fs.id` |
+| Inspect, wait for, cancel, or list background jobs. | `fs.job` |
+| Send a signal to processes by PID. | `fs.kill` |
+| Create hard links, or symbolic links with `symbolic: true`. | `fs.ln` |
+| List directory contents, metadata, and sorted or classified names. | `fs.ls` |
+| Create directories. | `fs.mkdir` |
+| Create a temporary file or directory and print its path. | `fs.mktemp` |
+| Check whether each path is a mount point. | `fs.mountpoint` |
+| Move or rename files or directories. | `fs.mv` |
+| Number lines, optionally including blank lines, with configurable start, width, and separator. | `fs.nl` |
+| Display a hex and ASCII dump with offset, length, and width. | `fs.od` |
+| Merge lines from multiple files. | `fs.paste` |
+| Find processes by pattern. | `fs.pgrep` |
+| Run registered `fs` tools sequentially as a byte pipeline. | `fs.pipe` |
+| List processes with optional filtering, sorting, limits, JSON output, or no header. | `fs.ps` |
+| Print symlink targets or canonical paths. | `fs.readlink` |
+| Reverse characters in each line. | `fs.rev` |
+| Remove files or directories permanently. | `fs.rm` |
+| Remove empty directories. | `fs.rmdir` |
+| Apply `s/pattern/replacement/flags` substitutions. | `fs.sed` |
+| Randomize line order, optionally printing only a leading count. | `fs.shuf` |
+| Sort lines with numeric, human, version, unique, check, key, and field options. | `fs.sort` |
+| Split input into chunks by lines or bytes. | `fs.split` |
+| Show file or filesystem status, including mode, owner, size, timestamps, and mount details. | `fs.stat` |
+| Extract printable ASCII strings from files or stdin. | `fs.strings` |
+| Flush file data and metadata (`fsync`) for files or directories. | `fs.sync` |
+| Reverse line order. | `fs.tac` |
+| Print the end of files or stdin, or follow a single file with bounded timeout and size. | `fs.tail` |
+| Create, extract, or list tar archives, optionally with gzip. | `fs.tar` |
+| Write stdin or `content` to files and pass it through. | `fs.tee` |
+| Create files or update access/modification times. | `fs.touch` |
+| Translate, delete, or squeeze characters with ranges and character classes. | `fs.tr` |
+| Move paths to the XDG home trash. | `fs.trash` |
+| Set file size. | `fs.truncate` |
+| Print kernel, hostname, release, version, or machine information. | `fs.uname` |
+| Filter adjacent duplicate or unique lines. | `fs.uniq` |
+| Extract or list ZIP archives. | `fs.unzip` |
+| Print system uptime and optional load averages. | `fs.uptime` |
+| Count lines, words, bytes, or characters, or report maximum line length. | `fs.wc` |
+| Create ZIP archives. | `fs.zip` |
 | Many independent fs calls | one multi-path call, else `Promise.all` in `execute` |
-| Sequential byte pipeline | `fs.pipe` |
 
 Do not duplicate a built-in when it already covers the job. `fs` exists for the
 operations the built-ins do not cover, and for composable text/archive work.
@@ -82,77 +138,77 @@ accepts `path` or `paths`, but not both.
 - The host drops unknown fields, so a misspelled field silently runs the call
   without that option. Check the exact name here instead of guessing.
 - Every tool except `fs.job` also accepts `background` (included in the tables); a
-  pipe stage's `args` does not (see [Background jobs](#background-jobs)).
+  pipe stage's `args` does not (see Background jobs).
 
 ### Tool index
 
 | Tool | Area | Description |
 |---|---|---|
-| [`fs.ar`](#fsar) | Archives & hashing | Create, extract, or list ar archives. |
-| [`fs.base64`](#fsbase64) | Text | Encode or decode base64 text, with optional wrapping and garbage tolerance when decoding. |
-| [`fs.cat`](#fscat) | Text | Print file contents or pipe stdin with optional line numbering, tab, and control-character formatting. |
-| [`fs.chmod`](#fschmod) | Files & permissions | Change file modes with octal (`755`) or symbolic (`u=rwx,go=rx`) syntax. |
-| [`fs.chown`](#fschown) | Files & permissions | Change file ownership by name or numeric ID. |
-| [`fs.comm`](#fscomm) | Text | Compare two sorted files, optionally suppressing columns and changing the output delimiter. |
-| [`fs.command`](#fscommand) | Commands & jobs | Run one allowlisted executable without a shell. |
-| [`fs.cp`](#fscp) | Files & permissions | Copy files or directories. |
-| [`fs.cpio`](#fscpio) | Archives & hashing | Create, extract, or list newc cpio archives. |
-| [`fs.curl`](#fscurl) | System & network | Make HTTP(S) requests. |
-| [`fs.cut`](#fscut) | Text | Select fields, characters, or bytes from each line. |
-| [`fs.date`](#fsdate) | System & network | Format the current date or a supplied date. |
-| [`fs.dd`](#fsdd) | Text | Copy bytes with configurable block size, count, skip, and seek. |
-| [`fs.df`](#fsdf) | Paths & metadata | Report filesystem space or inode usage. |
-| [`fs.diff`](#fsdiff) | Text | Compare files or directories in unified or brief form. |
-| [`fs.du`](#fsdu) | Paths & metadata | Report allocated disk usage. |
-| [`fs.file`](#fsfile) | Paths & metadata | Detect file type from content magic and optionally print MIME type. |
-| [`fs.find`](#fsfind) | Paths & metadata | Find paths by name, path pattern, type, metadata, ownership, size, time, links, or filesystem. |
-| [`fs.findmnt`](#fsfindmnt) | Paths & metadata | List mounted filesystems, optionally filtered by paths or filesystem type. |
-| [`fs.fold`](#fsfold) | Text | Wrap lines at a width, optionally breaking at spaces. |
-| [`fs.grep`](#fsgrep) | Text | Search text or files with optional regex, fixed-string, line, word, context, count, and filename options. |
-| [`fs.gunzip`](#fsgunzip) | Archives & hashing | Decompress gzip files. |
-| [`fs.gzip`](#fsgzip) | Archives & hashing | Gzip-compress files. |
-| [`fs.hash`](#fshash) | Archives & hashing | Hash files or stdin with md5, sha1, sha256, or sha512; `algorithm` defaults to `sha256`. |
-| [`fs.head`](#fshead) | Text | Print the beginning of files or stdin. |
-| [`fs.id`](#fsid) | System & network | Print user, group, or supplemental group identity. |
-| [`fs.job`](#fsjob) | Commands & jobs | Inspect, wait for, cancel, or list background jobs. |
-| [`fs.kill`](#fskill) | System & network | Send a signal to processes by PID. |
-| [`fs.ln`](#fsln) | Files & permissions | Create hard links, or symbolic links with `symbolic: true`. |
-| [`fs.ls`](#fsls) | Paths & metadata | List directory contents, metadata, and sorted or classified names. |
-| [`fs.mkdir`](#fsmkdir) | Files & permissions | Create directories. |
-| [`fs.mktemp`](#fsmktemp) | Files & permissions | Create a temporary file or directory and print its path. |
-| [`fs.mountpoint`](#fsmountpoint) | Paths & metadata | Check whether each path is a mount point. |
-| [`fs.mv`](#fsmv) | Files & permissions | Move or rename files or directories. |
-| [`fs.nl`](#fsnl) | Text | Number lines, optionally including blank lines, with configurable start, width, and separator. |
-| [`fs.od`](#fsod) | Text | Display a hex and ASCII dump with offset, length, and width. |
-| [`fs.paste`](#fspaste) | Text | Merge lines from multiple files. |
-| [`fs.pgrep`](#fspgrep) | System & network | Find processes by pattern. |
-| [`fs.pipe`](#fspipe) | Commands & jobs | Run registered `fs` tools sequentially as a byte pipeline. |
-| [`fs.ps`](#fsps) | System & network | List processes with optional filtering, sorting, limits, JSON output, or no header. |
-| [`fs.readlink`](#fsreadlink) | Paths & metadata | Print symlink targets or canonical paths. |
-| [`fs.rev`](#fsrev) | Text | Reverse characters in each line. |
-| [`fs.rm`](#fsrm) | Files & permissions | Remove files or directories permanently. |
-| [`fs.rmdir`](#fsrmdir) | Files & permissions | Remove empty directories. |
-| [`fs.sed`](#fssed) | Text | Apply `s/pattern/replacement/flags` substitutions. |
-| [`fs.shuf`](#fsshuf) | Text | Randomize line order, optionally printing only a leading count. |
-| [`fs.sort`](#fssort) | Text | Sort lines with numeric, human, version, unique, check, key, and field options. |
-| [`fs.split`](#fssplit) | Text | Split input into chunks by lines or bytes. |
-| [`fs.stat`](#fsstat) | Paths & metadata | Show file or filesystem status, including mode, owner, size, timestamps, and mount details. |
-| [`fs.strings`](#fsstrings) | Text | Extract printable ASCII strings from files or stdin. |
-| [`fs.sync`](#fssync) | Paths & metadata | Flush file data and metadata (`fsync`) for files or directories. |
-| [`fs.tac`](#fstac) | Text | Reverse line order. |
-| [`fs.tail`](#fstail) | Text | Print the end of files or stdin, or follow a single file with bounded timeout and size. |
-| [`fs.tar`](#fstar) | Archives & hashing | Create, extract, or list tar archives, optionally with gzip. |
-| [`fs.tee`](#fstee) | Text | Write stdin or `content` to files and pass it through. |
-| [`fs.touch`](#fstouch) | Files & permissions | Create files or update access/modification times. |
-| [`fs.tr`](#fstr) | Text | Translate, delete, or squeeze characters with ranges and character classes. |
-| [`fs.trash`](#fstrash) | Files & permissions | Move paths to the XDG home trash. |
-| [`fs.truncate`](#fstruncate) | Files & permissions | Set file size. |
-| [`fs.uname`](#fsuname) | System & network | Print kernel, hostname, release, version, or machine information. |
-| [`fs.uniq`](#fsuniq) | Text | Filter adjacent duplicate or unique lines. |
-| [`fs.unzip`](#fsunzip) | Archives & hashing | Extract or list ZIP archives. |
-| [`fs.uptime`](#fsuptime) | System & network | Print system uptime and optional load averages. |
-| [`fs.wc`](#fswc) | Text | Count lines, words, bytes, or characters, or report maximum line length. |
-| [`fs.zip`](#fszip) | Archives & hashing | Create ZIP archives. |
+| `fs.ar` | Archives & hashing | Create, extract, or list ar archives. |
+| `fs.base64` | Text | Encode or decode base64 text, with optional wrapping and garbage tolerance when decoding. |
+| `fs.cat` | Text | Print file contents or pipe stdin with optional line numbering, tab, and control-character formatting. |
+| `fs.chmod` | Files & permissions | Change file modes with octal (`755`) or symbolic (`u=rwx,go=rx`) syntax. |
+| `fs.chown` | Files & permissions | Change file ownership by name or numeric ID. |
+| `fs.comm` | Text | Compare two sorted files, optionally suppressing columns and changing the output delimiter. |
+| `fs.command` | Commands & jobs | Run one allowlisted executable without a shell. |
+| `fs.cp` | Files & permissions | Copy files or directories. |
+| `fs.cpio` | Archives & hashing | Create, extract, or list newc cpio archives. |
+| `fs.curl` | System & network | Make HTTP(S) requests. |
+| `fs.cut` | Text | Select fields, characters, or bytes from each line. |
+| `fs.date` | System & network | Format the current date or a supplied date. |
+| `fs.dd` | Text | Copy bytes with configurable block size, count, skip, and seek. |
+| `fs.df` | Paths & metadata | Report filesystem space or inode usage. |
+| `fs.diff` | Text | Compare files or directories in unified or brief form. |
+| `fs.du` | Paths & metadata | Report allocated disk usage. |
+| `fs.file` | Paths & metadata | Detect file type from content magic and optionally print MIME type. |
+| `fs.find` | Paths & metadata | Find paths by name, path pattern, type, metadata, ownership, size, time, links, or filesystem. |
+| `fs.findmnt` | Paths & metadata | List mounted filesystems, optionally filtered by paths or filesystem type. |
+| `fs.fold` | Text | Wrap lines at a width, optionally breaking at spaces. |
+| `fs.grep` | Text | Search text or files with optional regex, fixed-string, line, word, context, count, and filename options. |
+| `fs.gunzip` | Archives & hashing | Decompress gzip files. |
+| `fs.gzip` | Archives & hashing | Gzip-compress files. |
+| `fs.hash` | Archives & hashing | Hash files or stdin with md5, sha1, sha256, or sha512; `algorithm` defaults to `sha256`. |
+| `fs.head` | Text | Print the beginning of files or stdin. |
+| `fs.id` | System & network | Print user, group, or supplemental group identity. |
+| `fs.job` | Commands & jobs | Inspect, wait for, cancel, or list background jobs. |
+| `fs.kill` | System & network | Send a signal to processes by PID. |
+| `fs.ln` | Files & permissions | Create hard links, or symbolic links with `symbolic: true`. |
+| `fs.ls` | Paths & metadata | List directory contents, metadata, and sorted or classified names. |
+| `fs.mkdir` | Files & permissions | Create directories. |
+| `fs.mktemp` | Files & permissions | Create a temporary file or directory and print its path. |
+| `fs.mountpoint` | Paths & metadata | Check whether each path is a mount point. |
+| `fs.mv` | Files & permissions | Move or rename files or directories. |
+| `fs.nl` | Text | Number lines, optionally including blank lines, with configurable start, width, and separator. |
+| `fs.od` | Text | Display a hex and ASCII dump with offset, length, and width. |
+| `fs.paste` | Text | Merge lines from multiple files. |
+| `fs.pgrep` | System & network | Find processes by pattern. |
+| `fs.pipe` | Commands & jobs | Run registered `fs` tools sequentially as a byte pipeline. |
+| `fs.ps` | System & network | List processes with optional filtering, sorting, limits, JSON output, or no header. |
+| `fs.readlink` | Paths & metadata | Print symlink targets or canonical paths. |
+| `fs.rev` | Text | Reverse characters in each line. |
+| `fs.rm` | Files & permissions | Remove files or directories permanently. |
+| `fs.rmdir` | Files & permissions | Remove empty directories. |
+| `fs.sed` | Text | Apply `s/pattern/replacement/flags` substitutions. |
+| `fs.shuf` | Text | Randomize line order, optionally printing only a leading count. |
+| `fs.sort` | Text | Sort lines with numeric, human, version, unique, check, key, and field options. |
+| `fs.split` | Text | Split input into chunks by lines or bytes. |
+| `fs.stat` | Paths & metadata | Show file or filesystem status, including mode, owner, size, timestamps, and mount details. |
+| `fs.strings` | Text | Extract printable ASCII strings from files or stdin. |
+| `fs.sync` | Paths & metadata | Flush file data and metadata (`fsync`) for files or directories. |
+| `fs.tac` | Text | Reverse line order. |
+| `fs.tail` | Text | Print the end of files or stdin, or follow a single file with bounded timeout and size. |
+| `fs.tar` | Archives & hashing | Create, extract, or list tar archives, optionally with gzip. |
+| `fs.tee` | Text | Write stdin or `content` to files and pass it through. |
+| `fs.touch` | Files & permissions | Create files or update access/modification times. |
+| `fs.tr` | Text | Translate, delete, or squeeze characters with ranges and character classes. |
+| `fs.trash` | Files & permissions | Move paths to the XDG home trash. |
+| `fs.truncate` | Files & permissions | Set file size. |
+| `fs.uname` | System & network | Print kernel, hostname, release, version, or machine information. |
+| `fs.uniq` | Text | Filter adjacent duplicate or unique lines. |
+| `fs.unzip` | Archives & hashing | Extract or list ZIP archives. |
+| `fs.uptime` | System & network | Print system uptime and optional load averages. |
+| `fs.wc` | Text | Count lines, words, bytes, or characters, or report maximum line length. |
+| `fs.zip` | Archives & hashing | Create ZIP archives. |
 
 ### fs.ar
 
@@ -165,7 +221,7 @@ Create, extract, or list ar archives. Create needs `paths`; GNU short names supp
 | `members` | `string[]` | Optional | Only these members. |
 | `mode` | `enum(create, list, extract)` | Required | Operation. |
 | `paths` | `string[]` | Optional | Files to archive (create). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.base64
 
@@ -177,7 +233,7 @@ Encode or decode base64 text, with optional wrapping and garbage tolerance when 
 | `ignoreGarbage` | `boolean` | Optional | Drop non-base64 characters while decoding (`-i`). |
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
 | `wrap` | `integer` | Optional | Encoded line width; 0 disables wrapping. Default: 76. (min 0, max 4096) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.cat
 
@@ -193,7 +249,7 @@ Print file contents or pipe stdin with optional line numbering, tab, and control
 | `showNonPrinting` | `boolean` | Optional | Show non-printing characters (`-v`). |
 | `showTabs` | `boolean` | Optional | Show tabs as `^I` (`-T`). |
 | `squeezeBlank` | `boolean` | Optional | Collapse repeated blank lines (`-s`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.chmod
 
@@ -209,7 +265,7 @@ Change file modes with octal (`755`) or symbolic (`u=rwx,go=rx`) syntax. `mode` 
 | `reference` | `string` | Optional | Use another file's mode (`--reference`). |
 | `silent` | `boolean` | Optional | Suppress most errors (`-f`). |
 | `verbose` | `boolean` | Optional | Report every changed path (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.chown
 
@@ -224,7 +280,7 @@ Change file ownership by name or numeric ID. `user`/`uid` are mutually exclusive
 | `recursive` | `boolean` | Optional | Descend into directories (`-R`). |
 | `uid` | `integer` | Optional | New numeric owner uid. (min 0) |
 | `user` | `string` | Optional | Owner name or numeric uid. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.comm
 
@@ -238,7 +294,7 @@ Compare two sorted files, optionally suppressing columns and changing the output
 | `suppress1` | `boolean` | Optional | Suppress column 1 (`-1`). |
 | `suppress2` | `boolean` | Optional | Suppress column 2 (`-2`). |
 | `suppress3` | `boolean` | Optional | Suppress column 3 (`-3`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.command
 
@@ -252,7 +308,7 @@ Run one allowlisted executable without a shell. `command` is a bare executable n
 | `envVars` | `object` | Optional | Per-call environment overlay: object mapping names to string values. Same validation as plugin options; `PATH` and `TMPDIR` are refused. |
 | `stdin` | `string` | Optional | Text for stdin when the tool is not used in a pipe. |
 | `timeoutMs` | `integer` | Optional | Timeout in milliseconds; default 120000. (min 100, max 600000) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.cp
 
@@ -271,7 +327,7 @@ Copy files or directories. Directory sources need `recursive` or `archive`; `arc
 | `sources` | `string[]` | Optional | Source paths to copy. Provide `sources` or `source`. (min items: 1) |
 | `update` | `boolean` | Optional | Copy only when the source is newer (`-u`). |
 | `verbose` | `boolean` | Optional | Report copied paths (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.cpio
 
@@ -287,7 +343,7 @@ Create, extract, or list newc cpio archives. Create needs `paths`, `input`, or s
 | `mode` | `enum(create, list, extract)` | Required | Operation (`-o`, `-t`, `-i`). |
 | `paths` | `string[]` | Optional | Members to create. |
 | `verbose` | `boolean` | Optional | List processed members (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.curl
 
@@ -307,7 +363,7 @@ Make HTTP(S) requests. Supports methods, headers, body, JSON, file download, che
 | `output` | `string` | Optional | Download the response body to this file, streaming to a temporary file and renaming on success. |
 | `timeoutMs` | `integer` | Optional | Total request timeout in milliseconds; default 30000. (min 100, max 600000) |
 | `url` | `string` | Required | Absolute http:// or https:// URL. (min length: 1) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.cut
 
@@ -323,7 +379,7 @@ Select fields, characters, or bytes from each line. Provide exactly one of `fiel
 | `onlyDelimited` | `boolean` | Optional | Print lines without the delimiter unchanged (`-s`). |
 | `outputDelimiter` | `string` | Optional | Output field delimiter (`--output-delimiter`). |
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.date
 
@@ -334,7 +390,7 @@ Format the current date or a supplied date. `value` accepts parsed date text or 
 | `format` | `enum(iso, unix, rfc, date)` | Optional | Output style. Default: iso. |
 | `utc` | `boolean` | Optional | Use UTC (`-u`). |
 | `value` | `string` | Optional | Date string parsed by Date.parse, or @epoch seconds (`-d`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.dd
 
@@ -349,7 +405,7 @@ Copy bytes with configurable block size, count, skip, and seek. Needs `input` or
 | `seek` | `integer` | Optional | Seek this many output blocks (`seek=`). (min 0) |
 | `skip` | `integer` | Optional | Skip this many input blocks (`skip=`). (min 0) |
 | `status` | `boolean` | Optional | Print a transfer summary (`status=progress`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.df
 
@@ -362,7 +418,7 @@ Report filesystem space or inode usage. With `all: true` and no explicit `paths`
 | `inodes` | `boolean` | Optional | Report inode usage (`-i`). |
 | `paths` | `string[]` | Optional | Filesystems to report. Default: ['.']. |
 | `printType` | `boolean` | Optional | Print the filesystem type (`-T`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.diff
 
@@ -378,7 +434,7 @@ Compare files or directories in unified or brief form. Returns exit code 1 when 
 | `recursive` | `boolean` | Optional | Compare directories recursively (`-r`). |
 | `right` | `string` | Required | Right file or directory to compare. (min length: 1) |
 | `unified` | `integer` | Optional | Context lines (`-U`). Default: 3. (min 0) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.du
 
@@ -394,7 +450,7 @@ Report allocated disk usage. `maxDepth` limits printed rows without changing tot
 | `paths` | `string[]` | Optional | Paths to measure. Default: ['.']. |
 | `summarize` | `boolean` | Optional | Only print a total per argument (`-s`). |
 | `total` | `boolean` | Optional | Print a grand total (`-c`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.file
 
@@ -404,7 +460,7 @@ Detect file type from content magic and optionally print MIME type.
 |---|---|---|---|
 | `mime` | `boolean` | Optional | Print MIME types instead of descriptions. |
 | `paths` | `string[]` | Required | Files to inspect. (min items: 1) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.find
 
@@ -445,7 +501,7 @@ Find paths by name, path pattern, type, metadata, ownership, size, time, links, 
 | `type` | `enum(f, d, l, p, s)` | Optional | File type: `f` regular file, `d` directory, `l` symlink, `p` FIFO, `s` socket. |
 | `uid` | `integer` | Optional | Numeric owner uid (`-uid`). (min 0) |
 | `user` | `string` | Optional | Owner name or uid (`-user`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.findmnt
 
@@ -456,7 +512,7 @@ List mounted filesystems, optionally filtered by paths or filesystem type.
 | `fsType` | `string` | Optional | Only this filesystem type. |
 | `noHeader` | `boolean` | Optional | Omit the header row. |
 | `paths` | `string[]` | Optional | Only mounts containing these paths. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.fold
 
@@ -467,7 +523,7 @@ Wrap lines at a width, optionally breaking at spaces.
 | `paths` | `string[]` | Optional | Files to wrap. Omit to read stdin. |
 | `spaces` | `boolean` | Optional | Break at spaces when possible (`-s`). |
 | `width` | `integer` | Optional | Maximum line width. Default: 80 (`-w`). (min 1, max 10000) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.grep
 
@@ -500,7 +556,7 @@ Search text or files with optional regex, fixed-string, line, word, context, cou
 | `recursive` | `boolean` | Optional | Search directories recursively (`-r`). |
 | `withFilename` | `boolean` | Optional | Prefix matches with filenames (`-H`). |
 | `word` | `boolean` | Optional | Match whole words (`-w`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.gunzip
 
@@ -513,7 +569,7 @@ Decompress gzip files. Input must end with `suffix`; removes the source unless `
 | `paths` | `string[]` | Optional | Files to decompress. Omit to read stdin. |
 | `stdout` | `boolean` | Optional | Write decompressed data to stdout (`-c`). |
 | `suffix` | `string` | Optional | Expected compressed suffix; default `.gz`. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.gzip
 
@@ -526,7 +582,7 @@ Gzip-compress files. In file mode, writes `<name>.gz` and removes the source unl
 | `level` | `integer` | Optional | Compression level 0–9; default 6. (min 0, max 9) |
 | `paths` | `string[]` | Optional | Files to compress. Omit to read stdin. |
 | `stdout` | `boolean` | Optional | Write compressed data to stdout (`-c`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.hash
 
@@ -539,7 +595,7 @@ Hash files or stdin with md5, sha1, sha256, or sha512; `algorithm` defaults to `
 | `path` | `string` | Optional | Alias for a single element of `files`. (min length: 1) |
 | `paths` | `string[]` | Optional | Alias for `files`. |
 | `tag` | `boolean` | Optional | Use BSD-style tagged output (`--tag`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.head
 
@@ -553,7 +609,7 @@ Print the beginning of files or stdin. `lines` and `bytes` are mutually exclusiv
 | `quiet` | `boolean` | Optional | Never print file headers (`-q`). |
 | `skip` | `integer` | Optional | Skip this many leading lines before output (`sed -n 'a,bp'` ranges). (min 0) |
 | `verbose` | `boolean` | Optional | Always print file headers (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.id
 
@@ -562,7 +618,7 @@ Print user, group, or supplemental group identity.
 | Argument | Type | Requirement | Description |
 |---|---|---|---|
 | `only` | `enum(user, group, groups)` | Optional | Print only uid, gid, or group list (`-u`, `-g`, `-G`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.job
 
@@ -585,7 +641,7 @@ Send a signal to processes by PID. PIDs 0 and 1 and process groups are rejected;
 | `dryRun` | `boolean` | Optional | Report targets without signalling them. |
 | `pids` | `integer[]` | Required | Process ids to signal. Pid 0, 1, and negative groups are rejected. (min items: 1) |
 | `signal` | `enum(CHLD, CONT, HUP, INT, KILL, QUIT, STOP, TERM, USR1, USR2)` | Optional | Signal name. Default: TERM. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.ln
 
@@ -601,7 +657,7 @@ Create hard links, or symbolic links with `symbolic: true`.
 | `sources` | `string[]` | Optional | Source paths to link. Provide `sources` or `source`. (min items: 1) |
 | `symbolic` | `boolean` | Optional | Create symbolic links (`-s`). |
 | `verbose` | `boolean` | Optional | Report created links (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.ls
 
@@ -635,7 +691,7 @@ List directory contents, metadata, and sorted or classified names.
 | `sortBy` | `enum(name, size, time, none)` | Optional | Sort key. Default: name. |
 | `timeStyle` | `enum(full-iso, long-iso, iso, locale)` | Optional | Timestamp style (`--time-style`). |
 | `versionSort` | `boolean` | Optional | Natural version sort (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.mkdir
 
@@ -648,7 +704,7 @@ Create directories. Use `path` or `paths`, not both. An existing directory is an
 | `path` | `string` | Optional | Directory path. Use `path` or `paths`, not both. (min length: 1) |
 | `paths` | `string[]` | Optional | Directory paths (min 1). Use `path` or `paths`, not both. (min items: 1) |
 | `verbose` | `boolean` | Optional | Report the created directory like `mkdir -v`. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.mktemp
 
@@ -660,7 +716,7 @@ Create a temporary file or directory and print its path. The template must end w
 | `suffix` | `string` | Optional | Suffix to append. |
 | `template` | `string` | Optional | Template containing at least 3 X characters. Default: tmp.XXXXXXXXXX. |
 | `tmpdir` | `string` | Optional | Directory for the temporary path (`-p`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.mountpoint
 
@@ -670,7 +726,7 @@ Check whether each path is a mount point. Returns exit code 1 when a path is not
 |---|---|---|---|
 | `paths` | `string[]` | Required | Paths to test. (min items: 1) |
 | `quiet` | `boolean` | Optional | Print nothing; use the exit code (`-q`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.mv
 
@@ -685,7 +741,7 @@ Move or rename files or directories. Multiple sources need an existing directory
 | `sources` | `string[]` | Optional | Source paths to move. Provide `sources` or `source`. (min items: 1) |
 | `update` | `boolean` | Optional | Move only when the source is newer (`-u`). |
 | `verbose` | `boolean` | Optional | Report moved paths (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.nl
 
@@ -698,7 +754,7 @@ Number lines, optionally including blank lines, with configurable start, width, 
 | `separator` | `string` | Optional | Number separator (`-s`). Default: tab. |
 | `start` | `integer` | Optional | First line number (`-v`). Default: 1. (min 1) |
 | `width` | `integer` | Optional | Number width (`-w`). Default: 6. (min 1, max 20) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.od
 
@@ -710,7 +766,7 @@ Display a hex and ASCII dump with offset, length, and width.
 | `offset` | `integer` | Optional | Start byte offset. Default: 0. (min 0) |
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
 | `width` | `integer` | Optional | Bytes per line. Default: 16. (min 1, max 64) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.paste
 
@@ -721,7 +777,7 @@ Merge lines from multiple files.
 | `delimiters` | `string` | Optional | Delimiter cycle. Default: tab. |
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
 | `serial` | `boolean` | Optional | Paste one file at a time (`-s`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.pgrep
 
@@ -737,7 +793,7 @@ Find processes by pattern. Returns exit code 1 when nothing matches. `delimiter`
 | `oldest` | `boolean` | Optional | Return only the oldest match. |
 | `pattern` | `string` | Required | Process name or command-line regex. (min length: 1) |
 | `user` | `string` | Optional | Only processes owned by this user name or uid. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.pipe
 
@@ -749,7 +805,7 @@ Run registered `fs` tools sequentially as a byte pipeline. Stage names are short
 | `input` | `string` | Optional | Initial stdin text when the first stage reads from stdin. |
 | `output` | `string` | Optional | Write final stdout to this file, like `> file`. |
 | `stages` | `object[]` | Required | Ordered pipeline stages, each an object with `tool` (short tool name) and optional `args` matching that tool's schema. (min items: 1, max items: 50) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.ps
 
@@ -764,7 +820,7 @@ List processes with optional filtering, sorting, limits, JSON output, or no head
 | `pids` | `integer[]` | Optional | Only these process ids. |
 | `sortBy` | `enum(pid, rss, start)` | Optional | Sort key. Default: pid. |
 | `user` | `string` | Optional | Only processes owned by this user name or uid. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.readlink
 
@@ -775,7 +831,7 @@ Print symlink targets or canonical paths. Modes: `raw` (default), `canonical` (`
 | `mode` | `enum(raw, canonical, existing, missing)` | Optional | Resolution mode: `raw` prints the symlink target; `canonical` resolves existing paths (`-f`); `existing` requires the target to exist (`-e`); `missing` canonicalizes even when components are missing (`-m`). Default: `raw`. |
 | `noNewline` | `boolean` | Optional | Do not append a newline (`-n`). |
 | `paths` | `string[]` | Required | Paths whose symlink targets or canonical paths to print. (min items: 1) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.rev
 
@@ -784,7 +840,7 @@ Reverse characters in each line.
 | Argument | Type | Requirement | Description |
 |---|---|---|---|
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.rm
 
@@ -797,7 +853,7 @@ Remove files or directories permanently. Directories need `recursive` (or `dir` 
 | `paths` | `string[]` | Required | Files, symlinks or directories to remove, like `rm FILE...`. (min items: 1) |
 | `recursive` | `boolean` | Optional | Remove directories and their contents recursively (`-r`, `-R`). |
 | `verbose` | `boolean` | Optional | Report each removed path like `rm -v`. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.rmdir
 
@@ -809,7 +865,7 @@ Remove empty directories.
 | `parents` | `boolean` | Optional | Remove now-empty parent directories like `rmdir -p`. |
 | `paths` | `string[]` | Required | Empty directories to remove, like `rmdir DIR...`. (min items: 1) |
 | `verbose` | `boolean` | Optional | Report each removed directory like `rmdir -v`. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.sed
 
@@ -825,7 +881,7 @@ Apply `s/pattern/replacement/flags` substitutions. Flags are `g`, `i`, and `p`; 
 | `paths` | `string[]` | Optional | Files to process. Omit to read stdin. |
 | `quiet` | `boolean` | Optional | Suppress automatic output (`-n`). |
 | `script` | `string` | Optional | Substitution script, e.g. `s/old/new/g`; supported flags are `g`, `i`, and `p`. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.shuf
 
@@ -836,7 +892,7 @@ Randomize line order, optionally printing only a leading count.
 | `headCount` | `integer` | Optional | Print only this many lines (`-n`). (min 1) |
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
 | `zeroTerminated` | `boolean` | Optional | NUL-separated records (`-z`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.sort
 
@@ -862,7 +918,7 @@ Sort lines with numeric, human, version, unique, check, key, and field options. 
 | `unique` | `boolean` | Optional | Remove duplicate lines (`-u`). |
 | `version` | `boolean` | Optional | Natural version sort (`-V`). |
 | `zeroTerminated` | `boolean` | Optional | NUL-separated records (`-z`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.split
 
@@ -877,7 +933,7 @@ Split input into chunks by lines or bytes. Exactly one of `lines` or `bytes` is 
 | `numeric` | `boolean` | Optional | Numeric suffixes (`-d`). |
 | `prefix` | `string` | Optional | Output name prefix. Default: x. |
 | `suffixLength` | `integer` | Optional | Suffix length (`-a`). Default: 2. (min 1, max 16) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.stat
 
@@ -891,7 +947,7 @@ Show file or filesystem status, including mode, owner, size, timestamps, and mou
 | `path` | `string` | Optional | Alias for a single element of `paths`. |
 | `paths` | `string[]` | Optional | Files or filesystem paths to inspect. Runtime requires `paths` or `path`. (min items: 1) |
 | `terse` | `boolean` | Optional | Terse single-line output (`-t`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.strings
 
@@ -901,7 +957,7 @@ Extract printable ASCII strings from files or stdin.
 |---|---|---|---|
 | `minLength` | `integer` | Optional | Minimum printable run length. Default: 4. (min 1, max 255) |
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.sync
 
@@ -910,7 +966,7 @@ Flush file data and metadata (`fsync`) for files or directories.
 | Argument | Type | Requirement | Description |
 |---|---|---|---|
 | `paths` | `string[]` | Optional | Files or directories to fsync. Default: ['.']. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.tac
 
@@ -919,7 +975,7 @@ Reverse line order.
 | Argument | Type | Requirement | Description |
 |---|---|---|---|
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.tail
 
@@ -937,7 +993,7 @@ Print the end of files or stdin, or follow a single file with bounded timeout an
 | `quiet` | `boolean` | Optional | Never print file headers (`-q`). |
 | `timeoutMs` | `integer` | Optional | Follow duration. Default: 10000. (min 100, max 600000) |
 | `verbose` | `boolean` | Optional | Always print file headers (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.tar
 
@@ -955,7 +1011,7 @@ Create, extract, or list tar archives, optionally with gzip. Create needs `paths
 | `paths` | `string[]` | Optional | Members to create, or paths to list/extract. |
 | `stripComponents` | `integer` | Optional | Strip leading path components (`--strip-components`). (min 0) |
 | `verbose` | `boolean` | Optional | List processed members (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.tee
 
@@ -967,7 +1023,7 @@ Write stdin or `content` to files and pass it through. Needs `paths`, `content`,
 | `content` | `string` | Optional | Text to write when no stdin is available. |
 | `path` | `string` | Optional | Alias for a single element of `paths`. (min length: 1) |
 | `paths` | `string[]` | Optional | Files to write. Empty means pass through only. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.touch
 
@@ -983,7 +1039,7 @@ Create files or update access/modification times. `date` is parsed date text or 
 | `paths` | `string[]` | Required | Paths to create or update. (min items: 1) |
 | `reference` | `string` | Optional | Copy timestamps from this reference file. |
 | `timestamp` | `string` | Optional | GNU timestamp `[[CC]YY]MMDDhhmm[.ss]`. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.tr
 
@@ -997,7 +1053,7 @@ Translate, delete, or squeeze characters with ranges and character classes. `set
 | `set1` | `string` | Required | Source character set. |
 | `set2` | `string` | Optional | Replacement set; required unless `delete` or `squeeze` is active. |
 | `squeeze` | `boolean` | Optional | Squeeze repeated characters (`-s`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.trash
 
@@ -1007,7 +1063,7 @@ Move paths to the XDG home trash. Refuses cross-device moves.
 |---|---|---|---|
 | `force` | `boolean` | Optional | Trash even when a target looks unusual. |
 | `paths` | `string[]` | Required | Paths to move to the XDG home trash. (min items: 1) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.truncate
 
@@ -1020,7 +1076,7 @@ Set file size. `size` or `reference` is required. `size` accepts values such as 
 | `paths` | `string[]` | Required | Paths whose size to change. (min items: 1) |
 | `reference` | `string` | Optional | Use another file's size (`-r`). |
 | `size` | `string` | Optional | Target size, optionally relative with a leading `+` or `-`, e.g. `10M`. |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.uname
 
@@ -1033,7 +1089,7 @@ Print kernel, hostname, release, version, or machine information.
 | `nodename` | `boolean` | Optional | Print the hostname (`-n`). |
 | `release` | `boolean` | Optional | Print the kernel release (`-r`). |
 | `version` | `boolean` | Optional | Print the kernel version (`-v`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.uniq
 
@@ -1048,7 +1104,7 @@ Filter adjacent duplicate or unique lines. Sort first for global uniqueness.
 | `skipChars` | `integer` | Optional | Skip characters when comparing (`-s`). (min 0) |
 | `skipFields` | `integer` | Optional | Skip fields when comparing (`-f`). (min 0) |
 | `uniqueOnly` | `boolean` | Optional | Only print unique lines (`-u`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.unzip
 
@@ -1061,7 +1117,7 @@ Extract or list ZIP archives. `mode` defaults to `extract`.
 | `mode` | `enum(extract, list)` | Optional | Operation. Default: extract. |
 | `noOverwrite` | `boolean` | Optional | Never overwrite (`-n`). |
 | `overwrite` | `boolean` | Optional | Overwrite existing files (`-o`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.uptime
 
@@ -1071,7 +1127,7 @@ Print system uptime and optional load averages.
 |---|---|---|---|
 | `loadAverage` | `boolean` | Optional | Append the 1/5/15-minute load averages. |
 | `pretty` | `boolean` | Optional | Human-readable duration instead of seconds (`-p`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.wc
 
@@ -1085,7 +1141,7 @@ Count lines, words, bytes, or characters, or report maximum line length.
 | `maxLineLength` | `boolean` | Optional | Print the longest line length (`-L`). |
 | `paths` | `string[]` | Optional | Files to read. Omit to read stdin. |
 | `words` | `boolean` | Optional | Count words (`-w`). |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ### fs.zip
 
@@ -1098,7 +1154,7 @@ Create ZIP archives.
 | `level` | `integer` | Optional | Compression level. (min 0, max 9) |
 | `member` | `string` | Optional | Archive member name for stream input. |
 | `paths` | `string[]` | Optional | Files or directories to add to the archive. (min items: 1) |
-| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see [Background jobs](#background-jobs). |
+| `background` | `boolean` | Optional | Run in the background and return a job id and status-file path; see Background jobs. |
 
 ## Common mistakes
 
