@@ -13,11 +13,6 @@ With `execute` allowed, call it as `tools.fs.<command>`; agents without
 
 | Task | Use |
 |---|---|
-| Read file text or directory names | built-in `read` |
-| Create or overwrite text | built-in `write` |
-| Exact text replacement | built-in `edit` |
-| Find paths by name | built-in `glob` |
-| Ordinary content search | built-in `grep` |
 | Create, extract, or list ar archives. | `fs.ar` |
 | Encode or decode base64 text, with optional wrapping and garbage tolerance when decoding. | `fs.base64` |
 | Print file contents or pipe stdin with optional line numbering, tab, and control-character formatting. | `fs.cat` |
@@ -85,39 +80,9 @@ With `execute` allowed, call it as `tools.fs.<command>`; agents without
 | Create ZIP archives. | `fs.zip` |
 | Many independent fs calls | one multi-path call, else `Promise.all` in `execute` |
 
-Do not duplicate a built-in when it already covers the job. `fs` exists for the
-operations the built-ins do not cover, and for composable text/archive work.
-
-Use the `fs` tool for both the operation and its verification. Do not route an
-`fs` operation through a shell or `toolbox.run`, and do not use shell to check
-what `fs.stat`, `fs.ls`, `fs.hash`, `fs.diff`, or `fs.cat` can confirm.
-
-## Command map
-
-| Need | Command |
-|---|---|
-| Copy files/directories | `fs.cp` (`recursive`, `archive`, `noClobber`, `preserve`) |
-| Move or rename | `fs.mv` (`noClobber`, `update`) |
-| List, metadata | `fs.ls`, `fs.stat` (`long`, `human`, `format`) |
-| Create, remove | `fs.mkdir`, `fs.rmdir`, `fs.rm` |
-| Times and sizes | `fs.touch`, `fs.truncate` |
-| Links and modes | `fs.ln`, `fs.readlink`, `fs.chmod` |
-| Hash, usage | `fs.hash`, `fs.du`, `fs.df` |
-| Predicate search | `fs.find` (`name`, `type`, `size`, `mtime`, `maxDepth`, `action`) |
-| Archives | `fs.tar` (`create`/`extract`/`list`), `fs.zip`, `fs.unzip` (`extract`/`list`), `fs.cpio`, `fs.ar`, `fs.gzip`, `fs.gunzip` |
-| Compare | `fs.diff` |
-| Temp and trash | `fs.mktemp`, `fs.trash` |
-| Text filters | `fs.cat`, `fs.head`, `fs.tail`, `fs.grep`, `fs.sed`, `fs.sort`, `fs.uniq`, `fs.cut`, `fs.tr`, `fs.wc`, `fs.tee`, `fs.tac`, `fs.rev`, `fs.nl`, `fs.paste`, `fs.comm`, `fs.split`, `fs.shuf`, `fs.fold` |
-| Compose filters | `fs.pipe` |
-| curl | `fs.curl` (`output`, `checksum`, `maxBytes`, `json`) |
-| Allowlisted package CLI | `fs.command` (`command`, `args`, `cwd`, `stdin`, `timeoutMs`) |
-| Processes | `fs.ps`, `fs.pgrep`, `fs.kill` (`dryRun` available) |
-| System info | `fs.id`, `fs.uname`, `fs.uptime`, `fs.date`, `fs.findmnt`, `fs.mountpoint` |
-| Binary inspection | `fs.file`, `fs.base64`, `fs.od`, `fs.strings` |
-| Ownership | `fs.chown` (names or ids, `recursive`) |
-| Block I/O | `fs.dd` (`blockSize`, `count`, `skip`, `seek`, `status`), `fs.sync` |
-| cpio / ar | `fs.cpio`, `fs.ar` (`create`/`list`/`extract`) |
-| Background jobs | `background: true`, then `fs.job` |
+Use the matching `fs` tool for both the operation and its verification. Do not
+route an `fs` operation through an external command, and do not verify with one
+when `fs.stat`, `fs.ls`, `fs.hash`, `fs.diff`, or `fs.cat` can confirm the result.
 
 ## Tools
 
@@ -1215,7 +1180,7 @@ Create ZIP archives.
 - `fs.command` does not accept a path, arbitrary `env`, or per-call PATH. Use
   its validated `envVars` overlay for selected child variables, and configure
   `commandPaths`/`commandEnvVars`/`commandEnvFiles` in the plugin options.
-- There is no `fs.write`; use the built-in `write` or `fs.tee({ paths, content })`.
+- There is no `fs.write`; use `fs.tee({ paths, content })`.
 - Do not expect a JSON envelope from ordinary tools: a call resolves to text.
   `fs.command`, background starts, and `fs.job` are the exceptions.
 
@@ -1230,15 +1195,15 @@ Create ZIP archives.
 | `wc -l f` | `fs.wc({ paths: [f], lines: true })` |
 | `sha256sum f` | `fs.hash({ files: [f] })` |
 | `find ... -exec rm -rf {} +` | `fs.find({ ..., action: "delete", recursive: true })` or `action: "trash"` |
-| `cat > f <<EOF` | built-in `write` or `fs.tee({ paths: [f], content })` |
-| `rg pattern path` | `fs.grep({ pattern, paths })` or the built-in `grep` |
+| `cat > f <<EOF` | `fs.tee({ paths: [f], content })` |
+| `rg pattern path` | `fs.grep({ pattern, paths })` |
 | `ls -l f` | `fs.ls({ paths: [f], long: true })` |
 | `npm ...` / `uv run ...` | `fs.command({ command, args })` (`fs_command` permission) |
 
-`sed -n` applied to another command's stdout has no fs equivalent; keep that in
-the command pipeline. `fs.find` has no arbitrary `-exec` by design; use
-`action: "delete"` or `"trash"` for the common cleanup case, or list the paths and
-remove them explicitly.
+`sed -n` applied to another command's stdout has no direct fs equivalent; use
+`fs.pipe` with `command`, `head`, and `tail` stages when possible. `fs.find` has
+no arbitrary `-exec` by design; use `action: "delete"` or `"trash"` for the
+common cleanup case, or list the paths and remove them explicitly.
 
 ## Command
 
@@ -1603,20 +1568,13 @@ in-memory result is capped at 1 MiB: longer text is truncated with
 becomes empty. Retaining 64 results can hold roughly 64 MiB in the server
 process until eviction.
 
-To wait without blocking the session, combine the status file with `wait_for`.
-Wait for any terminal state, then read the job for the result or error:
+To check progress without blocking the session, call `fs.job({ id: job.jobId })`
+for the current state, and call
+`fs.job({ id: job.jobId, wait: true, timeoutMs: 600000 })` when you need the
+result. You can also read the status file with
+`fs.cat({ paths: [job.statusPath] })`:
 
 ```js
-await tools.wait.for({
-  condition: {
-    type: "file_contains",
-    path: job.statusPath,
-    pattern: '"state":"(completed|failed|cancelled)"',
-    regex: true,
-  },
-  timeoutMs: 600000,
-  intervalMs: 500,
-})
 const status = JSON.parse(await tools.fs.job({ id: job.jobId }))
 ```
 
@@ -1627,10 +1585,10 @@ effect with `fs.stat`, `fs.ls`, or `fs.diff`, and use `fs.job({ id })` for state
 
 `execute` is the orchestration layer for every `fs` tool. Each batched call still
 asserts its own `fs_<tool>` and `external_directory` permission, so fan-out does
-not bypass permissions. Code Mode has no timers: use `wait_for` for time-based
-waits and `background: true` for long jobs. Writes and destructive operations
-may fan out too when their targets are independent; keep ordering only when a
-later step depends on an earlier result.
+not bypass permissions. Code Mode has no timers: use `background: true` for long
+jobs and `fs.job({ id, wait: true, timeoutMs })` for a bounded wait. Writes and
+destructive operations may fan out too when their targets are independent; keep
+ordering only when a later step depends on an earlier result.
 
 ## Performance
 
@@ -1697,7 +1655,7 @@ await tools.fs.curl({
 - `fs.find` has no arbitrary `-exec`; use `action: "delete"`/`"trash"` for the
   common cleanup case, or `fs.rm`/`fs.trash` separately.
 - No `xz`, `zstd`, `7z`, `rar`, `chattr`, ACLs, xattrs, or `rsync`.
-  `chown` and `dd` are available; the SSH MCP covers transfers.
+  `chown` and `dd` are available.
 - `fs.tail` has bounded `follow` only; unbounded `tail -f` is not supported.
 - `cp -a` preserves mode and timestamps but not ACLs or xattrs.
 - `fs.tar`/`fs.zip` create from `input` or stdin; extraction is file-backed.
@@ -1706,8 +1664,8 @@ await tools.fs.curl({
 - Only `fs.command` starts processes, and only names allowed by `fs_command`; `nohup`,
   `setsid`, and `timeout` wrappers are unavailable. `fs.kill` rejects pid 0,
   pid 1, and process groups.
-- No ICMP ping; use `fs.curl` or a TCP port check. No ACL, xattr, or
-  `chattr` support. `rsync`/`scp` are out of scope; use the SSH MCP.
+- No ICMP ping. No ACL, xattr, or `chattr` support. `rsync`/`scp` are out of
+  scope.
 - `fs.comm` expects sorted input. `fs.ar` uses GNU short names (16 bytes max);
   `fs.cpio` writes newc with GNU 4-byte padding, reads both that and the prior
   3.x plugin padding, and rejects nonzero data after the trailer (concatenated
@@ -1766,9 +1724,8 @@ await tools.fs.curl({
   existing symlink at a nested entry but its copy call is not no-follow. A
   parent directory swapped concurrently is still a TOCTOU gap, so treat the
   sandbox as a guardrail.
-- This installation's global config allows `/tmp/opencode/**` and the OpenCode
-  cache, state, and config trees; prefer `fs.mktemp` for scratch files, and treat
-  a denied path as a blocker rather than switching to shell.
+- Prefer `fs.mktemp` for scratch files, and treat a denied path as a blocker
+  rather than routing around the permission.
 - Symlinks are handled per command: `rm`/`mv` never follow the final link, `cp`
   follows a top-level destination link and gates its target but refuses to write
   through an existing symlink inside a recursive copy, and `stat`/`ls` use lstat
@@ -1793,7 +1750,8 @@ await tools.fs.curl({
 
 Command actions are `fs_<command>` (for example `fs_cp`). `fs_*` wildcards work
 in agent rules. `fs.pipe` asserts each stage's action; a denied stage cannot be
-hidden inside a pipeline. Do not work around a denied tool with shell.
+hidden inside a pipeline. Do not work around a denied tool through another
+execution path.
 
 `fs.command` asserts `fs_command` with the executable name as its resource;
 deny `*` for a closed set. It asks `external_directory` for a blocked path and
@@ -1801,9 +1759,9 @@ deny `*` for a closed set. It asks `external_directory` for a blocked path and
 the decider. There is no `*` fallback and no direct-IP mode; networking that
 cannot use the proxy is disabled. There are no per-call grants and no shell.
 
-`fs.curl` reuses the built-in `webfetch` permission (there is no `fs_curl`
-action) with the requested URL as the resource, so one rule set covers both; each
-redirect hop is checked against its URL. Nothing blocks localhost or private addresses by default.
+`fs.curl` has no `fs_curl` action; it asserts the host HTTP-fetch permission
+action with the requested URL as the resource. Each redirect hop is checked
+against its URL. Nothing blocks localhost or private addresses by default.
 
 ## Returns, errors, and exit codes
 
@@ -1844,6 +1802,6 @@ redirect hop is checked against its URL. Nothing blocks localhost or private add
 ## Verification
 
 Use `fs.stat`, `fs.ls`, `fs.hash`, `fs.cat`, or `fs.diff` to confirm the result.
-Do not verify with a shell command. Report the tool result or the verified state,
-such as `copied: 1`, `found: 2`, or `differences: true`.
+Do not verify with an external command. Report the tool result or the verified
+state, such as `copied: 1`, `found: 2`, or `differences: true`.
 
