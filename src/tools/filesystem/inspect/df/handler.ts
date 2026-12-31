@@ -54,8 +54,8 @@ export class Handler implements ToolHandler<DfInput> {
    * @returns The resulting value.
    */
   public async execute(ctx: Ro<RunContext>, input: Ro<DfInput>): Promise<ToolResult> {
-    const paths: readonly string[] = input.paths ?? [DEFAULT_PATH];
-    const targets: InputTarget[] = await this.resolver.resolve(ctx, paths);
+    const targets: InputTarget[] = await this.targets(ctx, input);
+    const paths: readonly string[] = targets.map((target: InputTarget): string => target.requested);
     const rows: string[] = [DfRowFormatter.header(input)];
     const formatted: string[] = await ctx.tasks.map({
       items: targets,
@@ -101,5 +101,21 @@ export class Handler implements ToolHandler<DfInput> {
       input,
       mount,
     );
+  }
+
+  /**
+   * Resolves explicit paths or all mount targets for df -a.
+   *
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @returns The resulting value.
+   */
+  private async targets(ctx: Ro<RunContext>, input: Ro<DfInput>): Promise<InputTarget[]> {
+    if ((input.all ?? false) && typeof input.paths === 'undefined') {
+      const mounts: readonly MountInfo[] = await this.mounts.all(ctx.runtime);
+      const mountPaths: string[] = mounts.map((mount: Ro<MountInfo>): string => mount.target);
+      return await this.resolver.resolve(ctx, mountPaths);
+    }
+    return await this.resolver.resolve(ctx, input.paths ?? [DEFAULT_PATH]);
   }
 }

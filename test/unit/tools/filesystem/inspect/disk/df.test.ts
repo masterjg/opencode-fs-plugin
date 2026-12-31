@@ -49,6 +49,24 @@ it('reports space and inode usage with defaults and empty paths', async (): Prom
   )));
 });
 
+it('lists every mount when all is requested without paths', async (): Promise<void> => {
+  await dfSupport.withFixture(async (fixture): Promise<void> => {
+    const result = await fixture.invoke({ all: true, printType: true });
+    const output = fixture.text(result);
+    expect(output).toContain('/dev/mock ext4 1000 500 250 50% /');
+    expect(output).toContain('proc proc 1000 500 250 50% /proc');
+    expect(output).toContain('sysfs sysfs 1000 500 250 50% /sys');
+    expect(result.metadata).toEqual({ paths: [
+      '/',
+      '/proc',
+      '/sys',
+    ] });
+    const explicit = await fixture.invoke({ all: true, paths: ['.'] });
+    expect(fixture.text(explicit)).not.toContain('/proc');
+    expect(explicit.metadata).toEqual({ paths: ['.'] });
+  });
+});
+
 it('prints human sizes, types, and multiple paths', async (): Promise<void> => {
   await dfSupport.withFixture(async (fixture): Promise<void> => {
     await fixture.write('a.txt', 'a');

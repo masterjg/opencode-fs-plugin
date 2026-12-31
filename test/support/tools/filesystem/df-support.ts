@@ -18,7 +18,11 @@ const FREE_FILES = 250;
 
 const FS_TYPE = 61267;
 
-const MOUNTINFO = '1 0 8:1 / / rw - ext4 /dev/mock rw';
+const MOUNTINFO = [
+  '1 0 8:1 / / rw - ext4 /dev/mock rw',
+  '2 0 0:5 / /proc rw - proc proc rw',
+  '3 0 0:6 / /sys rw - sysfs sysfs rw',
+].join('\n');
 
 const NO_BLOCKS = 0;
 

@@ -41,6 +41,16 @@ export class Resolver {
   }
 
   /**
+   * Returns all parsed mount entries.
+   *
+   * @param runtime The runtime input.
+   * @returns The resulting value.
+   */
+  public async all(runtime: Ro<Runtime>): Promise<readonly MountInfo[]> {
+    return await this.load(runtime);
+  }
+
+  /**
    * Returns the longest mount entry containing the path, if any.
    *
    * @param runtime The runtime input.
