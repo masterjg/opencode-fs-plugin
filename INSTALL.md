@@ -1,10 +1,9 @@
 # Install
 
-```bash
-CONFIG="$(opencode debug paths config)"
-CACHE="$(opencode debug paths cache)"
+```sh
 opencode plugin add opencode-fs-plugin
-mkdir -p "$CONFIG/skills"
-ln -sfn --relative "$CACHE/packages/opencode-fs-plugin/node_modules/opencode-fs-plugin/skills/filesystem" \
-  "$CONFIG/skills/filesystem"
+mkdir -p "$(opencode debug paths config)/skills"
+ln -sfn --relative \
+  "$(opencode debug paths cache)/packages/opencode-fs-plugin/node_modules/opencode-fs-plugin/skills/filesystem" \
+  "$(opencode debug paths config)/skills/filesystem"
 ```
