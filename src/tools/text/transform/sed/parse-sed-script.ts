@@ -1,3 +1,4 @@
+import { BrePatternTranslator } from '@/tools/text/transform/sed/bre-pattern-translator.js';
 import { FsError } from '@/core/errors/fs-error.js';
 import type { Substitution as SedSubstitution } from '@/tools/text/transform/sed/substitution.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
@@ -28,7 +29,15 @@ const SCRIPT_BODY_START = 2;
  * Parses sed s/pattern/replacement/flags scripts.
  */
 export class ParseSedScript {
+  private readonly allowedFlags: ReadonlySet<string> = new Set<string>([
+    CASE_FLAG,
+    GLOBAL_FLAG,
+    PRINT_FLAG,
+  ]);
+
   private readonly backslash: string = BACKSLASH;
+
+  private readonly bre: BrePatternTranslator = new BrePatternTranslator();
 
   private readonly caseFlag: string = CASE_FLAG;
 
@@ -57,6 +66,7 @@ export class ParseSedScript {
       throw new FsError(`Invalid sed expression: ${script}`, 'invalid');
     }
     const flags: string = parts[FLAGS_PART_INDEX] ?? '';
+    this.validateFlags(flags);
     return {
       global: flags.includes(this.globalFlag),
       pattern: this.buildPattern(
@@ -78,9 +88,9 @@ export class ParseSedScript {
    * @returns The resulting value.
    */
   private buildPattern(pattern: string, flags: string, extended: boolean): RegExp {
+    const source: string = extended ? pattern : this.bre.translate(pattern);
     const caseFlag: string = flags.includes(this.caseFlag) ? this.caseFlag : '';
-    const extendedPrefix: string = extended ? '' : '';
-    return new RegExp(pattern, `${extendedPrefix}${caseFlag}g`);
+    return new RegExp(source, `${caseFlag}g`);
   }
 
   /**
@@ -118,5 +128,18 @@ export class ParseSedScript {
   private toJsReplacement(value: string): string {
     const amp: string = value.replaceAll('&', '$$&');
     return amp.replaceAll(this.digitPattern, `${this.flagSeparator}$${this.flagSeparator}<digit>`);
+  }
+
+  /**
+   * Validates substitution flags.
+   *
+   * @param flags The flags input.
+   */
+  private validateFlags(flags: string): void {
+    for (const flag of flags) {
+      if (!this.allowedFlags.has(flag)) {
+        throw new FsError(`Unsupported sed flag: ${flag}`, 'unsupported');
+      }
+    }
   }
 }

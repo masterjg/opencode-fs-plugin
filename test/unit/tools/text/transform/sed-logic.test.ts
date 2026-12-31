@@ -23,6 +23,25 @@ it('rejects unsupported and invalid sed expressions', (): void => {
   expect(() => parser.parse('x/a/b/', false)).toThrow(/Unsupported sed expression/u);
   expect(() => parser.parse('s/a', false)).toThrow(/Unsupported sed expression/u);
   expect(() => parser.parse('sabc', false)).toThrow(/Invalid sed expression/u);
+  expect(() => parser.parse('s/a/b/z', false)).toThrow(/Unsupported sed flag/u);
+});
+
+it('translates BRE patterns and honors extended regular expressions', (): void => {
+  const parser = new ParseSedScript();
+  const literal = parser.parse('s/foo|bar/X/', false);
+  const literalPattern = new RegExp(literal.pattern.source, 'u');
+  expect(literalPattern.test('foo|bar')).toBe(true);
+  expect(literalPattern.test('foo')).toBe(false);
+  const extended = parser.parse('s/foo|bar/X/', true);
+  const extendedPattern = new RegExp(extended.pattern.source, 'u');
+  expect(extendedPattern.test('foo')).toBe(true);
+  expect(extendedPattern.test('bar')).toBe(true);
+  const grouped = parser.parse('s/\\(foo\\)\\1/X/', false);
+  expect(new RegExp(grouped.pattern.source, 'u').test('foofoo')).toBe(true);
+  const bracket = parser.parse('s/[|+]/X/', false);
+  expect(new RegExp(bracket.pattern.source, 'u').test('|')).toBe(true);
+  const escapedSlash = parser.parse('s/a\\/b/X/', false);
+  expect(new RegExp(escapedSlash.pattern.source, 'u').test('a/b')).toBe(true);
 });
 
 it('applies global substitutions and honors quiet mode', (): void => {
