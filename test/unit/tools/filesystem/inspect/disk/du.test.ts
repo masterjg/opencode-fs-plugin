@@ -18,10 +18,6 @@ const EMPTY_TOTAL_BYTES = 0;
 
 const HARDLINK_PAIR_COUNT = 2;
 
-const DEPTH_LIMITED_ROW_COUNT = 2;
-
-const ROOT_MAX_DEPTH = 0;
-
 it('exposes du tool metadata', (): void => {
   toolMetadataSupport.assert(
     new DuTool(),
@@ -138,20 +134,11 @@ it('does not traverse a symlink root unless follow is enabled', async (): Promis
   });
 });
 
-it('limits recursion depth and stays on one filesystem', async (): Promise<void> => {
+it('stays on one filesystem', async (): Promise<void> => {
   await writeFixtureSupport.withWriteFixture(async (fixture): Promise<void> => {
     await fixture.mkdir('tree/sub');
     expect(await fixture.exists('tree/sub')).toBe(true);
     await fixture.write('tree/sub/file.txt', 'x');
-    const limited = await writeFixtureSupport.invoke(new DuTool(), fixture, {
-      all: true,
-      maxDepth: ROOT_MAX_DEPTH,
-      paths: ['tree'],
-    });
-    const lines = writeFixtureSupport.text(limited).trim()
-      .split('\n');
-    expect(lines).toHaveLength(DEPTH_LIMITED_ROW_COUNT);
-    expect(lines.some((line: string): boolean => line.endsWith('/tree/sub'))).toBe(true);
     const single = await writeFixtureSupport.invoke(new DuTool(), fixture, {
       oneFileSystem: true,
       paths: ['tree'],

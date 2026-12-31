@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Entry as DuEntry } from '@/tools/filesystem/inspect/du/entry.js';
 import type { Usage as DuUsage } from '@/tools/filesystem/inspect/du/usage.js';
@@ -33,6 +34,25 @@ export class Walker {
   }
 
   /**
+   * Checks whether an entry is listed under the output depth and type rules.
+   *
+   * @param entry The entry input.
+   * @param request The request input.
+   * @returns The resulting value.
+   */
+  private static listed(entry: Ro<WalkEntry>, request: Ro<DuWalkRequest>): boolean {
+    if (!request.options.all && !entry.stats.isDirectory()) {
+      return false;
+    }
+    const maxDepth: number | undefined = request.options.maxDepth;
+    if (typeof maxDepth === 'undefined') {
+      return true;
+    }
+    const relative: string = path.relative(request.root, entry.path);
+    return relative.split(path.sep).length <= maxDepth;
+  }
+
+  /**
    * Computes usage for one entry, deduplicating non-directory hard links.
    *
    * @param stats The stats input.
@@ -61,7 +81,6 @@ export class Walker {
       concurrency: request.concurrency,
       followSymlinks: request.options.follow,
       includeHidden: true,
-      ...typeof request.options.maxDepth === 'undefined' ? {} : { maxDepth: request.options.maxDepth },
       recursive: true,
       signal: request.signal,
     };
@@ -85,7 +104,7 @@ export class Walker {
       }
       const bytes: number = this.usage(entry.stats, request.seen);
       total += bytes;
-      if (request.options.all || entry.stats.isDirectory()) {
+      if (Walker.listed(entry, request)) {
         local.push({ bytes, path: entry.path });
       }
     }
