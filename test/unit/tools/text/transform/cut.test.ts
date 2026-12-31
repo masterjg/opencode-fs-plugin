@@ -1,8 +1,10 @@
 import { expect, it } from 'vitest';
+import type { Input as CutInput } from '@/tools/text/transform/cut/input.js';
 import { LineSelector as CutLineSelector } from '@/tools/text/transform/cut/line-selector.js';
 import { RangeParser as CutRangeParser } from '@/tools/text/transform/cut/range-parser.js';
 import { CutTool } from '@/tools/text/transform/cut-tool.js';
 import { NamedRegexGroups } from '@/core/regex/named-regex-groups.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { toolFixtureSupport as textToolSupport } from '@support/tools/text/tool-fixture-support.js';
 import { UnicodeTextUtilities } from '@/core/unicode-text-utilities.js';
 
@@ -172,18 +174,21 @@ it('cuts bytes from stdin', async (): Promise<void> => {
   });
 });
 
-it('rejects cut without a mode and without input', async (): Promise<void> => {
+it('rejects cut without a single valid mode and without input', async (): Promise<void> => {
   await textToolSupport.withTextFixture(async (fixture): Promise<void> => {
-    await expect(textToolSupport.invoke(
-      new CutTool(),
-      fixture,
+    const invalidInputs: readonly Ro<CutInput>[] = [
       {},
-    ))
-      .rejects.toMatchObject({ code: 'invalid' });
-    await expect(textToolSupport.invoke(
-      new CutTool(),
-      fixture,
       { fields: '1' },
-    )).rejects.toMatchObject({ code: 'invalid' });
+      { bytes: '1', fields: '1' },
+    ];
+    await Promise.all(invalidInputs.map(
+      async (input: Ro<CutInput>): Promise<void> => await expect(
+        textToolSupport.invoke(
+          new CutTool(),
+          fixture,
+          input,
+        ),
+      ).rejects.toMatchObject({ code: 'invalid' }),
+    ));
   });
 });

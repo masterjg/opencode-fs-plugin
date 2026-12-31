@@ -1,4 +1,5 @@
 import { BufferResultFactory } from '@/core/execution/buffer-result-factory.js';
+import { CollectionSizes } from '@/core/collection-sizes.js';
 import type { Input as CutInput } from '@/tools/text/transform/cut/input.js';
 import { LineSelector as CutLineSelector } from '@/tools/text/transform/cut/line-selector.js';
 import type { Mode as CutMode } from '@/tools/text/transform/cut/mode.js';
@@ -41,16 +42,24 @@ export class Handler extends TextToolHandler<CutInput> implements ToolHandler<Cu
    * @returns The resulting value.
    */
   private static selectMode(input: Ro<CutInput>): CutSelection {
+    const selections: CutSelection[] = [];
     if (typeof input.fields !== 'undefined') {
-      return { mode: 'fields', spec: input.fields };
+      selections.push({ mode: 'fields', spec: input.fields });
     }
     if (typeof input.characters !== 'undefined') {
-      return { mode: 'chars', spec: input.characters };
+      selections.push({ mode: 'chars', spec: input.characters });
     }
     if (typeof input.bytes !== 'undefined') {
-      return { mode: 'bytes', spec: input.bytes };
+      selections.push({ mode: 'bytes', spec: input.bytes });
     }
-    throw new FsError('cut requires fields, characters, or bytes.', 'invalid');
+    const [selection] = selections;
+    if (typeof selection === 'undefined') {
+      throw new FsError('cut requires fields, characters, or bytes.', 'invalid');
+    }
+    if (selections.length > CollectionSizes.single) {
+      throw new FsError('cut accepts only one of fields, characters, or bytes.', 'invalid');
+    }
+    return selection;
   }
 
   /**
