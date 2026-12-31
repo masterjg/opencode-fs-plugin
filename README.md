@@ -752,8 +752,8 @@ packaged skill instead:
 Relative skill paths resolve from the active working directory, not the config
 file; use an absolute path for a global install. Alternatively, symlink
 `skills/filesystem` into `~/.config/opencode/skills`; OpenCode discovers that
-directory automatically. See [INSTALL.md](INSTALL.md) for all options,
-verification, and an agent-ready installation prompt.
+directory automatically. See [INSTALL.md](INSTALL.md) for minimal installation
+steps.
 
 The skill ID is `filesystem`; `@filesystem` loads it explicitly.
 
