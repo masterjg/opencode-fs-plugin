@@ -41,14 +41,14 @@ jobs:
 
       - name: Build npm tarball
         run: |
-          mkdir -p dist
-          npm pack --pack-destination dist
+          mkdir -p tmp/release
+          npm pack --pack-destination tmp/release
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v7
         with:
           name: opencode-fs-plugin-${{ steps.version.outputs.version }}
-          path: dist/opencode-fs-plugin-*.tgz
+          path: tmp/release/opencode-fs-plugin-*.tgz
           if-no-files-found: error
           retention-days: 90
 
@@ -65,7 +65,7 @@ jobs:
       # publisher. npm stage publish would require manual approval per version.
       - name: Publish to npm
         if: steps.npm.outputs.exists == 'false'
-        run: npm publish "./dist/opencode-fs-plugin-${{ steps.version.outputs.version }}.tgz" --access public --provenance
+        run: npm publish "./tmp/release/opencode-fs-plugin-${{ steps.version.outputs.version }}.tgz" --access public --provenance
 
       - name: Skip npm publish
         if: steps.npm.outputs.exists == 'true'
@@ -89,7 +89,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "${{ steps.version.outputs.tag }}" \
-            dist/opencode-fs-plugin-*.tgz \
+            tmp/release/opencode-fs-plugin-*.tgz \
             --title "${{ steps.version.outputs.tag }}" \
             --generate-notes \
             --target "$GITHUB_SHA"

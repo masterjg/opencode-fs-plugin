@@ -1,6 +1,3 @@
 node_modules/
-.cache/
-.jscpd-tmp/
-dist/
 tmp/*
 !tmp/.gitkeep
