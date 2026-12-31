@@ -13,6 +13,11 @@ With `execute` allowed, call it as `tools.fs.<command>`; agents without
 
 | Task | Use |
 |---|---|
+| Read file text or directory names | built-in `read` |
+| Create or overwrite text | built-in `write` |
+| Exact text replacement | built-in `edit` |
+| Find paths by name | built-in `glob` |
+| Ordinary content search | built-in `grep` |
 | Create, extract, or list ar archives. | `fs.ar` |
 | Encode or decode base64 text, with optional wrapping and garbage tolerance when decoding. | `fs.base64` |
 | Print file contents or pipe stdin with optional line numbering, tab, and control-character formatting. | `fs.cat` |
@@ -79,6 +84,9 @@ With `execute` allowed, call it as `tools.fs.<command>`; agents without
 | Count lines, words, bytes, or characters, or report maximum line length. | `fs.wc` |
 | Create ZIP archives. | `fs.zip` |
 | Many independent fs calls | one multi-path call, else `Promise.all` in `execute` |
+
+Do not duplicate a built-in when it already covers the job. `fs` exists for the
+operations the built-ins do not cover, and for composable text/archive work.
 
 Use the matching `fs` tool for both the operation and its verification. Do not
 route an `fs` operation through an external command, and do not verify with one
@@ -1180,7 +1188,7 @@ Create ZIP archives.
 - `fs.command` does not accept a path, arbitrary `env`, or per-call PATH. Use
   its validated `envVars` overlay for selected child variables, and configure
   `commandPaths`/`commandEnvVars`/`commandEnvFiles` in the plugin options.
-- There is no `fs.write`; use `fs.tee({ paths, content })`.
+- There is no `fs.write`; use the built-in `write` or `fs.tee({ paths, content })`.
 - Do not expect a JSON envelope from ordinary tools: a call resolves to text.
   `fs.command`, background starts, and `fs.job` are the exceptions.
 
@@ -1195,8 +1203,8 @@ Create ZIP archives.
 | `wc -l f` | `fs.wc({ paths: [f], lines: true })` |
 | `sha256sum f` | `fs.hash({ files: [f] })` |
 | `find ... -exec rm -rf {} +` | `fs.find({ ..., action: "delete", recursive: true })` or `action: "trash"` |
-| `cat > f <<EOF` | `fs.tee({ paths: [f], content })` |
-| `rg pattern path` | `fs.grep({ pattern, paths })` |
+| `cat > f <<EOF` | built-in `write` or `fs.tee({ paths: [f], content })` |
+| `rg pattern path` | `fs.grep({ pattern, paths })` or the built-in `grep` |
 | `ls -l f` | `fs.ls({ paths: [f], long: true })` |
 | `npm ...` / `uv run ...` | `fs.command({ command, args })` (`fs_command` permission) |
 
@@ -1759,9 +1767,9 @@ deny `*` for a closed set. It asks `external_directory` for a blocked path and
 the decider. There is no `*` fallback and no direct-IP mode; networking that
 cannot use the proxy is disabled. There are no per-call grants and no shell.
 
-`fs.curl` has no `fs_curl` action; it asserts the host HTTP-fetch permission
-action with the requested URL as the resource. Each redirect hop is checked
-against its URL. Nothing blocks localhost or private addresses by default.
+`fs.curl` reuses the built-in `webfetch` permission (there is no `fs_curl`
+action) with the requested URL as the resource, so one rule set covers both; each
+redirect hop is checked against its URL. Nothing blocks localhost or private addresses by default.
 
 ## Returns, errors, and exit codes
 
