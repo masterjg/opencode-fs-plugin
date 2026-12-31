@@ -1,7 +1,7 @@
 # opencode-fs-plugin
 
 <p align="center">
-  <img src="assets/icon.webp" width="144" alt="opencode-fs-plugin icon">
+  <img src="assets/icon.png" width="520" alt="OpenCode FS Plugin logo">
 </p>
 
 A Linux-style filesystem, text, archive, process, system, and HTTP(S) toolkit
