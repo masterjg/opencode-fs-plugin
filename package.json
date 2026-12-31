@@ -26,7 +26,7 @@
   "files": [
     "src",
     "skills",
-    "INSTALL.md"
+    "LICENSE"
   ],
   "scripts": {
     "code:all": "npm run code:lint && npm run code:types && npm run code:standards && npm run code:dead && npm run code:build && npm run code:security && npm run code:test && npm run code:dry",

@@ -52,7 +52,7 @@ Add the installed directory to the OpenCode config:
 
 Plugin paths resolve from the config file that contains them, so use an absolute
 path in the global config. The tarball contains `src/`, `skills/`, and
-`INSTALL.md`; npm installs its runtime dependencies. Do not unpack it by hand.
+`LICENSE`; npm installs its runtime dependencies. Do not unpack it by hand.
 
 OpenCode does not accept the release asset URL or a `.tgz` file directly in
 `plugins`; install it with npm first and point at the installed directory.
