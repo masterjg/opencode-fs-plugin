@@ -46,6 +46,15 @@ it('filters mounts by normalized path prefixes', async (): Promise<void> => {
   });
 });
 
+it('resolves relative path prefixes against the sandbox', async (): Promise<void> => {
+  await findmntSupport.withFixture(async (fixture): Promise<void> => {
+    const result = await fixture.invoke({ noHeader: true, paths: ['fx'] });
+    const output = fixture.text(result);
+    expect(output).toContain('/tmp tmpfs tmpfs rw');
+    expect(output).not.toContain('/mnt/with space');
+  });
+});
+
 it('normalizes root-like path prefixes', async (): Promise<void> => {
   await findmntSupport.withFixture(async (fixture): Promise<void> => {
     const slash = await fixture.invoke({ noHeader: true, paths: ['///'] });

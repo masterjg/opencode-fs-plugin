@@ -7,6 +7,7 @@ import { TableFormatter as FindmntTableFormatter } from '@/tools/search/findmnt/
 import type { MountInfo } from '@/core/fs/mountinfo/mount-info.js';
 import { LineParser as MountInfoLineParser } from '@/core/fs/mountinfo/line-parser.js';
 import { ProcMountInfoReader } from '@/core/fs/mountinfo/proc-mount-info-reader.js';
+import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Handler as ToolHandler } from '@/core/contracts/tool/handler.js';
@@ -27,6 +28,34 @@ export class Handler implements ToolHandler<FindmntInput> {
   private readonly rowsFilter: FindmntFilter = new FindmntFilter();
 
   /**
+   * Resolves requested path filters against the sandbox.
+   *
+   * @param ctx The ctx input.
+   * @param paths The paths input.
+   * @returns The resulting value.
+   */
+  private static async filterPaths(ctx: Ro<RunContext>, paths: readonly string[] | undefined): Promise<string[]> {
+    if (typeof paths === 'undefined' || paths.length === CollectionSizes.empty) {
+      return [];
+    }
+    return await ctx.tasks.map({
+      items: paths,
+
+      /**
+       * Resolves one path filter.
+       *
+       * @param requested The requested input.
+       * @returns The resulting value.
+       */
+      mapper: async (requested: string): Promise<string> => {
+        const resolved: ResolvedTarget = await ctx.sandbox.resolveForWrite(requested);
+        return resolved.full;
+      },
+      signal: ctx.signal,
+    });
+  }
+
+  /**
    * Executes one findmnt request and returns newline-terminated rows.
    *
    * @param ctx The ctx input.
@@ -36,7 +65,9 @@ export class Handler implements ToolHandler<FindmntInput> {
   public async execute(ctx: Ro<RunContext>, input: Ro<FindmntInput>): Promise<ToolResult> {
     await ctx.permission.assertTrusted(['*']);
     const text: string = await this.reader.read(ctx.runtime);
-    const rows: MountInfo[] = this.rowsFilter.filter(this.rowsOf(text), input);
+    const paths: string[] = await Handler.filterPaths(ctx, input.paths);
+    const filterInput: Ro<FindmntInput> = paths.length === CollectionSizes.empty ? input : { ...input, paths };
+    const rows: MountInfo[] = this.rowsFilter.filter(this.rowsOf(text), filterInput);
     const lines: string[] = this.lines(rows, input.noHeader ?? false);
     const output: string = lines.length > CollectionSizes.empty ? `${lines.join('\n')}\n` : '';
     return this.results.text(
