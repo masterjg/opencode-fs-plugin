@@ -141,7 +141,7 @@ it('formats ps json output and rejects invalid filters', async (): Promise<void>
     expect(parsed).toHaveLength(THREE_PROCESS_COUNT);
     expect(Array.isArray(parsed) ? parsed[SequenceIndexes.first] : NO_VALUE).toMatchObject({
       pid: processValues.pidMain,
-      user: 'marius',
+      user: 'tester',
     });
     expect(Array.isArray(parsed) ? parsed[THIRD_PROCESS_INDEX] : NO_VALUE).toMatchObject({
       command: processValues.commandThird,

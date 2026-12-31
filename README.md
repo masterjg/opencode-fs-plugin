@@ -202,7 +202,7 @@ Combined example, modeled on a Homebrew + uv/podman setup:
     {
       "package": "opencode-fs-plugin@<version>",
       "options": {
-        "commandPaths": ["/var/home/linuxbrew/.linuxbrew", "/var/home/linuxbrew/.linuxbrew/bin"],
+        "commandPaths": ["/home/linuxbrew/.linuxbrew", "/home/linuxbrew/.linuxbrew/bin"],
         "commandEnvVars": {
           "PYTHONDONTWRITEBYTECODE": "1",
           "HOMEBREW_NO_ENV_HINTS": "1",

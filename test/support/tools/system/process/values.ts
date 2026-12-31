@@ -44,7 +44,7 @@ const COMMAND_SECOND = 'sleep 60';
 
 const COMMAND_THIRD = 'worker';
 
-const PASSWD_MAIN = 'root:x:0:0:root:/root:/bin/bash\nmarius:x:1000:1000::/home/marius:/bin/bash\n';
+const PASSWD_MAIN = 'root:x:0:0:root:/root:/bin/bash\ntester:x:1000:1000::/home/tester:/bin/bash\n';
 
 /**
  * Shared numeric and textual process-test constants.

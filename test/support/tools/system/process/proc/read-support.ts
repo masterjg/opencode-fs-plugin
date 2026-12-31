@@ -5,7 +5,7 @@ import { statSupport as procStatSupport } from '@support/tools/system/process/pr
 import type { Ro } from '@/core/readonly/ro.js';
 import type { Runtime } from '@/core/runtime/runtime.js';
 
-const DEFAULT_PASSWD = 'root:x:0:0:root:/root:/bin/bash\nmarius:x:1000:1000::/home/marius:/bin/bash\n';
+const DEFAULT_PASSWD = 'root:x:0:0:root:/root:/bin/bash\ntester:x:1000:1000::/home/tester:/bin/bash\n';
 
 /**
  * Handles the passwd text operation.

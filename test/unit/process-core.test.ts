@@ -27,7 +27,7 @@ const EXPECTED_PROCESS_COUNT = 2;
 const ABORT_CONCURRENCY = CollectionSizes.single;
 
 const PASSWD_CONFIG = {
-  passwd: 'badline\nmarius:x:1000:1000::/home/marius:/bin/bash\n',
+  passwd: 'badline\ntester:x:1000:1000::/home/tester:/bin/bash\n',
   processes: [],
 };
 
@@ -161,11 +161,11 @@ it('resolves signal names and user directory records', async (): Promise<void> =
   expect(catalog.signalFor('NOPE')).toBeUndefined();
   await procFixtureSupport.withProc(PASSWD_CONFIG, async (fixture): Promise<void> => {
     const users = new EtcPasswdUserDirectory(fixture.runtime);
-    expect(await users.nameForUid(processValues.uidMain)).toBe('marius');
+    expect(await users.nameForUid(processValues.uidMain)).toBe('tester');
     expect(await users.nameForUid(processValues.uidSecond)).toBe(String(processValues.uidSecond));
     expect(await users.uidFor(String(processValues.uidMain))).toBe(processValues.uidMain);
-    expect(await users.uidFor('marius')).toBe(processValues.uidMain);
-    expect(await users.nameForUid(processValues.uidMain)).toBe('marius');
+    expect(await users.uidFor('tester')).toBe(processValues.uidMain);
+    expect(await users.nameForUid(processValues.uidMain)).toBe('tester');
     await expect(users.uidFor('missing')).rejects.toMatchObject({ code: 'invalid' });
   });
 });

@@ -94,8 +94,8 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
   `test/support/` — shared fixtures and lifecycle helpers;
   `test/setup-runtime.ts` — global test setup.
 - `.config/` — ESLint, Vitest, jscpd, knip, and crowded-folders configuration.
-- `skills/filesystem/SKILL.md` — shipped skill. Keep it byte-identical to
-  `/var/home/marius/.config/opencode/skills/filesystem/SKILL.md`.
+- `skills/filesystem/SKILL.md` — shipped skill. Keep it byte-identical to the
+  same file in the parent OpenCode configuration repository.
 
 ## TypeScript and style
 
