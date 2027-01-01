@@ -1,8 +1,14 @@
 import type * as Procage from 'procage';
 import { expect, it } from 'vitest';
 import { AssertNotAborted } from '@/tools/system/command/guards/assert-not-aborted.js';
+import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
+import { Attempts } from '@/tools/system/command/run/attempts.js';
+import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
+import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecideNetwork } from '@/tools/system/command/approval/decide-network.js';
+import { gates } from '@support/tools/system/command/gates.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
+import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 
 const FLOW_PORT = 0;
 
@@ -38,6 +44,49 @@ it('decides proxied flows from permission assertion results', async (): Promise<
   });
   expect(await decide(flow)).toBe(true);
   expect(seen).toEqual(['example.test']);
+});
+
+it('keeps network assertions bound through attempt wiring', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    const network = gates.approvals();
+    const attempt: NetworkAttempt = {
+      mode: 'proxy',
+      outcome: commandFixtures.outcome(),
+    };
+    const executor: AttemptExecutor = {
+      /**
+       * Invokes the captured assertion as a plain callback.
+       *
+       * @param runCtx The ctx input.
+       * @param runBase The base input.
+       * @param assertNetwork The assertion input.
+       * @returns The completed attempt.
+       */
+      execute: async (runCtx, runBase, assertNetwork): Promise<NetworkAttempt> => {
+        expect(runCtx).toBeDefined();
+        expect(runBase).toBeDefined();
+        await assertNetwork('example.test');
+        return attempt;
+      },
+    };
+    const attempts = new Attempts(executor, {
+      /**
+       * Returns the completed attempt.
+       *
+       * @returns The completed attempt.
+       */
+      approve: async (): Promise<NetworkAttempt> => {
+        await Promise.resolve();
+        return attempt;
+      },
+    });
+    await attempts.run(
+      ctx,
+      commandFixtures.cagedInput(),
+      network,
+    );
+    expect(network.resources).toEqual(['example.test']);
+  });
 });
 
 it('denies proxied flows when the assertion fails', async (): Promise<void> => {

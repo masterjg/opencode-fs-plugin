@@ -44,7 +44,7 @@ export class Attempts implements AttemptSequence {
     const attempt: NetworkAttempt = await this.executor.execute(
       ctx,
       base,
-      network.assert,
+      network.assert.bind(network),
     );
     return await this.approver.approve(
       ctx,

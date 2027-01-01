@@ -1,8 +1,9 @@
+import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-external-paths.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/existing-boundary-resolving.js';
 import { expect } from 'vitest';
-import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
+import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
@@ -80,11 +81,49 @@ const boundaryStub = (
 });
 
 /**
+ * Builds a gate carrying one deny egress rule.
+ *
+ * @param action The action input.
+ * @param resource The resource input.
+ * @returns The resulting gate.
+ */
+const egressGate = (
+  action: string,
+  resource: string,
+): ReturnType<typeof contextFixture.gate> => contextFixture.gate([
+  {
+    action,
+    effect: 'deny',
+    resource,
+  },
+]);
+
+/**
+ * Asserts one network host through a ruled gate and records the assertion.
+ *
+ * @param gate The gate input.
+ * @param host The host input.
+ */
+const assertEgressHost = async (
+  gate: Ro<ReturnType<typeof contextFixture.gate>>,
+  host: string,
+): Promise<void> => {
+  await contextFixture.withContext(async (fixture): Promise<void> => {
+    const approvals = new NetworkApprovals(fixture.ctx.permissionFor('fs_command_network'));
+    await approvals.assert(host);
+    expect(approvals.resources).toEqual([host]);
+    expect(gate.trusted).toEqual([[host]]);
+  }, { permission: gate });
+};
+
+/**
  * Shared command approval test fixtures and helpers.
  */
 export const approvalFixtures = {
   approvalRequestCount: APPROVAL_REQUEST_COUNT,
+  assertEgressHost,
   boundaryStub,
+  egressGate,
   findUnapproved,
   targetOf,
 };

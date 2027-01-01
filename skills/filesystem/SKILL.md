@@ -1325,7 +1325,9 @@ The project is read/write/exec. Network egress uses procage 0.17's per-run
 HTTP/SOCKS proxy through `Policy.withProxy([])` and a plugin decider; there is
 no direct route and no static procage host allowlist. Procage offers each flow
 once per host, port, and run as `{ host, port, protocol, run }` and the plugin
-asserts `fs_command_network` with only the canonical `host`; ports, protocols,
+asserts `fs_command_network` with only the canonical `host` when egress rules
+exist — with no `fs_command_network` (or `fs_*`/`*`) rule the host is allowed
+by default; ports, protocols,
 URLs, and payloads never reach the permission. `decideLocal: true` also offers
 loopback, RFC 1918, ULA literals, and `localhost`; names resolving to local
 addresses and link-local/metadata addresses stay refused. Decisions fail closed
@@ -1333,10 +1335,10 @@ on false, permission rejection/exception, or the 60 s timeout. There are no
 per-call grants.
 
 > **Migration from `fs_exec_network`:** replace every old rule with
-> `fs_command_network` before upgrading. Old rules are ignored; an unlisted
-> `fs_command_network` resource can fall back to the base allow unless another
-> matching rule applies, so an old `fs_exec_network` `deny *` no longer closes
-> egress.
+> `fs_command_network` before upgrading. Old rules are ignored. With no
+> `fs_command_network` (or `fs_*`/`*`) rule, every host is allowed by default;
+> add a `deny *` rule first to close egress, then allow the hosts you need, so
+> an old `fs_exec_network` `deny *` alone no longer closes egress.
 
 ```js
 await tools.fs.command({ command: "npm", args: ["install"], timeoutMs: 300000 })

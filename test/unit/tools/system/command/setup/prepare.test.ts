@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import { expect, it } from 'vitest';
+import { approvalFixtures } from '@support/tools/system/command/approval-fixtures.js';
 import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
@@ -23,11 +24,7 @@ it('tracks network assertions and external path approvals', async (): Promise<vo
     await approvals.assert('host-a');
     await approvals.assert('host-b');
     expect(approvals.resources).toEqual(['host-a', 'host-b']);
-    expect(gate.trusted).toEqual([
-      ['host-a'],
-      ['host-a'],
-      ['host-b'],
-    ]);
+    expect(gate.trusted).toEqual([]);
     approvals.approve([{ full: '/first' }, { full: '/first' }]);
     approvals.approve([{ full: '/second' }, { full: '/first' }]);
     expect(approvals.approved).toEqual([
@@ -35,6 +32,17 @@ it('tracks network assertions and external path approvals', async (): Promise<vo
       { full: '/second' },
     ]);
   });
+});
+
+it('asserts network hosts only when egress rules exist', async (): Promise<void> => {
+  await approvalFixtures.assertEgressHost(
+    approvalFixtures.egressGate('fs_command_network', '*'),
+    'host-c',
+  );
+  await approvalFixtures.assertEgressHost(
+    approvalFixtures.egressGate('fs_*', 'host-?'),
+    'host-d',
+  );
 });
 
 it('prepares validated command inputs', async (): Promise<void> => {

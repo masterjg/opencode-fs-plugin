@@ -108,7 +108,7 @@ export class ApproveNextRound implements AttemptApprover {
     const nextAttempt: NetworkAttempt = await this.collaborators.executor.execute(
       request.ctx,
       request.base,
-      state.network.assert,
+      state.network.assert.bind(state.network),
     );
     return await this.approve(
       request.ctx,
