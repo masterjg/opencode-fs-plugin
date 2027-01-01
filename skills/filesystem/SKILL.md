@@ -1629,7 +1629,8 @@ result. You can also read the status file with
 const status = JSON.parse(await tools.fs.job({ id: job.jobId }))
 ```
 
-If the optional `opencode-wait-for-v2` wait plugin is installed, check for its
+The optional wait plugin is listed in `opencode plugin list` as `wait-for`
+(source `github:lcssos/opencode-wait-for-v2`). If it is installed, check for its
 `tools.wait_for` tool (direct `wait_for` in hosts that expose direct tools) and
 use it to wait on the status file without a blocking `fs.job` call:
 
@@ -1663,8 +1664,8 @@ effect with `fs.stat`, `fs.ls`, or `fs.diff`, and use `fs.job({ id })` for state
 asserts its own `fs_<tool>` and `external_directory` permission, so fan-out does
 not bypass permissions. Code Mode has no timers: use `background: true` for long
 jobs and `fs.job({ id, wait: true, timeoutMs })` for a bounded wait, or
-`tools.wait_for` (if the optional `opencode-wait-for-v2` wait plugin is
-installed) to wait on a job status file without blocking. Writes and
+`tools.wait_for` (if the optional `wait-for` wait plugin is installed) to wait on
+a job status file without blocking. Writes and
 destructive operations may fan out too when their targets are independent. For
 dependent ordering, write the awaits and branches in the same `execute` script
 rather than returning to the model between calls.
