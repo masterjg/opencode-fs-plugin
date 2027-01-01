@@ -1629,6 +1629,31 @@ result. You can also read the status file with
 const status = JSON.parse(await tools.fs.job({ id: job.jobId }))
 ```
 
+If the optional `opencode-wait-for-v2` wait plugin is installed, check for its
+`tools.wait.for` tool (direct alias `wait_for`) and use it to wait on the status
+file without a blocking `fs.job` call:
+
+```js
+const result = JSON.parse(await tools.wait.for({
+  condition: {
+    type: "file_contains",
+    path: job.statusPath,
+    pattern: '"state":"(completed|failed|cancelled)"',
+    regex: true,
+  },
+  timeout_ms: 600000,
+  poll_ms: 500,
+}))
+if (result.matched) {
+  const status = JSON.parse(await tools.fs.job({ id: job.jobId }))
+}
+```
+
+If `tools.wait.for`/`wait_for` is not available, use
+`fs.job({ id: job.jobId, wait: true, timeoutMs: 600000 })` instead. One wait
+call with a timeout is the loop; check `matched`/`timedOut` (a timeout is a
+normal result) rather than wrapping it in a polling loop.
+
 A job that produces no text returns empty content from `fs.job wait`; verify the
 effect with `fs.stat`, `fs.ls`, or `fs.diff`, and use `fs.job({ id })` for state.
 
@@ -1637,7 +1662,9 @@ effect with `fs.stat`, `fs.ls`, or `fs.diff`, and use `fs.job({ id })` for state
 `execute` is the orchestration layer for every `fs` tool. Each batched call still
 asserts its own `fs_<tool>` and `external_directory` permission, so fan-out does
 not bypass permissions. Code Mode has no timers: use `background: true` for long
-jobs and `fs.job({ id, wait: true, timeoutMs })` for a bounded wait. Writes and
+jobs and `fs.job({ id, wait: true, timeoutMs })` for a bounded wait, or
+`tools.wait.for` (if the optional `opencode-wait-for-v2` wait plugin is
+installed) to wait on a job status file without blocking. Writes and
 destructive operations may fan out too when their targets are independent. For
 dependent ordering, write the awaits and branches in the same `execute` script
 rather than returning to the model between calls.
