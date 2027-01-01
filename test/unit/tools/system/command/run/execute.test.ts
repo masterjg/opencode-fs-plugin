@@ -42,7 +42,7 @@ it('forwards base, network, and report data to collaborators', async (): Promise
     let seenReport: Ro<CommandReport> | undefined;
     const executor = new ExecuteCommand({
       attempts: executeFixtures.attemptsOf(executeFixtures.proxyAttempt(), (innerCtx, base, network): void => {
-        expect(innerCtx).toBe(ctx);
+        expect(innerCtx.signal).not.toBe(ctx.signal);
         expect(network).toBe(prepared.network);
         seenBase = base;
       }),
@@ -74,7 +74,7 @@ it('honors explicit timeout and absent input data', async (): Promise<void> => {
       attempts: executeFixtures.attemptsOf(
         { mode: 'disabled', outcome: commandFixtures.outcome() },
         (innerCtx, base): void => {
-          expect(innerCtx).toBe(ctx);
+          expect(innerCtx.signal.aborted).toBe(false);
           seenBase = base;
         },
       ),

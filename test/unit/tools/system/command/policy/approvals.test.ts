@@ -98,22 +98,11 @@ it('skips candidates when the permission gate rejects approval', async (): Promi
 });
 
 it('skips candidates when approval never settles', async (): Promise<void> => {
-  await contextFixture.withContext(async (parts): Promise<void> => {
-    const file: string = path.join(parts.root, 'file');
-    await parts.runtime.fs.writeFile(file, 'x');
-    const boundaries = approvalFixtures.boundaryStub(
-      file,
-      file,
-      file,
-    );
-    const approver = new ApproveDeniedPaths(boundaries, APPROVAL_TIMEOUT_MS);
-    const approved = await approver.approve(
-      parts.ctx,
-      commandFixtures.approvals(),
-      ['file'],
-    );
-    expect(approved).toEqual([]);
-  }, { permission: commandFixtures.neverResolvingGate });
+  const approved = await approvalFixtures.approveFile(
+    commandFixtures.neverResolvingGate,
+    APPROVAL_TIMEOUT_MS,
+  );
+  expect(approved).toEqual([]);
 });
 
 it('skips boundaries that are already approved', async (): Promise<void> => {

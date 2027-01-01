@@ -1,4 +1,5 @@
 import * as path from 'node:path';
+import { AbortPromise } from '@/core/runtime/abort/abort-promise.js';
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
 import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/existing-boundary-resolving.js';
@@ -142,8 +143,15 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
     const timedOut: Promise<never> = timeout.then((): never => {
       throw new Error('approval timed out');
     });
+    const aborted: Promise<never> = AbortPromise.wait(ctx.signal).then((): never => {
+      throw new Error('approval timed out');
+    });
     try {
-      await Promise.race([ctx.permission.assertExternal(entries), timedOut]);
+      await Promise.race([
+        ctx.permission.assertExternal(entries),
+        timedOut,
+        aborted,
+      ]);
     } finally {
       ctx.runtime.clearTimeout(timer);
     }

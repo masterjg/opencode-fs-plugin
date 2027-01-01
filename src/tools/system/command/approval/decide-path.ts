@@ -1,5 +1,6 @@
 import * as path from 'node:path';
 import type * as Procage from 'procage';
+import { AbortPromise } from '@/core/runtime/abort/abort-promise.js';
 import { NO_VALUE } from '@/core/no-value.js';
 import type { PathDecider } from '@/tools/system/command/approval/path-decider.js';
 import type { Entry as PermissionEntry } from '@/core/permissions/entry.js';
@@ -87,8 +88,13 @@ export class DecidePath {
       (): boolean => allowed,
       (): boolean => !allowed,
     );
+    const aborted: Promise<boolean> = AbortPromise.wait(ctx.signal).then((): boolean => !allowed);
     try {
-      return await Promise.race([assertion, timeout]);
+      return await Promise.race([
+        assertion,
+        timeout,
+        aborted,
+      ]);
     } finally {
       ctx.runtime.clearTimeout(timer);
     }

@@ -1,10 +1,13 @@
 import * as path from 'node:path';
 import type * as Procage from 'procage';
 import { expect, it } from 'vitest';
+import { AbortPromise } from '@/core/runtime/abort/abort-promise.js';
+import { approvalFixtures } from '@support/tools/system/command/approval-fixtures.js';
 import { AssertNotAborted } from '@/tools/system/command/guards/assert-not-aborted.js';
 import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
 import { Attempts } from '@/tools/system/command/run/attempts.js';
 import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
+import { CommandInvocation } from '@/tools/system/command/execution/command-invocation.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecideNetwork } from '@/tools/system/command/approval/decide-network.js';
 import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
@@ -108,10 +111,25 @@ it('denies external opens when approval never settles', async (): Promise<void> 
 });
 
 it('denies proxied flows when an ask is rejected', async (): Promise<void> => {
-  const approvals = new NetworkApprovals(gates.askRejectGate);
+  const approvals = new NetworkApprovals(
+    gates.askRejectGate,
+    [],
+    new AbortController().signal,
+  );
   const decide = new DecideNetwork().create(approvals.assert.bind(approvals));
   expect(await decide(flow)).toBe(false);
   expect(approvals.resources).toEqual([]);
+});
+
+it('rejects network assertions when the call signal is aborted', async (): Promise<void> => {
+  const controller = new AbortController();
+  controller.abort();
+  const approvals = new NetworkApprovals(
+    gates.askRejectGate,
+    [],
+    controller.signal,
+  );
+  await expect(approvals.assert(flow.host)).rejects.toThrow();
 });
 
 it('denies proxied flows when the assertion fails', async (): Promise<void> => {
@@ -120,4 +138,49 @@ it('denies proxied flows when the assertion fails', async (): Promise<void> => {
     throw new Error('denied');
   });
   expect(await denied(flow)).toBe(false);
+});
+
+it('denies external opens when the call signal is aborted', async (): Promise<void> => {
+  const controller = new AbortController();
+  controller.abort();
+  await contextFixture.withContext(async ({ ctx, runtime }): Promise<void> => {
+    const outside = await runtime.createTempRoot('fs-command-aborted-');
+    const decider = new DecidePath().create(ctx);
+    const request: Procage.PathRequest = {
+      access: 'read',
+      creates: false,
+      path: path.join(outside, 'file.txt'),
+      run: FLOW_RUN_NUMBER,
+    };
+    expect(await decider(request)).toBe(false);
+  }, { permission: commandFixtures.neverResolvingGate, signal: controller.signal });
+});
+
+it('skips approval candidates when the call signal is aborted', async (): Promise<void> => {
+  const controller = new AbortController();
+  controller.abort();
+  const approved = await approvalFixtures.approveFile(
+    commandFixtures.neverResolvingGate,
+    APPROVAL_TIMEOUT_MS,
+    controller.signal,
+  );
+  expect(approved).toEqual([]);
+});
+
+it('aborts a derived context when the deadline passes', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    const [derived, release] = CommandInvocation.deadlineContext(ctx, APPROVAL_TIMEOUT_MS);
+    expect(derived.signal.aborted).toBe(false);
+    await AbortPromise.wait(derived.signal);
+    expect(derived.signal.aborted).toBe(true);
+    release();
+    const parent = new AbortController();
+    parent.abort();
+    const [derivedAborted, releaseAborted] = CommandInvocation.deadlineContext(
+      { ...ctx, signal: parent.signal },
+      APPROVAL_TIMEOUT_MS,
+    );
+    expect(derivedAborted.signal.aborted).toBe(true);
+    releaseAborted();
+  });
 });

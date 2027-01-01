@@ -1,32 +1,22 @@
-import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
-import type { Input as CagedInput } from '@/tools/system/command/caged/input.js';
+import * as path from 'node:path';
+import { ApproveDeniedPaths } from '@/tools/system/command/approval/approve-denied-paths.js';
+import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DiscoverExternalPaths } from '@/tools/system/command/approval/discover-external-paths.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/existing-boundary-resolving.js';
 import { expect } from 'vitest';
+import { gates } from '@support/tools/system/command/gates.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
-import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import { NO_VALUE } from '@/core/no-value.js';
+import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { UnapprovedPathFinder } from '@/tools/system/command/approval/unapproved-path-finder.js';
 import { UnapprovedPaths } from '@/tools/system/command/approval/unapproved-paths.js';
 
 const APPROVAL_REQUEST_COUNT = 2;
-
-const FIRST_DENIED_CALL = 1;
-
-const CALL_INCREMENT = 1;
-
-type CagedBase = Ro<Omit<CagedInput, 'network'>>;
-
-interface CapturedExecutor {
-  bases: CagedBase[];
-  executor: AttemptExecutor;
-}
 
 /**
  * Finds the unapproved.
@@ -135,53 +125,38 @@ const assertEgressHost = async (
 };
 
 /**
- * Builds an executor capturing each retry input it receives.
+ * Runs denied-path approval for one existing file under a custom gate.
  *
- * @param attempt The attempt input.
- * @returns The resulting capture.
+ * @param gate The gate input.
+ * @param timeoutMs The timeout ms input.
+ * @param signal The signal input.
+ * @returns The approved paths.
  */
-const capturingExecutor = function capturingExecutor(
-  attempt: Ro<NetworkAttempt>,
-): CapturedExecutor {
-  const bases: CagedBase[] = [];
-  return {
-    bases,
-    executor: {
-      /**
-       * Captures the retry input and returns the completed attempt.
-       *
-       * @param runCtx The ctx input.
-       * @param runBase The base input.
-       * @returns The resulting value.
-       */
-      execute: async (runCtx, runBase): Promise<NetworkAttempt> => {
-        await Promise.resolve();
-        expect(runCtx).toBeDefined();
-        bases.push(runBase);
-        return attempt;
-      },
-    },
-  };
-};
-
-/**
- * Builds a finder reporting one denied path before reporting none.
- *
- * @returns The resulting finder.
- */
-const deniedOnceFinder = function deniedOnceFinder(): UnapprovedPathFinder {
-  let calls = 0;
-  return {
-    /**
-     * Finds the configured value.
-     *
-     * @returns The resulting value.
-     */
-    find: (): string[] => {
-      calls += CALL_INCREMENT;
-      return calls === FIRST_DENIED_CALL ? ['/denied'] : [];
-    },
-  };
+const approveFile = async function approveFile(
+  gate: Ro<PermissionGate>,
+  timeoutMs: number,
+  signal?: Ro<AbortSignal>,
+): Promise<ApprovedPath[]> {
+  let approved: ApprovedPath[] = [];
+  await contextFixture.withContext(async (parts): Promise<void> => {
+    const file: string = path.join(parts.root, 'file');
+    await parts.runtime.fs.writeFile(file, 'x');
+    const boundaries = boundaryStub(
+      file,
+      file,
+      file,
+    );
+    const approver = new ApproveDeniedPaths(boundaries, timeoutMs);
+    approved = await approver.approve(
+      parts.ctx,
+      gates.approvals(),
+      ['file'],
+    );
+  }, {
+    permission: gate,
+    ...typeof signal === 'undefined' ? {} : { signal },
+  });
+  return approved;
 };
 
 /**
@@ -189,10 +164,9 @@ const deniedOnceFinder = function deniedOnceFinder(): UnapprovedPathFinder {
  */
 export const approvalFixtures = {
   approvalRequestCount: APPROVAL_REQUEST_COUNT,
+  approveFile,
   assertEgressHost,
   boundaryStub,
-  capturingExecutor,
-  deniedOnceFinder,
   egressGate,
   findUnapproved,
   targetOf,

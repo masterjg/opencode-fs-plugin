@@ -76,7 +76,36 @@ export class ExecuteCommand implements CommandExecutor {
     input: Ro<CommandInput>,
     io: Ro<IO>,
   ): Promise<CommandResult> {
-    const prepared: PreparedCagedCommand = await this.dependencies.preparer.prepare(ctx, input);
+    const timeoutMs: number = input.timeoutMs ?? CommandInvocation.defaultTimeoutMs;
+    const [deadlineCtx, release] = CommandInvocation.deadlineContext(ctx, timeoutMs);
+    try {
+      return await this.runWithDeadline(
+        deadlineCtx,
+        ctx,
+        input,
+        io,
+      );
+    } finally {
+      release();
+    }
+  }
+
+  /**
+   * Runs one invocation under the derived deadline context.
+   *
+   * @param deadlineCtx The deadline ctx input.
+   * @param ctx The ctx input.
+   * @param input The input argument.
+   * @param io The io input.
+   * @returns The resulting value.
+   */
+  private async runWithDeadline(
+    deadlineCtx: Ro<RunContext>,
+    ctx: Ro<RunContext>,
+    input: Ro<CommandInput>,
+    io: Ro<IO>,
+  ): Promise<CommandResult> {
+    const prepared: PreparedCagedCommand = await this.dependencies.preparer.prepare(deadlineCtx, input);
     try {
       const inputData: Buf | undefined = await this.dependencies.input.resolve(input, io);
       const base: Omit<CagedInput, 'network'> = CommandInvocation.cagedInput(
@@ -85,7 +114,7 @@ export class ExecuteCommand implements CommandExecutor {
         inputData,
       );
       const attempt = await this.dependencies.attempts.run(
-        ctx,
+        deadlineCtx,
         base,
         prepared.network,
       );
@@ -95,10 +124,7 @@ export class ExecuteCommand implements CommandExecutor {
         io,
       ));
     } finally {
-      await CommandInvocation.cleanup(
-        ctx,
-        prepared.tempDir,
-      );
+      await CommandInvocation.cleanup(ctx, prepared.tempDir);
     }
   }
 }

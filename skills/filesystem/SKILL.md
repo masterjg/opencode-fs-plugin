@@ -267,7 +267,7 @@ Compare two sorted files, optionally suppressing columns and changing the output
 
 ### fs.command
 
-Run one allowlisted executable without a shell. `command` is a bare executable name; `args` are literal argv; `cwd` defaults to the project root; `timeoutMs` defaults to 120000; `envVars` overlays configured environment values for this call.
+Run one allowlisted executable without a shell. `command` is a bare executable name; `args` are literal argv; `cwd` defaults to the project root; `timeoutMs` defaults to 120000 and bounds the whole call including permission waits; `envVars` overlays configured environment values for this call.
 
 | Argument | Type | Requirement | Description |
 |---|---|---|---|

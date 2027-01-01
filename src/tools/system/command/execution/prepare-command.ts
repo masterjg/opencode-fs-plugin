@@ -72,6 +72,21 @@ export class PrepareCommand implements CommandPreparer {
   }
 
   /**
+   * Builds network approvals bound to the call signal so permission waits
+   * settle when the invocation deadline aborts.
+   *
+   * @param ctx The ctx input.
+   * @returns The resulting value.
+   */
+  private static networkApprovals(ctx: Ro<RunContext>): NetworkApprovals {
+    return new NetworkApprovals(
+      ctx.permissionFor('fs_command_network'),
+      [],
+      ctx.signal,
+    );
+  }
+
+  /**
    * Prepares the configured value.
    *
    * @param ctx The ctx input.
@@ -90,7 +105,7 @@ export class PrepareCommand implements CommandPreparer {
       new ProbeExecutable(ctx.runtime),
     ).resolve(parts.command, ctx.commandPaths);
     const tempDir: string = await ctx.runtime.fs.mkdtemp(path.join(ctx.tmpdir, 'fs-exec-'));
-    const network = new NetworkApprovals(ctx.permissionFor('fs_command_network'));
+    const network: NetworkApprovals = PrepareCommand.networkApprovals(ctx);
     return {
       args: parts.args,
       command: parts.command,

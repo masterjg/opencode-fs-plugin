@@ -1,3 +1,4 @@
+import { AbortPromise } from '@/core/runtime/abort/abort-promise.js';
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import { GlobPatternMatcher } from '@/core/permissions/wildcard/glob-pattern-matcher.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
@@ -19,14 +20,22 @@ export class Approvals {
 
   private readonly resourcesList: string[] = [];
 
+  private readonly signal: Ro<AbortSignal> | undefined;
+
   /**
    * Creates the approvals instance.
    *
    * @param gate The gate input.
    * @param entries The entries input.
+   * @param signal The signal input.
    */
-  public constructor(gate: Ro<PermissionGate>, entries: readonly Ro<ApprovedPath>[] = []) {
+  public constructor(
+    gate: Ro<PermissionGate>,
+    entries: readonly Ro<ApprovedPath>[] = [],
+    signal?: Ro<AbortSignal>,
+  ) {
     this.gate = gate;
+    this.signal = signal;
     this.approve(entries);
   }
 
@@ -70,11 +79,29 @@ export class Approvals {
    */
   public async assert(resource: string): Promise<void> {
     if (await this.needsAssertion(resource)) {
-      await this.gate.assertTrusted([resource]);
+      await this.assertGate(resource);
     }
     if (!this.resourcesList.includes(resource)) {
       this.resourcesList.push(resource);
     }
+  }
+
+  /**
+   * Asserts one host through the gate, abandoning the wait when the call
+   * signal aborts so the invocation deadline bounds permission waits.
+   *
+   * @param resource The resource input.
+   */
+  private async assertGate(resource: string): Promise<void> {
+    const assertion: Promise<void> = this.gate.assertTrusted([resource]);
+    if (typeof this.signal === 'undefined') {
+      await assertion;
+      return;
+    }
+    const aborted: Promise<never> = AbortPromise.wait(this.signal).then((): never => {
+      throw new Error('aborted');
+    });
+    await Promise.race([assertion, aborted]);
   }
 
   /**

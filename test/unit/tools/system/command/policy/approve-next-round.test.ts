@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest';
-import { approvalFixtures } from '@support/tools/system/command/approval-fixtures.js';
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import { ApproveNextRound } from '@/tools/system/command/approval/approve-next-round.js';
 import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
@@ -7,6 +6,7 @@ import type { Input as CagedInput } from '@/tools/system/command/caged/input.js'
 import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import type { DeniedPathApprover } from '@/tools/system/command/approval/denied-path-approver.js';
+import { gates } from '@support/tools/system/command/gates.js';
 import type { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import type { Ro } from '@/core/readonly/ro.js';
@@ -116,12 +116,12 @@ it('approves denied paths and reruns until no new approvals are found', async ()
 
 it('grants approved paths to the retry input', async (): Promise<void> => {
   await contextFixture.withContext(async ({ ctx }): Promise<void> => {
-    const captured = approvalFixtures.capturingExecutor(attemptOf(commandFixtures.outcome()));
+    const captured = gates.capturingExecutor(attemptOf(commandFixtures.outcome()));
     const first = attemptOf(commandFixtures.outcome());
     const round = new ApproveNextRound(
       deniedApprover,
       captured.executor,
-      approvalFixtures.deniedOnceFinder(),
+      gates.deniedOnceFinder(),
     );
     await round.approve(
       ctx,
@@ -135,6 +135,28 @@ it('grants approved paths to the retry input', async (): Promise<void> => {
     );
     expect(captured.bases[SequenceIndexes.first]?.allowed).toEqual([{ full: '/denied' }]);
   });
+});
+
+it('returns the attempt without rerunning when the signal is aborted', async (): Promise<void> => {
+  const controller = new AbortController();
+  controller.abort();
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    const first = attemptOf(commandFixtures.outcome());
+    const executor = simpleExecutor(attemptOf(commandFixtures.outcome()));
+    const round = new ApproveNextRound(
+      deniedApprover,
+      executor,
+      gates.deniedOnceFinder(),
+    );
+    const result = await round.approve(
+      ctx,
+      base,
+      commandFixtures.approvals(),
+      first,
+      FIRST_ROUND_LIMIT,
+    );
+    expect(result).toBe(first);
+  }, { signal: controller.signal });
 });
 
 it('stops after twelve approval rounds even when paths were added', async (): Promise<void> => {
