@@ -18,9 +18,14 @@ model between steps when the next call can be computed in JavaScript.
 - Use one multi-path call when several paths go to the same tool.
 - Use `Promise.all` for independent calls and a small bounded worker pool for
   very large fan-outs.
-- Use `fs.pipe` whenever one stage's stdout feeds the next stage's stdin.
-- Use `await` and ordinary JavaScript for dependent steps: parse the previous
-  result, build the next call's arguments, branch on values, and keep going.
+- **Prefer `fs.pipe` for line or byte transformations.** Use it whenever one
+  stage's stdout feeds the next stage's stdin, including filtering, excluding,
+  deduplicating, sorting, cutting, translating, or counting lines. Do not call
+  `fs.cat` and reimplement those stages with JavaScript `.split()`/`.filter()`/
+  `new Set()`/`.sort()`.
+- Use `await` and ordinary JavaScript for dependent steps and after a pipe:
+  parse the returned text, build the next call's arguments, branch on values,
+  or aggregate metadata the pipe stages cannot compute, then keep going.
 - Verify the effect in the same script with `fs.stat`, `fs.ls`, `fs.hash`,
   `fs.diff`, or `fs.cat`.
 - Return only the final result or a compact summary; do not dump intermediate
@@ -105,7 +110,7 @@ return rows
 | Display a hex and ASCII dump with offset, length, and width. | `fs.od` |
 | Merge lines from multiple files. | `fs.paste` |
 | Find processes by pattern. | `fs.pgrep` |
-| Run registered `fs` tools sequentially as a byte pipeline. | `fs.pipe` |
+| Chain text filters or byte transforms in one step (e.g. cat, grep, sort, uniq). | `fs.pipe` |
 | List processes with optional filtering, sorting, limits, JSON output, or no header. | `fs.ps` |
 | Print symlink targets or canonical paths. | `fs.readlink` |
 | Reverse characters in each line. | `fs.rev` |
@@ -1435,11 +1440,13 @@ use this section for independent work.
 ## Pipe
 
 `fs.pipe` runs fs tools as a **sequential byte pipeline**: each stage's stdout
-is the next stage's stdin. Use it instead of multiple model turns whenever one
-stage's output feeds the next—do not call `fs.cat`, inspect its output in the
-model, then call `fs.grep` in a new turn. Use the batching pattern above for
-parallel fan-out, and ordinary `await` calls in the same `execute` script when
-the next tool is not a pipe stage.
+is the next stage's stdin. **Prefer `fs.pipe` over manual line processing.** If
+you would otherwise read files with `fs.cat`, split/filter/deduplicate/sort/
+transform lines in JavaScript, and write the result, use `fs.pipe` instead. Do
+not split a chain across model turns, and do not call `fs.cat` then `fs.grep`
+in separate calls. Use the batching pattern above for parallel fan-out, and
+ordinary `await` calls in the same `execute` script for tools that are not pipe
+stages.
 
 ```js
 await tools.fs.pipe({
@@ -1508,17 +1515,25 @@ cannot include `background`.
 
 `fs.pipe` covers only the stages in the table above. For tools outside it
 (`fs.find`, `fs.stat`, `fs.mktemp`, `fs.cp`, etc.), use normal `await` calls in
-the same `execute` script and pass values in JavaScript. The final text can also
-be parsed or summarized in that script before returning:
+the same `execute` script and pass values in JavaScript. For dynamically
+discovered files, compute their paths first in the same script, then feed them
+to the pipe's `cat` stage. Parse or summarize the final pipe text only after the
+pipe call:
 
 ```js
-const sorted = String(await tools.fs.pipe({
-  input: "b\na\nb\n",
-  stages: [{ tool: "sort", args: { unique: true } }],
+const logs = String(await tools.fs.find({ paths: ["logs"], name: "*.log" }))
+  .split("\n").filter(Boolean).sort()
+const errorsText = String(await tools.fs.pipe({
+  stages: [
+    { tool: "cat", args: { paths: logs } },
+    { tool: "grep", args: { pattern: "ERROR", fixed: true } },
+    { tool: "grep", args: { pattern: "IGNORE", fixed: true, invert: true } },
+    { tool: "sort", args: { unique: true } },
+  ],
+  output: "errors.txt",
 }))
-const lines = sorted.split("\n").filter(Boolean)
-await tools.fs.tee({ paths: ["sorted.txt"], content: sorted })
-return { lines: lines.length }
+const errors = errorsText.split("\n").filter(Boolean)
+return { files: logs.length, errors: errors.length }
 ```
 
 Common pipe mistakes:
@@ -1530,6 +1545,11 @@ Common pipe mistakes:
   `ERROR: Unknown pipe stage: <name>` (`unsupported`).
 - Do not split a known chain across model turns; call `fs.pipe` once and process
   its returned text in the same script.
+- Do not read files with `fs.cat` and then `.split()`/`.filter()`/`new Set()`/
+  `.sort()` lines in JavaScript when those operations map to pipe stages; use
+  one `fs.pipe` chain instead.
+- Need counts or a JSON summary too? Capture the `fs.pipe` return text and
+  derive them in the same script; do not switch back to `fs.cat` for metadata.
 - Do not put tools outside the stage table inside `stages`; use `await` calls in
   the same script instead.
 - There is no shell, redirection operator, nested pipe, `find -exec`, or
@@ -1620,11 +1640,21 @@ single-threaded, so very large inputs use one core.
 ## Recipes
 
 These are single-script patterns: run related operations together in one
-`execute` call, combine independent calls with `Promise.all`, chain byte
-transforms with `fs.pipe`, and verify in the same script. Do not spend a model
+`execute` call, combine independent calls with `Promise.all`, prefer `fs.pipe`
+for line/byte transforms, and verify in the same script. Do not spend a model
 turn per line.
 
 ```js
+// line-filter chain: prefer fs.pipe over fs.cat + JavaScript filtering
+const filtered = String(await tools.fs.pipe({
+  stages: [
+    { tool: "cat", args: { paths: ["app.log"] } },
+    { tool: "grep", args: { pattern: "ERROR", fixed: true } },
+    { tool: "sort", args: { unique: true } },
+  ],
+}))
+const filteredCount = filtered.split("\n").filter(Boolean).length
+
 // copy a tree and keep modes/timestamps
 await tools.fs.cp({ sources: ["src"], destination: "backup", recursive: true, preserve: true })
 
