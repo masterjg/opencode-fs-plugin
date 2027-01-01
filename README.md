@@ -40,7 +40,7 @@ for the filesystem skill symlink and minimal setup steps.
 ## Tools
 
 Every tool is exposed as `tools.fs.<name>` or `fs_<name>`. See the
-`filesystem` skill for complete arguments and usage details.
+[filesystem skill](skills/filesystem/SKILL.md) for complete arguments and usage details.
 
 | Tool | Area | Description |
 |---|---|---|
