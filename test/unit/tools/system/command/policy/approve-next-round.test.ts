@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { approvalFixtures } from '@support/tools/system/command/approval-fixtures.js';
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import { ApproveNextRound } from '@/tools/system/command/approval/approve-next-round.js';
 import type { Executor as AttemptExecutor } from '@/tools/system/command/attempt/executor.js';
@@ -10,6 +11,7 @@ import type { Approvals as NetworkApprovals } from '@/tools/system/command/netwo
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
+import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import type { UnapprovedPathFinder } from '@/tools/system/command/approval/unapproved-path-finder.js';
 
 const FIRST_ROUND_CALL_COUNT = 1;
@@ -109,6 +111,29 @@ it('approves denied paths and reruns until no new approvals are found', async ()
     expect(result).toBe(second);
     expect(roundCalls).toBe(SECOND_ROUND_CALL_COUNT);
     expect(network.approved).toEqual([{ full: '/denied' }]);
+  });
+});
+
+it('grants approved paths to the retry input', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    const captured = approvalFixtures.capturingExecutor(attemptOf(commandFixtures.outcome()));
+    const first = attemptOf(commandFixtures.outcome());
+    const round = new ApproveNextRound(
+      deniedApprover,
+      captured.executor,
+      approvalFixtures.deniedOnceFinder(),
+    );
+    await round.approve(
+      ctx,
+      {
+        ...base,
+        allowed: [{ full: '/denied' }],
+      },
+      commandFixtures.approvals(),
+      first,
+      FIRST_ROUND_LIMIT,
+    );
+    expect(captured.bases[SequenceIndexes.first]?.allowed).toEqual([{ full: '/denied' }]);
   });
 });
 

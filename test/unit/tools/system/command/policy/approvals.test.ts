@@ -78,6 +78,25 @@ it('approves directory and file boundaries while skipping failures', async (): P
   });
 });
 
+it('skips candidates when the permission gate rejects approval', async (): Promise<void> => {
+  await contextFixture.withContext(async (parts): Promise<void> => {
+    const dir: string = path.join(parts.root, 'dir');
+    await parts.runtime.fs.mkdir(dir);
+    const network = commandFixtures.approvals();
+    const boundaries = approvalFixtures.boundaryStub(
+      dir,
+      path.join(parts.root, 'file'),
+      path.join(parts.root, 'absent'),
+    );
+    const approved = await new ApproveDeniedPaths(boundaries).approve(
+      parts.ctx,
+      network,
+      ['dir'],
+    );
+    expect(approved).toEqual([]);
+  }, { permission: commandFixtures.rejectGate });
+});
+
 it('skips boundaries that are already approved', async (): Promise<void> => {
   await contextFixture.withContext(async ({
     ctx,

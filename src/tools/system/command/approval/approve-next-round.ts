@@ -48,6 +48,26 @@ export class ApproveNextRound implements AttemptApprover {
   }
 
   /**
+   * Merges approved paths into the retry grants without duplicates.
+   *
+   * @param current The current grants input.
+   * @param added The added grants input.
+   * @returns The merged grants.
+   */
+  private static mergedAllowed(
+    current: readonly ApprovedPath[],
+    added: readonly ApprovedPath[],
+  ): readonly ApprovedPath[] {
+    const merged: ApprovedPath[] = [];
+    for (const entry of [...current, ...added]) {
+      if (!merged.some((existing: ApprovedPath): boolean => existing.full === entry.full)) {
+        merged.push({ full: entry.full });
+      }
+    }
+    return merged;
+  }
+
+  /**
    * Handles the approve operation.
    *
    * @param ctx The ctx input.
@@ -105,14 +125,18 @@ export class ApproveNextRound implements AttemptApprover {
     if (state.added.length === CollectionSizes.empty || state.round === MAXIMUM_APPROVAL_ROUNDS) {
       return state.attempt;
     }
+    const retryBase: Ro<Omit<CagedInput, 'network'>> = {
+      ...request.base,
+      allowed: ApproveNextRound.mergedAllowed(request.base.allowed, state.added),
+    };
     const nextAttempt: NetworkAttempt = await this.collaborators.executor.execute(
       request.ctx,
-      request.base,
+      retryBase,
       state.network.assert.bind(state.network),
     );
     return await this.approve(
       request.ctx,
-      request.base,
+      retryBase,
       state.network,
       nextAttempt,
       state.round + SequenceIndexes.next,

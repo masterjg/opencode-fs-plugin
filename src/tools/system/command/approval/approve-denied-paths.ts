@@ -79,10 +79,14 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
     if (network.approved.some((entry: Ro<ApprovedPath>): boolean => entry.full === dirTarget.full)) {
       return NO_VALUE;
     }
-    await ctx.permission.assertExternal([{
-      boundary: dirTarget.full,
-      target: dirTarget,
-    }]);
+    try {
+      await ctx.permission.assertExternal([{
+        boundary: dirTarget.full,
+        target: dirTarget,
+      }]);
+    } catch {
+      return NO_VALUE;
+    }
     return { full: dirTarget.full };
   }
 }
