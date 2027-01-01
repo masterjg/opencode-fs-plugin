@@ -1122,7 +1122,13 @@ Create ZIP archives.
   `ERROR: no input files and no stdin.` Use `fs.pipe({ input, ... })` to supply
   stdin to a pipe source or filter.
 - `fs.hash` canonical is `files`; `paths` and `path` are accepted aliases. `hash`
-  needs `files` or pipe stdin.
+  needs `files` or pipe stdin. It prints `<hex>  <path>`; split on whitespace to
+  get the bare digest for a `.sha256` file.
+- `fs.find` prints absolute paths even when `paths` is relative; strip the
+  project/root prefix when you need relative names.
+- `fs.wc` over multiple `paths` prints per-file rows plus a final `total` row;
+  do not sum every numeric row for per-file totals. For pipe output, count lines
+  from the returned text or filter out the `total` row.
 - `fs.mkdir` canonical is `path`; `paths` is accepted but cannot be combined, and
   an existing directory is an error unless `parents: true`.
 - `fs.stat` accepts `paths` or `path`; omitting both fails even though both are
@@ -1653,6 +1659,7 @@ const filtered = String(await tools.fs.pipe({
     { tool: "sort", args: { unique: true } },
   ],
 }))
+// count from returned text; fs.wc over multiple paths adds a "total" row
 const filteredCount = filtered.split("\n").filter(Boolean).length
 
 // copy a tree and keep modes/timestamps
