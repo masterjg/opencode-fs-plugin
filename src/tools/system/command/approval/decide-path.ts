@@ -7,8 +7,11 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
+import { TimeUnits } from '@/core/time-units.js';
 
 const ALLOW: boolean = true;
+
+const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
 
 /**
  * Decides ungranted file opens through the external-directory permission gate.
@@ -21,12 +24,13 @@ export class DecidePath {
    *
    * @param ctx The ctx input.
    * @param open The open input.
+   * @param boundary The boundary input.
    */
-  private static async assert(ctx: Ro<RunContext>, open: Ro<Procage.PathRequest>): Promise<void> {
-    if (ctx.sandbox.isWithin(open.path)) {
-      return;
-    }
-    const boundary: string = await DecidePath.boundary(ctx, open);
+  private static async assert(
+    ctx: Ro<RunContext>,
+    open: Ro<Procage.PathRequest>,
+    boundary: string,
+  ): Promise<void> {
     const target: ResolvedTarget = {
       full: open.path,
       outside: true,
@@ -54,20 +58,74 @@ export class DecidePath {
   }
 
   /**
+   * Decides one boundary, denying when the permission assertion does not
+   * settle within the decide timeout so unanswered asks cannot stall opens.
+   *
+   * @param ctx The ctx input.
+   * @param open The open input.
+   * @param boundary The boundary input.
+   * @param allowed The allowed input.
+   * @param timeoutMs The timeout ms input.
+   * @returns True when the open is allowed.
+   */
+  private static async decide(
+    ctx: Ro<RunContext>,
+    open: Ro<Procage.PathRequest>,
+    boundary: string,
+    allowed: boolean,
+    timeoutMs: number,
+  ): Promise<boolean> {
+    let timer: NodeJS.Timeout | undefined;
+    const timeout: Promise<boolean> = new Promise<boolean>((resolve: (value: boolean) => void): void => {
+      timer = ctx.runtime.setTimeout((): void => resolve(!allowed), timeoutMs);
+    });
+    const assertion: Promise<boolean> = DecidePath.assert(
+      ctx,
+      open,
+      boundary,
+    ).then(
+      (): boolean => allowed,
+      (): boolean => !allowed,
+    );
+    try {
+      return await Promise.race([assertion, timeout]);
+    } finally {
+      ctx.runtime.clearTimeout(timer);
+    }
+  }
+
+  /**
    * Creates the configured value.
    *
    * @param ctx The ctx input.
+   * @param decideTimeoutMs The decide timeout ms input.
    * @returns The resulting value.
    */
-  public create(ctx: Ro<RunContext>): PathDecider {
+  public create(ctx: Ro<RunContext>, decideTimeoutMs: number = DECIDE_TIMEOUT_MS): PathDecider {
     const allow: boolean = this.allow;
+    const decisions: Map<string, Promise<boolean>> = new Map<string, Promise<boolean>>();
     return async (open: Ro<Procage.PathRequest>): Promise<boolean> => {
-      try {
-        await DecidePath.assert(ctx, open);
+      if (ctx.sandbox.isWithin(open.path)) {
         return allow;
-      } catch {
-        return !allow;
       }
+      const boundary: string = await DecidePath.boundary(ctx, open);
+      const cached: Promise<boolean> | undefined = decisions.get(boundary);
+      if (typeof cached !== 'undefined') {
+        return await cached;
+      }
+      const decision: Promise<boolean> = DecidePath.decide(
+        ctx,
+        open,
+        boundary,
+        allow,
+        decideTimeoutMs,
+      );
+      decisions.set(boundary, decision);
+      const result: boolean = await decision;
+      if (result === allow) {
+        decisions.delete(boundary);
+      }
+      return result;
     };
   }
 }

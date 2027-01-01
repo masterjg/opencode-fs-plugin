@@ -183,3 +183,18 @@ it('returns false when the permission gate rejects an external open', async (): 
     expect(await decider(readRequest(path.join(outside, 'secret.txt')))).toBe(false);
   }, { permission: commandFixtures.rejectGate });
 });
+
+it('decides each external boundary once when rejected', async (): Promise<void> => {
+  const gate = contextFixture.gate();
+  gate.rejectExternal = true;
+  await contextFixture.withContext(async ({
+    ctx,
+    runtime,
+  }): Promise<void> => {
+    const outside: string = await runtime.fs.realpath(await runtime.createTempRoot('fs-command-once-'));
+    const decider = new DecidePath().create(ctx);
+    expect(await decider(readRequest(path.join(outside, 'a.txt')))).toBe(false);
+    expect(await decider(readRequest(path.join(outside, 'b.txt')))).toBe(false);
+    expect(gate.requests).toHaveLength(CollectionSizes.single);
+  }, { permission: gate });
+});

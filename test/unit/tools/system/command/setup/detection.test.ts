@@ -1,3 +1,4 @@
+import * as path from 'node:path';
 import type * as Procage from 'procage';
 import { expect, it } from 'vitest';
 import { AssertNotAborted } from '@/tools/system/command/guards/assert-not-aborted.js';
@@ -6,6 +7,7 @@ import { Attempts } from '@/tools/system/command/run/attempts.js';
 import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecideNetwork } from '@/tools/system/command/approval/decide-network.js';
+import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
 import { gates } from '@support/tools/system/command/gates.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
@@ -14,6 +16,8 @@ import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/a
 const FLOW_PORT = 0;
 
 const FLOW_RUN_NUMBER = 0;
+
+const APPROVAL_TIMEOUT_MS = 10;
 
 const flow: Procage.Flow = {
   host: 'example.test',
@@ -88,6 +92,19 @@ it('keeps network assertions bound through attempt wiring', async (): Promise<vo
     );
     expect(network.resources).toEqual(['example.test']);
   });
+});
+
+it('denies external opens when approval never settles', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx, runtime }): Promise<void> => {
+    const outside = await runtime.createTempRoot('fs-command-stuck-');
+    const decider = new DecidePath().create(ctx, APPROVAL_TIMEOUT_MS);
+    expect(await decider({
+      access: 'read',
+      creates: false,
+      path: path.join(outside, 'file.txt'),
+      run: FLOW_RUN_NUMBER,
+    })).toBe(false);
+  }, { permission: commandFixtures.neverResolvingGate });
 });
 
 it('denies proxied flows when an ask is rejected', async (): Promise<void> => {

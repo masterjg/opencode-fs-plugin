@@ -9,6 +9,8 @@ import { ExistingBoundary } from '@/tools/system/command/surface/existing-bounda
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
 
+const APPROVAL_TIMEOUT_MS = 10;
+
 it('finds existing non-root ancestors for denied paths', async (): Promise<void> => {
   await contextFixture.withContext(async (fixture): Promise<void> => {
     const {
@@ -41,10 +43,7 @@ it('stops ancestor search at the filesystem root', async (): Promise<void> => {
        */
       resolveExisting: async (target: string): Promise<ResolvedTarget> => {
         await Promise.resolve();
-        if (target === '/') {
-          return approvalFixtures.targetOf('/', '/');
-        }
-        throw new Error('missing');
+        return target === '/' ? approvalFixtures.targetOf('/', '/') : await Promise.reject(new Error('missing'));
       },
     });
     const boundary = new ExistingBoundary();
@@ -67,6 +66,7 @@ it('approves directory and file boundaries while skipping failures', async (): P
     const approved = await new ApproveDeniedPaths(boundaries).approve(parts.ctx, network, [
       'dir',
       'file',
+      'file',
       'stat-fail',
       'missing',
     ]);
@@ -85,8 +85,8 @@ it('skips candidates when the permission gate rejects approval', async (): Promi
     const network = commandFixtures.approvals();
     const boundaries = approvalFixtures.boundaryStub(
       dir,
-      path.join(parts.root, 'file'),
-      path.join(parts.root, 'absent'),
+      dir,
+      dir,
     );
     const approved = await new ApproveDeniedPaths(boundaries).approve(
       parts.ctx,
@@ -95,6 +95,25 @@ it('skips candidates when the permission gate rejects approval', async (): Promi
     );
     expect(approved).toEqual([]);
   }, { permission: commandFixtures.rejectGate });
+});
+
+it('skips candidates when approval never settles', async (): Promise<void> => {
+  await contextFixture.withContext(async (parts): Promise<void> => {
+    const file: string = path.join(parts.root, 'file');
+    await parts.runtime.fs.writeFile(file, 'x');
+    const boundaries = approvalFixtures.boundaryStub(
+      file,
+      file,
+      file,
+    );
+    const approver = new ApproveDeniedPaths(boundaries, APPROVAL_TIMEOUT_MS);
+    const approved = await approver.approve(
+      parts.ctx,
+      commandFixtures.approvals(),
+      ['file'],
+    );
+    expect(approved).toEqual([]);
+  }, { permission: commandFixtures.neverResolvingGate });
 });
 
 it('skips boundaries that are already approved', async (): Promise<void> => {
@@ -126,10 +145,7 @@ it('filters approved external write paths', async (): Promise<void> => {
     await Promise.resolve();
     const network = commandFixtures.approvals([{ full: '/a' }]);
     const outcome = commandFixtures.outcome({
-      violations: [
-        commandFixtures.violation({ target: '/a' }),
-        commandFixtures.violation({ target: '/b' }),
-      ],
+      violations: [commandFixtures.violation({ target: '/a' }), commandFixtures.violation({ target: '/b' })],
     });
     expect(approvalFixtures.findUnapproved(
       ctx,

@@ -8,6 +8,8 @@ import type { Ro } from '@/core/readonly/ro.js';
  * Permission gate double recording assertion entries and calls.
  */
 export class RecordingPermissionGate implements PermissionGate {
+  public rejectExternal: boolean = false;
+
   public readonly requests: (readonly Ro<PermissionEntry>[])[] = [];
 
   public rulesCalls: number = RecordingCounts.initial;
@@ -33,6 +35,9 @@ export class RecordingPermissionGate implements PermissionGate {
    */
   public async assertExternal(entries: Ro<readonly PermissionEntry[]>): Promise<void> {
     await this.assert(entries);
+    if (this.rejectExternal) {
+      throw new Error('denied');
+    }
   }
 
   /**

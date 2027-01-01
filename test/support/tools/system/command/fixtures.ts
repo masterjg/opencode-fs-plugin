@@ -173,6 +173,7 @@ export const fixtures = {
   env,
   executable,
   ipc,
+  neverResolvingGate: commandGates.neverResolvingGate,
   outcome,
   policyDocument,
   prepared,

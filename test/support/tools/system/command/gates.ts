@@ -1,4 +1,5 @@
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
+import { expect } from 'vitest';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
@@ -83,6 +84,14 @@ const askRejectGate: PermissionGate = {
   ]),
 };
 
+const neverResolvingGate: PermissionGate = gate(
+  async (): Promise<never> => await new Promise<never>(
+    (resolve: (value: never) => void): void => {
+      expect(resolve).toBeDefined();
+    },
+  ),
+);
+
 /**
  * Handles the approvals operation.
  *
@@ -100,6 +109,7 @@ const approvals = (entries: Ro<readonly ApprovedPath[]> = []): NetworkApprovals 
 export const gates = {
   approvals,
   askRejectGate,
+  neverResolvingGate,
   rejectGate,
   rejectTrustedGate,
 };
