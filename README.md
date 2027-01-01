@@ -110,87 +110,57 @@ Every tool is exposed as `tools.fs.<name>` or `fs_<name>`. See the
 | `fs.wc` | Text | Count lines, words, bytes, or characters, or report maximum line length. |
 | `fs.zip` | Archives & hashing | Create ZIP archives. |
 
-## Using `fs.command`
+## Configuration
 
-`fs.command` runs one allowlisted executable without a shell. Deny `*` for
-`fs_command` and allow only the bare executable names you trust:
+Add the plugin with options in `opencode.jsonc`:
 
 ```jsonc
 {
-  "permissions": [
-    { "action": "fs_command", "resource": "*", "effect": "deny" },
-    { "action": "fs_command", "resource": "npm", "effect": "allow" },
-    { "action": "fs_command", "resource": "uv", "effect": "allow" }
+  "plugins": [
+    {
+      "package": "opencode-fs-plugin",
+      "options": {
+        "commandPaths": [
+          "/home/linuxbrew/.linuxbrew/bin",
+          "/home/linuxbrew/.linuxbrew/sbin"
+        ],
+        "commandEnvVars": {
+          "HOMEBREW_NO_ANALYTICS": "1",
+          "HOMEBREW_NO_ENV_HINTS": "1"
+        },
+        "commandEnvFiles": ["{env:HOME}/.config/opencode/fs.env"],
+        "concurrency": 8,
+        "jobDir": "/tmp/opencode/fs-jobs"
+      }
+    }
   ]
 }
 ```
 
-Plugin options configure command lookup and default environments. Per-call
-`envVars` overlays them for one invocation only.
-
-| Option | Scope | Behavior |
-|---|---|---|
-| `commandPaths: string[]` | Executable lookup and child `PATH` | Absolute existing directories prepended to lookup and `PATH`. Entries are canonicalized, deduplicated, and cannot be the filesystem root or project root/inside it. Each entry grants read and execute access for its directory tree, never write. Prefer narrow trusted directories. |
-| `commandEnvVars: Record<string, string>` | Every `fs.command` child | Fixed environment entries. Names must match `[A-Za-z_][A-Za-z0-9_]*`; values must be strings without NUL bytes. `PATH` and `TMPDIR` are refused. Empty strings are preserved. |
-| `commandEnvFiles: string[]` | Every `fs.command` child | Ordered `.env` files read on each command call; later files override earlier files. Relative paths resolve from the project root. Files are limited to 1 MiB and use strict `.env` syntax; `PATH` and `TMPDIR` are refused. Invalid or unreadable files fail the call. |
-| `envVars: Record<string, string>` (per call) | One command call | Shallow overlay with the same name/value validation; same-named values replace configured or file-derived values. `PATH` and `TMPDIR` are refused. |
-
-Precedence is `commandEnvVars`, then `commandEnvFiles` in listed order, then
-per-call `envVars`. OpenCode's `{env:NAME}` substitution is applied by OpenCode
-before plugin setup; the plugin itself performs no variable expansion.
-
-`.env` files are strict data, never shell source: UTF-8 with LF or CRLF, optional
-leading BOM, blank lines and `#` comments, optional `export ` text, `KEY=VALUE`,
-single-quoted literal values, and double-quoted values supporting `\n`, `\r`,
-`\t`, `\\`, and `\"` only. No interpolation, command substitution, or execution
-occurs. A line without `=`, invalid names, unterminated quotes, unsupported
-escapes, NUL bytes, invalid UTF-8, or files over 1 MiB fail closed.
-
-Keep `.env` files outside writable workspaces when they contain credentials:
-file-derived environment values persist into later commands and background jobs,
-and a writable file can inject variables such as `NODE_OPTIONS` or `LD_PRELOAD`.
-
-`command` output is returned as JSON with `exitCode`, `stdout`, `stderr`,
-`violations`, `network`, `networkMode`, `networkHosts`, `externalPaths`, and
-`networkReason` when networking is disabled. Non-zero exit codes are normal
-results. Pipe stages receive raw stdout. Use `stdin` only outside pipes.
-
-Network egress is permissioned with `fs_command_network` using only the
-canonical host or IP literal; there is no direct-IP fallback. Loopback, private,
-and unique-local literals and `localhost` can be decided explicitly, while names
-resolving to local/cloud-metadata addresses are refused. When networking cannot
-be used, a command retries with networking disabled and reports
-`networkMode: "disabled"` plus `networkReason`. `fs_command` runs only with a
-per-session proxy; unsupported protocols such as arbitrary non-DNS UDP/QUIC may
-fail or fall back to TCP.
-
-## Plugin options
-
 | Option | Type | Description |
 |---|---|---|
-| `commandPaths` | `string[]` | Trusted absolute directories prepended to executable lookup and child `PATH`, as described above. |
+| `commandPaths` | `string[]` | Trusted absolute directories prepended to executable lookup and child `PATH`, for example Homebrew's `bin` and `sbin` directories. |
 | `commandEnvVars` | `Record<string, string>` | Fixed environment entries added to every `fs.command` child. |
-| `commandEnvFiles` | `string[]` | Ordered `.env` files read on each `fs.command` call. |
-| `concurrency` | `number` | Maximum parallel I/O operations. Defaults to available CPU parallelism; `OPENCODE_FS_CONCURRENCY` supplies a fallback, and this option wins. |
+| `commandEnvFiles` | `string[]` | Ordered `.env` files loaded for each `fs.command` call; later files override earlier files. |
+| `concurrency` | `number` | Maximum parallel I/O operations. Defaults to available CPU parallelism; `OPENCODE_FS_CONCURRENCY` is a fallback. |
 | `jobDir` | `string` | Directory for background-job status files. Defaults to `/tmp/opencode/fs-jobs/<server-pid>/`. |
+
+`commandPaths` entries must be absolute existing directories, must not be the filesystem root or project root, and grant read/exec access to their tree. Keep them narrow and trusted. `PATH` and `TMPDIR` are reserved and cannot be set in `commandEnvVars`, `commandEnvFiles`, or per-call `envVars`.
 
 ## Permissions
 
-Each tool asserts an action named `fs_<tool>` except `fs.curl`, which reuses
-OpenCode's `webfetch` action with the requested URL as the resource. External
-paths require `external_directory` on their canonical boundary. `fs.pipe`
-stages assert their own tool permissions.
+Each tool asserts `fs_<tool>`; `fs.curl` uses `webfetch`; `fs.command` uses `fs_command` and `fs_command_network`; `fs.pipe` stages assert their own tool permissions. External paths require `external_directory`.
 
-`fs.command` uses `fs_command` for executable names and `fs_command_network`
-for each network host or IP. With no matching rule, OpenCode's base allow applies;
-deny `*` and explicitly allow trusted entries when you want a closed set:
+Allow only the Homebrew executables you trust:
 
 ```jsonc
 {
   "permissions": [
     { "action": "fs_command", "resource": "*", "effect": "deny" },
+    { "action": "fs_command", "resource": "git", "effect": "allow" },
+    { "action": "fs_command", "resource": "gh", "effect": "allow" },
+    { "action": "fs_command", "resource": "node", "effect": "allow" },
     { "action": "fs_command", "resource": "npm", "effect": "allow" },
-    { "action": "fs_command", "resource": "uv", "effect": "allow" },
     { "action": "external_directory", "resource": "$HOME/.npm/**", "effect": "ask" },
     { "action": "fs_command_network", "resource": "*", "effect": "deny" },
     { "action": "fs_command_network", "resource": "registry.npmjs.org", "effect": "allow" }
@@ -208,38 +178,6 @@ deny `*` and explicitly allow trusted entries when you want a closed set:
   ]
 }
 ```
-
-Redirects re-assert the `webfetch` permission for each hop. Wildcards such as
-`fs_*` can deny or allow tool groups. To direct agents away from the built-in
-shell toward this toolkit, deny `shell` globally or for selected agents.
-
-## Safety
-
-- Destructive operations refuse the sandbox root, its ancestors, `/`, `$HOME`,
-  and core system directories.
-- Paths are resolved to their canonical targets before permissions are checked,
-  so a symlink escaping the project asks `external_directory` for the real
-  location. Removing or renaming a link stays internal.
-- `cp` follows a top-level destination symlink but refuses writing through
-  existing nested symlinks; `mv` refuses moving a directory into itself and
-  refuses destination symlinks in cross-device fallbacks. `chown` refuses the
-  sandbox root and system directories and skips traversal symlinks.
-- Archive extraction plans and permission-checks every target before writing,
-  rejects absolute/traversing paths and unsafe symlink targets, and applies
-  umask with setuid/setgid stripped. Archive creation and extraction buffer
-  entire archives in memory, so large archives can use substantial memory.
-- `tar`/`zip` store files, directories, and symlinks only (no hard links,
-  devices, ACLs, or xattrs). `fs.split` checks suffix capacity before writing.
-- `fs.curl` accepts only HTTP(S), verifies TLS, and rechecks permissions on every
-  redirect. Cross-origin redirects are refused unless they are bodyless
-  `GET`/`HEAD` requests with safe caller headers; credentials, custom headers,
-  bodies, and embedded URL credentials are refused rather than stripped.
-  HTTPS-to-HTTP redirects are always refused.
-- `fs.rm` is permanent. `fs.trash` uses the XDG home trash and refuses
-  cross-device moves instead of copying.
-- The sandbox is a guardrail, not a kernel security boundary. Parent-directory
-  and hard-link races, partial writes, and failed or interrupted operations can
-  still leave partial output.
 
 ## License
 
