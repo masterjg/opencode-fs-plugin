@@ -5,6 +5,7 @@ import type { ExistingBoundaryResolving } from '@/tools/system/command/surface/e
 import { expect } from 'vitest';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { NO_VALUE } from '@/core/no-value.js';
+import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
@@ -81,19 +82,21 @@ const boundaryStub = (
 });
 
 /**
- * Builds a gate carrying one deny egress rule.
+ * Builds a gate carrying one egress rule.
  *
  * @param action The action input.
  * @param resource The resource input.
+ * @param effect The effect input.
  * @returns The resulting gate.
  */
 const egressGate = (
   action: string,
   resource: string,
+  effect: PermissionRule['effect'],
 ): ReturnType<typeof contextFixture.gate> => contextFixture.gate([
   {
     action,
-    effect: 'deny',
+    effect,
     resource,
   },
 ]);

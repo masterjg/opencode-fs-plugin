@@ -177,6 +177,7 @@ export const fixtures = {
   policyDocument,
   prepared,
   rejectGate: commandGates.rejectGate,
+  rejectTrustedGate: commandGates.rejectTrustedGate,
   spawnOutcome,
   violation,
 };

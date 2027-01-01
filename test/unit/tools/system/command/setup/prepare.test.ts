@@ -36,13 +36,59 @@ it('tracks network assertions and external path approvals', async (): Promise<vo
 
 it('asserts network hosts only when egress rules exist', async (): Promise<void> => {
   await approvalFixtures.assertEgressHost(
-    approvalFixtures.egressGate('fs_command_network', '*'),
+    approvalFixtures.egressGate(
+      'fs_command_network',
+      '*',
+      'deny',
+    ),
     'host-c',
   );
   await approvalFixtures.assertEgressHost(
-    approvalFixtures.egressGate('fs_*', 'host-?'),
+    approvalFixtures.egressGate(
+      'fs_*',
+      'host-?',
+      'deny',
+    ),
     'host-d',
   );
+});
+
+it('asserts network hosts when an ask rule matches', async (): Promise<void> => {
+  await approvalFixtures.assertEgressHost(
+    approvalFixtures.egressGate(
+      'fs_command_network',
+      '*',
+      'ask',
+    ),
+    'host-e',
+  );
+  await approvalFixtures.assertEgressHost(
+    approvalFixtures.egressGate(
+      'fs_*',
+      'host-?',
+      'ask',
+    ),
+    'host-f',
+  );
+});
+
+it('asserts the executable name through the fs_command gate', async (): Promise<void> => {
+  await contextFixture.withContext(async ({
+    ctx,
+    gate,
+    runtime,
+  }): Promise<void> => {
+    const prepared: PreparedCagedCommand = await new PrepareCommand().prepare(ctx, { command: 'true' });
+    expect(gate.trusted).toEqual([['true']]);
+    await runtime.fs.rm(prepared.tempDir, { force: true, recursive: true });
+  }, { env: SYSTEM_PATH });
+});
+
+it('propagates fs_command permission rejection from preparation', async (): Promise<void> => {
+  await contextFixture.withContext(async ({ ctx }): Promise<void> => {
+    await expect(new PrepareCommand().prepare(ctx, { command: 'true' }))
+      .rejects.toThrow('denied');
+  }, { permission: commandFixtures.rejectTrustedGate });
 });
 
 it('prepares validated command inputs', async (): Promise<void> => {

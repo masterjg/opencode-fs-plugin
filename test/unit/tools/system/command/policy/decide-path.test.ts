@@ -116,6 +116,34 @@ it('asks for external file and directory paths', async (): Promise<void> => {
   });
 });
 
+it('still asks when an external-directory ask rule matches', async (): Promise<void> => {
+  const askGate = contextFixture.gate([
+    {
+      action: 'external_directory',
+      effect: 'ask',
+      resource: '*',
+    },
+  ]);
+  await contextFixture.withContext(async ({
+    ctx,
+    runtime,
+  }): Promise<void> => {
+    const temp: string = await runtime.createTempRoot('fs-command-ask-');
+    const outside: string = await runtime.fs.realpath(temp);
+    const file = path.join(outside, 'file.txt');
+    await runtime.fs.writeFile(file, 'x');
+    const decider = new DecidePath().create(ctx);
+    expect(await decider(readRequest(file))).toBe(true);
+    expect(entriesOf(askGate)).toMatchObject([
+      { boundary: outside, target: {
+        full: file,
+        outside: true,
+        requested: file,
+      } },
+    ]);
+  }, { permission: askGate });
+});
+
 it('asks for missing and created paths using their parent boundary', async (): Promise<void> => {
   await withOutside('fs-command-missing-', async ({
     ctx,

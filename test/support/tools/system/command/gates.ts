@@ -1,6 +1,7 @@
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
+import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { Ro } from '@/core/readonly/ro.js';
 
 /**
@@ -38,6 +39,50 @@ const rejectGate: PermissionGate = gate(async (): Promise<void> => {
   throw new Error('denied');
 });
 
+const rejectTrustedGate: PermissionGate = {
+  /**
+   * Asserts the configured value.
+   */
+  assert: async (): Promise<void> => await Promise.resolve(),
+
+  /**
+   * Asserts the external.
+   */
+  assertExternal: async (): Promise<void> => await Promise.resolve(),
+
+  /**
+   * Asserts the trusted.
+   */
+  assertTrusted: async (): Promise<void> => {
+    await Promise.resolve();
+    throw new Error('denied');
+  },
+
+  /**
+   * Handles the rules operation.
+   *
+   * @returns The resulting value.
+   */
+  rules: async (): Promise<[]> => await Promise.resolve([]),
+};
+
+const askRejectGate: PermissionGate = {
+  ...rejectTrustedGate,
+
+  /**
+   * Handles the rules operation.
+   *
+   * @returns The resulting value.
+   */
+  rules: async (): Promise<PermissionRule[]> => await Promise.resolve([
+    {
+      action: 'fs_command_network',
+      effect: 'ask',
+      resource: '*',
+    },
+  ]),
+};
+
 /**
  * Handles the approvals operation.
  *
@@ -54,5 +99,7 @@ const approvals = (entries: Ro<readonly ApprovedPath[]> = []): NetworkApprovals 
  */
 export const gates = {
   approvals,
+  askRejectGate,
   rejectGate,
+  rejectTrustedGate,
 };

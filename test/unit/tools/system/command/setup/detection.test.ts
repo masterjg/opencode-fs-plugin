@@ -8,6 +8,7 @@ import { contextFixture } from '@support/tools/system/command/context-fixture.js
 import { DecideNetwork } from '@/tools/system/command/approval/decide-network.js';
 import { gates } from '@support/tools/system/command/gates.js';
 import { IsAborted } from '@/tools/system/command/guards/is-aborted.js';
+import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import type { Attempt as NetworkAttempt } from '@/tools/system/command/network/attempt.js';
 
 const FLOW_PORT = 0;
@@ -87,6 +88,13 @@ it('keeps network assertions bound through attempt wiring', async (): Promise<vo
     );
     expect(network.resources).toEqual(['example.test']);
   });
+});
+
+it('denies proxied flows when an ask is rejected', async (): Promise<void> => {
+  const approvals = new NetworkApprovals(gates.askRejectGate);
+  const decide = new DecideNetwork().create(approvals.assert.bind(approvals));
+  expect(await decide(flow)).toBe(false);
+  expect(approvals.resources).toEqual([]);
 });
 
 it('denies proxied flows when the assertion fails', async (): Promise<void> => {
