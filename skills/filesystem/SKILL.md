@@ -9,6 +9,55 @@ The `opencode-fs-plugin` exposes a Linux-style toolkit under the `fs` namespace.
 With `execute` allowed, call it as `tools.fs.<command>`; agents without
 `execute` get direct `fs_<command>` tools.
 
+## Work in one step
+
+Plan the whole task before calling a tool, then put every known read, transform,
+write, and verification step into one `execute` script. Do not return to the
+model between steps when the next call can be computed in JavaScript.
+
+- Use one multi-path call when several paths go to the same tool.
+- Use `Promise.all` for independent calls and a small bounded worker pool for
+  very large fan-outs.
+- Use `fs.pipe` whenever one stage's stdout feeds the next stage's stdin.
+- Use `await` and ordinary JavaScript for dependent steps: parse the previous
+  result, build the next call's arguments, branch on values, and keep going.
+- Verify the effect in the same script with `fs.stat`, `fs.ls`, `fs.hash`,
+  `fs.diff`, or `fs.cat`.
+- Return only the final result or a compact summary; do not dump intermediate
+  data unless the task asks for it.
+
+Avoid one model turn per tool:
+
+1. `fs.cat` -> model receives the text.
+2. `fs.grep` -> model receives the matches.
+3. `fs.sort` -> model receives the sorted result.
+
+Do it in one `execute` call instead:
+
+```js
+const result = await tools.fs.pipe({
+  stages: [
+    { tool: "cat", args: { paths: ["app.log"] } },
+    { tool: "grep", args: { pattern: "ERROR", lineNumbers: true } },
+    { tool: "sort", args: { unique: true } },
+  ],
+})
+return result
+```
+
+Dependent calls stay in the same script too. Use the first result to compute the
+next call, process it with JavaScript, and branch without another turn:
+
+```js
+const found = String(await tools.fs.find({ paths: ["."], name: "*.log" }))
+const paths = found.split("\n").filter(Boolean)
+const rows = await Promise.all(paths.map(async (p) => {
+  const text = String(await tools.fs.cat({ paths: [p] }))
+  return { path: p, lines: text ? text.split("\n").length : 0 }
+}))
+return rows
+```
+
 ## Choose the right tool
 
 | Task | Use |
@@ -83,7 +132,8 @@ With `execute` allowed, call it as `tools.fs.<command>`; agents without
 | Print system uptime and optional load averages. | `fs.uptime` |
 | Count lines, words, bytes, or characters, or report maximum line length. | `fs.wc` |
 | Create ZIP archives. | `fs.zip` |
-| Many independent fs calls | one multi-path call, else `Promise.all` in `execute` |
+| Many independent fs calls | one multi-path call, else `Promise.all` in one `execute` script |
+| Known multi-step fs workflow | all awaits, branches, and verification in one `execute` script |
 
 Do not duplicate a built-in when it already covers the job. `fs` exists for the
 operations the built-ins do not cover, and for composable text/archive work.
@@ -1135,6 +1185,7 @@ Create ZIP archives.
 | `cat > f <<EOF` | built-in `write` or `fs.tee({ paths: [f], content })` |
 | `rg pattern path` | `fs.grep({ pattern, paths })` or the built-in `grep` |
 | `ls -l f` | `fs.ls({ paths: [f], long: true })` |
+| Text pipeline (e.g. cat, grep, sort) | `fs.pipe({ stages: [{ tool: "cat", ... }, { tool: "grep", ... }, ...] })` |
 | `npm ...` / `uv run ...` | `fs.command({ command, args })` (`fs_command` permission) |
 
 `sed -n` applied to another command's stdout has no direct fs equivalent; use
@@ -1332,7 +1383,9 @@ workspaces are not walked for hard-deny names.
 
 ## Batch independent calls
 
-`execute` is a JS runtime. Do not `await` independent fs calls one at a time.
+`execute` is a JS runtime and turns are expensive. Put all known reads,
+transforms, writes, and verification in one script; do not `await` independent
+fs calls one at a time or return to the model between dependent steps.
 
 1. **Use the widest native call first.** `cat`, `stat`, `hash`, `ls`, `grep`,
    `tee`, `wc`, `chmod`, `touch`, `rm`, and `trash` take `paths` arrays. Use one
@@ -1375,14 +1428,18 @@ workspaces are not walked for hard-deny names.
    ```
 
 Keep `for (const x of items) { await ... }` only when each step depends on the
-previous result, such as read → transform → write the same file. Use `fs.pipe`
-for a sequential byte chain; use this section for independent work.
+previous result, such as read → transform → write the same file; keep those
+awaits in the same `execute` script. Use `fs.pipe` for a sequential byte chain;
+use this section for independent work.
 
 ## Pipe
 
 `fs.pipe` runs fs tools as a **sequential byte pipeline**: each stage's stdout
-is the next stage's stdin. Use it for filter chains; use the batching pattern
-above for parallel fan-out.
+is the next stage's stdin. Use it instead of multiple model turns whenever one
+stage's output feeds the next—do not call `fs.cat`, inspect its output in the
+model, then call `fs.grep` in a new turn. Use the batching pattern above for
+parallel fan-out, and ordinary `await` calls in the same `execute` script when
+the next tool is not a pipe stage.
 
 ```js
 await tools.fs.pipe({
@@ -1449,6 +1506,21 @@ The returned content is the final buffer decoded as UTF-8. A binary stage such a
 raw bytes before decoding. A stage's `args` use the same schema as the tool but
 cannot include `background`.
 
+`fs.pipe` covers only the stages in the table above. For tools outside it
+(`fs.find`, `fs.stat`, `fs.mktemp`, `fs.cp`, etc.), use normal `await` calls in
+the same `execute` script and pass values in JavaScript. The final text can also
+be parsed or summarized in that script before returning:
+
+```js
+const sorted = String(await tools.fs.pipe({
+  input: "b\na\nb\n",
+  stages: [{ tool: "sort", args: { unique: true } }],
+}))
+const lines = sorted.split("\n").filter(Boolean)
+await tools.fs.tee({ paths: ["sorted.txt"], content: sorted })
+return { lines: lines.length }
+```
+
 Common pipe mistakes:
 
 - `commands` is not a field; the field is `stages`.
@@ -1456,6 +1528,10 @@ Common pipe mistakes:
   `ERROR: no input files and no stdin.`; add a source stage or `input`.
 - Stage names are `cat`, not `fs.cat`; any name outside the table fails with
   `ERROR: Unknown pipe stage: <name>` (`unsupported`).
+- Do not split a known chain across model turns; call `fs.pipe` once and process
+  its returned text in the same script.
+- Do not put tools outside the stage table inside `stages`; use `await` calls in
+  the same script instead.
 - There is no shell, redirection operator, nested pipe, `find -exec`, or
   `xargs`.
 
@@ -1524,8 +1600,9 @@ effect with `fs.stat`, `fs.ls`, or `fs.diff`, and use `fs.job({ id })` for state
 asserts its own `fs_<tool>` and `external_directory` permission, so fan-out does
 not bypass permissions. Code Mode has no timers: use `background: true` for long
 jobs and `fs.job({ id, wait: true, timeoutMs })` for a bounded wait. Writes and
-destructive operations may fan out too when their targets are independent; keep
-ordering only when a later step depends on an earlier result.
+destructive operations may fan out too when their targets are independent. For
+dependent ordering, write the awaits and branches in the same `execute` script
+rather than returning to the model between calls.
 
 ## Performance
 
@@ -1542,6 +1619,11 @@ single-threaded, so very large inputs use one core.
 
 ## Recipes
 
+These are single-script patterns: run related operations together in one
+`execute` call, combine independent calls with `Promise.all`, chain byte
+transforms with `fs.pipe`, and verify in the same script. Do not spend a model
+turn per line.
+
 ```js
 // copy a tree and keep modes/timestamps
 await tools.fs.cp({ sources: ["src"], destination: "backup", recursive: true, preserve: true })
@@ -1550,9 +1632,12 @@ await tools.fs.cp({ sources: ["src"], destination: "backup", recursive: true, pr
 await tools.fs.stat({ paths: ["package.json"], format: "%n %s %a %y" })
 await tools.fs.ls({ paths: ["dist"], long: true, human: true })
 
-// find by name and size, then remove or trash deliberately
-await tools.fs.find({ paths: ["."], name: "*.log", size: "+10M" })
-await tools.fs.trash({ paths: ["old.log"] })
+// find by name and size, then trash and verify in the same script
+const stale = String(await tools.fs.find({ paths: ["."], name: "*.log", size: "+10M" }))
+  .split("\n").filter(Boolean)
+if (stale.length) await tools.fs.trash({ paths: stale })
+const remaining = String(await tools.fs.find({ paths: ["."], name: "*.log", size: "+10M" }))
+  .split("\n").filter(Boolean)
 
 // create, list, and extract an archive
 await tools.fs.tar({ mode: "create", archive: "dist.tgz", paths: ["dist"], gzip: true })
@@ -1738,7 +1823,8 @@ redirect hop is checked against its URL. Nothing blocks localhost or private add
 
 ## Verification
 
-Use `fs.stat`, `fs.ls`, `fs.hash`, `fs.cat`, or `fs.diff` to confirm the result.
-Do not verify with an external command. Report the tool result or the verified
-state, such as `copied: 1`, `found: 2`, or `differences: true`.
+Run verification in the same `execute` script as the operation, not in a later
+turn. Use `fs.stat`, `fs.ls`, `fs.hash`, `fs.cat`, or `fs.diff` to confirm the
+result. Do not verify with an external command. Report the tool result or the
+verified state, such as `copied: 1`, `found: 2`, or `differences: true`.
 
