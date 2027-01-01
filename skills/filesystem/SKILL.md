@@ -1334,12 +1334,6 @@ addresses and link-local/metadata addresses stay refused. Decisions fail closed
 on false, permission rejection/exception, or the 60 s timeout. There are no
 per-call grants.
 
-> **Migration from `fs_exec_network`:** replace every old rule with
-> `fs_command_network` before upgrading. Old rules are ignored. With no
-> `fs_command_network` (or `fs_*`/`*`) rule, every host is allowed by default;
-> add a `deny *` rule first to close egress, then allow the hosts you need, so
-> an old `fs_exec_network` `deny *` alone no longer closes egress.
-
 ```js
 await tools.fs.command({ command: "npm", args: ["install"], timeoutMs: 300000 })
 ```
