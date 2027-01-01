@@ -113,11 +113,15 @@ Engineering rules for `opencode-fs-plugin`. Read this before changing anything.
 
 ## Validation
 
-Run from the repository root before committing:
+Run from the repository root before committing only when changes may affect
+code (source, tests, config, dependencies, build, or package metadata):
 
 ```bash
 npm run code:all
 ```
+
+Docs-only changes (`README.md`, `AGENTS.md`, `skills/`) do not require
+`code:all`.
 
 `code:all` runs lint, typecheck, folder-shape standards, dead-code checks, pack
 dry-run, dependency audit, tests, and clone checks. `code:test` enforces 100%
