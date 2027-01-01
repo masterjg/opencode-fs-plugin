@@ -1630,11 +1630,11 @@ const status = JSON.parse(await tools.fs.job({ id: job.jobId }))
 ```
 
 If the optional `opencode-wait-for-v2` wait plugin is installed, check for its
-`tools.wait.for` tool (direct alias `wait_for`) and use it to wait on the status
-file without a blocking `fs.job` call:
+`tools.wait_for` tool (direct `wait_for` in hosts that expose direct tools) and
+use it to wait on the status file without a blocking `fs.job` call:
 
 ```js
-const result = JSON.parse(await tools.wait.for({
+const result = JSON.parse(await tools.wait_for({
   condition: {
     type: "file_contains",
     path: job.statusPath,
@@ -1649,7 +1649,7 @@ if (result.matched) {
 }
 ```
 
-If `tools.wait.for`/`wait_for` is not available, use
+If `tools.wait_for`/`wait_for` is not available, use
 `fs.job({ id: job.jobId, wait: true, timeoutMs: 600000 })` instead. One wait
 call with a timeout is the loop; check `matched`/`timedOut` (a timeout is a
 normal result) rather than wrapping it in a polling loop.
@@ -1663,7 +1663,7 @@ effect with `fs.stat`, `fs.ls`, or `fs.diff`, and use `fs.job({ id })` for state
 asserts its own `fs_<tool>` and `external_directory` permission, so fan-out does
 not bypass permissions. Code Mode has no timers: use `background: true` for long
 jobs and `fs.job({ id, wait: true, timeoutMs })` for a bounded wait, or
-`tools.wait.for` (if the optional `opencode-wait-for-v2` wait plugin is
+`tools.wait_for` (if the optional `opencode-wait-for-v2` wait plugin is
 installed) to wait on a job status file without blocking. Writes and
 destructive operations may fan out too when their targets are independent. For
 dependent ordering, write the awaits and branches in the same `execute` script
