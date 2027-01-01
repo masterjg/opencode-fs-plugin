@@ -1,6 +1,6 @@
 ---
 name: filesystem
-description: Use when a task needs Linux-style filesystem, text, network, process, or system operations through the `fs` namespace - call `tools.fs.*` under `execute` or direct `fs_*` tools for paths, metadata, copy/move/remove, permissions, text filters and pipes, archives, hashing, comparing files/directories (`fs.diff`/`fs.comm`), HTTP(S) fetches, process listing, or the sandboxed `command` runner; includes `commandPaths`/`commandEnvVars`/`commandEnvFiles`/per-call `envVars`, background jobs, and exact per-tool argument schemas, field types, bounds, required/optional fields, returns, and exit codes.
+description: IMPORTANT: Load this skill alone before any other tool call; do not call inspection, read, or execute tools in the same turn. Then run the entire task in exactly one `execute` script. Use when a task needs Linux-style filesystem, text, network, process, or system operations through the `fs` namespace - call `tools.fs.*` under `execute` or direct `fs_*` tools for paths, metadata, copy/move/remove, permissions, text filters and pipes, archives, hashing, comparing files/directories (`fs.diff`/`fs.comm`), HTTP(S) fetches, process listing, or the sandboxed `command` runner; includes `commandPaths`/`commandEnvVars`/`commandEnvFiles`/per-call `envVars`, background jobs, and exact per-tool argument schemas, field types, bounds, required/optional fields, returns, and exit codes.
 ---
 
 # Filesystem
@@ -19,7 +19,11 @@ between steps when the next call can be computed in JavaScript. Do not make
 standalone preliminary `fs.ls`/`fs.find`/`fs.cat`/built-in `read` calls just to
 inspect inputs before that script, and do not add a separate verification call
 afterward. Split only when a call actually fails or the task needs a user
-decision that cannot be computed in JavaScript.
+decision that cannot be computed in JavaScript. Use exactly one `execute` call
+for the task. Do not issue `fs.find`, `fs.ls`, `fs.cat`, built-in `read`, or any
+other inspection tool before that script, and do not issue a read-back or
+verification tool after it. Return the script's computed results and
+verification booleans directly.
 
 - Discover and process in the same script: use `fs.find` or `fs.ls`, calculate
   the paths, and pass them straight into `fs.pipe`, `fs.tar`, or `fs.tee`.
@@ -1878,6 +1882,7 @@ redirect hop is checked against its URL. Nothing blocks localhost or private add
 Run verification in the same `execute` script as the operation, never in a
 later turn or a second verification script. Use `fs.stat`, `fs.ls`, `fs.hash`,
 `fs.cat`, or `fs.diff` to confirm the result. Do not verify with an external
-command. Report the tool result plus the verified state, such as `copied: 1`,
-`found: 2`, or `differences: true`.
+command. If the script already returned check booleans, do not re-read the files
+in a follow-up call. Report the tool result plus the verified state, such as
+`copied: 1`, `found: 2`, or `differences: true`.
 
