@@ -110,34 +110,6 @@ Every tool is exposed as `tools.fs.<name>` or `fs_<name>`. See the
 | `fs.wc` | Text | Count lines, words, bytes, or characters, or report maximum line length. |
 | `fs.zip` | Archives & hashing | Create ZIP archives. |
 
-## Using `fs.pipe`
-
-`fs.pipe` passes sequential buffers between registered tools. The first stage
-must be a source or receive `input`. Available stages:
-
-- **Sources:** `base64`, `cat`, `curl`, `fold`, `nl`, `od`, `paste`, `rev`,
-  `shuf`, `strings`, `tac`
-- **Filters:** `command`, `cut`, `dd`, `grep`, `gzip`, `gunzip`, `head`, `sed`,
-  `sort`, `tail`, `tee`, `tr`, `uniq`
-- **Sinks:** `cpio`, `hash`, `tar`, `wc`, `zip`
-
-```js
-await tools.fs.pipe({
-  stages: [
-    { tool: "cat", args: { paths: ["app.log"] } },
-    { tool: "grep", args: { pattern: "ERROR", lineNumbers: true } },
-    { tool: "sort", args: { unique: true } },
-  ],
-  output: "errors.txt",
-})
-```
-
-Use `maxBytes` for large HTTP responses; prefer `fs.curl({ output })` for large
-downloads. A stage with no stdout produces an empty buffer and writes an empty
-output file. There is no shell, redirection, nested pipe, or arbitrary
-`find -exec`. `fs.pipe` is sequential; use `Promise.all` or multi-path calls
-for independent work.
-
 ## Using `fs.command`
 
 `fs.command` runs one allowlisted executable without a shell. Deny `*` for
@@ -191,40 +163,6 @@ be used, a command retries with networking disabled and reports
 `networkMode: "disabled"` plus `networkReason`. `fs_command` runs only with a
 per-session proxy; unsupported protocols such as arbitrary non-DNS UDP/QUIC may
 fail or fall back to TCP.
-
-## Background jobs
-
-Every tool except `fs.job` accepts `background: true`. The call returns
-immediately with a job id and status-file path:
-
-```js
-const started = JSON.parse(
-  await tools.fs.cp({
-    sources: ["large-tree"],
-    destination: "backup",
-    recursive: true,
-    background: true,
-  }),
-)
-```
-
-Wait for completion with `fs.job` or inspect/cancel/list later:
-
-```js
-await tools.fs.job({ id: started.jobId, wait: true, timeoutMs: 600000 })
-await tools.fs.job({ id: started.jobId })
-await tools.fs.job({ id: started.jobId, cancel: true })
-await tools.fs.job({ list: true })
-```
-
-Jobs are process-local and lost on an OpenCode restart. The default status-file
-directory is `/tmp/opencode/fs-jobs/<server-pid>/`; configure `jobDir` to move
-it. At most 8 jobs run at once and up to 64 are retained; finished jobs are
-cleaned after one hour. Jobs are visible only to the session that started them.
-Permission prompts can appear after a background call returns, and a denied
-permission fails the job. Results stay in memory and are capped at 1 MiB per
-result; longer text is truncated with a `[truncated]` marker, and oversized
-binary results become empty content.
 
 ## Plugin options
 
