@@ -42,7 +42,7 @@ for the filesystem skill symlink and minimal setup steps.
 Every tool is exposed as `tools.fs.<name>` or `fs_<name>`. See the
 [filesystem skill](skills/filesystem/SKILL.md) for complete arguments and usage details.
 
-Works with the upstream
+Works with the
 [`opencode-wait-for-v2`](https://github.com/lcssos/opencode-wait-for-v2)
 plugin for condition-based waits, including background-job status files.
 
