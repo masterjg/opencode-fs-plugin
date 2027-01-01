@@ -12,9 +12,17 @@ With `execute` allowed, call it as `tools.fs.<command>`; agents without
 ## Work in one step
 
 Plan the whole task before calling a tool, then put every known read, transform,
-write, and verification step into one `execute` script. Do not return to the
-model between steps when the next call can be computed in JavaScript.
+write, and verification step into one `execute` script. Treat that one
+`execute` call as the whole task: discover inputs, process them, write
+artifacts, compute metadata, and verify inside it. Do not return to the model
+between steps when the next call can be computed in JavaScript. Do not make
+standalone preliminary `fs.ls`/`fs.find`/`fs.cat`/built-in `read` calls just to
+inspect inputs before that script, and do not add a separate verification call
+afterward. Split only when a call actually fails or the task needs a user
+decision that cannot be computed in JavaScript.
 
+- Discover and process in the same script: use `fs.find` or `fs.ls`, calculate
+  the paths, and pass them straight into `fs.pipe`, `fs.tar`, or `fs.tee`.
 - Use one multi-path call when several paths go to the same tool.
 - Use `Promise.all` for independent calls and a small bounded worker pool for
   very large fan-outs.
@@ -1651,14 +1659,21 @@ for line/byte transforms, and verify in the same script. Do not spend a model
 turn per line.
 
 ```js
-// line-filter chain: prefer fs.pipe over fs.cat + JavaScript filtering
+// complete one-call flow: discover, pipe, write, verify
+const logs = String(await tools.fs.find({ paths: ["logs"], name: "*.log" }))
+  .split("\n").filter(Boolean).sort()
+await tools.fs.mkdir({ path: "out", parents: true })
 const filtered = String(await tools.fs.pipe({
   stages: [
-    { tool: "cat", args: { paths: ["app.log"] } },
+    { tool: "cat", args: { paths: logs } },
     { tool: "grep", args: { pattern: "ERROR", fixed: true } },
+    { tool: "grep", args: { pattern: "IGNORE", fixed: true, invert: true } },
     { tool: "sort", args: { unique: true } },
   ],
+  output: "out/errors.txt",
 }))
+const readBack = String(await tools.fs.cat({ paths: ["out/errors.txt"] }))
+if (readBack !== filtered) throw new Error("pipe output mismatch")
 // count from returned text; fs.wc over multiple paths adds a "total" row
 const filteredCount = filtered.split("\n").filter(Boolean).length
 
@@ -1860,8 +1875,9 @@ redirect hop is checked against its URL. Nothing blocks localhost or private add
 
 ## Verification
 
-Run verification in the same `execute` script as the operation, not in a later
-turn. Use `fs.stat`, `fs.ls`, `fs.hash`, `fs.cat`, or `fs.diff` to confirm the
-result. Do not verify with an external command. Report the tool result or the
-verified state, such as `copied: 1`, `found: 2`, or `differences: true`.
+Run verification in the same `execute` script as the operation, never in a
+later turn or a second verification script. Use `fs.stat`, `fs.ls`, `fs.hash`,
+`fs.cat`, or `fs.diff` to confirm the result. Do not verify with an external
+command. Report the tool result plus the verified state, such as `copied: 1`,
+`found: 2`, or `differences: true`.
 
