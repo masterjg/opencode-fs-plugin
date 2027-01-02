@@ -1,6 +1,7 @@
 import { AbortPromise } from '@/core/runtime/abort/abort-promise.js';
 import type { ApprovedPath } from '@/tools/system/command/approval/approved-path.js';
 import { GlobPatternMatcher } from '@/core/permissions/wildcard/glob-pattern-matcher.js';
+import type { PendingAsks } from '@/core/contracts/pending-asks.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { Ro } from '@/core/readonly/ro.js';
@@ -15,6 +16,13 @@ const NETWORK_DECISION_KIND = 'network';
 
 const ALLOWED: boolean = true;
 
+interface NetworkApprovalsContext {
+  readonly messageID?: string | undefined;
+  readonly pendingAsks?: Ro<PendingAsks> | undefined;
+  readonly sessionID?: string | undefined;
+  readonly signal?: Ro<AbortSignal> | undefined;
+}
+
 /**
  * Network host and external path approvals tracked for one command call.
  */
@@ -27,6 +35,8 @@ export class Approvals {
 
   private readonly messageID: string | undefined;
 
+  private readonly pendingAsks: Ro<PendingAsks> | undefined;
+
   private readonly resourcesList: string[] = [];
 
   private readonly sessionID: string | undefined;
@@ -38,21 +48,18 @@ export class Approvals {
    *
    * @param gate The gate input.
    * @param entries The entries input.
-   * @param signal The signal input.
-   * @param sessionID The session id input.
-   * @param messageID The message id input.
+   * @param context The context input.
    */
   public constructor(
     gate: Ro<PermissionGate>,
     entries: readonly Ro<ApprovedPath>[] = [],
-    signal?: Ro<AbortSignal>,
-    sessionID?: string,
-    messageID?: string,
+    context?: Ro<NetworkApprovalsContext>,
   ) {
     this.gate = gate;
-    this.signal = signal;
-    this.sessionID = sessionID;
-    this.messageID = messageID;
+    this.signal = context?.signal;
+    this.sessionID = context?.sessionID;
+    this.messageID = context?.messageID;
+    this.pendingAsks = context?.pendingAsks;
     this.approve(entries);
   }
 
@@ -102,13 +109,17 @@ export class Approvals {
   }
 
   /**
-   * Asserts one host through the gate, abandoning the wait when the call
-   * signal aborts so the invocation deadline bounds permission waits.
+   * Asserts one host through the gate, abandoning the wait only when the
+   * call signal aborts (user interrupt); there is no timer on the ask.
    *
    * @param resource The resource input.
    */
   private async assertGate(resource: string): Promise<void> {
-    const assertion: Promise<void> = this.gate.assertTrusted([resource]);
+    const assertion: Promise<void> = typeof this.pendingAsks === 'undefined'
+      ? this.gate.assertTrusted([resource])
+      : this.pendingAsks.run(async (): Promise<void> => {
+        await this.gate.assertTrusted([resource]);
+      });
     if (typeof this.signal === 'undefined') {
       await assertion;
       return;

@@ -65,46 +65,6 @@ export class CommandInvocation {
   }
 
   /**
-   * Derives a context whose signal aborts when the parent signals or the
-   * timeout elapses, bounding permission waits as well as child runtime.
-   * The returned release function detaches the timer and parent listener.
-   *
-   * @param ctx The ctx input.
-   * @param timeoutMs The timeout ms input.
-   * @returns The derived context and its release function.
-   */
-  public static deadlineContext(
-    ctx: Ro<RunContext>,
-    timeoutMs: number,
-  ): readonly [Ro<RunContext>, () => void] {
-    const controller: AbortController = new AbortController();
-
-    /**
-     * Forwards abort to the derived controller.
-     */
-    const onAbort: () => void = (): void => controller.abort();
-    if (ctx.signal.aborted) {
-      controller.abort();
-    } else {
-      ctx.signal.addEventListener(
-        'abort',
-        onAbort,
-        { once: true },
-      );
-    }
-    const timer: NodeJS.Timeout = ctx.runtime.setTimeout(onAbort, timeoutMs);
-
-    /**
-     * Detaches the timer and parent listener.
-     */
-    const release: () => void = (): void => {
-      ctx.runtime.clearTimeout(timer);
-      ctx.signal.removeEventListener('abort', onAbort);
-    };
-    return [{ ...ctx, signal: controller.signal }, release];
-  }
-
-  /**
    * Builds the execution report from prepared state and the attempt.
    *
    * @param prepared The prepared input.

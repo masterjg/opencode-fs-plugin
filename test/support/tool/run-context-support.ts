@@ -2,6 +2,7 @@ import { BoundedConcurrencyController } from '@/core/runtime/concurrency/bounded
 import type { CommandContextOptions } from '@support/tool/command-context-options.js';
 import { ConcurrencyLimits } from '@support/concurrency-limits.js';
 import { DisposableJobManager } from '@support/plugin/disposable-job-manager.js';
+import type { PendingAsks } from '@/core/contracts/pending-asks.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import { RecordingGateFactory } from '@support/execution/recording-gate-factory.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
@@ -19,6 +20,7 @@ interface FixtureParts {
 
 interface RunContextParts extends CommandContextOptions {
   readonly jobs?: DisposableJobManager;
+  readonly pendingAsks?: Ro<PendingAsks>;
   readonly permission?: PermissionGate;
   readonly runtime: Ro<Runtime>;
   readonly sandbox: Ro<Sandbox>;
@@ -49,6 +51,7 @@ const create = (parts: Ro<RunContextParts>): RunContext => {
     commandPaths: pick(parts.commandPaths, []),
     concurrency,
     jobs: pick(parts.jobs, new DisposableJobManager()),
+    ...typeof parts.pendingAsks === 'undefined' ? {} : { pendingAsks: parts.pendingAsks },
     permission,
 
     /**

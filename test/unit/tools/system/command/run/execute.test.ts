@@ -42,7 +42,8 @@ it('forwards base, network, and report data to collaborators', async (): Promise
     let seenReport: Ro<CommandReport> | undefined;
     const executor = new ExecuteCommand({
       attempts: executeFixtures.attemptsOf(executeFixtures.proxyAttempt(), (innerCtx, base, network): void => {
-        expect(innerCtx.signal).not.toBe(ctx.signal);
+        expect(innerCtx.signal).toBe(ctx.signal);
+        expect(innerCtx.pendingAsks).toBeDefined();
         expect(network).toBe(prepared.network);
         seenBase = base;
       }),

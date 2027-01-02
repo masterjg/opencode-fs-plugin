@@ -2,9 +2,15 @@ import { expect, it } from 'vitest';
 import type { Child as CagedChild } from '@/tools/system/command/caged/child.js';
 import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { procageFixtures } from '@support/tools/system/command/procage-fixtures.js';
+import type { Ro } from '@/core/readonly/ro.js';
 import { runCagedSupport } from '@support/tools/system/command/run-caged-support.js';
+import type { SpawnOutcome } from '@/tools/system/command/execution/internals/spawn-outcome.js';
 
 const ABORTED_EXIT = 130;
+
+const TIMEOUT_EXIT = 124;
+
+const EXPIRY_BUDGET_MS = 10;
 
 const NO_SPAWNS = 0;
 
@@ -73,6 +79,46 @@ it('reports aborted spawn failures as interrupted', async (): Promise<void> => {
   )).rejects.toMatchObject({
     code: 'interrupted',
     message: 'exec interrupted.',
+  });
+});
+
+it('kills and marks timed out when the budget expires', async (): Promise<void> => {
+  let killed = false;
+  const box: { release: (outcome: Ro<SpawnOutcome>) => void } = {
+    /**
+     * Placeholder release replaced by the output executor.
+     *
+     * @param outcome The outcome input.
+     */
+    release: (outcome: Ro<SpawnOutcome>): void => {
+      expect(outcome).toBeDefined();
+    },
+  };
+  const child = procageFixtures.fakeRun({
+    /**
+     * Kills the fake child and releases its hanging output.
+     */
+    kill: (): void => {
+      killed = true;
+      box.release(commandFixtures.spawnOutcome());
+    },
+
+    /**
+     * Hangs until the deadline kill releases it.
+     *
+     * @returns The resulting value.
+     */
+    output: async (): Promise<SpawnOutcome> => await new Promise<SpawnOutcome>((resolve): void => {
+      box.release = resolve;
+    }),
+  });
+  const result = await runCagedSupport.run(runCagedSupport.spawnChild(child), {
+    input: commandFixtures.cagedInput({ timeoutMs: EXPIRY_BUDGET_MS }),
+  });
+  expect(killed).toBe(true);
+  expect(result).toMatchObject({
+    exitCode: TIMEOUT_EXIT,
+    timedOut: true,
   });
 });
 

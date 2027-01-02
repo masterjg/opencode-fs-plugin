@@ -9,6 +9,7 @@ import { expect } from 'vitest';
 import { gates } from '@support/tools/system/command/gates.js';
 import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
 import { NO_VALUE } from '@/core/no-value.js';
+import type { PendingAsks } from '@/core/contracts/pending-asks.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
@@ -128,14 +129,14 @@ const assertEgressHost = async (
  * Runs denied-path approval for one existing file under a custom gate.
  *
  * @param gate The gate input.
- * @param timeoutMs The timeout ms input.
  * @param signal The signal input.
+ * @param pendingAsks The pending asks input.
  * @returns The approved paths.
  */
 const approveFile = async function approveFile(
   gate: Ro<PermissionGate>,
-  timeoutMs: number,
   signal?: Ro<AbortSignal>,
+  pendingAsks?: Ro<PendingAsks>,
 ): Promise<ApprovedPath[]> {
   let approved: ApprovedPath[] = [];
   await contextFixture.withContext(async (parts): Promise<void> => {
@@ -146,7 +147,7 @@ const approveFile = async function approveFile(
       file,
       file,
     );
-    const approver = new ApproveDeniedPaths(boundaries, timeoutMs);
+    const approver = new ApproveDeniedPaths(boundaries);
     approved = await approver.approve(
       parts.ctx,
       gates.approvals(),
@@ -154,6 +155,7 @@ const approveFile = async function approveFile(
     );
   }, {
     permission: gate,
+    ...typeof pendingAsks === 'undefined' ? {} : { pendingAsks },
     ...typeof signal === 'undefined' ? {} : { signal },
   });
   return approved;
@@ -174,9 +176,11 @@ const turnApprovals = (
 ): NetworkApprovals => new NetworkApprovals(
   gate,
   [],
-  new AbortController().signal,
-  sessionID,
-  messageID,
+  {
+    messageID,
+    sessionID,
+    signal: new AbortController().signal,
+  },
 );
 
 /**

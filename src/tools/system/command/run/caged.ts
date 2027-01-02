@@ -7,15 +7,14 @@ import { CagedOutcomeBuilder } from '@/tools/system/command/run/caged-outcome-bu
 import type { Plan as CagedPlan } from '@/tools/system/command/caged/plan.js';
 import type { Runner as CagedRunner } from '@/tools/system/command/caged/runner.js';
 import type { Factory as CageFactory } from '@/tools/system/command/cage/factory.js';
+import { ChildOutputCollector } from '@/tools/system/command/run/child-output-collector.js';
 import type { CreateAbortWatch } from '@/tools/system/command/guards/create-abort-watch.js';
 import type { Normalizer as ErrorNormalizer } from '@/core/errors/normalizer.js';
 import type { ExecOutcome } from '@/tools/system/command/execution/exec-outcome.js';
 import type { FilterViolations } from '@/tools/system/command/guards/filter-violations.js';
 import { FsError } from '@/core/errors/fs-error.js';
-import type { Mode as NetworkMode } from '@/tools/system/command/network/mode.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
-import type { SpawnOutcome } from '@/tools/system/command/execution/internals/spawn-outcome.js';
 
 /**
  * Spawns, watches, and collects one caged child process.
@@ -23,11 +22,11 @@ import type { SpawnOutcome } from '@/tools/system/command/execution/internals/sp
 export class Caged implements CagedRunner {
   private readonly cages: Ro<CageFactory>;
 
+  private readonly collector: ChildOutputCollector;
+
   private readonly env: Ro<BuildChildEnv>;
 
   private readonly errors: Ro<ErrorNormalizer>;
-
-  private readonly outcomes: CagedOutcomeBuilder;
 
   private readonly watches: Ro<CreateAbortWatch>;
 
@@ -50,7 +49,7 @@ export class Caged implements CagedRunner {
     this.cages = cages;
     this.env = env;
     this.watches = watches;
-    this.outcomes = new CagedOutcomeBuilder(violations);
+    this.collector = new ChildOutputCollector(new CagedOutcomeBuilder(violations), errors);
     this.errors = errors;
   }
 
@@ -69,43 +68,6 @@ export class Caged implements CagedRunner {
       env,
       plan.input,
     );
-  }
-
-  /**
-   * Collects the child output.
-   *
-   * @param child The child input.
-   * @param input The input argument.
-   * @param watch The watch input.
-   * @returns The resulting value.
-   */
-  private async collectChildOutput(
-    child: Ro<CagedChild>,
-    input: Ro<CagedInput>,
-    watch: Ro<AbortWatch>,
-  ): Promise<ExecOutcome> {
-    const mode: NetworkMode = CagedOutcomeBuilder.networkMode(input);
-    try {
-      const out: SpawnOutcome = await child.output({
-        timeout: input.timeoutMs,
-        ...typeof input.input === 'undefined' ? {} : { input: Buffer.from(input.input) },
-      });
-      return await this.outcomes.from(
-        out,
-        child,
-        {
-          mode,
-          watch,
-        },
-      );
-    } catch (error: unknown) {
-      if (watch.aborted()) {
-        return CagedOutcomeBuilder.failed(mode);
-      }
-      throw new FsError(`exec failed: ${this.errors.message(error)}`, 'unsupported');
-    } finally {
-      child.close();
-    }
   }
 
   /**
@@ -171,7 +133,8 @@ export class Caged implements CagedRunner {
         env,
         watch,
       );
-      return await this.collectChildOutput(
+      return await this.collector.collect(
+        ctx,
         child,
         input,
         watch,

@@ -5,7 +5,9 @@ import { fixtures as commandFixtures } from '@support/tools/system/command/fixtu
 import { FsError } from '@/core/errors/fs-error.js';
 import { TimeUnits } from '@/core/time-units.js';
 
-const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
+const DECIDE_TIMEOUT_DAYS = 30;
+
+const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerDay * DECIDE_TIMEOUT_DAYS;
 
 const expectedRules = [
   {

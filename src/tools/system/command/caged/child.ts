@@ -11,7 +11,7 @@ export interface Child {
   kill: () => void;
   output: (options: Ro<{
     readonly input?: Buf;
-    readonly timeout: number;
+    readonly timeout?: number;
   }>) => Promise<SpawnOutcome>;
   violations: () => Promise<Ro<readonly CommandViolation[]>>;
 }

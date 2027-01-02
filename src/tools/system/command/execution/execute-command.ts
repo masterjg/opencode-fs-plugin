@@ -17,6 +17,7 @@ import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
 import type { InputDataResolver } from '@/tools/system/command/surface/input-data-resolver.js';
 import type { IO } from '@/core/contracts/io.js';
 import { IsSandboxBlocked } from '@/tools/system/command/surface/is-sandbox-blocked.js';
+import { PendingAskTracker } from '@/core/runtime/abort/pending-ask-tracker.js';
 import { PrepareCommand } from '@/tools/system/command/execution/prepare-command.js';
 import type { PreparedCagedCommand } from '@/tools/system/command/execution/prepared-caged-command.js';
 import { InputData as ResolveInputData } from '@/tools/system/command/resolve/input-data.js';
@@ -76,36 +77,34 @@ export class ExecuteCommand implements CommandExecutor {
     input: Ro<CommandInput>,
     io: Ro<IO>,
   ): Promise<CommandResult> {
-    const timeoutMs: number = input.timeoutMs ?? CommandInvocation.defaultTimeoutMs;
-    const [deadlineCtx, release] = CommandInvocation.deadlineContext(ctx, timeoutMs);
-    try {
-      return await this.runWithDeadline(
-        deadlineCtx,
-        ctx,
-        input,
-        io,
-      );
-    } finally {
-      release();
-    }
+    const trackedCtx: Ro<RunContext> = {
+      ...ctx,
+      pendingAsks: new PendingAskTracker(),
+    };
+    return await this.runTracked(
+      trackedCtx,
+      ctx,
+      input,
+      io,
+    );
   }
 
   /**
-   * Runs one invocation under the derived deadline context.
+   * Runs one invocation under a context tracking pending permission asks.
    *
-   * @param deadlineCtx The deadline ctx input.
+   * @param trackedCtx The tracked ctx input.
    * @param ctx The ctx input.
    * @param input The input argument.
    * @param io The io input.
    * @returns The resulting value.
    */
-  private async runWithDeadline(
-    deadlineCtx: Ro<RunContext>,
+  private async runTracked(
+    trackedCtx: Ro<RunContext>,
     ctx: Ro<RunContext>,
     input: Ro<CommandInput>,
     io: Ro<IO>,
   ): Promise<CommandResult> {
-    const prepared: PreparedCagedCommand = await this.dependencies.preparer.prepare(deadlineCtx, input);
+    const prepared: PreparedCagedCommand = await this.dependencies.preparer.prepare(trackedCtx, input);
     try {
       const inputData: Buf | undefined = await this.dependencies.input.resolve(input, io);
       const base: Omit<CagedInput, 'network'> = CommandInvocation.cagedInput(
@@ -114,7 +113,7 @@ export class ExecuteCommand implements CommandExecutor {
         inputData,
       );
       const attempt = await this.dependencies.attempts.run(
-        deadlineCtx,
+        trackedCtx,
         base,
         prepared.network,
       );

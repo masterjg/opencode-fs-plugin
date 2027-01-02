@@ -10,30 +10,50 @@ import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
-import { TimeUnits } from '@/core/time-units.js';
-
-const APPROVAL_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
 
 /**
  * Requests external-directory approval for denied write paths from one round.
  */
 export class ApproveDeniedPaths implements DeniedPathApprover {
-  private readonly approvalTimeoutMs: number;
-
   private readonly boundaries: Ro<ExistingBoundaryResolving>;
 
   /**
    * Creates the approve denied paths instance.
    *
    * @param boundaries The boundaries input.
-   * @param approvalTimeoutMs The approval timeout ms input.
    */
-  public constructor(
-    boundaries: Ro<ExistingBoundaryResolving>,
-    approvalTimeoutMs: number = APPROVAL_TIMEOUT_MS,
-  ) {
-    this.approvalTimeoutMs = approvalTimeoutMs;
+  public constructor(boundaries: Ro<ExistingBoundaryResolving>) {
     this.boundaries = boundaries;
+  }
+
+  /**
+   * Asserts external approval, waiting for the answer without a timer so
+   * unanswered asks stay stopped until answered or interrupted through
+   * the call signal.
+   *
+   * @param ctx The ctx input.
+   * @param entries The entries input.
+   */
+  private static async assertUnbounded(
+    ctx: Ro<RunContext>,
+    entries: readonly Ro<PermissionEntry>[],
+  ): Promise<void> {
+    /**
+     * Asserts the external permission entries through the gate.
+     */
+    const assertEntries = async (): Promise<void> => {
+      await ctx.permission.assertExternal(entries);
+    };
+    const assertion: Promise<void> = typeof ctx.pendingAsks === 'undefined'
+      ? assertEntries()
+      : ctx.pendingAsks.run(assertEntries);
+    const aborted: Promise<never> = AbortPromise.wait(ctx.signal).then((): never => {
+      throw new Error('approval aborted');
+    });
+    await Promise.race([
+      assertion,
+      aborted,
+    ]);
   }
 
   /**
@@ -90,7 +110,7 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
       return NO_VALUE;
     }
     try {
-      await this.withApprovalTimeout(ctx, [{
+      await ApproveDeniedPaths.assertUnbounded(ctx, [{
         boundary: dirTarget.full,
         target: dirTarget,
       }]);
@@ -123,37 +143,5 @@ export class ApproveDeniedPaths implements DeniedPathApprover {
     }
     const boundary: string = stats.isDirectory() ? target.full : path.dirname(target.full);
     return await ctx.sandbox.resolveExisting(boundary, { allowRoot: true });
-  }
-
-  /**
-   * Asserts external approval, rejecting when it does not settle within the
-   * approval timeout so unanswered asks cannot stall the command.
-   *
-   * @param ctx The ctx input.
-   * @param entries The entries input.
-   */
-  private async withApprovalTimeout(
-    ctx: Ro<RunContext>,
-    entries: readonly Ro<PermissionEntry>[],
-  ): Promise<void> {
-    let timer: NodeJS.Timeout | undefined;
-    const timeout: Promise<void> = new Promise<void>((resolve: () => void): void => {
-      timer = ctx.runtime.setTimeout(resolve, this.approvalTimeoutMs);
-    });
-    const timedOut: Promise<never> = timeout.then((): never => {
-      throw new Error('approval timed out');
-    });
-    const aborted: Promise<never> = AbortPromise.wait(ctx.signal).then((): never => {
-      throw new Error('approval timed out');
-    });
-    try {
-      await Promise.race([
-        ctx.permission.assertExternal(entries),
-        timedOut,
-        aborted,
-      ]);
-    } finally {
-      ctx.runtime.clearTimeout(timer);
-    }
   }
 }

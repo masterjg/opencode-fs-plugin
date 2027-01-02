@@ -10,7 +10,9 @@ const RELAXATIONS: readonly Relaxation[] = ['signals-same-user', 'no-unix-socket
 
 const ALLOW_OTHER_PROCESSES: readonly string[] = ['proc-other-processes'];
 
-const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
+const DECIDE_TIMEOUT_DAYS = 30;
+
+const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerDay * DECIDE_TIMEOUT_DAYS;
 
 /**
  * Builds procage cage options from one caged command input.

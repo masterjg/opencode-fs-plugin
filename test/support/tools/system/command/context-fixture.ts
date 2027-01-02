@@ -1,6 +1,7 @@
 import { CanonicalSandboxFactory } from '@/core/sandbox/lifecycle/canonical-sandbox-factory.js';
 import type { CommandContextOptions } from '@support/tool/command-context-options.js';
 import { ErrnoErrorNormalizer } from '@/core/errors/errno-error-normalizer.js';
+import type { PendingAsks } from '@/core/contracts/pending-asks.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rules as PermissionRules } from '@/core/permissions/rule/rules.js';
 import { RecordingPermissionGate } from '@support/fs/recording-permission-gate.js';
@@ -40,6 +41,7 @@ class CommandGate extends RecordingPermissionGate {
 
 interface ContextOptions extends CommandContextOptions {
   readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly pendingAsks?: Ro<PendingAsks>;
   readonly permission?: PermissionGate;
   readonly signal?: Ro<AbortSignal>;
 }
@@ -59,6 +61,21 @@ interface ContextParts {
 }
 
 /**
+ * Handles the pending asks part operation.
+ *
+ * @param options The options input.
+ * @returns The resulting value.
+ */
+const pendingAsksPart = (
+  options: Ro<ContextOptions>,
+): { readonly pendingAsks?: Ro<PendingAsks> } => {
+  if (typeof options.pendingAsks === 'undefined') {
+    return {};
+  }
+  return { pendingAsks: options.pendingAsks };
+};
+
+/**
  * Creates the context.
  *
  * @param parts The parts input.
@@ -70,6 +87,7 @@ const makeContext = (parts: Ro<ContextParts>, options: Ro<ContextOptions>): RunC
   ...typeof options.commandEnvVars === 'undefined' ? {} : { commandEnvVars: options.commandEnvVars },
   ...typeof options.commandPaths === 'undefined' ? {} : { commandPaths: options.commandPaths },
   ...typeof options.concurrency === 'undefined' ? {} : { concurrency: options.concurrency },
+  ...pendingAsksPart(options),
   permission: options.permission ?? parts.gate,
   runtime: parts.runtime,
   sandbox: parts.sandbox,

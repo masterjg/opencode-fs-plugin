@@ -267,7 +267,7 @@ Compare two sorted files, optionally suppressing columns and changing the output
 
 ### fs.command
 
-Run one allowlisted executable without a shell. `command` is a bare executable name; `args` are literal argv; `cwd` defaults to the project root; `timeoutMs` defaults to 120000 and bounds the whole call including permission waits; `envVars` overlays configured environment values for this call.
+Run one allowlisted executable without a shell. `command` is a bare executable name; `args` are literal argv; `cwd` defaults to the project root; `timeoutMs` defaults to 120000, bounds child runtime, and pauses while a permission ask is pending; `envVars` overlays configured environment values for this call.
 
 | Argument | Type | Requirement | Description |
 |---|---|---|---|
@@ -1331,8 +1331,8 @@ by default; ports, protocols,
 URLs, and payloads never reach the permission. `decideLocal: true` also offers
 loopback, RFC 1918, ULA literals, and `localhost`; names resolving to local
 addresses and link-local/metadata addresses stay refused. Decisions fail closed
-on false, permission rejection/exception, or the 60 s timeout. There are no
-per-call grants. A settled allow or deny for a path boundary or network host
+on false, permission rejection/exception, or interruption; asks have no timer
+and wait until answered or interrupted. There are no per-call grants. A settled allow or deny for a path boundary or network host
 is cached plugin-side for the rest of the current user turn (same session and
 message) and asked again on the next turn.
 
@@ -1364,8 +1364,9 @@ pre-granted; a later overlapping deny or ask invalidates an allow target.
 
 Procage's `decidePath` is always installed and pauses ungranted opens while the
 plugin asserts `external_directory` for the real path (or parent boundary for
-files/creations), letting OpenCode resolve allow/ask/deny; rejection, timeout,
-or error denies the open. It covers opens only (not execute, delete, rename,
+files/creations), letting OpenCode resolve allow/ask/deny; rejection or
+error denies the open. The ask waits without a timer until answered or the
+call is interrupted, and `timeoutMs` pauses while it is pending. It covers opens only (not execute, delete, rename,
 mkdir, or hard-link writes) and requires Linux 5.14 with child supervision. Procage
 records file refusals (`fileViolations`); denied paths ask `external_directory`
 and approval covers the denied path's containing directory (or nearest existing

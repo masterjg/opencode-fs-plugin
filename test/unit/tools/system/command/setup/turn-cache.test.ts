@@ -6,6 +6,7 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { DecidePath } from '@/tools/system/command/approval/decide-path.js';
 import { gates } from '@support/tools/system/command/gates.js';
+import { PendingAskTracker } from '@/core/runtime/abort/pending-ask-tracker.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 
@@ -44,6 +45,7 @@ const turnContext = function turnContext(
   return {
     ...ctx,
     messageID,
+    pendingAsks: new PendingAskTracker(),
     sessionID,
   };
 };

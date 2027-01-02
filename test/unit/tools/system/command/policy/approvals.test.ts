@@ -6,10 +6,10 @@ import { CollectionSizes } from '@/core/collection-sizes.js';
 import { fixtures as commandFixtures } from '@support/tools/system/command/fixtures.js';
 import { contextFixture } from '@support/tools/system/command/context-fixture.js';
 import { ExistingBoundary } from '@/tools/system/command/surface/existing-boundary.js';
+import { Approvals as NetworkApprovals } from '@/tools/system/command/network/approvals.js';
+import { PendingAskTracker } from '@/core/runtime/abort/pending-ask-tracker.js';
 import type { ResolvedTarget } from '@/core/sandbox/targets/resolved-target.js';
 import { sandboxOverrideSupport } from '@support/fs/sandbox-override-support.js';
-
-const APPROVAL_TIMEOUT_MS = 10;
 
 it('finds existing non-root ancestors for denied paths', async (): Promise<void> => {
   await contextFixture.withContext(async (fixture): Promise<void> => {
@@ -97,10 +97,12 @@ it('skips candidates when the permission gate rejects approval', async (): Promi
   }, { permission: commandFixtures.rejectGate });
 });
 
-it('skips candidates when approval never settles', async (): Promise<void> => {
+it('skips candidates when approval is interrupted', async (): Promise<void> => {
+  const controller = new AbortController();
+  controller.abort();
   const approved = await approvalFixtures.approveFile(
     commandFixtures.neverResolvingGate,
-    APPROVAL_TIMEOUT_MS,
+    controller.signal,
   );
   expect(approved).toEqual([]);
 });
@@ -187,10 +189,12 @@ it('asserts hosts when an fs namespace rule governs networking', async (): Promi
     '*',
     'deny',
   );
-  await approvalFixtures.turnApprovals(
+  const tracker = new PendingAskTracker();
+  await new NetworkApprovals(
     gate,
-    'turn-fs-session',
-    'turn-fs-message',
+    [],
+    { pendingAsks: tracker },
   ).assert('example.test');
   expect(gate.trusted).toEqual([['example.test']]);
+  expect(tracker.asking).toBe(false);
 });

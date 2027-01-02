@@ -1,3 +1,4 @@
+import type { PendingAsks } from '@/core/contracts/pending-asks.js';
 import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { RegistrationContext } from '@/core/contracts/registration-context.js';
 
@@ -8,6 +9,7 @@ export interface RunContext extends RegistrationContext {
   readonly agent?: string;
   readonly id?: string;
   readonly messageID?: string;
+  readonly pendingAsks?: PendingAsks;
   readonly permission: PermissionGate;
   readonly permissionFor: (action: string) => PermissionGate;
   readonly sessionID?: string;

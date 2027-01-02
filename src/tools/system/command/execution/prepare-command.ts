@@ -73,7 +73,7 @@ export class PrepareCommand implements CommandPreparer {
 
   /**
    * Builds network approvals bound to the call signal so permission waits
-   * settle when the invocation deadline aborts.
+   * settle only when the user interrupts the call.
    *
    * @param ctx The ctx input.
    * @returns The resulting value.
@@ -82,9 +82,12 @@ export class PrepareCommand implements CommandPreparer {
     return new NetworkApprovals(
       ctx.permissionFor('fs_command_network'),
       [],
-      ctx.signal,
-      ctx.sessionID,
-      ctx.messageID,
+      {
+        messageID: ctx.messageID,
+        pendingAsks: ctx.pendingAsks,
+        sessionID: ctx.sessionID,
+        signal: ctx.signal,
+      },
     );
   }
 
