@@ -5,8 +5,13 @@ import type { Gate as PermissionGate } from '@/core/permissions/gate/gate.js';
 import type { Rule as PermissionRule } from '@/core/permissions/rule/rule.js';
 import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
+import { TurnDecisionCache } from '@/tools/system/command/approval/turn-decision-cache.js';
 
 const NETWORK_ACTION = 'fs_command_network';
+
+const NETWORK_DECISION_KIND = 'network';
+
+const ALLOWED: boolean = true;
 
 /**
  * Network host and external path approvals tracked for one command call.
@@ -18,7 +23,11 @@ export class Approvals {
 
   private readonly globMatcher: GlobPatternMatcher = new GlobPatternMatcher();
 
+  private readonly messageID: string | undefined;
+
   private readonly resourcesList: string[] = [];
+
+  private readonly sessionID: string | undefined;
 
   private readonly signal: Ro<AbortSignal> | undefined;
 
@@ -28,14 +37,20 @@ export class Approvals {
    * @param gate The gate input.
    * @param entries The entries input.
    * @param signal The signal input.
+   * @param sessionID The session id input.
+   * @param messageID The message id input.
    */
   public constructor(
     gate: Ro<PermissionGate>,
     entries: readonly Ro<ApprovedPath>[] = [],
     signal?: Ro<AbortSignal>,
+    sessionID?: string,
+    messageID?: string,
   ) {
     this.gate = gate;
     this.signal = signal;
+    this.sessionID = sessionID;
+    this.messageID = messageID;
     this.approve(entries);
   }
 
@@ -78,9 +93,7 @@ export class Approvals {
    * @param resource The resource input.
    */
   public async assert(resource: string): Promise<void> {
-    if (await this.needsAssertion(resource)) {
-      await this.assertGate(resource);
-    }
+    await this.assertResource(resource);
     if (!this.resourcesList.includes(resource)) {
       this.resourcesList.push(resource);
     }
@@ -102,6 +115,36 @@ export class Approvals {
       throw new Error('aborted');
     });
     await Promise.race([assertion, aborted]);
+  }
+
+  /**
+   * Asserts one host, reusing the settled whole-turn outcome when session
+   * and message identity are present so repeat calls in the same turn do
+   * not consult the gate again; allows and denials are both cached.
+   *
+   * @param resource The resource input.
+   */
+  private async assertResource(resource: string): Promise<void> {
+    if (typeof this.sessionID === 'undefined' || typeof this.messageID === 'undefined') {
+      if (await this.needsAssertion(resource)) {
+        await this.assertGate(resource);
+      }
+      return;
+    }
+    const messageID: string = this.messageID;
+    const sessionID: string = this.sessionID;
+    await TurnDecisionCache.fetchOutcome(
+      sessionID,
+      messageID,
+      NETWORK_DECISION_KIND,
+      resource,
+      async (): Promise<boolean> => {
+        if (await this.needsAssertion(resource)) {
+          await this.assertGate(resource);
+        }
+        return ALLOWED;
+      },
+    );
   }
 
   /**

@@ -160,6 +160,26 @@ const approveFile = async function approveFile(
 };
 
 /**
+ * Builds network approvals stamped with one turn's identity.
+ *
+ * @param gate The gate input.
+ * @param sessionID The session id input.
+ * @param messageID The message id input.
+ * @returns The resulting value.
+ */
+const turnApprovals = (
+  gate: Ro<PermissionGate>,
+  sessionID: string,
+  messageID: string,
+): NetworkApprovals => new NetworkApprovals(
+  gate,
+  [],
+  new AbortController().signal,
+  sessionID,
+  messageID,
+);
+
+/**
  * Shared command approval test fixtures and helpers.
  */
 export const approvalFixtures = {
@@ -170,4 +190,5 @@ export const approvalFixtures = {
   egressGate,
   findUnapproved,
   targetOf,
+  turnApprovals,
 };

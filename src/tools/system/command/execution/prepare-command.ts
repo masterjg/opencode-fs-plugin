@@ -83,6 +83,8 @@ export class PrepareCommand implements CommandPreparer {
       ctx.permissionFor('fs_command_network'),
       [],
       ctx.signal,
+      ctx.sessionID,
+      ctx.messageID,
     );
   }
 

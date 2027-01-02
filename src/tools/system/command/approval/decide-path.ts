@@ -9,10 +9,13 @@ import type { Ro } from '@/core/readonly/ro.js';
 import type { RunContext } from '@/core/contracts/run-context.js';
 import type { Stats } from 'node:fs';
 import { TimeUnits } from '@/core/time-units.js';
+import { TurnDecisionCache } from '@/tools/system/command/approval/turn-decision-cache.js';
 
 const ALLOW: boolean = true;
 
 const DECIDE_TIMEOUT_MS = TimeUnits.millisecondsPerMinute;
+
+const PATH_DECISION_KIND = 'path';
 
 /**
  * Decides ungranted file opens through the external-directory permission gate.
@@ -56,6 +59,49 @@ export class DecidePath {
     const stats: Stats | undefined = await ctx.runtime.fs.stat(open.path).catch((): undefined => NO_VALUE);
     const directory: boolean = typeof stats !== 'undefined' && stats.isDirectory();
     return directory ? open.path : path.dirname(open.path);
+  }
+
+  /**
+   * Resolves one boundary through the turn-scoped cache when the context
+   * carries session and message identity, settling allows and denials for
+   * the whole turn; without identity it falls back to the per-run map, which
+   * re-asserts allows and keeps denials for this run only.
+   *
+   * @param ctx The ctx input.
+   * @param boundary The boundary input.
+   * @param decisions The decisions input.
+   * @param factory The factory input.
+   * @param allow The allowed input.
+   * @returns True when the open is allowed.
+   */
+  private static async cached(
+    ctx: Ro<RunContext>,
+    boundary: string,
+    decisions: Map<string, Promise<boolean>>,
+    factory: () => Promise<boolean>,
+    allow: boolean,
+  ): Promise<boolean> {
+    const { messageID, sessionID } = ctx;
+    if (typeof sessionID !== 'undefined' && typeof messageID !== 'undefined') {
+      return await TurnDecisionCache.fetchOutcome(
+        sessionID,
+        messageID,
+        PATH_DECISION_KIND,
+        boundary,
+        factory,
+      );
+    }
+    const cached: Promise<boolean> | undefined = decisions.get(boundary);
+    if (typeof cached !== 'undefined') {
+      return await cached;
+    }
+    const decision: Promise<boolean> = factory();
+    decisions.set(boundary, decision);
+    const result: boolean = await decision;
+    if (result === allow) {
+      decisions.delete(boundary);
+    }
+    return result;
   }
 
   /**
@@ -114,24 +160,30 @@ export class DecidePath {
       if (ctx.sandbox.isWithin(open.path)) {
         return allow;
       }
-      const boundary: string = await DecidePath.boundary(ctx, open);
-      const cached: Promise<boolean> | undefined = decisions.get(boundary);
-      if (typeof cached !== 'undefined') {
-        return await cached;
-      }
-      const decision: Promise<boolean> = DecidePath.decide(
+      const boundary: string = await DecidePath.boundary(
+        ctx,
+        open,
+      );
+
+      /**
+       * Decides the open through the permission gate.
+       *
+       * @returns True when the open is allowed.
+       */
+      const factory = async (): Promise<boolean> => await DecidePath.decide(
         ctx,
         open,
         boundary,
         allow,
         decideTimeoutMs,
       );
-      decisions.set(boundary, decision);
-      const result: boolean = await decision;
-      if (result === allow) {
-        decisions.delete(boundary);
-      }
-      return result;
+      return await DecidePath.cached(
+        ctx,
+        boundary,
+        decisions,
+        factory,
+        allow,
+      );
     };
   }
 }

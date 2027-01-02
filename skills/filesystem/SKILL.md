@@ -1332,7 +1332,9 @@ URLs, and payloads never reach the permission. `decideLocal: true` also offers
 loopback, RFC 1918, ULA literals, and `localhost`; names resolving to local
 addresses and link-local/metadata addresses stay refused. Decisions fail closed
 on false, permission rejection/exception, or the 60 s timeout. There are no
-per-call grants.
+per-call grants. A settled allow or deny for a path boundary or network host
+is cached plugin-side for the rest of the current user turn (same session and
+message) and asked again on the next turn.
 
 ```js
 await tools.fs.command({ command: "npm", args: ["install"], timeoutMs: 300000 })
