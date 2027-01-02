@@ -125,12 +125,18 @@ Add the plugin with options in `opencode.jsonc`:
       "package": "opencode-fs-plugin",
       "options": {
         "commandPaths": [
-          "/home/linuxbrew/.linuxbrew/bin",
-          "/home/linuxbrew/.linuxbrew/sbin"
+          "/home/linuxbrew/.linuxbrew",
+          "/home/linuxbrew/.linuxbrew/bin"
         ],
         "commandEnvVars": {
+          "PYTHONDONTWRITEBYTECODE": "1",
           "HOMEBREW_NO_ANALYTICS": "1",
-          "HOMEBREW_NO_ENV_HINTS": "1"
+          "HOMEBREW_NO_ENV_HINTS": "1",
+          "GOPATH": "{env:HOME}/.local/state/go",
+          "GOBIN": "{env:HOME}/.local/bin",
+          "DOCKER_HOST": "unix://{env:XDG_RUNTIME_DIR}/podman/podman.sock",
+          "UV_LINK_MODE": "copy",
+          "UV_LOCKED": "1"
         },
         "commandEnvFiles": ["{env:HOME}/.config/opencode/fs.env"],
         "concurrency": 8,
@@ -153,19 +159,47 @@ Add the plugin with options in `opencode.jsonc`:
 
 ## Permissions
 
-Each tool asserts `fs_<tool>`; `fs.curl` uses `webfetch`; `fs.command` uses `fs_command` and `fs_command_network`; `fs.pipe` stages assert their own tool permissions. External paths require `external_directory`.
+Each tool asserts `fs_<tool>`; `fs.curl` uses `webfetch`; `fs.command` uses `fs_command` and `fs_command_network`; `fs.pipe` stages assert their own tool permissions. External paths require `external_directory`. Permission rules are last-match-wins for both actions: with no `fs_command_network` rule a host is allowed by default, a `deny` for one host blocks only it, `deny *` blocks every host, and an `allow` after `deny *` re-allows just that host. Generic `*`-action rules do not govern network hosts; only patterns targeting `fs_command_network` (or the `fs_*` namespace) count. Settled allow/deny answers are cached plugin-side for the rest of the current user turn and asked again on the next turn.
 
-Allow only the Homebrew executables you trust:
+A working setup this pattern is used with — deny everything by default, then allow trusted paths and executables:
 
 ```jsonc
 {
   "permissions": [
+    { "action": "external_directory", "resource": "*", "effect": "deny" },
+    { "action": "external_directory", "resource": "/tmp/opencode/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "{env:HOME}/*", "effect": "ask" },
+    { "action": "external_directory", "resource": "{env:HOME}/.cache/opencode/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "{env:HOME}/.config/opencode/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "{env:HOME}/.npm/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "{env:HOME}/.local/share/opencode/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "{env:HOME}/.local/state/opencode/*", "effect": "allow" },
+    { "action": "external_directory", "resource": "/home/linuxbrew/.linuxbrew/*", "effect": "allow" },
     { "action": "fs_command", "resource": "*", "effect": "deny" },
-    { "action": "fs_command", "resource": "git", "effect": "allow" },
+    { "action": "fs_command", "resource": "aws", "effect": "allow" },
     { "action": "fs_command", "resource": "gh", "effect": "allow" },
     { "action": "fs_command", "resource": "node", "effect": "allow" },
+    { "action": "fs_command", "resource": "nomad", "effect": "allow" },
+    { "action": "fs_command", "resource": "nomad-pack", "effect": "allow" },
     { "action": "fs_command", "resource": "npm", "effect": "allow" },
-    { "action": "external_directory", "resource": "$HOME/.npm/**", "effect": "ask" },
+    { "action": "fs_command", "resource": "npx", "effect": "allow" },
+    { "action": "fs_command", "resource": "opencode", "effect": "allow" },
+    { "action": "fs_command", "resource": "pip3", "effect": "allow" },
+    { "action": "fs_command", "resource": "pipx", "effect": "allow" },
+    { "action": "fs_command", "resource": "python3", "effect": "allow" },
+    { "action": "fs_command", "resource": "uv", "effect": "allow" },
+    { "action": "fs_command", "resource": "uvx", "effect": "allow" },
+    { "action": "shell", "resource": "*", "effect": "deny" }
+  ]
+}
+```
+
+With no `fs_command_network` rules above, every host is allowed. To restrict egress, append specific rules (last match wins), for example deny one host, or deny all and re-allow one:
+
+```jsonc
+{
+  "permissions": [
+    { "action": "fs_command_network", "resource": "example.com", "effect": "deny" },
     { "action": "fs_command_network", "resource": "*", "effect": "deny" },
     { "action": "fs_command_network", "resource": "registry.npmjs.org", "effect": "allow" }
   ]
