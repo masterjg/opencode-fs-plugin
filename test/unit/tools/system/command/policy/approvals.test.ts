@@ -166,3 +166,31 @@ it('ignores non-write or internal violations', async (): Promise<void> => {
     )).toEqual(['/outside']);
   });
 });
+
+it('ignores generic catch-all rules when no networking permission exists', async (): Promise<void> => {
+  const gate = approvalFixtures.egressGate(
+    '*',
+    '*',
+    'deny',
+  );
+  await approvalFixtures.turnApprovals(
+    gate,
+    'turn-generic-session',
+    'turn-generic-message',
+  ).assert('example.test');
+  expect(gate.trusted).toHaveLength(CollectionSizes.empty);
+});
+
+it('asserts hosts when an fs namespace rule governs networking', async (): Promise<void> => {
+  const gate = approvalFixtures.egressGate(
+    'fs_*',
+    '*',
+    'deny',
+  );
+  await approvalFixtures.turnApprovals(
+    gate,
+    'turn-fs-session',
+    'turn-fs-message',
+  ).assert('example.test');
+  expect(gate.trusted).toEqual([['example.test']]);
+});

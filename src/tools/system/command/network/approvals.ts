@@ -7,6 +7,8 @@ import type { Ro } from '@/core/readonly/ro.js';
 import { SequenceIndexes } from '@/core/sequence-indexes.js';
 import { TurnDecisionCache } from '@/tools/system/command/approval/turn-decision-cache.js';
 
+const GENERIC_ACTION = '*';
+
 const NETWORK_ACTION = 'fs_command_network';
 
 const NETWORK_DECISION_KIND = 'network';
@@ -149,13 +151,16 @@ export class Approvals {
 
   /**
    * Whether one rule governs this host, matching action and resource globs.
+   * Generic catch-all rules (action `*`) are not networking permissions and
+   * never govern a host; only patterns targeting the network action count.
    *
    * @param rule The rule input.
    * @param resource The resource input.
    * @returns True when the rule matches.
    */
   private matchesNetwork(rule: Ro<PermissionRule>, resource: string): boolean {
-    return this.globMatcher.matches(rule.action, NETWORK_ACTION)
+    return rule.action !== GENERIC_ACTION
+      && this.globMatcher.matches(rule.action, NETWORK_ACTION)
       && this.globMatcher.matches(rule.resource.toLowerCase(), resource.toLowerCase());
   }
 
