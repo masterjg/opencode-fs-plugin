@@ -167,7 +167,6 @@ A working setup this pattern is used with — deny everything by default, then a
 {
   "permissions": [
     { "action": "external_directory", "resource": "*", "effect": "deny" },
-    { "action": "external_directory", "resource": "/tmp/opencode/*", "effect": "allow" },
     { "action": "external_directory", "resource": "{env:HOME}/*", "effect": "ask" },
     { "action": "external_directory", "resource": "{env:HOME}/.cache/opencode/*", "effect": "allow" },
     { "action": "external_directory", "resource": "{env:HOME}/.config/opencode/*", "effect": "allow" },
